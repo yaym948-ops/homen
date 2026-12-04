@@ -6,6 +6,7 @@ import { Logo, Mark } from "../components/Logo";
 import { ErrorNote, Field } from "../components/ui";
 import { auth, call, errorText } from "../lib/firebase";
 import { useSession } from "../lib/session";
+import { LegalLinks } from "../pages/Legal";
 
 export const CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الطائف", "أبها", "العلا", "تبوك", "القصيم", "حائل", "جازان", "نجران", "الباحة", "الجبيل", "ينبع"];
 
@@ -166,6 +167,7 @@ export function HostShell({ children }: { children: React.ReactNode }) {
           <p className="mt-10 text-center text-xs text-slate-400">
             تدير شركة أملاك؟ <Link to="/login" className="font-semibold text-brand-700">دخول إدارة الأملاك</Link>
           </p>
+          <LegalLinks className="mt-3 justify-center text-xs text-slate-400" />
         </div>
       </main>
       <aside className="najdi relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-14">

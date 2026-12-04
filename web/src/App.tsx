@@ -15,6 +15,7 @@ import { Insights } from "./pages/Insights";
 import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
 import { Home } from "./pages/Home";
+import { AcceptTerms, LEGAL_VERSION, Privacy, Terms } from "./pages/Legal";
 import { Tasks } from "./pages/Operations";
 import { Extensions, Payments } from "./pages/Payments";
 import { Messages, Services } from "./pages/Services";
@@ -44,6 +45,7 @@ function Private() {
   }
   if (company?.suspended) return <NoAccess suspended />;
   if (profile.role === "owner") return <NoAccess owner />;
+  if (profile.role === "admin" && company && company.termsVersion !== LEGAL_VERSION) return <AcceptTerms />;
   return <Layout />;
 }
 
@@ -89,6 +91,8 @@ export function App() {
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/privacy" element={<Privacy />} />
+      <Route path="/terms" element={<Terms />} />
       <Route path="/host" element={<HostOnly />}>
         <Route index element={<HostOverview />} />
         <Route path="units" element={<HostUnits />} />

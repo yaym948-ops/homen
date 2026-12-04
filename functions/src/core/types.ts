@@ -47,6 +47,10 @@ export interface Company {
   plan?: string;
   /** Monthly WhatsApp summary to owners on the 1st (on unless set to false). */
   ownerStatements?: boolean;
+  /** Version of the terms/privacy text the company admin accepted (see web/src/pages/Legal.tsx). */
+  termsVersion?: string;
+  termsAcceptedAt?: number;
+  termsAcceptedBy?: string;
 }
 
 /** platformAdmins/{uid}: people who run homen itself (companies, WhatsApp connection). */

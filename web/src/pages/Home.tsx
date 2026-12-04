@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
 import { db } from "../lib/firebase";
+import { LegalLinks } from "./Legal";
 
 /** Public homepage at the domain root for visitors who are not signed in. */
 
@@ -120,6 +121,7 @@ export function Home() {
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-slate-400 sm:px-8">
         <Logo size="text-lg" />
+        <LegalLinks />
         <span>© <span className="num">{new Date().getFullYear()}</span> homeN</span>
       </footer>
     </div>

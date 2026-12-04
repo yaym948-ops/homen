@@ -487,15 +487,15 @@ export function AdminTeam() {
 
 /** Contact shown on the public homepage (the "request a demo" buttons). */
 function PublicContact() {
-  const [f, setF] = useState({ phone: "", email: "" });
+  const [f, setF] = useState({ phone: "", email: "", legalName: "", crNumber: "" });
   const [msg, setMsg] = useState<string | null>(null);
-  useEffect(() => { getDoc(doc(db, "platform", "public")).then((s) => s.exists() && setF({ phone: "", email: "", ...(s.data() as { phone?: string; email?: string }) })); }, []);
+  useEffect(() => { getDoc(doc(db, "platform", "public")).then((s) => s.exists() && setF({ phone: "", email: "", legalName: "", crNumber: "", ...(s.data() as { phone?: string; email?: string; legalName?: string; crNumber?: string }) })); }, []);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const phone = f.phone ? normalizePhone(f.phone) : "";
     if (f.phone && !phone) return setMsg("رقم الجوال غير صحيح");
     try {
-      await setDoc(doc(db, "platform", "public"), { phone, email: f.email.trim(), updatedAt: Date.now() });
+      await setDoc(doc(db, "platform", "public"), { phone, email: f.email.trim(), legalName: f.legalName.trim(), crNumber: f.crNumber.trim(), updatedAt: Date.now() });
       setF({ ...f, phone: phone || "" });
       setMsg("حُفظ، ويظهر الآن في الصفحة الرئيسية");
     } catch (e) {
@@ -504,11 +504,13 @@ function PublicContact() {
   }
   return (
     <form onSubmit={save} className="card space-y-3">
-      <h2 className="font-bold">التواصل في الصفحة الرئيسية</h2>
+      <h2 className="font-bold">التواصل والجهة القانونية</h2>
       <p className="text-sm text-slate-500">زر «اطلب عرضاً تجريبياً» يفتح واتساب على هذا الرقم، أو البريد إن لم يوجد رقم.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="واتساب المبيعات"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xxxxxxxx" /></Field>
         <Field label="البريد"><input className="input num text-start" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+        <Field label="الاسم القانوني للمنشأة" hint="يظهر في الخصوصية والشروط"><input className="input" value={f.legalName} onChange={(e) => setF({ ...f, legalName: e.target.value })} /></Field>
+        <Field label="رقم السجل التجاري"><input className="input num text-start" value={f.crNumber} onChange={(e) => setF({ ...f, crNumber: e.target.value })} /></Field>
       </div>
       {msg && <p className="text-sm text-saudi-600">{msg}</p>}
       <button className="btn-primary">حفظ</button>

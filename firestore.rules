@@ -32,7 +32,7 @@ service cloud.firestore {
       allow write: if (doc == 'hosting' && platformAdmin()
         && request.resource.data.oneTimePrice is int && request.resource.data.perBedroom is int)
         // Contact details shown on the public homepage.
-        || (doc == 'public' && platformAdmin() && request.resource.data.keys().hasOnly(['phone', 'email', 'updatedAt']));
+        || (doc == 'public' && platformAdmin() && request.resource.data.keys().hasOnly(['phone', 'email', 'legalName', 'crNumber', 'updatedAt']));
     }
 
     // ── homeN Hosting (short-term hosts). Everything that changes state goes through Cloud Functions.
@@ -67,7 +67,14 @@ service cloud.firestore {
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
-      allow update: if hasRole(cid, ['admin']) && onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements']);
+      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements'])
+        // Terms acceptance: recorded by the admin who accepts, with the current time.
+        || (onlyChanges(['termsVersion', 'termsAcceptedAt', 'termsAcceptedBy'])
+          && request.resource.data.termsAcceptedBy == request.auth.uid
+          && request.resource.data.termsVersion is string
+          && request.resource.data.termsAcceptedAt is int
+          && request.resource.data.termsAcceptedAt > request.time.toMillis() - 300000
+          && request.resource.data.termsAcceptedAt < request.time.toMillis() + 300000));
 
       match /private/{doc} { allow read, write: if false; }   // payment secret keys
       match /settings/{doc} { allow read: if member(cid); allow write: if false; }
