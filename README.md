@@ -76,7 +76,7 @@ cd web && VITE_USE_EMULATORS=true npm run dev
 
 ## النشر على Firebase
 
-النشر تلقائي عبر GitHub Actions عند كل دفع إلى `main` (أو يدوياً من تبويب Actions). يحتاج مرة واحدة:
+النشر يدوي من GitHub: Actions ← Deploy to Firebase ← Run workflow. اختر `full` للنظام كاملاً (يحتاج خطة Blaze)، أو `web` للواجهة وقواعد البيانات فقط (تعمل على الخطة المجانية، بدون التسجيل والتذكير والدفع). يحتاج مرة واحدة:
 
 1. في Firebase: فعّل خطة **Blaze**، ثم أنشئ **Firestore Database** (يُفضّل موقع `me-central2` الدمام إن كان متاحاً لمشروعك)، وفعّل **Storage** و**Authentication ← Email/Password**.
 2. أنشئ مفتاح نشر: Project settings ← Service accounts ← Generate new private key. ثم في Google Cloud ← IAM أعطِ حساب الخدمة نفسه الأدوار: Editor، Secret Manager Admin، Cloud Functions Admin، Service Account User.

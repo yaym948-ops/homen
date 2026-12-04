@@ -1,15 +1,20 @@
 name: Deploy to Firebase
 
-# Deploys on every push to main, or by hand from the Actions tab.
+# Runs by hand from the Actions tab (Run workflow). "full" deploys everything and needs the
+# Blaze plan; "web" deploys only the web app and Firestore rules, which work on the free plan.
 # Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the JSON key of a service account
 # that can deploy). The project id, region and web app settings are read from the project itself.
 # Optional: WHATSAPP_TOKEN, WHATSAPP_APP_SECRET (secrets) and WHATSAPP_PHONE_NUMBER_ID,
 # WHATSAPP_VERIFY_TOKEN (variables). Until they are set, reminders are logged but not sent.
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
+    inputs:
+      target:
+        description: "full = whole system (needs Blaze) · web = web app and database rules only"
+        type: choice
+        options: [full, web]
+        default: full
 
 concurrency:
   group: deploy
@@ -68,6 +73,7 @@ jobs:
           } > "functions/.env.$PROJECT"
           # Region (from the Firestore location) and the web app settings.
           node scripts/configure.mjs "$PROJECT"
+          [ "${{ inputs.target }}" = web ] && exit 0
           for NAME in WHATSAPP_TOKEN WHATSAPP_APP_SECRET; do
             VALUE="${!NAME}"
             if [ -n "$VALUE" ]; then
@@ -81,7 +87,14 @@ jobs:
       - name: Deploy
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}
-        run: npx firebase deploy --project "$PROJECT" --non-interactive --force
+        run: |
+          if [ "${{ inputs.target }}" = web ]; then
+            # No functions yet, so drop the rewrite that points at the WhatsApp webhook function.
+            node -e 'const f=require("./firebase.json");f.hosting.rewrites=f.hosting.rewrites.filter(r=>!r.function);require("fs").writeFileSync("firebase.json",JSON.stringify(f,null,2))'
+            npx firebase deploy --only hosting,firestore --project "$PROJECT" --non-interactive --force
+          else
+            npx firebase deploy --project "$PROJECT" --non-interactive --force
+          fi
 
       - name: Links
         env:
@@ -89,4 +102,5 @@ jobs:
         run: |
           echo "### homen is live" >> "$GITHUB_STEP_SUMMARY"
           echo "- App: https://$PROJECT.web.app" >> "$GITHUB_STEP_SUMMARY"
+          [ "${{ inputs.target }}" = web ] && echo "- Web app only: sign-up, reminders and payments need the full deploy (Blaze plan)." >> "$GITHUB_STEP_SUMMARY" && exit 0
           echo "- WhatsApp webhook: https://$PROJECT.web.app/api/whatsapp" >> "$GITHUB_STEP_SUMMARY"
