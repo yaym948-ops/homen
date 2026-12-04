@@ -1,10 +1,10 @@
-import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { collection, doc, getDoc, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
 import { Building2, Check, Copy, KeyRound, Plus, Search, ShieldAlert, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TEMPLATES } from "../../../functions/src/core/messages";
 import { Badge, Empty, ErrorNote, Field, Modal, PageHeader, Stat } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
-import { ROLE_LABEL, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
+import { ROLE_LABEL, normalizePhone, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
 
 type CompanyRow = Company & { id: string };
 type Member = UserProfile & { id: string };
@@ -480,6 +480,38 @@ export function AdminTeam() {
         <ErrorNote text={err} />
         <button className="btn-primary"><Plus className="h-4 w-4" /> إضافة</button>
       </form>
+      <PublicContact />
     </div>
+  );
+}
+
+/** Contact shown on the public homepage (the "request a demo" buttons). */
+function PublicContact() {
+  const [f, setF] = useState({ phone: "", email: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { getDoc(doc(db, "platform", "public")).then((s) => s.exists() && setF({ phone: "", email: "", ...(s.data() as { phone?: string; email?: string }) })); }, []);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const phone = f.phone ? normalizePhone(f.phone) : "";
+    if (f.phone && !phone) return setMsg("رقم الجوال غير صحيح");
+    try {
+      await setDoc(doc(db, "platform", "public"), { phone, email: f.email.trim(), updatedAt: Date.now() });
+      setF({ ...f, phone: phone || "" });
+      setMsg("حُفظ، ويظهر الآن في الصفحة الرئيسية");
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  }
+  return (
+    <form onSubmit={save} className="card space-y-3">
+      <h2 className="font-bold">التواصل في الصفحة الرئيسية</h2>
+      <p className="text-sm text-slate-500">زر «اطلب عرضاً تجريبياً» يفتح واتساب على هذا الرقم، أو البريد إن لم يوجد رقم.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="واتساب المبيعات"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} placeholder="05xxxxxxxx" /></Field>
+        <Field label="البريد"><input className="input num text-start" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></Field>
+      </div>
+      {msg && <p className="text-sm text-saudi-600">{msg}</p>}
+      <button className="btn-primary">حفظ</button>
+    </form>
   );
 }

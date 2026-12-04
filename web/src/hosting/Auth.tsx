@@ -164,7 +164,7 @@ export function HostShell({ children }: { children: React.ReactNode }) {
           <div className="mb-10 flex items-center gap-2 lg:hidden"><Logo size="text-3xl" /><HostingTag /></div>
           {children}
           <p className="mt-10 text-center text-xs text-slate-400">
-            تدير شركة أملاك؟ <Link to="/" className="font-semibold text-brand-700">دخول إدارة الأملاك</Link>
+            تدير شركة أملاك؟ <Link to="/login" className="font-semibold text-brand-700">دخول إدارة الأملاك</Link>
           </p>
         </div>
       </main>

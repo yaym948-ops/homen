@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AdminLayout, Layout } from "./components/Layout";
 import { Mark } from "./components/Logo";
 import { AdminCompanies, AdminTeam, AdminWhatsApp } from "./pages/Admin";
@@ -14,6 +14,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
 import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
+import { Home } from "./pages/Home";
 import { Tasks } from "./pages/Operations";
 import { Extensions, Payments } from "./pages/Payments";
 import { Messages, Services } from "./pages/Services";
@@ -31,8 +32,10 @@ function Splash() {
 
 function Private() {
   const { loading, user, profile, company, platformAdmin, host, opStaff } = useSession();
+  const { pathname } = useLocation();
   if (loading) return <Splash />;
-  if (!user) return <Login />;
+  // Visitors see the homepage at the root; any other company page asks them to sign in.
+  if (!user) return pathname === "/" ? <Home /> : <Login />;
   if (!profile) {
     if (platformAdmin) return <Navigate to="/admin" replace />;
     if (host) return <Navigate to="/host" replace />;
@@ -50,6 +53,12 @@ function PlatformOnly() {
   if (!user) return <Login />;
   if (!platformAdmin) return <Navigate to="/" replace />;
   return <AdminLayout />;
+}
+
+function LoginPage() {
+  const { loading, user } = useSession();
+  if (loading) return <Splash />;
+  return user ? <Navigate to="/" replace /> : <Login />;
 }
 
 /** homeN Hosting: hosts only. Its own sign-in and sign-up, separate from property management. */
@@ -79,6 +88,7 @@ export function App() {
       {/* Public services landing page (QR in each unit) */}
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
+      <Route path="/login" element={<LoginPage />} />
       <Route path="/host" element={<HostOnly />}>
         <Route index element={<HostOverview />} />
         <Route path="units" element={<HostUnits />} />

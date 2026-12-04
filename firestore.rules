@@ -28,9 +28,11 @@ service cloud.firestore {
 
     // platform/whatsapp holds the Meta keys: server only. whatsappStatus is what the admin page shows.
     match /platform/{doc} {
-      allow read: if (doc in ['whatsappStatus', 'paymentsStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn());
-      allow write: if doc == 'hosting' && platformAdmin()
-        && request.resource.data.oneTimePrice is int && request.resource.data.perBedroom is int;
+      allow read: if (doc in ['whatsappStatus', 'paymentsStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn()) || doc == 'public';
+      allow write: if (doc == 'hosting' && platformAdmin()
+        && request.resource.data.oneTimePrice is int && request.resource.data.perBedroom is int)
+        // Contact details shown on the public homepage.
+        || (doc == 'public' && platformAdmin() && request.resource.data.keys().hasOnly(['phone', 'email', 'updatedAt']));
     }
 
     // ── homeN Hosting (short-term hosts). Everything that changes state goes through Cloud Functions.
