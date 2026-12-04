@@ -1,0 +1,202 @@
+import { randomBytes } from "node:crypto";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { auth, companyRef, db, requirePlatformAdmin, str } from "./admin";
+import { normalizePhone } from "./core/messages";
+import { DEFAULT_REMINDERS, type Company, type PlatformAdmin } from "./core/types";
+import { createMember, email, password } from "./company";
+import { clearConfigCache, configRef, getConfig, graph, statusRef, type WhatsAppConfig, type WhatsAppStatus } from "./whatsapp";
+
+/**
+ * System administration ("إدارة النظام"): the people who run homen create companies, edit or
+ * suspend them, and connect the platform's WhatsApp number. None of this needs GitHub or the
+ * Firebase console after the first deploy.
+ */
+
+const setupRef = () => db.collection("platform").doc("setup");
+
+/** Public: tells the login page whether the first system admin still has to be created. */
+export const platformStatus = onCall(async () => {
+  return { initialized: (await setupRef().get()).exists };
+});
+
+/**
+ * One time only, on a fresh deploy: creates the first system admin from the login page.
+ * After that, system admins add each other from inside the app.
+ */
+export const setupPlatform = onCall(async (req) => {
+  const name = str(req.data?.name, "name", 80);
+  const mail = email(req.data?.email);
+  const pw = password(req.data?.password);
+  if ((await setupRef().get()).exists) throw new HttpsError("already-exists", "تمت تهيئة النظام مسبقاً");
+  const user = await auth.createUser({ email: mail, password: pw, displayName: name }).catch(() => {
+    throw new HttpsError("already-exists", "هذا البريد مستخدم");
+  });
+  try {
+    await db.runTransaction(async (tx) => {
+      if ((await tx.get(setupRef())).exists) throw new HttpsError("already-exists", "تمت تهيئة النظام مسبقاً");
+      tx.set(setupRef(), { ownerUid: user.uid, createdAt: Date.now() });
+      tx.set(db.collection("platformAdmins").doc(user.uid), { name, email: mail, createdAt: Date.now() } satisfies PlatformAdmin);
+    });
+  } catch (e) {
+    await auth.deleteUser(user.uid); // someone else finished setup first
+    throw e;
+  }
+  return { ok: true };
+});
+
+/** Adds another system admin. */
+export const addPlatformAdmin = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const name = str(req.data?.name, "name", 80);
+  const mail = email(req.data?.email);
+  const pw = password(req.data?.password);
+  const taken = await auth.getUserByEmail(mail).catch(() => null);
+  if (taken) throw new HttpsError("already-exists", "هذا البريد مستخدم");
+  const user = await auth.createUser({ email: mail, password: pw, displayName: name });
+  await db.collection("platformAdmins").doc(user.uid).set({ name, email: mail, createdAt: Date.now() } satisfies PlatformAdmin);
+  return { uid: user.uid };
+});
+
+function phoneOrEmpty(v: unknown): string {
+  if (typeof v !== "string" || !v.trim()) return "";
+  const p = normalizePhone(v);
+  if (!p) throw new HttpsError("invalid-argument", "رقم التواصل غير صحيح");
+  return `+${p}`;
+}
+
+/** Creates a company together with its first admin account (email + password). */
+export const adminCreateCompany = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const d = (req.data || {}) as Record<string, unknown>;
+  const name = str(d.name, "name", 120);
+  const company: Company = {
+    name,
+    displayName: typeof d.displayName === "string" && d.displayName.trim() ? str(d.displayName, "displayName", 60) : name,
+    phone: phoneOrEmpty(d.phone) || undefined,
+    plan: typeof d.plan === "string" ? d.plan.slice(0, 120) : undefined,
+    reminders: DEFAULT_REMINDERS,
+    createdAt: Date.now(),
+  };
+  const admin = { email: email(d.adminEmail), name: str(d.adminName, "adminName", 80), password: password(d.adminPassword) };
+  const ref = db.collection("companies").doc();
+  await ref.set(JSON.parse(JSON.stringify(company)));
+  try {
+    await createMember(ref.id, { ...admin, role: "admin" });
+  } catch (e) {
+    await ref.delete();
+    throw e;
+  }
+  return { companyId: ref.id };
+});
+
+/** Edits a company's details, or suspends / resumes it. */
+export const adminUpdateCompany = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const d = (req.data || {}) as Record<string, unknown>;
+  const cid = str(d.companyId, "companyId", 128);
+  const ref = companyRef(cid);
+  if (!(await ref.get()).exists) throw new HttpsError("not-found", "Company not found");
+  const update: Record<string, unknown> = {};
+  if (d.name !== undefined) update.name = str(d.name, "name", 120);
+  if (d.displayName !== undefined) update.displayName = str(d.displayName, "displayName", 60);
+  if (d.phone !== undefined) update.phone = phoneOrEmpty(d.phone);
+  if (d.plan !== undefined) update.plan = typeof d.plan === "string" ? d.plan.slice(0, 120) : "";
+  if (d.suspended !== undefined) update.suspended = d.suspended === true;
+  await ref.update(update);
+  if (update.suspended === true) {
+    // Sign everyone in the company out now rather than when their token expires.
+    const members = await db.collection("users").where("companyId", "==", cid).get();
+    await Promise.all(members.docs.map((m) => auth.revokeRefreshTokens(m.id).catch(() => undefined)));
+  }
+  return { ok: true };
+});
+
+/** Adds a member to any company (e.g. a replacement admin). */
+export const adminAddMember = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const d = (req.data || {}) as Record<string, unknown>;
+  const cid = str(d.companyId, "companyId", 128);
+  if (!(await companyRef(cid).get()).exists) throw new HttpsError("not-found", "Company not found");
+  const role = d.role === "agent" || d.role === "operations" || d.role === "owner" ? d.role : "admin";
+  const uid = await createMember(cid, { email: email(d.email), name: str(d.name, "name", 80), role, password: password(d.password) });
+  return { uid };
+});
+
+function publicStatus(cfg: WhatsAppConfig, prev: Partial<WhatsAppStatus>): WhatsAppStatus {
+  return {
+    ...prev,
+    phoneNumberId: cfg.phoneNumberId,
+    hasToken: !!cfg.token,
+    hasAppSecret: !!cfg.appSecret,
+    verifyToken: cfg.verifyToken,
+    lang: cfg.lang,
+    updatedAt: Date.now(),
+  };
+}
+
+/**
+ * Saves the WhatsApp Cloud API connection. Token and app secret are write-only: leaving them
+ * empty keeps the stored ones. The webhook verify token is generated here and shown to the admin.
+ */
+export const saveWhatsApp = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const d = (req.data || {}) as Record<string, unknown>;
+  const current = await getConfig(true);
+  const phoneNumberId = str(d.phoneNumberId, "phoneNumberId", 40);
+  if (!/^\d{5,25}$/.test(phoneNumberId)) throw new HttpsError("invalid-argument", "Phone number ID أرقام فقط، وليس رقم الجوال");
+  const token = typeof d.token === "string" && d.token.trim() ? d.token.trim() : current.token;
+  const appSecret = typeof d.appSecret === "string" && d.appSecret.trim() ? d.appSecret.trim() : current.appSecret;
+  if (!token) throw new HttpsError("invalid-argument", "أدخل رمز الوصول (Access token)");
+  if (!appSecret) throw new HttpsError("invalid-argument", "أدخل App secret");
+  const cfg: WhatsAppConfig = {
+    phoneNumberId,
+    token,
+    appSecret,
+    verifyToken: current.verifyToken || `homen-${randomBytes(12).toString("hex")}`,
+    lang: d.lang === "ar_SA" ? "ar_SA" : "ar",
+  };
+  await configRef().set(cfg);
+  clearConfigCache();
+  const prev = ((await statusRef().get()).data() || {}) as Partial<WhatsAppStatus>;
+  // A changed number or token invalidates the last test.
+  const changed = phoneNumberId !== current.phoneNumberId || token !== current.token;
+  await statusRef().set(publicStatus(cfg, changed ? {} : prev));
+  return { ok: true };
+});
+
+/**
+ * Checks the connection with Meta and, if a number is given, sends Meta's ready-made
+ * "hello_world" template to it so the admin sees a real message arrive.
+ */
+export const testWhatsApp = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const cfg = await getConfig(true);
+  if (!cfg.phoneNumberId || !cfg.token) throw new HttpsError("failed-precondition", "احفظ بيانات الربط أولاً");
+  const prev = ((await statusRef().get()).data() || {}) as Partial<WhatsAppStatus>;
+  const info = await graph(cfg, `${cfg.phoneNumberId}?fields=display_phone_number,verified_name,quality_rating`);
+  const status: WhatsAppStatus = {
+    ...publicStatus(cfg, prev),
+    connected: info.ok,
+    checkedAt: Date.now(),
+    displayPhone: info.ok ? String(info.json.display_phone_number || "") : prev.displayPhone,
+    verifiedName: info.ok ? String(info.json.verified_name || "") : prev.verifiedName,
+    quality: info.ok ? String(info.json.quality_rating || "") : prev.quality,
+    error: info.ok ? "" : info.json.error?.message || `HTTP ${info.status}`,
+  };
+  await statusRef().set(JSON.parse(JSON.stringify(status)));
+  if (!info.ok) return { connected: false, error: status.error };
+
+  let sent: boolean | null = null;
+  let sendError = "";
+  if (typeof req.data?.to === "string" && req.data.to.trim()) {
+    const to = normalizePhone(req.data.to);
+    if (!to) throw new HttpsError("invalid-argument", "رقم التجربة غير صحيح");
+    const r = await graph(cfg, `${cfg.phoneNumberId}/messages`, {
+      method: "POST",
+      body: { messaging_product: "whatsapp", to, type: "template", template: { name: "hello_world", language: { code: "en_US" } } },
+    });
+    sent = r.ok;
+    sendError = r.ok ? "" : r.json.error?.message || `HTTP ${r.status}`;
+  }
+  return { connected: true, displayPhone: status.displayPhone, verifiedName: status.verifiedName, sent, sendError };
+});

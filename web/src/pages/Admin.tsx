@@ -1,0 +1,485 @@
+import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import { Building2, Check, Copy, KeyRound, Plus, Search, ShieldAlert, Wifi, WifiOff } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { TEMPLATES } from "../../../functions/src/core/messages";
+import { Badge, Empty, ErrorNote, Field, Modal, PageHeader, Stat } from "../components/ui";
+import { call, db, errorText } from "../lib/firebase";
+import { ROLE_LABEL, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
+
+type CompanyRow = Company & { id: string };
+type Member = UserProfile & { id: string };
+
+function useCompanies() {
+  const [rows, setRows] = useState<CompanyRow[] | null>(null);
+  useEffect(() => onSnapshot(query(collection(db, "companies"), orderBy("createdAt", "desc")), (s) => setRows(s.docs.map((d) => ({ ...(d.data() as Company), id: d.id })))), []);
+  return rows;
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [ok, setOk] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn-ghost shrink-0 px-2.5 py-1.5 text-xs"
+      onClick={() => navigator.clipboard.writeText(text).then(() => { setOk(true); setTimeout(() => setOk(false), 1500); })}
+    >
+      {ok ? <Check className="h-3.5 w-3.5 text-saudi-500" /> : <Copy className="h-3.5 w-3.5" />} {ok ? "نُسخ" : "نسخ"}
+    </button>
+  );
+}
+
+const fmtDate = (ms?: number) => (ms ? new Date(ms).toLocaleDateString("en-CA") : "—");
+
+/* ───────────────────────── Companies ───────────────────────── */
+
+export function AdminCompanies() {
+  const rows = useCompanies();
+  const [q, setQ] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState<CompanyRow | null>(null);
+  const list = useMemo(() => (rows || []).filter((c) => !q || `${c.name} ${c.displayName} ${c.phone || ""}`.includes(q)), [rows, q]);
+  const active = (rows || []).filter((c) => !c.suspended).length;
+  return (
+    <div>
+      <PageHeader
+        title="الشركات"
+        subtitle="شركات إدارة الأملاك المشتركة في homen. كل شركة تُنشأ مع حساب مديرها (بريد وكلمة مرور)."
+        actions={<button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> شركة جديدة</button>}
+      />
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <Stat label="كل الشركات" value={<span className="num">{rows?.length ?? "…"}</span>} />
+        <Stat label="فعّالة" value={<span className="num">{rows ? active : "…"}</span>} tone="text-saudi-500" />
+        <Stat label="موقوفة" value={<span className="num">{rows ? rows.length - active : "…"}</span>} tone="text-slate-400" />
+      </div>
+      <div className="card p-0">
+        <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
+          <Search className="h-4 w-4 text-slate-400" />
+          <input className="w-full bg-transparent text-sm outline-none" placeholder="بحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        {rows && list.length === 0 ? (
+          <div className="p-6"><Empty>{rows.length ? "لا نتائج" : "لا توجد شركات بعد. أضف أول شركة."}</Empty></div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead><tr><th className="th">الشركة</th><th className="th">رقم التواصل</th><th className="th">الباقة</th><th className="th">منذ</th><th className="th">الحالة</th><th className="th" /></tr></thead>
+              <tbody>
+                {list.map((c) => (
+                  <tr key={c.id} className="hover:bg-sand-50">
+                    <td className="td">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Building2 className="h-4 w-4" /></span>
+                        <span><span className="block font-semibold">{c.name}</span>{c.displayName !== c.name && <span className="block text-xs text-slate-400">{c.displayName}</span>}</span>
+                      </div>
+                    </td>
+                    <td className="td"><span className="num">{c.phone || "—"}</span></td>
+                    <td className="td text-slate-600">{c.plan || "—"}</td>
+                    <td className="td"><span className="num text-slate-500">{fmtDate(c.createdAt)}</span></td>
+                    <td className="td">{c.suspended ? <Badge tone="bg-slate-100 text-slate-500">موقوفة</Badge> : <Badge tone="bg-saudi-50 text-saudi-600">فعّالة</Badge>}</td>
+                    <td className="td text-end"><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setEditing(c)}>إدارة</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+      <Modal open={creating} title="شركة جديدة" onClose={() => setCreating(false)} wide>
+        <CreateCompany onDone={() => setCreating(false)} />
+      </Modal>
+      <Modal open={!!editing} title={editing?.name || ""} onClose={() => setEditing(null)} wide>
+        {editing && <EditCompany company={editing} onDone={() => setEditing(null)} />}
+      </Modal>
+    </div>
+  );
+}
+
+function CreateCompany({ onDone }: { onDone: () => void }) {
+  const [f, setF] = useState({ name: "", displayName: "", phone: "", plan: "", adminName: "", adminEmail: "", adminPassword: "" });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<typeof f | null>(null);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      await call("adminCreateCompany")(f);
+      setDone(f);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (done) {
+    const text = `مرحباً ${done.adminName}،\nتم تفعيل حساب ${done.name} في homen.\nالرابط: ${location.origin}\nالبريد: ${done.adminEmail}\nكلمة المرور: ${done.adminPassword}`;
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-saudi-50 p-4 text-saudi-700"><Check className="h-5 w-5" /> تم إنشاء الشركة وحساب مديرها.</div>
+        <p className="text-sm text-slate-600">أرسل بيانات الدخول لمدير الشركة:</p>
+        <pre className="whitespace-pre-wrap rounded-xl bg-sand-100 p-4 text-sm leading-7">{text}</pre>
+        <div className="flex gap-2"><CopyButton text={text} /><button className="btn-primary" onClick={onDone}>تم</button></div>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="space-y-5">
+      <fieldset className="space-y-3">
+        <legend className="eyebrow mb-2">بيانات الشركة</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="اسم الشركة"><input className="input" value={f.name} onChange={set("name")} required maxLength={120} /></Field>
+          <Field label="الاسم في رسائل الواتساب" hint="اختياري، قصير. الافتراضي اسم الشركة"><input className="input" value={f.displayName} onChange={set("displayName")} maxLength={60} /></Field>
+          <Field label="رقم التواصل" hint="يظهر للمستأجرين في الرسائل"><input className="input num text-start" value={f.phone} onChange={set("phone")} placeholder="05XXXXXXXX" /></Field>
+          <Field label="الباقة / الاشتراك" hint="ملاحظة داخلية"><input className="input" value={f.plan} onChange={set("plan")} placeholder="مثال: سنوية — 50 وحدة" maxLength={120} /></Field>
+        </div>
+      </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="eyebrow mb-2">حساب مدير الشركة</legend>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="الاسم"><input className="input" value={f.adminName} onChange={set("adminName")} required maxLength={80} /></Field>
+          <Field label="البريد الإلكتروني"><input className="input num text-start" type="email" value={f.adminEmail} onChange={set("adminEmail")} required /></Field>
+          <Field label="كلمة المرور" hint="8 أحرف على الأقل"><input className="input num text-start" value={f.adminPassword} onChange={set("adminPassword")} required minLength={8} autoComplete="off" /></Field>
+        </div>
+      </fieldset>
+      <ErrorNote text={err} />
+      <button className="btn-primary" disabled={busy}>{busy ? "جارٍ الإنشاء…" : "إنشاء الشركة"}</button>
+    </form>
+  );
+}
+
+function EditCompany({ company, onDone }: { company: CompanyRow; onDone: () => void }) {
+  const [f, setF] = useState({ name: company.name, displayName: company.displayName, phone: company.phone || "", plan: company.plan || "" });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [members, setMembers] = useState<Member[]>([]);
+  useEffect(
+    () => onSnapshot(query(collection(db, "users"), where("companyId", "==", company.id)), (s) => setMembers(s.docs.map((d) => ({ ...(d.data() as UserProfile), id: d.id })))),
+    [company.id],
+  );
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      await call("adminUpdateCompany")({ companyId: company.id, ...f });
+      onDone();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  async function toggleSuspend() {
+    const next = !company.suspended;
+    if (next && !confirm(`إيقاف ${company.name}؟ يُمنع فريقها من الدخول، وتتوقف رسائل التذكير وصفحة الخدمات.`)) return;
+    try {
+      await call("adminUpdateCompany")({ companyId: company.id, suspended: next });
+      onDone();
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <div className="space-y-6">
+      <form onSubmit={save} className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="اسم الشركة"><input className="input" value={f.name} onChange={set("name")} required /></Field>
+          <Field label="الاسم في رسائل الواتساب"><input className="input" value={f.displayName} onChange={set("displayName")} required maxLength={60} /></Field>
+          <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={set("phone")} /></Field>
+          <Field label="الباقة / الاشتراك"><input className="input" value={f.plan} onChange={set("plan")} /></Field>
+        </div>
+        <ErrorNote text={err} />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button className="btn-primary" disabled={busy}>حفظ</button>
+          <button type="button" className={company.suspended ? "btn-saudi" : "btn-danger"} onClick={toggleSuspend}>
+            {company.suspended ? "إعادة تفعيل الشركة" : <><ShieldAlert className="h-4 w-4" /> إيقاف الشركة</>}
+          </button>
+        </div>
+      </form>
+      <div className="border-t border-slate-100 pt-5">
+        <h3 className="mb-3 font-bold">فريق الشركة</h3>
+        <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+          {members.map((m) => <MemberRow key={m.id} m={m} />)}
+          {members.length === 0 && <li className="p-3 text-sm text-slate-400">لا يوجد أعضاء</li>}
+        </ul>
+        <AddMember companyId={company.id} />
+      </div>
+    </div>
+  );
+}
+
+export function MemberRow({ m, actions }: { m: Member; actions?: React.ReactNode }) {
+  const [pw, setPw] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function savePw(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await call("setMemberPassword")({ uid: m.id, password: pw });
+      setPw(null);
+      setMsg("تم تغيير كلمة المرور");
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  }
+  return (
+    <li className="p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span><span className="font-semibold">{m.name}</span> <span className="num text-slate-400">{m.email}</span></span>
+        <span className="flex items-center gap-3">
+          <Badge tone="bg-slate-100 text-slate-600">{ROLE_LABEL[m.role]}</Badge>
+          <button className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-ink-900" onClick={() => { setPw(pw === null ? "" : null); setMsg(null); }}>
+            <KeyRound className="h-3.5 w-3.5" /> كلمة المرور
+          </button>
+          {actions}
+        </span>
+      </div>
+      {pw !== null && (
+        <form onSubmit={savePw} className="mt-2 flex gap-2">
+          <input className="input num text-start" placeholder="كلمة مرور جديدة (8 أحرف على الأقل)" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} required autoComplete="off" />
+          <button className="btn-primary shrink-0">تعيين</button>
+        </form>
+      )}
+      {msg && <p className="mt-1 text-xs text-slate-500">{msg}</p>}
+    </li>
+  );
+}
+
+function AddMember({ companyId }: { companyId: string }) {
+  const [f, setF] = useState<{ name: string; email: string; role: Role; password: string }>({ name: "", email: "", role: "admin", password: "" });
+  const [err, setErr] = useState<string | null>(null);
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    try {
+      await call("adminAddMember")({ companyId, ...f });
+      setF({ name: "", email: "", role: f.role, password: "" });
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <form onSubmit={add} className="mt-3 space-y-2">
+      <div className="grid gap-2 sm:grid-cols-5">
+        <input className="input" placeholder="الاسم" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
+        <input className="input num text-start sm:col-span-2" type="email" placeholder="البريد" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
+        <input className="input num text-start" placeholder="كلمة المرور" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} required autoComplete="off" />
+        <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
+          {(["admin", "agent", "operations", "owner"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+        </select>
+      </div>
+      <ErrorNote text={err} />
+      <button className="btn-ghost"><Plus className="h-4 w-4" /> إضافة عضو</button>
+    </form>
+  );
+}
+
+/* ───────────────────────── WhatsApp ───────────────────────── */
+
+interface WaStatus {
+  phoneNumberId?: string;
+  hasToken?: boolean;
+  hasAppSecret?: boolean;
+  verifyToken?: string;
+  lang?: string;
+  connected?: boolean;
+  displayPhone?: string;
+  verifiedName?: string;
+  quality?: string;
+  checkedAt?: number;
+  error?: string;
+}
+
+export function AdminWhatsApp() {
+  const [st, setSt] = useState<WaStatus | null>(null);
+  useEffect(() => onSnapshot(doc(db, "platform", "whatsappStatus"), (s) => setSt((s.data() as WaStatus) || {})), []);
+  const webhook = `${location.origin}/api/whatsapp`;
+  const configured = !!(st?.phoneNumberId && st.hasToken && st.hasAppSecret);
+  return (
+    <div className="space-y-6">
+      <PageHeader title="ربط الواتساب" subtitle="رقم واتساب واحد للمنصة ترسل منه كل الشركات، وكل رسالة تحمل اسم الشركة. البيانات تُحفظ في الخادم فقط." />
+
+      <div className={`card flex flex-wrap items-center justify-between gap-4 ${st?.connected ? "border-saudi-200 bg-saudi-50/40" : ""}`}>
+        <div className="flex items-center gap-4">
+          <span className={`flex h-12 w-12 items-center justify-center rounded-2xl ${st?.connected ? "bg-saudi-500 text-white" : "bg-slate-100 text-slate-400"}`}>
+            {st?.connected ? <Wifi className="h-6 w-6" /> : <WifiOff className="h-6 w-6" />}
+          </span>
+          <div>
+            <div className="font-bold">{st?.connected ? "متصل" : configured ? "محفوظ — لم يُختبر بنجاح بعد" : "غير مربوط"}</div>
+            <div className="text-sm text-slate-500">
+              {st?.connected ? <><span className="num">{st.displayPhone}</span> · {st.verifiedName}{st.quality ? ` · الجودة ${st.quality}` : ""}</> : st?.error || "أدخل بيانات الربط من Meta بالأسفل"}
+            </div>
+          </div>
+        </div>
+        {st?.checkedAt && <span className="text-xs text-slate-400">آخر فحص <span className="num">{new Date(st.checkedAt).toLocaleString("en-GB")}</span></span>}
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ConnectionForm st={st} />
+        <div className="space-y-6">
+          <div className="card space-y-3">
+            <h2 className="font-bold">الـ Webhook في Meta</h2>
+            <p className="text-sm text-slate-500">في تطبيق Meta: WhatsApp ← Configuration ← Webhook ← Edit، ثم اشترك في <span className="num font-semibold">messages</span>.</p>
+            <Field label="Callback URL"><div className="flex gap-2"><input className="input num text-start" readOnly value={webhook} /><CopyButton text={webhook} /></div></Field>
+            <Field label="Verify token">
+              <div className="flex gap-2"><input className="input num text-start" readOnly value={st?.verifyToken || "يظهر بعد حفظ بيانات الربط"} />{st?.verifyToken && <CopyButton text={st.verifyToken} />}</div>
+            </Field>
+          </div>
+          <TestCard disabled={!configured} />
+        </div>
+      </div>
+      <TemplatesCard />
+    </div>
+  );
+}
+
+function ConnectionForm({ st }: { st: WaStatus | null }) {
+  const [f, setF] = useState({ phoneNumberId: "", token: "", appSecret: "", lang: "ar" });
+  const [err, setErr] = useState<string | null>(null);
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { if (st) setF((x) => ({ ...x, phoneNumberId: x.phoneNumberId || st.phoneNumberId || "", lang: st.lang || "ar" })); }, [st]);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      await call("saveWhatsApp")(f);
+      setF({ ...f, token: "", appSecret: "" });
+      setOk(true);
+      setTimeout(() => setOk(false), 2500);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const kept = "محفوظ — اتركه فارغاً للإبقاء عليه";
+  return (
+    <form onSubmit={save} className="card space-y-4">
+      <h2 className="font-bold">بيانات الربط</h2>
+      <Field label="Phone number ID" hint="من WhatsApp ← API Setup. رقم طويل، وليس رقم الجوال.">
+        <input className="input num text-start" value={f.phoneNumberId} onChange={(e) => setF({ ...f, phoneNumberId: e.target.value.trim() })} required inputMode="numeric" />
+      </Field>
+      <Field label="Access token (دائم)" hint="من Business settings ← System users ← Generate token، بصلاحيتي whatsapp_business_messaging و whatsapp_business_management">
+        <input className="input num text-start" type="password" value={f.token} onChange={(e) => setF({ ...f, token: e.target.value })} placeholder={st?.hasToken ? kept : ""} autoComplete="off" />
+      </Field>
+      <Field label="App secret" hint="من صفحة التطبيق ← App settings ← Basic">
+        <input className="input num text-start" type="password" value={f.appSecret} onChange={(e) => setF({ ...f, appSecret: e.target.value })} placeholder={st?.hasAppSecret ? kept : ""} autoComplete="off" />
+      </Field>
+      <Field label="لغة القوالب في Meta">
+        <select className="input" value={f.lang} onChange={(e) => setF({ ...f, lang: e.target.value })}>
+          <option value="ar">Arabic (ar)</option>
+          <option value="ar_SA">Arabic — Saudi Arabia (ar_SA)</option>
+        </select>
+      </Field>
+      <ErrorNote text={err} />
+      <div className="flex items-center gap-3">
+        <button className="btn-primary" disabled={busy}>حفظ</button>
+        {ok && <span className="text-sm font-semibold text-saudi-500">تم الحفظ ✓</span>}
+      </div>
+    </form>
+  );
+}
+
+function TestCard({ disabled }: { disabled: boolean }) {
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [res, setRes] = useState<{ ok: boolean; text: string } | null>(null);
+  async function test(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setRes(null);
+    try {
+      const r = await call<unknown, { connected: boolean; error?: string; displayPhone?: string; sent: boolean | null; sendError?: string }>("testWhatsApp")({ to });
+      if (!r.connected) setRes({ ok: false, text: `فشل الاتصال: ${r.error}` });
+      else if (r.sent === false) setRes({ ok: false, text: `الاتصال سليم، لكن لم تُرسل رسالة التجربة: ${r.sendError}` });
+      else setRes({ ok: true, text: r.sent ? "الاتصال سليم، وأُرسلت رسالة تجربة (hello_world) إلى الرقم." : "الاتصال سليم." });
+    } catch (e) {
+      setRes({ ok: false, text: errorText(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={test} className="card space-y-3">
+      <h2 className="font-bold">اختبار الربط</h2>
+      <Field label="رقم لاستقبال رسالة تجربة (اختياري)" hint="يرسل قالب Meta الجاهز hello_world">
+        <input className="input num text-start" value={to} onChange={(e) => setTo(e.target.value)} placeholder="05XXXXXXXX" />
+      </Field>
+      <button className="btn-saudi" disabled={disabled || busy}>{busy ? "جارٍ الفحص…" : "اختبار"}</button>
+      {res && <p className={`rounded-xl px-3 py-2 text-sm ${res.ok ? "bg-saudi-50 text-saudi-700" : "bg-red-50 text-red-700"}`}>{res.text}</p>}
+    </form>
+  );
+}
+
+function TemplatesCard() {
+  return (
+    <div className="card space-y-4">
+      <div>
+        <h2 className="font-bold">القوالب المطلوب اعتمادها في Meta</h2>
+        <p className="text-sm text-slate-500">WhatsApp Manager ← Message templates ← Create. التصنيف Utility، واللغة نفس لغة القوالب أعلاه. انسخ الاسم والنص كما هما.</p>
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {Object.values(TEMPLATES).map((t) => (
+          <div key={t.name} className="rounded-xl border border-slate-100 bg-sand-50 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="num text-sm font-semibold">{t.name}</span>
+              <CopyButton text={t.name} />
+            </div>
+            <p className="mt-2 text-sm leading-7 text-slate-700">{t.body}</p>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs text-slate-500">{t.buttons ? `أزرار Quick reply: ${t.buttons.join(" · ")}` : "بدون أزرار"}</span>
+              <CopyButton text={t.body} />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ───────────────────────── System admins ───────────────────────── */
+
+export function AdminTeam() {
+  const [rows, setRows] = useState<(PlatformAdmin & { id: string })[]>([]);
+  const [f, setF] = useState({ name: "", email: "", password: "" });
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => onSnapshot(collection(db, "platformAdmins"), (s) => setRows(s.docs.map((d) => ({ ...(d.data() as PlatformAdmin), id: d.id })))), []);
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    try {
+      await call("addPlatformAdmin")(f);
+      setF({ name: "", email: "", password: "" });
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <div className="space-y-6">
+      <PageHeader title="مدراء النظام" subtitle="من يستطيع إضافة الشركات وإيقافها وربط الواتساب." />
+      <div className="card">
+        <ul className="divide-y divide-slate-100">
+          {rows.map((a) => (
+            <li key={a.id} className="flex items-center justify-between py-2.5 text-sm">
+              <span className="font-semibold">{a.name}</span>
+              <span className="num text-slate-500">{a.email}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <form onSubmit={add} className="card space-y-3">
+        <h2 className="font-bold">إضافة مدير نظام</h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
+          <Field label="البريد"><input className="input num text-start" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required /></Field>
+          <Field label="كلمة المرور"><input className="input num text-start" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} required autoComplete="off" /></Field>
+        </div>
+        <ErrorNote text={err} />
+        <button className="btn-primary"><Plus className="h-4 w-4" /> إضافة</button>
+      </form>
+    </div>
+  );
+}

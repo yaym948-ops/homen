@@ -1,15 +1,25 @@
-import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { useState } from "react";
-import { Logo } from "../components/Logo";
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { Bell, CalendarCheck, ShieldCheck, Sparkles } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Logo, Mark } from "../components/Logo";
 import { ErrorNote, Field } from "../components/ui";
 import { auth, call, errorText } from "../lib/firebase";
 import { useSession } from "../lib/session";
 
+/** Sign-in is email + password only. Accounts are created by the system admin or a company admin. */
 export function Login() {
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [initialized, setInitialized] = useState<boolean | null>(null);
+  useEffect(() => {
+    call<unknown, { initialized: boolean }>("platformStatus")({})
+      .then((r) => setInitialized(r.initialized))
+      .catch(() => setInitialized(true)); // if the check fails, show the normal sign-in
+  }, []);
+  return <Shell>{initialized === false ? <Setup onDone={() => setInitialized(true)} /> : <SignIn />}</Shell>;
+}
+
+function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -19,103 +29,140 @@ export function Login() {
     setErr(null);
     setBusy(true);
     try {
-      if (mode === "in") await signInWithEmailAndPassword(auth, email, password);
-      else {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
-        await updateProfile(cred.user, { displayName: name });
-      }
+      await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (e) {
       setErr(errorText(e));
-    } finally {
       setBusy(false);
     }
   }
 
   async function reset() {
+    setErr(null);
     if (!email) return setErr("اكتب بريدك أولاً");
     try {
-      await sendPasswordResetEmail(auth, email);
-      setNote("أرسلنا رابط تعيين كلمة المرور إلى بريدك");
+      await sendPasswordResetEmail(auth, email.trim());
+      setNote("إن كان البريد مسجّلاً فسيصلك رابط تعيين كلمة المرور");
     } catch (e) {
       setErr(errorText(e));
     }
   }
 
   return (
-    <Shell>
-      <form onSubmit={submit} className="space-y-4">
-        <h1 className="text-xl font-bold">{mode === "in" ? "تسجيل الدخول" : "حساب جديد لشركتك"}</h1>
-        {mode === "up" && (
-          <Field label="اسمك">
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} required />
-          </Field>
-        )}
-        <Field label="البريد الإلكتروني">
-          <input className="input num text-start" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
-        </Field>
-        <Field label="كلمة المرور">
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete={mode === "in" ? "current-password" : "new-password"} />
-        </Field>
-        <ErrorNote text={err} />
-        {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
-        <button className="btn-primary w-full" disabled={busy}>{mode === "in" ? "دخول" : "إنشاء الحساب"}</button>
-        <div className="flex justify-between text-sm">
-          <button type="button" className="font-semibold text-brand-700" onClick={() => { setMode(mode === "in" ? "up" : "in"); setErr(null); }}>
-            {mode === "in" ? "شركة جديدة؟ أنشئ حساباً" : "لديك حساب؟ سجّل الدخول"}
-          </button>
-          {mode === "in" && <button type="button" className="text-slate-500" onClick={reset}>نسيت كلمة المرور</button>}
-        </div>
-      </form>
-    </Shell>
+    <form onSubmit={submit} className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold">تسجيل الدخول</h1>
+        <p className="mt-1 text-sm text-slate-500">أدخل البريد الإلكتروني وكلمة المرور الخاصة بحسابك.</p>
+      </div>
+      <Field label="البريد الإلكتروني">
+        <input className="input num text-start" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus />
+      </Field>
+      <Field label="كلمة المرور">
+        <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+      </Field>
+      <ErrorNote text={err} />
+      {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
+      <button className="btn-primary w-full py-3 text-base" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
+      <div className="flex items-center justify-between text-sm">
+        <button type="button" className="text-slate-500 hover:text-ink-900" onClick={reset}>نسيت كلمة المرور؟</button>
+        <span className="text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</span>
+      </div>
+    </form>
   );
 }
 
-export function Onboarding() {
-  const { user, logout } = useSession();
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+/** First visit after a fresh deploy: create the system admin account. Shown only until it exists. */
+function Setup({ onDone }: { onDone: () => void }) {
+  const [f, setF] = useState({ name: "", email: "", password: "", confirm: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setErr(null);
+    if (f.password !== f.confirm) return setErr("كلمتا المرور غير متطابقتين");
+    setBusy(true);
     try {
-      await call("createCompany")({ name, phone, userName: user?.displayName || undefined });
+      await call("setupPlatform")({ name: f.name, email: f.email.trim(), password: f.password });
+      await signInWithEmailAndPassword(auth, f.email.trim(), f.password);
+      onDone();
     } catch (e) {
       setErr(errorText(e));
       setBusy(false);
     }
   }
   return (
+    <form onSubmit={submit} className="space-y-4">
+      <div>
+        <span className="eyebrow">الإعداد الأول</span>
+        <h1 className="mt-1 text-2xl font-bold">حساب مدير النظام</h1>
+        <p className="mt-1 text-sm text-slate-500">هذا الحساب يدير homen: يضيف الشركات ويربط الواتساب. يظهر هذا النموذج مرة واحدة فقط.</p>
+      </div>
+      <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={80} /></Field>
+      <Field label="البريد الإلكتروني"><input className="input num text-start" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required autoComplete="email" /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="كلمة المرور" hint="8 أحرف على الأقل"><input className="input" type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required minLength={8} autoComplete="new-password" /></Field>
+        <Field label="تأكيد كلمة المرور"><input className="input" type="password" value={f.confirm} onChange={(e) => setF({ ...f, confirm: e.target.value })} required minLength={8} autoComplete="new-password" /></Field>
+      </div>
+      <ErrorNote text={err} />
+      <button className="btn-primary w-full py-3 text-base" disabled={busy}>إنشاء الحساب والدخول</button>
+    </form>
+  );
+}
+
+/** Signed in, but the account is not linked to a company (or the company is suspended). */
+export function NoAccess({ suspended }: { suspended?: boolean }) {
+  const { logout, user } = useSession();
+  return (
     <Shell>
-      <form onSubmit={submit} className="space-y-4">
-        <h1 className="text-xl font-bold">بيانات شركتك</h1>
-        <p className="text-sm text-slate-500">يظهر اسم الشركة في رسائل الواتساب للمستأجرين وفي صفحة الخدمات.</p>
-        <Field label="اسم شركة إدارة الأملاك">
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
-        </Field>
-        <Field label="رقم التواصل" hint="يظهر في رسائل التذكير">
-          <input className="input num text-start" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05XXXXXXXX" />
-        </Field>
-        <ErrorNote text={err} />
-        <button className="btn-primary w-full" disabled={busy}>ابدأ</button>
-        <button type="button" className="w-full text-sm text-slate-500" onClick={logout}>تسجيل الخروج</button>
-      </form>
+      <div className="space-y-4 text-center">
+        <h1 className="text-xl font-bold">{suspended ? "حساب الشركة موقوف" : "الحساب غير مرتبط بشركة"}</h1>
+        <p className="text-sm text-slate-500">
+          {suspended ? "تواصل مع إدارة homen لإعادة التفعيل." : <>الحساب <span className="num">{user?.email}</span> لا يتبع أي شركة. تواصل مع مدير شركتك أو مع إدارة homen.</>}
+        </p>
+        <button className="btn-ghost w-full" onClick={logout}>تسجيل الخروج</button>
+      </div>
     </Shell>
   );
 }
 
+const FEATURES = [
+  { icon: Bell, title: "تحصيل يعمل وحده", text: "تذكير المستأجرين على الواتساب، وطلب المهلة، والإنذار النهائي." },
+  { icon: CalendarCheck, title: "تشغيل الإيجار القصير", text: "مهمة تنظيف تلقائية بعد خروج كل نزيل من تقويم المنصة." },
+  { icon: Sparkles, title: "خدمات بدفع إلكتروني", text: "صفحة خدمات لكل وحدة برمز QR، والدفع عبر مدى وApple Pay." },
+  { icon: ShieldCheck, title: "بياناتك في المملكة", text: "الخوادم في الدمام، وكل شركة معزولة عن غيرها." },
+];
+
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-50 via-white to-olive-50 p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <Logo size="text-5xl" />
-          <p className="mt-2 text-sm text-slate-500">إدارة الأملاك، والتحصيل، والتشغيل في مكان واحد</p>
+    <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
+      <main className="flex items-center justify-center bg-white px-4 py-10 sm:px-8">
+        <div className="w-full max-w-sm">
+          <div className="mb-10 lg:hidden"><Logo size="text-3xl" /></div>
+          {children}
+          <p className="mt-10 text-center text-xs text-slate-400">© homen · إدارة الأملاك بإتقان</p>
         </div>
-        <div className="card">{children}</div>
-      </div>
+      </main>
+      <aside className="najdi relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-14">
+        <div className="pointer-events-none absolute -bottom-24 -left-24 opacity-[0.07]"><Mark className="h-[520px] w-[520px]" tone="light" /></div>
+        <Logo size="text-4xl" tone="light" />
+        <div className="relative max-w-md">
+          <span className="text-sm font-semibold text-saudi-300">منصة إدارة الأملاك</span>
+          <h2 className="mt-3 text-4xl font-bold leading-[1.3] text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>،<br />والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</h2>
+          <ul className="mt-10 space-y-5">
+            {FEATURES.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-4">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 ring-1 ring-white/10"><Icon className="h-5 w-5 text-brand-300" strokeWidth={1.75} /></span>
+                <span>
+                  <span className="block font-semibold text-white">{title}</span>
+                  <span className="block text-sm leading-6 text-slate-400">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="relative flex items-center gap-2 text-xs text-slate-500">
+          <span className="h-px w-8 bg-saudi-400" /> صُنع في المملكة العربية السعودية
+        </div>
+      </aside>
     </div>
   );
 }

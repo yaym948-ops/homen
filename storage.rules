@@ -4,7 +4,8 @@ service firebase.storage {
     function member(cid) {
       return request.auth != null
         && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
-        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.companyId == cid;
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.companyId == cid
+        && firestore.get(/databases/(default)/documents/companies/$(cid)).data.get('suspended', false) != true;
     }
     // Contract files (PDF or photos) and cleaning photos, max 15 MB each.
     match /companies/{cid}/{folder}/{file=**} {

@@ -4,6 +4,7 @@ import { ErrorNote, Field, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { ROLE_LABEL, normalizePhone, type ReminderSettings, type Role, type UserProfile } from "../lib/format";
 import { useSession } from "../lib/session";
+import { MemberRow } from "./Admin";
 
 export function Settings() {
   return (
@@ -18,7 +19,7 @@ export function Settings() {
 }
 
 function Saved({ ok }: { ok: boolean }) {
-  return ok ? <span className="text-sm font-semibold text-olive-600">تم الحفظ ✓</span> : null;
+  return ok ? <span className="text-sm font-semibold text-saudi-600">تم الحفظ ✓</span> : null;
 }
 
 function CompanySettings() {
@@ -125,7 +126,7 @@ function PaymentSettings() {
       <div className="flex items-center justify-between">
         <h2 className="font-bold">الدفع الإلكتروني (ميسّر)</h2>
         {state?.enabled ? (
-          <span className="text-sm font-semibold text-olive-600">مفعّل {state.mode === "test" ? "— وضع التجربة" : "— حقيقي"}</span>
+          <span className="text-sm font-semibold text-saudi-600">مفعّل {state.mode === "test" ? "— وضع التجربة" : "— حقيقي"}</span>
         ) : (
           <span className="text-sm text-slate-400">غير مفعّل</span>
         )}
@@ -142,10 +143,10 @@ function PaymentSettings() {
 }
 
 function Team() {
-  const { cid, profile } = useSession();
+  const { cid } = useSession();
   const [members, setMembers] = useState<(UserProfile & { id: string })[]>([]);
-  const [f, setF] = useState<{ name: string; email: string; role: Role }>({ name: "", email: "", role: "agent" });
-  const [link, setLink] = useState<string | null>(null);
+  const [f, setF] = useState<{ name: string; email: string; role: Role; password: string }>({ name: "", email: "", role: "agent", password: "" });
+  const [added, setAdded] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(
     () => onSnapshot(query(collection(db, "users"), where("companyId", "==", cid)), (s) => setMembers(s.docs.map((d) => ({ ...(d.data() as UserProfile), id: d.id })))),
@@ -154,52 +155,56 @@ function Team() {
   async function add(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
+    setAdded(null);
     try {
-      const r = await call<typeof f, { link: string }>("addMember")(f);
-      setLink(r.link);
-      setF({ name: "", email: "", role: f.role });
+      await call("addMember")(f);
+      setAdded(`البريد: ${f.email}\nكلمة المرور: ${f.password}\nالرابط: ${location.origin}`);
+      setF({ name: "", email: "", role: f.role, password: "" });
     } catch (e) {
       setErr(errorText(e));
     }
   }
-  async function remove(uid: string) {
-    if (!confirm("إزالة هذا العضو؟")) return;
-    try {
-      await call("removeMember")({ uid });
-    } catch (e) {
-      alert(errorText(e));
-    }
-  }
   return (
     <div className="card space-y-4">
-      <h2 className="font-bold">فريق العمل</h2>
-      <ul className="divide-y divide-slate-100">
-        {members.map((m) => (
-          <li key={m.id} className="flex items-center justify-between py-2 text-sm">
-            <span><span className="font-semibold">{m.name}</span> <span className="num text-slate-400">{m.email}</span></span>
-            <span className="flex items-center gap-3">
-              <span className="text-slate-500">{ROLE_LABEL[m.role]}</span>
-              {m.id !== profile?.uid && <button className="text-xs text-slate-400 hover:text-red-600" onClick={() => remove(m.id)}>إزالة</button>}
-            </span>
-          </li>
-        ))}
+      <div>
+        <h2 className="font-bold">فريق العمل</h2>
+        <p className="text-sm text-slate-500">كل عضو يدخل ببريده وكلمة المرور التي تضعها له، ويمكنك تغييرها في أي وقت.</p>
+      </div>
+      <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
+        {members.map((m) => <MemberLine key={m.id} m={m} />)}
       </ul>
-      <form onSubmit={add} className="grid gap-3 sm:grid-cols-4">
-        <input className="input" placeholder="الاسم" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
-        <input className="input num text-start" type="email" placeholder="البريد" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
-        <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
-          {(["agent", "operations", "admin"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
-        </select>
+      <form onSubmit={add} className="space-y-2">
+        <div className="grid gap-2 sm:grid-cols-5">
+          <input className="input" placeholder="الاسم" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
+          <input className="input num text-start sm:col-span-2" type="email" placeholder="البريد" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
+          <input className="input num text-start" placeholder="كلمة المرور" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} required autoComplete="off" />
+          <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
+            {(["agent", "operations", "owner", "admin"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+          </select>
+        </div>
+        <ErrorNote text={err} />
         <button className="btn-ghost">إضافة عضو</button>
       </form>
-      <ErrorNote text={err} />
-      {link && (
-        <div className="rounded-xl bg-brand-50 p-3 text-sm">
-          أرسل هذا الرابط للعضو ليضع كلمة المرور:
-          <div className="num mt-1 break-all text-xs">{link}</div>
-          <button className="mt-2 text-xs font-semibold text-brand-700" onClick={() => navigator.clipboard.writeText(link)}>نسخ الرابط</button>
+      {added && (
+        <div className="rounded-xl bg-saudi-50 p-3 text-sm">
+          تمت الإضافة. أرسل له بيانات الدخول:
+          <pre className="num mt-2 whitespace-pre-wrap text-start text-xs">{added}</pre>
+          <button className="mt-2 text-xs font-semibold text-saudi-600" onClick={() => navigator.clipboard.writeText(added)}>نسخ</button>
         </div>
       )}
     </div>
   );
+}
+
+function MemberLine({ m }: { m: UserProfile & { id: string } }) {
+  const { profile } = useSession();
+  async function remove() {
+    if (!confirm("إزالة هذا العضو؟")) return;
+    try {
+      await call("removeMember")({ uid: m.id });
+    } catch (e) {
+      alert(errorText(e));
+    }
+  }
+  return <MemberRow m={m} actions={m.id !== profile?.uid && <button className="text-xs text-slate-400 hover:text-red-600" onClick={remove}>إزالة</button>} />;
 }

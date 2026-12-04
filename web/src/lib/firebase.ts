@@ -32,11 +32,22 @@ export function call<I = unknown, O = unknown>(name: string) {
 }
 
 /** Turns Firebase errors into a message for the user. */
+const AUTH_ERRORS: Record<string, string> = {
+  "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",
+  "auth/wrong-password": "البريد أو كلمة المرور غير صحيحة",
+  "auth/user-not-found": "البريد أو كلمة المرور غير صحيحة",
+  "auth/invalid-email": "البريد الإلكتروني غير صحيح",
+  "auth/user-disabled": "هذا الحساب موقوف",
+  "auth/too-many-requests": "محاولات كثيرة، حاول بعد قليل",
+  "auth/network-request-failed": "تعذّر الاتصال، تحقق من الإنترنت",
+};
+
 export function errorText(e: unknown): string {
   const err = e as { code?: string; message?: string };
+  if (err?.code && AUTH_ERRORS[err.code]) return AUTH_ERRORS[err.code];
+  // Server errors written in Arabic are meant for the user as they are.
+  if (err?.message && /[\u0600-\u06FF]/.test(err.message)) return err.message;
   if (err?.code === "permission-denied" || err?.code === "functions/permission-denied") return "ليست لديك صلاحية لهذا الإجراء";
-  if (err?.code === "auth/invalid-credential" || err?.code === "auth/wrong-password") return "البريد أو كلمة المرور غير صحيحة";
-  if (err?.code === "auth/email-already-in-use") return "البريد مسجّل مسبقاً، سجّل الدخول";
-  if (err?.code === "auth/weak-password") return "كلمة المرور قصيرة (6 أحرف على الأقل)";
   return err?.message || "حدث خطأ غير متوقع";
 }
+

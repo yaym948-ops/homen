@@ -35,7 +35,7 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
         <Stat label="مستحق خلال 7 أيام" value={<Money h={sum(dueSoon)} />} hint={`${dueSoon.length} دفعة`} />
         <Stat label="متأخر" value={<Money h={sum(late)} />} tone="text-amber-700" hint={`${late.length} دفعة`} />
         <Stat label="جاهز لطلب التنفيذ" value={execution.length} tone={execution.length ? "text-red-700" : "text-slate-900"} hint="انتهت مهلة الإنذار" />
-        <Stat label="محصّل هذا الشهر" value={<Money h={collected} />} tone="text-olive-600" />
+        <Stat label="محصّل هذا الشهر" value={<Money h={collected} />} tone="text-saudi-600" />
       </div>
       {canSeeExtensions && <PendingExtensions />}
       <section className="card mb-6 overflow-x-auto p-0">

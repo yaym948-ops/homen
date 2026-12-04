@@ -80,8 +80,10 @@ export async function syncCalendar(cid: string, calendarId: string): Promise<{ c
 
 export const syncCalendarsHourly = onSchedule({ schedule: "every 60 minutes", timeZone: "Asia/Riyadh" }, async () => {
   const cals = await db.collectionGroup("calendars").get();
+  const suspended = new Set((await db.collection("companies").where("suspended", "==", true).select().get()).docs.map((d) => d.id));
   for (const doc of cals.docs) {
     const cid = doc.ref.parent.parent!.id;
+    if (suspended.has(cid)) continue;
     try {
       await syncCalendar(cid, doc.id);
     } catch (e) {

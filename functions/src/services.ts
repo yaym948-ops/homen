@@ -4,7 +4,7 @@ import { addDays, todayRiyadh } from "./core/dates";
 import { normalizePhone } from "./core/messages";
 import { sar } from "./core/schedule";
 import type { CleaningTask, Service, ServiceOrder, Unit } from "./core/types";
-import { WHATSAPP_APP_SECRET, WHATSAPP_TOKEN, sendTemplate } from "./whatsapp";
+import { sendTemplate } from "./whatsapp";
 
 /**
  * Public services landing page: /s/{companyId}/{unitCode}. The QR code in each unit and the
@@ -103,7 +103,7 @@ interface MoyasarPayment {
 }
 
 /** Called by the landing page after Moyasar redirects back. Verifies the payment server-side. */
-export const confirmServicePayment = onCall({ secrets: [WHATSAPP_TOKEN, WHATSAPP_APP_SECRET] }, async (req) => {
+export const confirmServicePayment = onCall(async (req) => {
   const { d, companyId } = ids(req.data);
   const orderId = str(d.orderId, "orderId", 100);
   const paymentId = str(d.paymentId, "paymentId", 100);

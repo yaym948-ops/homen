@@ -194,7 +194,7 @@ export function LandingPaid() {
         {!state && !err && <p className="text-slate-500">جارٍ التحقق من الدفع…</p>}
         {ok && (
           <>
-            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-olive-100 text-3xl text-olive-600">✓</div>
+            <div className="mx-auto mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-saudi-100 text-3xl text-saudi-600">✓</div>
             <h1 className="text-xl font-bold">تم تأكيد طلبك</h1>
             <p className="mt-2 text-slate-600">{state.serviceName} بتاريخ <span className="num">{state.date}</span></p>
             <p className="mt-1 text-sm text-slate-500">وصلك التأكيد على الواتساب، وسيتواصل معك فريق التشغيل.</p>

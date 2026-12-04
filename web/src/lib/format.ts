@@ -13,13 +13,13 @@ export const INSTALLMENT_STATUS: Record<InstallmentStatus, { label: string; tone
   late: { label: "متأخرة", tone: "bg-amber-100 text-amber-800" },
   warned: { label: "أُرسل إنذار", tone: "bg-orange-100 text-orange-800" },
   execution: { label: "جاهزة لطلب التنفيذ", tone: "bg-red-100 text-red-800" },
-  paid: { label: "مسددة", tone: "bg-olive-100 text-olive-700" },
+  paid: { label: "مسددة", tone: "bg-saudi-100 text-saudi-700" },
 };
 
 export const TASK_STATUS: Record<TaskStatus, { label: string; tone: string }> = {
   pending: { label: "بانتظار التنفيذ", tone: "bg-amber-100 text-amber-800" },
   in_progress: { label: "قيد التنفيذ", tone: "bg-brand-100 text-brand-800" },
-  done: { label: "مكتملة", tone: "bg-olive-100 text-olive-700" },
+  done: { label: "مكتملة", tone: "bg-saudi-100 text-saudi-700" },
   cancelled: { label: "ملغاة", tone: "bg-slate-100 text-slate-500" },
 };
 
@@ -27,7 +27,7 @@ export const ORDER_STATUS: Record<ServiceOrderStatus, { label: string; tone: str
   awaiting_payment: { label: "بانتظار الدفع", tone: "bg-slate-100 text-slate-600" },
   paid: { label: "مدفوع", tone: "bg-brand-100 text-brand-800" },
   scheduled: { label: "مجدول", tone: "bg-brand-100 text-brand-800" },
-  done: { label: "منفّذ", tone: "bg-olive-100 text-olive-700" },
+  done: { label: "منفّذ", tone: "bg-saudi-100 text-saudi-700" },
   cancelled: { label: "ملغى", tone: "bg-slate-100 text-slate-500" },
   failed: { label: "فشل الدفع", tone: "bg-red-100 text-red-700" },
 };

@@ -194,7 +194,7 @@ export function ContractDetail() {
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <div className="card"><div className="text-sm text-slate-500">قيمة العقد</div><div className="text-xl font-bold"><Money h={contract.totalAmount} /></div></div>
-        <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-olive-600"><Money h={paid} /></div></div>
+        <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>
       </div>
       <div className="card overflow-x-auto p-0">
@@ -208,7 +208,7 @@ export function ContractDetail() {
                 <td className="td"><Money h={i.amount} /></td>
                 <td className="td"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
                 <td className="td text-xs text-slate-500">{i.sent.length}</td>
-                <td className="td text-end">{i.status !== "paid" && <button className="text-sm font-semibold text-olive-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
+                <td className="td text-end">{i.status !== "paid" && <button className="text-sm font-semibold text-saudi-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
               </tr>
             ))}
           </tbody>

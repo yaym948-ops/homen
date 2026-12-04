@@ -1,34 +1,58 @@
-import { defineSecret, defineString } from "firebase-functions/params";
 import { logger } from "firebase-functions/v2";
-import { col } from "./admin";
+import { col, db } from "./admin";
 import { TEMPLATES, render } from "./core/messages";
 import type { MessageKind, MessageLog } from "./core/types";
 
 /**
- * Placeholder used until WhatsApp is connected, so the first deploy works without Meta keys.
- * Any setting or secret holding it counts as empty everywhere (sending, signatures, verification).
+ * One WhatsApp Business number for the whole platform (homen); messages carry each company's name.
+ * The system admin enters the connection in the app (System admin → WhatsApp). The keys live in
+ * platform/whatsapp, which no browser can read; platform/whatsappStatus holds what the admin page shows.
  */
-export const NOT_SET = "not-set";
-
-/** Reads a param or secret, treating missing values and the placeholder as "". */
-export function setting(p: { value(): string }): string {
-  try {
-    const v = p.value();
-    return v && v !== NOT_SET ? v : "";
-  } catch {
-    return "";
-  }
+export interface WhatsAppConfig {
+  phoneNumberId: string;
+  token: string;
+  appSecret: string;
+  verifyToken: string;
+  lang: string;
 }
 
-// One WhatsApp Business number for the whole platform (homen). Messages carry each company's name.
-export const WHATSAPP_TOKEN = defineSecret("WHATSAPP_TOKEN");
-export const WHATSAPP_APP_SECRET = defineSecret("WHATSAPP_APP_SECRET");
-export const WHATSAPP_PHONE_NUMBER_ID = defineString("WHATSAPP_PHONE_NUMBER_ID", { default: NOT_SET });
-export const WHATSAPP_VERIFY_TOKEN = defineString("WHATSAPP_VERIFY_TOKEN", { default: NOT_SET });
-export const WHATSAPP_LANG = defineString("WHATSAPP_LANG", { default: "ar" });
+export interface WhatsAppStatus {
+  phoneNumberId: string;
+  hasToken: boolean;
+  hasAppSecret: boolean;
+  verifyToken: string;
+  lang: string;
+  updatedAt: number;
+  /** Result of the last connection test. */
+  connected?: boolean;
+  displayPhone?: string;
+  verifiedName?: string;
+  quality?: string;
+  checkedAt?: number;
+  error?: string;
+}
 
-/** Graph API base. Overridable only to point local tests at a mock server. */
-export const WHATSAPP_API_BASE = defineString("WHATSAPP_API_BASE", { default: "https://graph.facebook.com/v21.0" });
+export const configRef = () => db.collection("platform").doc("whatsapp");
+export const statusRef = () => db.collection("platform").doc("whatsappStatus");
+
+/** Graph API base. Overridable only so local tests can point at a mock server. */
+export const apiBase = () => process.env.WHATSAPP_API_BASE || "https://graph.facebook.com/v21.0";
+
+const EMPTY: WhatsAppConfig = { phoneNumberId: "", token: "", appSecret: "", verifyToken: "", lang: "ar" };
+let cache: { at: number; value: WhatsAppConfig } | null = null;
+
+/** Reads the connection, cached for a minute per instance so a burst of messages costs one read. */
+export async function getConfig(fresh = false): Promise<WhatsAppConfig> {
+  if (!fresh && cache && Date.now() - cache.at < 60_000) return cache.value;
+  const snap = await configRef().get();
+  const value = { ...EMPTY, ...((snap.data() as Partial<WhatsAppConfig>) || {}) };
+  cache = { at: Date.now(), value };
+  return value;
+}
+
+export function clearConfigCache() {
+  cache = null;
+}
 
 interface SendResult {
   status: MessageLog["status"];
@@ -36,20 +60,22 @@ interface SendResult {
   error?: string;
 }
 
-function configured(): boolean {
-  return !!setting(WHATSAPP_PHONE_NUMBER_ID) && !!setting(WHATSAPP_TOKEN);
+export async function graph(cfg: WhatsAppConfig, path: string, init?: { method?: string; body?: unknown }) {
+  const res = await fetch(`${apiBase()}/${path}`, {
+    method: init?.method || "GET",
+    headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+    body: init?.body ? JSON.stringify(init.body) : undefined,
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string } };
+  return { ok: res.ok, status: res.status, json };
 }
 
-async function post(body: unknown): Promise<SendResult> {
-  if (!configured()) return { status: "skipped", error: "WhatsApp is not configured" };
-  const res = await fetch(`${WHATSAPP_API_BASE.value()}/${WHATSAPP_PHONE_NUMBER_ID.value()}/messages`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${WHATSAPP_TOKEN.value()}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  const json = (await res.json().catch(() => ({}))) as { messages?: { id: string }[]; error?: { message?: string } };
-  if (!res.ok) return { status: "failed", error: json.error?.message || `HTTP ${res.status}` };
-  return { status: "sent", providerId: json.messages?.[0]?.id };
+async function post(body: Record<string, unknown>): Promise<SendResult> {
+  const cfg = await getConfig();
+  if (!cfg.phoneNumberId || !cfg.token) return { status: "skipped", error: "WhatsApp is not configured" };
+  const r = await graph(cfg, `${cfg.phoneNumberId}/messages`, { method: "POST", body: { messaging_product: "whatsapp", ...body } });
+  if (!r.ok) return { status: "failed", error: r.json.error?.message || `HTTP ${r.status}` };
+  return { status: "sent", providerId: (r.json.messages as { id: string }[] | undefined)?.[0]?.id };
 }
 
 export interface TemplateMessage {
@@ -71,12 +97,8 @@ export async function sendTemplate(m: TemplateMessage): Promise<SendResult> {
   );
   let result: SendResult;
   try {
-    result = await post({
-      messaging_product: "whatsapp",
-      to: m.to,
-      type: "template",
-      template: { name: t.name, language: { code: WHATSAPP_LANG.value() }, components },
-    });
+    const lang = (await getConfig()).lang || "ar";
+    result = await post({ to: m.to, type: "template", template: { name: t.name, language: { code: lang }, components } });
   } catch (e) {
     result = { status: "failed", error: String(e) };
   }
@@ -89,7 +111,7 @@ export async function sendTemplate(m: TemplateMessage): Promise<SendResult> {
 export async function sendText(companyId: string, to: string, body: string, kind: MessageKind = "other"): Promise<SendResult> {
   let result: SendResult;
   try {
-    result = await post({ messaging_product: "whatsapp", to, type: "text", text: { body } });
+    result = await post({ to, type: "text", text: { body } });
   } catch (e) {
     result = { status: "failed", error: String(e) };
   }

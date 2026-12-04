@@ -2,13 +2,15 @@ import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { auth, db } from "./firebase";
-import type { Company, UserProfile } from "./format";
+import type { Company, PlatformAdmin, UserProfile } from "./format";
 
 interface Session {
   loading: boolean;
   user: User | null;
   profile: (UserProfile & { uid: string }) | null;
   company: (Company & { id: string }) | null;
+  /** Runs homen itself: companies and the WhatsApp connection. */
+  platformAdmin: PlatformAdmin | null;
   cid: string;
   logout: () => Promise<void>;
 }
@@ -20,19 +22,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [profile, setProfile] = useState<Session["profile"]>(null);
-  const [profileReady, setProfileReady] = useState(false);
+  const [profileFor, setProfileFor] = useState<string | null | undefined>(undefined);
   const [company, setCompany] = useState<Session["company"]>(null);
+  const [platformAdmin, setPlatformAdmin] = useState<PlatformAdmin | null>(null);
+  const [adminFor, setAdminFor] = useState<string | null | undefined>(undefined);
 
   useEffect(() => onAuthStateChanged(auth, (u) => { setUser(u); setAuthReady(true); }), []);
 
   useEffect(() => {
     setProfile(null);
-    setProfileReady(false);
-    if (!user) { setProfileReady(true); return; }
+    if (!user) { setProfileFor(null); return; }
     return onSnapshot(doc(db, "users", user.uid), (s) => {
       setProfile(s.exists() ? { ...(s.data() as UserProfile), uid: user.uid } : null);
-      setProfileReady(true);
-    }, () => setProfileReady(true));
+      setProfileFor(user.uid);
+    }, () => setProfileFor(user.uid));
+  }, [user]);
+
+  useEffect(() => {
+    setPlatformAdmin(null);
+    if (!user) { setAdminFor(null); return; }
+    return onSnapshot(doc(db, "platformAdmins", user.uid), (s) => {
+      setPlatformAdmin(s.exists() ? (s.data() as PlatformAdmin) : null);
+      setAdminFor(user.uid);
+    }, () => setAdminFor(user.uid));
   }, [user]);
 
   useEffect(() => {
@@ -43,9 +55,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }, [profile?.companyId]);
 
-  const loading = !authReady || !profileReady || (!!profile && !company);
+  // Each lookup counts as ready only once it has answered for the current user, so there is
+  // never a render where a just-signed-in user looks like they have no profile or no admin role.
+  const uid = user?.uid ?? null;
+  const loading = !authReady || profileFor !== uid || adminFor !== uid || (!!profile && !company);
   return (
-    <Ctx.Provider value={{ loading, user, profile, company, cid: profile?.companyId || "", logout: () => signOut(auth) }}>
+    <Ctx.Provider value={{ loading, user, profile, company, platformAdmin, cid: profile?.companyId || "", logout: () => signOut(auth) }}>
       {children}
     </Ctx.Provider>
   );

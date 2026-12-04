@@ -105,7 +105,7 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
       <td className="td whitespace-nowrap text-end">
         {i.warningPending && <button className="me-3 text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}
         {i.status !== "paid" ? (
-          <button className="text-sm font-semibold text-olive-600" onClick={onPay}>تسجيل سداد</button>
+          <button className="text-sm font-semibold text-saudi-600" onClick={onPay}>تسجيل سداد</button>
         ) : (
           <span className="num text-xs text-slate-400">{i.paidAt ? new Date(i.paidAt).toLocaleDateString("en-CA") : ""}</span>
         )}
@@ -146,7 +146,7 @@ export function PayModal({ inst, onClose }: { inst: WithId<Installment> | null; 
           </Field>
           <Field label="ملاحظة (طريقة الدفع، رقم الحوالة)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
           <ErrorNote text={err} />
-          <button className="btn-olive w-full">تأكيد السداد</button>
+          <button className="btn-saudi w-full">تأكيد السداد</button>
         </form>
       )}
     </Modal>
@@ -188,7 +188,7 @@ export function Extensions() {
               <div className="col-span-2">الموعد المطلوب: <span className="num font-semibold">{r.requestedUntil}</span></div>
             </div>
             <div className="mt-4 flex gap-2">
-              <button className="btn-olive flex-1" disabled={busy === r.id} onClick={() => decide(r.id, true)}>موافقة</button>
+              <button className="btn-saudi flex-1" disabled={busy === r.id} onClick={() => decide(r.id, true)}>موافقة</button>
               <button className="btn-danger flex-1" disabled={busy === r.id} onClick={() => decide(r.id, false)}>رفض</button>
             </div>
           </div>
@@ -205,7 +205,7 @@ export function Extensions() {
                     <td className="td">{r.tenantName}</td>
                     <td className="td">{r.unitName}</td>
                     <td className="td num">{r.requestedUntil}</td>
-                    <td className="td">{r.status === "approved" ? <Badge tone="bg-olive-100 text-olive-700">موافق</Badge> : <Badge tone="bg-red-100 text-red-700">مرفوض</Badge>}</td>
+                    <td className="td">{r.status === "approved" ? <Badge tone="bg-saudi-100 text-saudi-700">موافق</Badge> : <Badge tone="bg-red-100 text-red-700">مرفوض</Badge>}</td>
                   </tr>
                 ))}
               </tbody>

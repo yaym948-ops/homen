@@ -9,9 +9,8 @@ import { EXTENSION_OPTIONS, extensionPayload, parseExtensionPayload, rentParams 
 import { decide, effectiveDue, warningDeadline } from "./core/reminders";
 import { generateSchedule } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
-import { WHATSAPP_APP_SECRET, WHATSAPP_TOKEN, WHATSAPP_VERIFY_TOKEN, sendTemplate, sendText, setting } from "./whatsapp";
+import { getConfig, sendTemplate, sendText } from "./whatsapp";
 
-const secrets = [WHATSAPP_TOKEN, WHATSAPP_APP_SECRET];
 
 // ---------------------------------------------------------------- contracts
 
@@ -129,23 +128,24 @@ async function runCompany(cid: string, today: ISODate) {
   return counts;
 }
 
-export const dailyReminders = onSchedule({ schedule: "0 9 * * *", timeZone: "Asia/Riyadh", secrets }, async () => {
+export const dailyReminders = onSchedule({ schedule: "0 9 * * *", timeZone: "Asia/Riyadh" }, async () => {
   const today = todayRiyadh();
-  const companies = await db.collection("companies").select().get();
+  const companies = await db.collection("companies").select("suspended").get();
   for (const c of companies.docs) {
+    if (c.get("suspended")) continue;
     const counts = await runCompany(c.id, today);
     logger.info("Reminders run", { cid: c.id, today, ...counts });
   }
 });
 
 /** Lets an agent run today's reminders now (e.g. right after uploading contracts). */
-export const runRemindersNow = onCall({ secrets }, async (req) => {
+export const runRemindersNow = onCall(async (req) => {
   const me = await requireMember(req);
   return runCompany(me.companyId, todayRiyadh());
 });
 
 /** Sends a final warning that was held for the agent's approval. */
-export const approveWarning = onCall({ secrets }, async (req) => {
+export const approveWarning = onCall(async (req) => {
   const me = await requireMember(req);
   const id = str(req.data?.installmentId, "installmentId", 100);
   const company = await getCompany(me.companyId);
@@ -161,7 +161,7 @@ export const approveWarning = onCall({ secrets }, async (req) => {
 // ---------------------------------------------------------------- extensions
 
 /** Agent approves or rejects a tenant's extension request; the tenant is told on WhatsApp. */
-export const decideExtension = onCall({ secrets }, async (req) => {
+export const decideExtension = onCall(async (req) => {
   const me = await requireMember(req);
   const id = str(req.data?.requestId, "requestId", 100);
   const approve = req.data?.approve === true;
@@ -235,8 +235,8 @@ async function handleExtension(from: string, payload: string): Promise<void> {
   await sendText(p.companyId, from, `تم استلام طلب المهلة حتى ${until} للوحدة ${inst.unitName}، وسيتم الرد عليكم قريباً. — ${company.displayName}`, "extension_received");
 }
 
-function validSignature(raw: Buffer, header: string | undefined): boolean {
-  const secret = setting(WHATSAPP_APP_SECRET);
+async function validSignature(raw: Buffer, header: string | undefined): Promise<boolean> {
+  const secret = (await getConfig()).appSecret;
   if (!secret || !header?.startsWith("sha256=")) return false;
   const expected = createHmac("sha256", secret).update(raw).digest("hex");
   const got = header.slice(7);
@@ -254,9 +254,9 @@ interface WaMessage {
 }
 
 /** WhatsApp Cloud API webhook: verification (GET) and incoming messages (POST). */
-export const whatsappWebhook = onRequest({ secrets }, async (req, res) => {
+export const whatsappWebhook = onRequest(async (req, res) => {
   if (req.method === "GET") {
-    const verify = setting(WHATSAPP_VERIFY_TOKEN);
+    const verify = (await getConfig(true)).verifyToken;
     const ok = req.query["hub.mode"] === "subscribe" && !!verify && req.query["hub.verify_token"] === verify;
     if (ok) res.status(200).send(String(req.query["hub.challenge"] ?? ""));
     else res.sendStatus(403);
@@ -266,7 +266,7 @@ export const whatsappWebhook = onRequest({ secrets }, async (req, res) => {
     res.sendStatus(405);
     return;
   }
-  if (!validSignature(req.rawBody, req.get("x-hub-signature-256"))) {
+  if (!(await validSignature(req.rawBody, req.get("x-hub-signature-256")))) {
     res.sendStatus(401);
     return;
   }

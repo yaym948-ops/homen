@@ -1,11 +1,12 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { Layout } from "./components/Layout";
-import { Logo } from "./components/Logo";
+import { AdminLayout, Layout } from "./components/Layout";
+import { Mark } from "./components/Logo";
+import { AdminCompanies, AdminTeam, AdminWhatsApp } from "./pages/Admin";
 import { useSession } from "./lib/session";
 import { ContractDetail, Contracts } from "./pages/Contracts";
 import { Dashboard } from "./pages/Dashboard";
 import { Landing, LandingPaid } from "./pages/Landing";
-import { Login, Onboarding } from "./pages/Login";
+import { Login, NoAccess } from "./pages/Login";
 import { ShortTerm, Tasks } from "./pages/Operations";
 import { Extensions, Payments } from "./pages/Payments";
 import { Messages, Services } from "./pages/Services";
@@ -15,17 +16,26 @@ import { Units } from "./pages/Units";
 function Splash() {
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <div className="animate-pulse"><Logo size="text-5xl" /></div>
+      <div className="animate-pulse"><Mark className="h-16 w-16" /></div>
     </div>
   );
 }
 
 function Private() {
-  const { loading, user, profile } = useSession();
+  const { loading, user, profile, company, platformAdmin } = useSession();
   if (loading) return <Splash />;
   if (!user) return <Login />;
-  if (!profile) return <Onboarding />;
+  if (!profile) return platformAdmin ? <Navigate to="/admin" replace /> : <NoAccess />;
+  if (company?.suspended) return <NoAccess suspended />;
   return <Layout />;
+}
+
+function PlatformOnly() {
+  const { loading, user, platformAdmin } = useSession();
+  if (loading) return <Splash />;
+  if (!user) return <Login />;
+  if (!platformAdmin) return <Navigate to="/" replace />;
+  return <AdminLayout />;
 }
 
 export function App() {
@@ -34,6 +44,12 @@ export function App() {
       {/* Public services landing page (QR in each unit) */}
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
+      <Route path="/admin" element={<PlatformOnly />}>
+        <Route index element={<AdminCompanies />} />
+        <Route path="whatsapp" element={<AdminWhatsApp />} />
+        <Route path="team" element={<AdminTeam />} />
+        <Route path="*" element={<Navigate to="/admin" replace />} />
+      </Route>
       <Route element={<Private />}>
         <Route index element={<Dashboard />} />
         <Route path="contracts" element={<Contracts />} />

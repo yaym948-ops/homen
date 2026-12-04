@@ -161,7 +161,7 @@ export function Tasks() {
                 {t.notes && <p className="mt-2 text-xs text-slate-500">{t.notes}</p>}
                 <div className="mt-4 flex gap-2">
                   {t.status === "pending" && <button className="btn-ghost flex-1" onClick={() => setStatus(t.id, "in_progress")}>بدء</button>}
-                  <button className="btn-olive flex-1" onClick={() => setDoneTask(t)}>إنهاء مع الصور</button>
+                  <button className="btn-saudi flex-1" onClick={() => setDoneTask(t)}>إنهاء مع الصور</button>
                 </div>
               </div>
             );
@@ -249,7 +249,7 @@ function DoneModal({ task, onClose }: { task: WithId<CleaningTask> | null; onClo
         </Field>
         <Field label="ملاحظات (أضرار، نواقص)"><textarea className="input" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         <ErrorNote text={err} />
-        <button className="btn-olive w-full" disabled={busy} onClick={save}>{busy ? "جارٍ الرفع…" : "تأكيد الإنهاء"}</button>
+        <button className="btn-saudi w-full" disabled={busy} onClick={save}>{busy ? "جارٍ الرفع…" : "تأكيد الإنهاء"}</button>
       </div>
     </Modal>
   );

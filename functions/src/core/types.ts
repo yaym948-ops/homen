@@ -41,6 +41,17 @@ export interface Company {
   logoUrl?: string;
   reminders: ReminderSettings;
   createdAt: number;
+  /** Set by the system admin: members can't sign in, no reminders, the services page is closed. */
+  suspended?: boolean;
+  /** Free-text plan / subscription note kept by the system admin. */
+  plan?: string;
+}
+
+/** platformAdmins/{uid}: people who run homen itself (companies, WhatsApp connection). */
+export interface PlatformAdmin {
+  name: string;
+  email: string;
+  createdAt: number;
 }
 
 export interface Property {

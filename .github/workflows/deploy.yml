@@ -4,8 +4,7 @@ name: Deploy to Firebase
 # Blaze plan; "web" deploys only the web app and Firestore rules, which work on the free plan.
 # Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the JSON key of a service account
 # that can deploy). The project id, region and web app settings are read from the project itself.
-# Optional: WHATSAPP_TOKEN, WHATSAPP_APP_SECRET (secrets) and WHATSAPP_PHONE_NUMBER_ID,
-# WHATSAPP_VERIFY_TOKEN (variables). Until they are set, reminders are logged but not sent.
+# WhatsApp and company details are managed inside the app (System admin), not here.
 
 on:
   workflow_dispatch:
@@ -59,30 +58,11 @@ jobs:
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
 
-      - name: WhatsApp settings
+      - name: Configure
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}
-          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
-          WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
-          WHATSAPP_PHONE_NUMBER_ID: ${{ vars.WHATSAPP_PHONE_NUMBER_ID }}
-          WHATSAPP_VERIFY_TOKEN: ${{ vars.WHATSAPP_VERIFY_TOKEN }}
-        run: |
-          {
-            echo "WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-not-set}"
-            echo "WHATSAPP_VERIFY_TOKEN=${WHATSAPP_VERIFY_TOKEN:-not-set}"
-          } > "functions/.env.$PROJECT"
-          # Region (from the Firestore location) and the web app settings.
-          node scripts/configure.mjs "$PROJECT"
-          [ "${{ inputs.target }}" = web ] && exit 0
-          for NAME in WHATSAPP_TOKEN WHATSAPP_APP_SECRET; do
-            VALUE="${!NAME}"
-            if [ -n "$VALUE" ]; then
-              printf '%s' "$VALUE" | npx firebase functions:secrets:set "$NAME" --data-file=- --project "$PROJECT" --force --non-interactive
-            elif ! npx firebase functions:secrets:access "$NAME" --project "$PROJECT" > /dev/null 2>&1; then
-              # Placeholder so functions can deploy before WhatsApp is connected; the code treats it as empty.
-              printf 'not-set' | npx firebase functions:secrets:set "$NAME" --data-file=- --project "$PROJECT" --force --non-interactive
-            fi
-          done
+        # Region (from the Firestore location) and the web app settings.
+        run: node scripts/configure.mjs "$PROJECT"
 
       - name: Deploy
         env:
@@ -103,4 +83,4 @@ jobs:
           echo "### homen is live" >> "$GITHUB_STEP_SUMMARY"
           echo "- App: https://$PROJECT.web.app" >> "$GITHUB_STEP_SUMMARY"
           [ "${{ inputs.target }}" = web ] && echo "- Web app only: sign-up, reminders and payments need the full deploy (Blaze plan)." >> "$GITHUB_STEP_SUMMARY" && exit 0
-          echo "- WhatsApp webhook: https://$PROJECT.web.app/api/whatsapp" >> "$GITHUB_STEP_SUMMARY"
+          echo "- First visit: create the system admin account on the login page." >> "$GITHUB_STEP_SUMMARY"

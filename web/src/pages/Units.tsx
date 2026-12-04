@@ -9,7 +9,7 @@ import { useSession } from "../lib/session";
 
 const STATUS: Record<UnitStatus, { label: string; tone: string }> = {
   vacant: { label: "شاغرة", tone: "bg-slate-100 text-slate-600" },
-  rented: { label: "مؤجرة", tone: "bg-olive-100 text-olive-700" },
+  rented: { label: "مؤجرة", tone: "bg-saudi-100 text-saudi-700" },
   maintenance: { label: "صيانة", tone: "bg-amber-100 text-amber-800" },
   cleaning: { label: "تنظيف", tone: "bg-brand-100 text-brand-800" },
 };

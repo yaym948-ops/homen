@@ -157,7 +157,7 @@ export function Messages() {
                   <td className="td num text-xs">{m.to}</td>
                   <td className="td max-w-md text-xs text-slate-600">{m.body}</td>
                   <td className="td">
-                    {m.status === "sent" && <Badge tone="bg-olive-100 text-olive-700">أُرسلت</Badge>}
+                    {m.status === "sent" && <Badge tone="bg-saudi-100 text-saudi-700">أُرسلت</Badge>}
                     {m.status === "failed" && <Badge tone="bg-red-100 text-red-700">فشلت</Badge>}
                     {m.status === "skipped" && <Badge tone="bg-slate-100 text-slate-500">لم تُرسل</Badge>}
                     {m.error && <div className="mt-1 text-xs text-red-600">{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}

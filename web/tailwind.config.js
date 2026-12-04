@@ -4,13 +4,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        // homen identity: turquoise "home" + olive green "n"
-        brand: { 50: "#ECFAF9", 100: "#CFF2F0", 200: "#9FE5E1", 400: "#3CC6C1", 500: "#19B3AE", 600: "#0F9A96", 700: "#0B7B78", 800: "#0A615F" },
-        olive: { 50: "#F4F6EA", 100: "#E4EAC8", 400: "#8A9E3E", 500: "#6B7F2A", 600: "#556622", 700: "#43501C" },
+        // homen identity: turquoise "home" + Saudi green "n" (the flag green, #006C35), on deep ink.
+        brand: { 50: "#ECFAF9", 100: "#CFF2F0", 200: "#9FE5E1", 300: "#6DD6D1", 400: "#3CC6C1", 500: "#19B3AE", 600: "#0F9A96", 700: "#0B7B78", 800: "#0A615F", 900: "#084B4A" },
+        saudi: { 50: "#E9F6EF", 100: "#CBEBD9", 200: "#97D6B3", 300: "#5DBB87", 400: "#2A9A5E", 500: "#006C35", 600: "#005C2D", 700: "#004B25", 800: "#003B1D", 900: "#002A15" },
+        ink: { 700: "#163737", 800: "#0F2A2A", 900: "#0A1F1F", 950: "#061515" },
+        sand: { 50: "#FBF9F4", 100: "#F4EFE3" },
       },
       fontFamily: {
         sans: ['"IBM Plex Sans Arabic"', "system-ui", "sans-serif"],
         logo: ['"Poppins"', "system-ui", "sans-serif"],
+      },
+      boxShadow: {
+        soft: "0 1px 2px rgba(10,31,31,.04), 0 8px 24px -12px rgba(10,31,31,.12)",
       },
     },
   },
