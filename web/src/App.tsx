@@ -19,6 +19,7 @@ import { Extensions, Payments } from "./pages/Payments";
 import { Messages, Services } from "./pages/Services";
 import { Settings } from "./pages/Settings";
 import { Units } from "./pages/Units";
+import { OwnerDetail, Owners } from "./pages/Owners";
 
 function Splash() {
   return (
@@ -109,6 +110,8 @@ export function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="extensions" element={<Extensions />} />
         <Route path="units" element={<Units />} />
+        <Route path="owners" element={<Owners />} />
+        <Route path="owners/:id" element={<OwnerDetail />} />
         <Route path="tasks" element={<Tasks />} />
         <Route path="services" element={<Services />} />
         <Route path="messages" element={<Messages />} />

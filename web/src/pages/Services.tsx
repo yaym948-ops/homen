@@ -135,6 +135,7 @@ const KIND_LABEL: Record<string, string> = {
   extension_approved: "موافقة على مهلة",
   extension_rejected: "رفض مهلة",
   service_paid: "تأكيد خدمة",
+  owner_statement: "كشف مالك",
   other: "أخرى",
 };
 

@@ -29,3 +29,4 @@ export {
   testWhatsApp,
   adminStats,
 } from "./platform";
+export { sendOwnerStatement, monthlyOwnerStatements } from "./owners";

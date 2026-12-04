@@ -37,3 +37,5 @@ export const ORDER_STATUS: Record<ServiceOrderStatus, { label: string; tone: str
 export const ROLE_LABEL: Record<Role, string> = { admin: "مدير", agent: "وكيل", operations: "تشغيل", owner: "مالك" };
 
 export const FREQUENCY_LABEL: Record<number, string> = { 1: "شهري", 3: "ربع سنوي", 6: "نصف سنوي", 12: "سنوي (دفعة واحدة)" };
+export type * from "../../../functions/src/core/statement";
+export { buildStatement, monthRange, EXPENSE_CATEGORIES, paidDay } from "../../../functions/src/core/statement";

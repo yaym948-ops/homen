@@ -1,0 +1,424 @@
+import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { ArrowLeft, Banknote, Landmark, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { call, db, errorText, storage } from "../lib/firebase";
+import {
+  EXPENSE_CATEGORIES,
+  buildStatement,
+  monthRange,
+  normalizePhone,
+  toHalalas,
+  todayRiyadh,
+  type Expense,
+  type Installment,
+  type OwnerAccount,
+  type Payout,
+  type Property,
+  type Unit,
+} from "../lib/format";
+import { useCompanyCollection, type WithId } from "../lib/hooks";
+import { useSession } from "../lib/session";
+
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
+
+/* ───────── Owners list ───────── */
+
+export function Owners() {
+  const { rows: owners, loading } = useCompanyCollection<OwnerAccount>("owners");
+  const { rows: properties } = useCompanyCollection<Property>("properties");
+  const [edit, setEdit] = useState<WithId<OwnerAccount> | "new" | null>(null);
+  const unassigned = properties.filter((p) => !p.ownerId || !owners.some((o) => o.id === p.ownerId));
+  return (
+    <div>
+      <PageHeader title="الملاك والكشوف" subtitle="عمولة الإدارة، ومصاريف العقارات، والتحويلات للملاك، وكشف حساب شهري" actions={<button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> مالك جديد</button>} />
+      {!loading && owners.length === 0 && <Empty>أضف الملاك واربط كل مالك بعقاراته، ليصدر له كشف حساب شهري.</Empty>}
+      {unassigned.length > 0 && owners.length > 0 && (
+        <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">عقارات بلا مالك: {unassigned.map((p) => p.name).join("، ")} — لن تظهر في أي كشف.</p>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {owners.map((o) => {
+          const props = properties.filter((p) => p.ownerId === o.id);
+          return (
+            <div key={o.id} className="card flex flex-col gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Link to={`/owners/${o.id}`} className="block truncate text-lg font-bold hover:text-brand-700">{o.name}</Link>
+                  <div className="num text-xs text-slate-400">+{o.phone}</div>
+                </div>
+                <button className="btn-ghost px-2.5" onClick={() => setEdit(o)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {props.map((p) => <Badge key={p.id} tone="bg-sand-100 text-slate-600">{p.name}</Badge>)}
+                {props.length === 0 && <span className="text-xs text-slate-400">لا عقارات مرتبطة</span>}
+              </div>
+              <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
+                <span className="text-slate-500">العمولة <span className="num font-semibold text-ink-900">{o.managementFeePct || 0}%</span> من المحصّل</span>
+                <Link to={`/owners/${o.id}`} className="font-semibold text-brand-700">الكشف ←</Link>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {edit && <OwnerForm owner={edit === "new" ? null : edit} properties={properties} onClose={() => setEdit(null)} />}
+    </div>
+  );
+}
+
+function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount> | null; properties: WithId<Property>[]; onClose: () => void }) {
+  const { cid } = useSession();
+  const [f, setF] = useState({ name: owner?.name || "", phone: owner?.phone ? `+${owner.phone}` : "", iban: owner?.iban || "", fee: String(owner?.managementFeePct ?? 5) });
+  const [picked, setPicked] = useState<Set<string>>(new Set(properties.filter((p) => owner && p.ownerId === owner.id).map((p) => p.id)));
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    const phone = normalizePhone(f.phone);
+    if (!phone) return setErr("رقم الجوال غير صحيح");
+    const pct = Number(f.fee);
+    if (!(pct >= 0 && pct <= 100)) return setErr("العمولة بين 0 و100");
+    setBusy(true);
+    try {
+      const data: OwnerAccount = { name: f.name.trim(), phone, iban: f.iban.replace(/\s/g, "").toUpperCase(), managementFeePct: pct, createdAt: owner?.createdAt || Date.now() };
+      const id = owner ? owner.id : (await addDoc(collection(db, "companies", cid, "owners"), data)).id;
+      if (owner) await setDoc(doc(db, "companies", cid, "owners", id), data);
+      await Promise.all(
+        properties.map((p) => {
+          const want = picked.has(p.id);
+          if (want && p.ownerId !== id) return updateDoc(doc(db, "companies", cid, "properties", p.id), { ownerId: id });
+          if (!want && p.ownerId === id) return updateDoc(doc(db, "companies", cid, "properties", p.id), { ownerId: "" });
+          return null;
+        }),
+      );
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  const toggle = (id: string) => { const s = new Set(picked); if (s.has(id)) s.delete(id); else s.add(id); setPicked(s); };
+  return (
+    <Modal open title={owner ? `تعديل ${owner.name}` : "مالك جديد"} onClose={onClose}>
+      <form onSubmit={save} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={100} /></Field>
+          <Field label="الجوال (واتساب)"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required placeholder="05xxxxxxxx" /></Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
+          <Field label="الآيبان" hint="يظهر في الكشف لتحويل المستحقات"><input className="input num text-start" value={f.iban} onChange={(e) => setF({ ...f, iban: e.target.value })} placeholder="SA…" maxLength={34} /></Field>
+          <Field label="العمولة %" hint="من المحصّل"><input className="input num" type="number" min={0} max={100} step="0.5" value={f.fee} onChange={(e) => setF({ ...f, fee: e.target.value })} required /></Field>
+        </div>
+        <div>
+          <span className="label">عقاراته</span>
+          {properties.length === 0 ? <p className="text-sm text-slate-400">أضف العقارات من صفحة العقارات والوحدات أولاً.</p> : (
+            <div className="flex flex-wrap gap-2">
+              {properties.map((p) => (
+                <button type="button" key={p.id} onClick={() => toggle(p.id)} className={`rounded-full px-3 py-1 text-sm ring-1 ${picked.has(p.id) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{p.name}</button>
+              ))}
+            </div>
+          )}
+        </div>
+        <ErrorNote text={err} />
+        <button className="btn-primary w-full" disabled={busy}>حفظ</button>
+      </form>
+    </Modal>
+  );
+}
+
+/* ───────── Statement ───────── */
+
+/** Paid installments of the given units, live (Firestore `in` takes 30 values per query). */
+function usePaidInstallments(unitIds: string[]) {
+  const { cid } = useSession();
+  const [rows, setRows] = useState<WithId<Installment>[]>([]);
+  const key = unitIds.slice().sort().join(",");
+  useEffect(() => {
+    if (!cid || !unitIds.length) { setRows([]); return; }
+    const chunks: string[][] = [];
+    for (let i = 0; i < unitIds.length; i += 30) chunks.push(unitIds.slice(i, i + 30));
+    const parts: WithId<Installment>[][] = chunks.map(() => []);
+    const unsub = chunks.map((c, i) =>
+      onSnapshot(query(collection(db, "companies", cid, "installments"), where("unitId", "in", c), where("status", "==", "paid")), (s) => {
+        parts[i] = s.docs.map((d) => ({ ...(d.data() as Installment), id: d.id }));
+        setRows(parts.flat());
+      }),
+    );
+    return () => unsub.forEach((u) => u());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cid, key]);
+  return rows;
+}
+
+function Attachment({ path }: { path: string }) {
+  return (
+    <button className="no-print inline-flex items-center gap-1 text-xs font-semibold text-brand-700" onClick={async () => window.open(await getDownloadURL(ref(storage, path)), "_blank")}>
+      <Paperclip className="h-3.5 w-3.5" /> المرفق
+    </button>
+  );
+}
+
+export function OwnerDetail() {
+  const { id = "" } = useParams();
+  const { company, profile, cid } = useSession();
+  const isAdmin = profile?.role === "admin";
+  const [month, setMonth] = useState(todayRiyadh().slice(0, 7));
+  const [modal, setModal] = useState<"expense" | "payout" | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const { rows: owners } = useCompanyCollection<OwnerAccount>("owners");
+  const { rows: properties } = useCompanyCollection<Property>("properties", [where("ownerId", "==", id)], [id]);
+  const { rows: allUnits } = useCompanyCollection<Unit>("units");
+  const { rows: expenses } = useCompanyCollection<Expense>("expenses", [where("ownerId", "==", id)], [id]);
+  const { rows: payouts } = useCompanyCollection<Payout>("payouts", [where("ownerId", "==", id)], [id]);
+  const owner = owners.find((o) => o.id === id);
+  const propIds = new Set(properties.map((p) => p.id));
+  const units = allUnits.filter((u) => propIds.has(u.propertyId));
+  const installments = usePaidInstallments(units.map((u) => u.id));
+  const s = useMemo(
+    () => buildStatement({ feePct: owner?.managementFeePct || 0, ...monthRange(month), installments, expenses, payouts }),
+    [owner?.managementFeePct, month, installments, expenses, payouts],
+  );
+  const { from, to } = monthRange(month);
+  const monthExpenses = expenses.filter((e) => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+  const monthPayouts = payouts.filter((p) => p.date >= from && p.date <= to).sort((a, b) => a.date.localeCompare(b.date));
+
+  async function send() {
+    setMsg(null);
+    setSending(true);
+    try {
+      await call("sendOwnerStatement")({ ownerId: id, month });
+      setMsg(`أُرسل ملخص ${monthLabel(month)} إلى المالك على واتساب`);
+    } catch (e) {
+      setMsg(errorText(e));
+    } finally {
+      setSending(false);
+    }
+  }
+  async function remove(kind: "expenses" | "payouts", rowId: string) {
+    if (!confirm("حذف هذا القيد؟")) return;
+    await deleteDoc(doc(db, "companies", cid, kind, rowId)).catch((e) => setMsg(errorText(e)));
+  }
+
+  if (!owner) return <div className="text-sm text-slate-400">…</div>;
+  const neg = (h: number) => (h ? <span className="text-red-700"><Money h={-h} /></span> : <Money h={0} />);
+  return (
+    <div className="space-y-6">
+      <div className="no-print flex flex-wrap items-center justify-between gap-3">
+        <Link to="/owners" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-900"><ArrowLeft className="h-4 w-4 rotate-180" /> الملاك</Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <input type="month" className="input num w-auto py-2" value={month} max={todayRiyadh().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="الشهر" />
+          <button className="btn-ghost" onClick={() => setModal("expense")}><Receipt className="h-4 w-4" /> مصروف</button>
+          <button className="btn-ghost" onClick={() => setModal("payout")}><Banknote className="h-4 w-4" /> تحويل للمالك</button>
+          <button className="btn-ghost" onClick={() => window.print()}><Printer className="h-4 w-4" /> PDF</button>
+          <button className="btn-saudi" onClick={send} disabled={sending}><MessageCircle className="h-4 w-4" /> واتساب</button>
+        </div>
+      </div>
+      {msg && <p className="no-print rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{msg}</p>}
+
+      <article className="card space-y-6 print:p-0">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
+          <div>
+            <div className="eyebrow">كشف حساب مالك</div>
+            <h1 className="mt-1 text-2xl font-bold">{owner.name}</h1>
+            <div className="mt-1 text-sm text-slate-500">
+              {properties.map((p) => p.name).join("، ") || "بلا عقارات"} · العمولة <span className="num">{owner.managementFeePct || 0}%</span> من المحصّل
+            </div>
+            {owner.iban && <div className="num mt-1 text-xs text-slate-400">IBAN {owner.iban}</div>}
+          </div>
+          <div className="text-end">
+            <div className="flex items-center justify-end gap-2 font-bold"><Landmark className="h-4 w-4 text-brand-600" /> {company?.displayName}</div>
+            <div className="mt-1 text-sm text-slate-500">{monthLabel(month)}</div>
+            <div className="num text-xs text-slate-400">{from} — {to}</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          {[
+            { label: "الرصيد الافتتاحي", h: s.opening, tone: "text-ink-900" },
+            { label: "صافي الشهر", h: s.net, tone: s.net < 0 ? "text-red-700" : "text-saudi-600" },
+            { label: "المحوّل للمالك", h: s.payouts, tone: "text-ink-900" },
+            { label: "الرصيد المستحق للمالك", h: s.closing, tone: s.closing < 0 ? "text-red-700" : "text-brand-700", strong: true },
+          ].map((k) => (
+            <div key={k.label} className={`rounded-2xl p-4 ${k.strong ? "bg-ink-900 text-white print:bg-ink-900" : "bg-sand-50 ring-1 ring-sand-100"}`}>
+              <div className={`text-xs ${k.strong ? "text-slate-400" : "text-slate-500"}`}>{k.label}</div>
+              <div className={`mt-1 text-xl font-bold ${k.strong ? (k.h < 0 ? "text-red-300" : "text-brand-300") : k.tone}`}><Money h={k.h} /></div>
+            </div>
+          ))}
+        </div>
+
+        <table className="w-full text-sm">
+          <tbody>
+            <tr><td className="py-1.5">المحصّل من الإيجارات</td><td className="py-1.5 text-end font-semibold"><Money h={s.collected} /></td></tr>
+            <tr><td className="py-1.5">عمولة الإدارة (<span className="num">{s.feePct}%</span>)</td><td className="py-1.5 text-end">{neg(s.fee)}</td></tr>
+            <tr><td className="py-1.5">مصاريف العقارات</td><td className="py-1.5 text-end">{neg(s.expenses)}</td></tr>
+            <tr className="border-t border-slate-200 font-bold"><td className="py-2">صافي الشهر</td><td className="py-2 text-end"><Money h={s.net} /></td></tr>
+            <tr><td className="py-1.5">المحوّل للمالك خلال الشهر</td><td className="py-1.5 text-end">{neg(s.payouts)}</td></tr>
+            <tr><td className="py-1.5">الرصيد الافتتاحي</td><td className="py-1.5 text-end"><Money h={s.opening} /></td></tr>
+            <tr className="border-t border-slate-200 text-base font-bold"><td className="py-2">الرصيد المستحق للمالك</td><td className="py-2 text-end"><Money h={s.closing} /></td></tr>
+          </tbody>
+        </table>
+
+        <Lines title="التحصيلات" empty="لا تحصيلات في هذا الشهر" rows={s.collections.map((l, i) => ({ key: String(i), date: l.date, label: l.label, amount: l.amount }))} />
+        <Lines
+          title="المصاريف"
+          empty="لا مصاريف في هذا الشهر"
+          rows={monthExpenses.map((e) => ({
+            key: e.id,
+            date: e.date,
+            label: <>{e.category} · {[e.propertyName, e.unitName, e.description].filter(Boolean).join(" — ")} {e.attachmentPath && <Attachment path={e.attachmentPath} />}</>,
+            amount: e.amount,
+            onDelete: isAdmin ? () => remove("expenses", e.id) : undefined,
+          }))}
+        />
+        <Lines
+          title="التحويلات للمالك"
+          empty="لا تحويلات في هذا الشهر"
+          rows={monthPayouts.map((p, i) => ({ key: p.id, date: p.date, label: <>{s.payoutLines[i]?.label}{p.note ? ` · ${p.note}` : ""}</>, amount: p.amount, onDelete: isAdmin ? () => remove("payouts", p.id) : undefined }))}
+        />
+        <footer className="border-t border-slate-100 pt-4 text-center text-[11px] text-slate-400">صدر من homeN بتاريخ <span className="num">{todayRiyadh()}</span> · المبالغ بالريال السعودي</footer>
+      </article>
+
+      {modal === "expense" && <ExpenseForm ownerId={id} properties={properties} units={units} onClose={() => setModal(null)} />}
+      {modal === "payout" && <PayoutForm ownerId={id} suggested={Math.max(0, s.closing)} onClose={() => setModal(null)} />}
+    </div>
+  );
+}
+
+function Lines({ title, rows, empty }: { title: string; empty: string; rows: { key: string; date: string; label: React.ReactNode; amount: number; onDelete?: () => void }[] }) {
+  return (
+    <section className="break-inside-avoid">
+      <h2 className="mb-2 font-bold">{title}</h2>
+      {rows.length === 0 ? <p className="text-sm text-slate-400">{empty}</p> : (
+        <table className="w-full text-sm">
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <td className="num w-24 py-2 text-slate-500">{r.date}</td>
+                <td className="py-2">{r.label}</td>
+                <td className="w-32 py-2 text-end font-semibold"><Money h={r.amount} /></td>
+                <td className="no-print w-8 py-2 text-end">{r.onDelete && <button onClick={r.onDelete} className="text-slate-300 hover:text-red-600" aria-label="حذف"><Trash2 className="h-4 w-4" /></button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+function ExpenseForm({ ownerId, properties, units, onClose }: { ownerId: string; properties: WithId<Property>[]; units: WithId<Unit>[]; onClose: () => void }) {
+  const { cid, user } = useSession();
+  const [f, setF] = useState({ propertyId: properties[0]?.id || "", unitId: "", date: todayRiyadh(), category: EXPENSE_CATEGORIES[0] as string, amount: "", description: "" });
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    const prop = properties.find((p) => p.id === f.propertyId);
+    if (!prop) return setErr("اختر العقار");
+    const amount = toHalalas(f.amount);
+    if (!(amount > 0)) return setErr("أدخل المبلغ");
+    if (file && file.size > 15 * 1024 * 1024) return setErr("المرفق أكبر من 15 ميجابايت");
+    setBusy(true);
+    try {
+      const r = doc(collection(db, "companies", cid, "expenses"));
+      let attachmentPath: string | undefined;
+      if (file) {
+        attachmentPath = `companies/${cid}/expenses/${r.id}-${file.name.replace(/[^\w.\-]/g, "_")}`;
+        await uploadBytes(ref(storage, attachmentPath), file, { contentType: file.type });
+      }
+      const unit = units.find((u) => u.id === f.unitId);
+      const data: Expense = {
+        ownerId,
+        propertyId: prop.id,
+        propertyName: prop.name,
+        ...(unit ? { unitId: unit.id, unitName: unit.name } : {}),
+        date: f.date,
+        amount,
+        category: f.category,
+        description: f.description.trim(),
+        ...(attachmentPath ? { attachmentPath } : {}),
+        createdBy: user!.uid,
+        createdAt: Date.now(),
+      };
+      await setDoc(r, data);
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal open title="مصروف على العقار" onClose={onClose}>
+      <form onSubmit={save} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="العقار"><select className="input" value={f.propertyId} onChange={(e) => setF({ ...f, propertyId: e.target.value, unitId: "" })}>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+          <Field label="الوحدة (اختياري)">
+            <select className="input" value={f.unitId} onChange={set("unitId")}>
+              <option value="">العقار كاملاً</option>
+              {units.filter((u) => u.propertyId === f.propertyId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </select>
+          </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="التاريخ"><input className="input num" type="date" value={f.date} max={todayRiyadh()} onChange={set("date")} required /></Field>
+          <Field label="البند"><select className="input" value={f.category} onChange={set("category")}>{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          <Field label="المبلغ (ر.س)"><input className="input num" type="number" min={0.01} step="0.01" value={f.amount} onChange={set("amount")} required /></Field>
+        </div>
+        <Field label="الوصف"><input className="input" value={f.description} onChange={set("description")} maxLength={200} placeholder="تغيير مضخة المياه" /></Field>
+        <Field label="الفاتورة أو الإيصال" hint="صورة أو PDF">
+          <input className="input" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+        </Field>
+        <p className="text-xs text-slate-400">لا يمكن تعديل القيد بعد حفظه؛ مدير الشركة يستطيع حذفه.</p>
+        <ErrorNote text={err} />
+        <button className="btn-primary w-full" disabled={busy || !properties.length}>{busy ? "جارٍ الحفظ…" : "حفظ المصروف"}</button>
+      </form>
+    </Modal>
+  );
+}
+
+function PayoutForm({ ownerId, suggested, onClose }: { ownerId: string; suggested: number; onClose: () => void }) {
+  const { cid, user } = useSession();
+  const [f, setF] = useState({ date: todayRiyadh(), amount: suggested ? String(suggested / 100) : "", method: "transfer" as Payout["method"], reference: "", note: "" });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const amount = toHalalas(f.amount);
+    if (!(amount > 0)) return setErr("أدخل المبلغ");
+    setBusy(true);
+    try {
+      const data: Payout = { ownerId, date: f.date, amount, method: f.method, reference: f.reference.trim(), note: f.note.trim(), createdBy: user!.uid, createdAt: Date.now() };
+      await addDoc(collection(db, "companies", cid, "payouts"), data);
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal open title="تحويل مستحقات للمالك" onClose={onClose}>
+      <form onSubmit={save} className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="التاريخ"><input className="input num" type="date" value={f.date} max={todayRiyadh()} onChange={(e) => setF({ ...f, date: e.target.value })} required /></Field>
+          <Field label="المبلغ (ر.س)" hint={suggested ? "الرصيد المستحق حتى نهاية الشهر المعروض" : undefined}><input className="input num" type="number" min={0.01} step="0.01" value={f.amount} onChange={(e) => setF({ ...f, amount: e.target.value })} required /></Field>
+          <Field label="الطريقة">
+            <select className="input" value={f.method} onChange={(e) => setF({ ...f, method: e.target.value as Payout["method"] })}>
+              <option value="transfer">تحويل بنكي</option><option value="cash">نقداً</option><option value="cheque">شيك</option>
+            </select>
+          </Field>
+        </div>
+        <Field label="رقم العملية أو الشيك"><input className="input num text-start" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} maxLength={60} /></Field>
+        <Field label="ملاحظة"><input className="input" value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={200} /></Field>
+        <ErrorNote text={err} />
+        <button className="btn-primary w-full" disabled={busy}>حفظ التحويل</button>
+      </form>
+    </Modal>
+  );
+}

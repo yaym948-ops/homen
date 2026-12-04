@@ -45,6 +45,8 @@ export interface Company {
   suspended?: boolean;
   /** Free-text plan / subscription note kept by the system admin. */
   plan?: string;
+  /** Monthly WhatsApp summary to owners on the 1st (on unless set to false). */
+  ownerStatements?: boolean;
 }
 
 /** platformAdmins/{uid}: people who run homen itself (companies, WhatsApp connection). */
@@ -169,6 +171,7 @@ export type MessageKind =
   | "extension_rejected"
   | "cleaning_done"
   | "service_paid"
+  | "owner_statement"
   | "other";
 
 export interface MessageLog {

@@ -65,13 +65,36 @@ service cloud.firestore {
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
-      allow update: if hasRole(cid, ['admin']) && onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders']);
+      allow update: if hasRole(cid, ['admin']) && onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements']);
 
       match /private/{doc} { allow read, write: if false; }   // payment secret keys
       match /settings/{doc} { allow read: if member(cid); allow write: if false; }
 
       match /properties/{id} { allow read: if member(cid); allow write: if staff(cid); }
-      match /owners/{id}     { allow read: if member(cid); allow write: if staff(cid); }
+      match /owners/{id} {
+        allow read: if member(cid);
+        allow write: if staff(cid)
+          && (request.resource == null || (request.resource.data.name is string
+            && request.resource.data.get('managementFeePct', 0) is number
+            && request.resource.data.get('managementFeePct', 0) >= 0 && request.resource.data.get('managementFeePct', 0) <= 100));
+      }
+      // Owner statements: expenses paid on the owner's behalf and transfers to the owner.
+      // Recorded by agents, fixed once saved (an admin can delete a mistaken entry).
+      match /expenses/{id} {
+        allow read: if hasRole(cid, ['admin', 'agent', 'owner']);
+        allow create: if staff(cid) && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.amount is int && request.resource.data.amount > 0
+          && request.resource.data.date is string && request.resource.data.ownerId is string && request.resource.data.propertyId is string;
+        allow delete: if hasRole(cid, ['admin']);
+      }
+      match /payouts/{id} {
+        allow read: if hasRole(cid, ['admin', 'agent', 'owner']);
+        allow create: if staff(cid) && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.amount is int && request.resource.data.amount > 0
+          && request.resource.data.date is string && request.resource.data.ownerId is string
+          && request.resource.data.method in ['transfer', 'cash', 'cheque'];
+        allow delete: if hasRole(cid, ['admin']);
+      }
       match /tenants/{id}    { allow read: if member(cid); allow write: if staff(cid); }
       match /services/{id}   { allow read: if member(cid); allow write: if staff(cid); }
       match /calendars/{id}  { allow read: if member(cid); allow write: if staff(cid); }

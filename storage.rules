@@ -25,8 +25,8 @@ service firebase.storage {
     }
     // Contract files (PDF or photos) and cleaning photos, max 15 MB each.
     match /companies/{cid}/{folder}/{file=**} {
-      allow read: if member(cid) && folder in ['contracts', 'tasks'];
-      allow create: if member(cid) && folder in ['contracts', 'tasks']
+      allow read: if member(cid) && folder in ['contracts', 'tasks', 'expenses'];
+      allow create: if member(cid) && folder in ['contracts', 'tasks', 'expenses']
         && request.resource.size < 15 * 1024 * 1024
         && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
       allow update, delete: if false;
