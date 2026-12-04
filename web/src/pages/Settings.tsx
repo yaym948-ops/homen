@@ -179,7 +179,7 @@ function Team() {
           <input className="input num text-start sm:col-span-2" type="email" placeholder="البريد" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
           <input className="input num text-start" placeholder="كلمة المرور" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} minLength={8} required autoComplete="off" />
           <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
-            {(["agent", "operations", "owner", "admin"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+            {(["agent", "operations", "admin"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
           </select>
         </div>
         <ErrorNote text={err} />

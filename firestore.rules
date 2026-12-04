@@ -7,7 +7,7 @@ service cloud.firestore {
     function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function signedIn() { return request.auth != null; }
     function active(cid) { return get(/databases/$(database)/documents/companies/$(cid)).data.get('suspended', false) != true; }
-    function member(cid) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid && active(cid); }
+    function member(cid) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid && profile().role != 'owner' && active(cid); }
     function staffOf(op) { return signedIn() && exists(/databases/$(database)/documents/opStaff/$(request.auth.uid)) && get(/databases/$(database)/documents/opStaff/$(request.auth.uid)).data.operatorId == op; }
     function platformAdmin() { return signedIn() && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)); }
     function hasRole(cid, roles) { return member(cid) && profile().role in roles; }

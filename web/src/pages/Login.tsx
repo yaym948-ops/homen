@@ -110,14 +110,14 @@ function Setup({ onDone }: { onDone: () => void }) {
 }
 
 /** Signed in, but the account is not linked to a company (or the company is suspended). */
-export function NoAccess({ suspended }: { suspended?: boolean }) {
+export function NoAccess({ suspended, owner }: { suspended?: boolean; owner?: boolean }) {
   const { logout, user } = useSession();
   return (
     <Shell>
       <div className="space-y-4 text-center">
-        <h1 className="text-xl font-bold">{suspended ? "حساب الشركة موقوف" : "الحساب غير مرتبط بشركة"}</h1>
+        <h1 className="text-xl font-bold">{owner ? "دخول الملاك غير متاح حالياً" : suspended ? "حساب الشركة موقوف" : "الحساب غير مرتبط بشركة"}</h1>
         <p className="text-sm text-slate-500">
-          {suspended ? "تواصل مع إدارة homen لإعادة التفعيل." : <>الحساب <span className="num">{user?.email}</span> لا يتبع أي شركة. تواصل مع مدير شركتك أو مع إدارة homen.</>}
+          {owner ? "يصلك كشف حساب أملاكك شهرياً على الواتساب، ويمكنك طلبه بصيغة PDF من شركة الإدارة." : suspended ? "تواصل مع إدارة homen لإعادة التفعيل." : <>الحساب <span className="num">{user?.email}</span> لا يتبع أي شركة. تواصل مع مدير شركتك أو مع إدارة homen.</>}
         </p>
         <button className="btn-ghost w-full" onClick={logout}>تسجيل الخروج</button>
       </div>

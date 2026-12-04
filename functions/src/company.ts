@@ -25,6 +25,8 @@ export function email(v: unknown): string {
  * An email already used by another company or by a system admin is refused.
  */
 export async function createMember(companyId: string, m: { email: string; name: string; role: Role; password: string }) {
+  // Owner sign-in is paused until owners can be limited to their own properties; they get statements by WhatsApp / PDF.
+  if (m.role === "owner") throw new HttpsError("invalid-argument", "حسابات الملاك موقوفة مؤقتاً؛ يصل المالك كشفه عبر الواتساب أو PDF");
   let user;
   try {
     user = await auth.getUserByEmail(m.email);

@@ -40,6 +40,7 @@ function Private() {
     return <NoAccess />;
   }
   if (company?.suspended) return <NoAccess suspended />;
+  if (profile.role === "owner") return <NoAccess owner />;
   return <Layout />;
 }
 
