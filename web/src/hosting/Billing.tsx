@@ -233,13 +233,14 @@ export function HostBilling() {
   );
 }
 
-function PayModal({ o, onClose }: { o: { orderId: string; amount: number; description: string; publishableKey: string }; onClose: () => void }) {
+/** Moyasar's form for an order on homeN's own account. `back` is the page Moyasar returns to. */
+export function PayModal({ o, onClose, back = "/host/paid" }: { o: { orderId: string; amount: number; description: string; publishableKey: string }; onClose: () => void; back?: string }) {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     loadMoyasar()
-      .then(() => mountMoyasar({ element: ".host-moyasar", amount: o.amount, description: o.description, publishableKey: o.publishableKey, callbackUrl: `${window.location.origin}/host/paid?order=${o.orderId}`, orderId: o.orderId }))
+      .then(() => mountMoyasar({ element: ".host-moyasar", amount: o.amount, description: o.description, publishableKey: o.publishableKey, callbackUrl: `${window.location.origin}${back}?order=${o.orderId}`, orderId: o.orderId }))
       .catch((e) => setErr(errorText(e)));
-  }, [o]);
+  }, [o, back]);
   return (
     <Modal open title={`الدفع · ${riyal(o.amount)}`} onClose={onClose}>
       <ErrorNote text={err} />
@@ -248,8 +249,12 @@ function PayModal({ o, onClose }: { o: { orderId: string; amount: number; descri
   );
 }
 
-/** Moyasar redirects here (?order=…&id=…&status=…); the server verifies the payment. */
 export function HostPaid() {
+  return <PaidResult confirm="hostConfirmPayment" home="/host" />;
+}
+
+/** Moyasar redirects here (?order=…&id=…&status=…); the server verifies the payment. */
+export function PaidResult({ confirm, home }: { confirm: string; home: string }) {
   const [params] = useSearchParams();
   const [r, setR] = useState<{ status: string; amount: number; items: string[] } | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -257,8 +262,8 @@ export function HostPaid() {
     const orderId = params.get("order");
     const paymentId = params.get("id");
     if (!orderId || !paymentId) return setErr("رابط غير مكتمل");
-    call<unknown, { status: string; amount: number; items: string[] }>("hostConfirmPayment")({ orderId, paymentId }).then(setR).catch((e) => setErr(errorText(e)));
-  }, [params]);
+    call<unknown, { status: string; amount: number; items: string[] }>(confirm)({ orderId, paymentId }).then(setR).catch((e) => setErr(errorText(e)));
+  }, [params, confirm]);
   const ok = r?.status === "paid";
   return (
     <div className="mx-auto max-w-md py-10">
@@ -279,7 +284,7 @@ export function HostPaid() {
             <ul className="mt-4 space-y-1 text-sm text-slate-600">{r.items.map((i) => <li key={i}>{i}</li>)}</ul>
           </>
         )}
-        {(r || err) && <Link to="/host" className="btn-primary mt-6 w-full">العودة إلى الرئيسية</Link>}
+        {(r || err) && <Link to={home} className="btn-primary mt-6 w-full">متابعة</Link>}
       </div>
     </div>
   );

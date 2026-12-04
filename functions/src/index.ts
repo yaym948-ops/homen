@@ -32,3 +32,14 @@ export {
   adminStats,
 } from "./platform";
 export { sendOwnerStatement, monthlyOwnerStatements } from "./owners";
+export {
+  companySaveContract,
+  companyCareCheckout,
+  companyCareConfirm,
+  companyRequestMaintenance,
+  companyRejectParts,
+  opQuoteParts,
+  adminScheduleVisit,
+  adminUpdateJob,
+  adminCareOverview,
+} from "./care";

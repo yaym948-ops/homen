@@ -87,9 +87,13 @@ export interface HostUnit {
   createdAt: number;
 }
 
-export type CleaningStatus = "awaiting_payment" | "scheduled" | "in_progress" | "done" | "cancelled";
+export type CleaningStatus = "requested" | "awaiting_payment" | "scheduled" | "in_progress" | "done" | "cancelled";
 
-/** hosts/{uid}/cleanings/{id} — read by the host and by the assigned operator's staff. */
+/**
+ * hosts/{uid}/cleanings/{id} — read by the host and by the assigned operator's staff.
+ * The same shape is used for a property company's contract jobs at companies/{cid}/cleanings/{id}
+ * (companyId set; hostName/hostPhone hold the company and its contact), so one ops app serves both.
+ */
 export interface Cleaning {
   hostId: string;
   hostName: string;
@@ -100,8 +104,9 @@ export interface Cleaning {
   address?: string;
   mapUrl?: string;
   accessNotes?: string;
+  /** Empty while a maintenance request waits for homeN to schedule it. */
   date: ISODate;
-  origin: "checkout" | "one_time";
+  origin: "checkout" | "one_time" | "contract" | "maintenance";
   eventUid?: string;
   status: CleaningStatus;
   /** package = counted against the cycle's quota; paid = paid once; unpaid = waiting for the host. */
@@ -124,6 +129,108 @@ export interface Cleaning {
   /** Cancelled less than 24 hours before: a package cleaning still counts, nothing is refunded. */
   lateCancel?: boolean;
   refund?: { amount: Halalas; status: "pending" | "refunded" | "failed"; paymentId?: string; at: number; error?: string };
+  /* Company contract jobs only */
+  companyId?: string;
+  contractId?: string;
+  kind?: "cleaning" | "maintenance";
+  title?: string;
+  description?: string;
+  requestedBy?: string;
+  /** Spare parts the technician needs; the company approves and pays before the job is closed. */
+  parts?: { amount: Halalas; note: string; status: "proposed" | "paid" | "rejected"; at: number; orderId?: string; paymentId?: string };
+}
+
+/* ───────── Cleaning & maintenance contracts for property companies ───────── */
+
+/** servicePlans/{id}: monthly cleaning contract for one unit of a property company, set by the system admin. */
+export interface ServicePlan {
+  name: string;
+  visitsPerMonth: number;
+  /** Monthly price per unit for the cleaning visits. */
+  price: Halalas;
+  /** Added per month when the contract includes maintenance (unlimited requests; parts paid separately). */
+  maintenancePrice: Halalas;
+  active: boolean;
+  sort: number;
+  description?: string;
+}
+
+export interface CareCycle {
+  start: ISODate;
+  end: ISODate;
+  visits: number;
+  maintenance: boolean;
+  amount: Halalas;
+  orderId: string;
+  paymentId: string;
+}
+
+/** companies/{cid}/serviceContracts/{id}: booked by an agent, paid monthly, carried out by homeN's operators. */
+export interface ServiceContract {
+  unitId: string;
+  unitName: string;
+  propertyName: string;
+  city: string;
+  address?: string;
+  mapUrl?: string;
+  accessNotes?: string;
+  contactName: string;
+  contactPhone: string;
+  planId: string;
+  planName: string;
+  visitsPerMonth: number;
+  /** Whether the next month paid includes maintenance (each paid month keeps its own choice in cycles). */
+  includesMaintenance: boolean;
+  operatorId: string;
+  /** Paid months, oldest first (last 24 kept). */
+  cycles: CareCycle[];
+  /** stopped = not renewed; the paid month still runs to its end. */
+  stopped?: boolean;
+  createdBy: string;
+  createdAt: number;
+}
+
+export type CareOrderItem =
+  | { kind: "contract"; contractId: string; planId: string; maintenance: boolean; visits: number; amount: Halalas; label: string }
+  | { kind: "parts"; jobId: string; amount: Halalas; label: string };
+
+/** companies/{cid}/careOrders/{id}: what the company pays homeN through Moyasar. */
+export interface CareOrder {
+  items: CareOrderItem[];
+  amount: Halalas;
+  status: "awaiting_payment" | "paid" | "failed";
+  paymentId?: string;
+  createdBy: string;
+  createdAt: number;
+  paidAt?: number;
+}
+
+export function careMonthly(plan: Pick<ServicePlan, "price" | "maintenancePrice">, maintenance: boolean): Halalas {
+  return plan.price + (maintenance ? plan.maintenancePrice : 0);
+}
+
+export function careCycleFor(c: Pick<ServiceContract, "cycles">, date: ISODate): CareCycle | null {
+  return (c.cycles || []).find((x) => x.start <= date && date <= x.end) || null;
+}
+
+export type CareState = "pending" | "active" | "lapsed" | "stopped";
+export function careState(c: Pick<ServiceContract, "cycles" | "stopped">, today: ISODate): CareState {
+  if (careCycleFor(c, today)) return "active";
+  if (c.stopped) return "stopped";
+  return (c.cycles || []).length ? "lapsed" : "pending";
+}
+
+/** Next paid month: right after the current one (paying ahead), otherwise from today. */
+export function nextCareCycle(c: Pick<ServiceContract, "cycles">, today: ISODate): { start: ISODate; end: ISODate } {
+  const last = (c.cycles || []).at(-1);
+  const start = last && last.end >= today ? addDays(last.end, 1) : today;
+  return { start, end: addDays(addMonths(start, 1), -1) };
+}
+
+/** Paying ahead is allowed in the last 10 days of the running month, not further. */
+export function canRenew(c: Pick<ServiceContract, "cycles">, today: ISODate): boolean {
+  const last = (c.cycles || []).at(-1);
+  return !last || last.end <= addDays(today, 10);
 }
 
 export type OrderItem =
@@ -220,6 +327,7 @@ export function usesQuota(c: Pick<Cleaning, "billing" | "status" | "lateCancel">
 }
 
 export const CLEANING_STATUS_LABEL: Record<CleaningStatus, string> = {
+  requested: "بانتظار الجدولة",
   awaiting_payment: "بانتظار الدفع",
   scheduled: "مجدول",
   in_progress: "قيد التنفيذ",

@@ -57,3 +57,27 @@ describe("cancelling a cleaning", () => {
     expect(cancelOutcome({ ...base, status: "scheduled", billing: "paid" }, at("2026-12-10T12:00:00")).allowed).toBe(false);
   });
 });
+
+import { canRenew, careMonthly, careState, nextCareCycle } from "../src/core/hosting";
+
+describe("company care contracts", () => {
+  const cyc = (start: string, end: string) => ({ start, end, visits: 4, maintenance: true, amount: 1, orderId: "o", paymentId: "p" });
+  it("prices maintenance as an add-on", () => {
+    expect(careMonthly({ price: 40000, maintenancePrice: 15000 }, true)).toBe(55000);
+    expect(careMonthly({ price: 40000, maintenancePrice: 15000 }, false)).toBe(40000);
+  });
+  it("states follow the paid months", () => {
+    expect(careState({ cycles: [] }, "2026-12-04")).toBe("pending");
+    expect(careState({ cycles: [cyc("2026-11-20", "2026-12-19")] }, "2026-12-04")).toBe("active");
+    expect(careState({ cycles: [cyc("2026-10-01", "2026-10-31")] }, "2026-12-04")).toBe("lapsed");
+    expect(careState({ cycles: [cyc("2026-10-01", "2026-10-31")], stopped: true }, "2026-12-04")).toBe("stopped");
+    expect(careState({ cycles: [cyc("2026-11-20", "2026-12-19")], stopped: true }, "2026-12-04")).toBe("active");
+  });
+  it("renews back to back, only in the last 10 days", () => {
+    const c = { cycles: [cyc("2026-11-20", "2026-12-19")] };
+    expect(nextCareCycle(c, "2026-12-15")).toEqual({ start: "2026-12-20", end: "2027-01-19" });
+    expect(nextCareCycle({ cycles: [] }, "2026-12-04")).toEqual({ start: "2026-12-04", end: "2027-01-03" });
+    expect(canRenew(c, "2026-12-04")).toBe(false);
+    expect(canRenew(c, "2026-12-09")).toBe(true);
+  });
+});

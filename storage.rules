@@ -24,6 +24,17 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
       allow update, delete: if false;
     }
+    // Before / after photos of a property company's contract visit or maintenance job.
+    match /jobs/{cid}/{jid}/{phase}/{file} {
+      allow read: if request.auth != null && (member(cid)
+        || staffOf(firestore.get(/databases/(default)/documents/companies/$(cid)/cleanings/$(jid)).data.operatorId)
+        || firestore.exists(/databases/(default)/documents/platformAdmins/$(request.auth.uid)));
+      allow create: if phase in ['before', 'after']
+        && staffOf(firestore.get(/databases/(default)/documents/companies/$(cid)/cleanings/$(jid)).data.operatorId)
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
     // Contract files (PDF or photos) and cleaning photos, max 15 MB each.
     match /companies/{cid}/{folder}/{file=**} {
       allow read: if member(cid) && folder in ['contracts', 'tasks', 'expenses'];

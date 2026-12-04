@@ -28,7 +28,13 @@ export function OpsLayout() {
   );
 }
 
-const pathOf = (c: { path: string }) => c.path.split("/"); // hosts/{hostId}/cleanings/{id}
+/** hosts/{hostId}/cleanings/{id} → /ops/{hostId}/{id}; companies/{cid}/cleanings/{id} → /ops/c/{cid}/{id} */
+const linkOf = (c: { path: string }) => {
+  const [root, owner, , id] = c.path.split("/");
+  return root === "companies" ? `/ops/c/${owner}/${id}` : `/ops/${owner}/${id}`;
+};
+const originLabel = (c: Cleaning) =>
+  c.kind === "maintenance" ? `صيانة: ${c.title || ""}` : c.origin === "contract" ? "زيارة عقد شهري" : c.origin === "checkout" ? "بعد خروج ضيف" : "طلب مباشر";
 
 export function OpsList() {
   const { opStaff } = useSession();
@@ -45,7 +51,7 @@ export function OpsList() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-bold">مهام التنظيف</h1>
+        <h1 className="text-xl font-bold">المهام</h1>
         <p className="text-sm text-slate-500">{weekday(today)} <span className="num">{today}</span></p>
       </div>
       <div className="grid grid-cols-3 rounded-xl bg-white p-1 text-sm font-semibold shadow-soft">
@@ -60,10 +66,9 @@ export function OpsList() {
       {!loading && list.length === 0 && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">لا مهام هنا</p>}
       <ul className="space-y-3">
         {list.map((c) => {
-          const [, hostId, , id] = pathOf(c);
           return (
             <li key={c.path}>
-              <Link to={`/ops/${hostId}/${id}`} className="block rounded-2xl bg-white p-4 shadow-soft ring-1 ring-slate-100 transition active:scale-[0.99]">
+              <Link to={linkOf(c)} className="block rounded-2xl bg-white p-4 shadow-soft ring-1 ring-slate-100 transition active:scale-[0.99]">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="font-bold">{c.unitName}</div>
@@ -72,7 +77,7 @@ export function OpsList() {
                   <CleaningBadge status={c.status} />
                 </div>
                 <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
-                  <span>{weekday(c.date)} <span className="num">{c.date}</span> · {c.origin === "checkout" ? "بعد خروج ضيف" : "طلب مباشر"}</span>
+                  <span className={c.kind === "maintenance" ? "font-semibold text-violet-700" : ""}>{weekday(c.date)} <span className="num">{c.date}</span> · {originLabel(c)}</span>
                   <span className="num">📷 {c.before.length + c.after.length}</span>
                 </div>
               </Link>
@@ -100,12 +105,19 @@ async function shrink(file: File): Promise<Blob> {
 }
 
 export function OpsTask() {
-  const { hostId = "", id = "" } = useParams();
+  const { hostId = "", companyId = "", id = "" } = useParams();
+  const scope = companyId ? { companyId } : { hostId };
+  const prefix = companyId ? `jobs/${companyId}/${id}` : `cleanings/${hostId}/${id}`;
+  const maintenance = (c0: Cleaning | null) => c0?.kind === "maintenance";
+  const [parts, setParts] = useState({ amount: "", note: "" });
   const [c, setC] = useState<WithId<Cleaning> | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
-  useEffect(() => onSnapshot(doc(db, "hosts", hostId, "cleanings", id), (s) => setC(s.exists() ? { ...(s.data() as Cleaning), id: s.id } : null), (e) => setErr(e.message)), [hostId, id]);
+  useEffect(
+    () => onSnapshot(companyId ? doc(db, "companies", companyId, "cleanings", id) : doc(db, "hosts", hostId, "cleanings", id), (s) => setC(s.exists() ? { ...(s.data() as Cleaning), id: s.id } : null), (e) => setErr(e.message)),
+    [hostId, companyId, id],
+  );
 
   async function act(name: string, fn: () => Promise<unknown>) {
     setErr(null);
@@ -125,11 +137,11 @@ export function OpsTask() {
     await act(phase, async () => {
       const paths: string[] = [];
       for (const [i, f] of files.entries()) {
-        const p = `cleanings/${hostId}/${id}/${phase}/${Date.now()}-${i}.jpg`;
+        const p = `${prefix}/${phase}/${Date.now()}-${i}.jpg`;
         await uploadBytes(ref(storage, p), await shrink(f), { contentType: "image/jpeg" });
         paths.push(p);
       }
-      await call("opAddPhotos")({ hostId, cleaningId: id, phase, paths });
+      await call("opAddPhotos")({ ...scope, cleaningId: id, phase, paths });
     });
   };
 
@@ -149,13 +161,14 @@ export function OpsTask() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold">{c.unitName}</h1>
-            <p className="text-sm text-slate-500">{weekday(c.date)} <span className="num">{c.date}</span> · {c.origin === "checkout" ? "بعد خروج ضيف" : "طلب مباشر"}</p>
+            <p className="text-sm text-slate-500">{weekday(c.date)} <span className="num">{c.date}</span> · {originLabel(c)}</p>
           </div>
           <CleaningBadge status={c.status} />
         </div>
         <div className="mt-4 space-y-2 text-sm">
           <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /> <span>{c.city}{c.address ? ` · ${c.address}` : ""}{c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand-700">افتح الخريطة</a></>}</span></div>
           {c.accessNotes && <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-amber-900"><KeyRound className="mt-0.5 h-4 w-4 shrink-0" /> <span className="whitespace-pre-line">{c.accessNotes}</span></div>}
+          {c.description && <p className="rounded-xl bg-violet-50 p-3 leading-6 text-violet-900">{c.description}</p>}
           <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-slate-400" /> {c.hostName} · <a href={`tel:+${c.hostPhone}`} className="num font-semibold text-brand-700" dir="ltr">+{c.hostPhone}</a></div>
         </div>
       </div>
@@ -163,8 +176,8 @@ export function OpsTask() {
       <ErrorNote text={err} />
 
       {c.status === "scheduled" && (
-        <button className="btn-primary w-full py-4 text-base" disabled={!!busy} onClick={() => act("start", () => call("opStartCleaning")({ hostId, cleaningId: id }))}>
-          {busy === "start" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />} ابدأ التنظيف
+        <button className="btn-primary w-full py-4 text-base" disabled={!!busy} onClick={() => act("start", () => call("opStartCleaning")({ ...scope, cleaningId: id }))}>
+          {busy === "start" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />} {maintenance(c) ? "ابدأ الصيانة" : "ابدأ التنظيف"}
         </button>
       )}
 
@@ -180,17 +193,38 @@ export function OpsTask() {
         </div>
       )}
 
+      {working && maintenance(c) && (
+        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-soft">
+          <h2 className="font-bold">قطع الغيار</h2>
+          {c.parts && (
+            <p className={`rounded-xl p-3 text-sm ${c.parts.status === "proposed" ? "bg-amber-50 text-amber-900" : c.parts.status === "paid" ? "bg-saudi-50 text-saudi-700" : "bg-slate-50 text-slate-600"}`}>
+              {c.parts.note} — <span className="num font-bold">{(c.parts.amount / 100).toLocaleString("en")} ر.س</span> · {{ proposed: "بانتظار موافقة الشركة", paid: "وافقت الشركة ودفعت — ركّبها", rejected: "رفضتها الشركة" }[c.parts.status]}
+            </p>
+          )}
+          {c.parts?.status !== "paid" && c.parts?.status !== "proposed" && (
+            <div className="space-y-2">
+              <input className="input" placeholder="القطع المطلوبة (مثلاً: خلاط مغسلة + وصلة)" value={parts.note} onChange={(e) => setParts({ ...parts, note: e.target.value })} maxLength={300} />
+              <div className="flex gap-2">
+                <input className="input num text-start" inputMode="decimal" placeholder="السعر بالريال" value={parts.amount} onChange={(e) => setParts({ ...parts, amount: e.target.value })} />
+                <button className="btn-ghost shrink-0" disabled={!!busy || !parts.note || !(Number(parts.amount) > 0)} onClick={() => act("parts", () => call("opQuoteParts")({ ...scope, cleaningId: id, amount: Math.round(Number(parts.amount) * 100), note: parts.note }))}>أرسل للموافقة</button>
+              </div>
+              <p className="text-xs text-slate-400">لا تركّب القطع قبل أن تظهر «وافقت الشركة ودفعت».</p>
+            </div>
+          )}
+        </div>
+      )}
+
       {working && (
         <div className="space-y-3 rounded-2xl bg-white p-5 shadow-soft">
-          <textarea className="input min-h-[80px]" placeholder="ملاحظات للمضيف (اختياري): أغراض ناقصة، أعطال…" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
-          <button className="btn-saudi w-full py-4 text-base" disabled={!!busy || !c.before.length || !c.after.length} onClick={() => act("done", () => call("opCompleteCleaning")({ hostId, cleaningId: id, notes }))}>
-            {busy === "done" ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />} تم التنظيف — أرسل الصور للمضيف
+          <textarea className="input min-h-[80px]" placeholder={companyId ? "ملاحظات للشركة (اختياري): ما أُنجز، ملاحظات على الوحدة…" : "ملاحظات للمضيف (اختياري): أغراض ناقصة، أعطال…"} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+          <button className="btn-saudi w-full py-4 text-base" disabled={!!busy || !c.before.length || !c.after.length || c.parts?.status === "proposed"} onClick={() => act("done", () => call("opCompleteCleaning")({ ...scope, cleaningId: id, notes }))}>
+            {busy === "done" ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />} {companyId ? "تمت المهمة — أرسل الصور للشركة" : "تم التنظيف — أرسل الصور للمضيف"}
           </button>
           {(!c.before.length || !c.after.length) && <p className="text-center text-xs text-slate-400">أرفق صورة واحدة على الأقل قبل وبعد</p>}
         </div>
       )}
 
-      {c.status === "done" && <p className="rounded-2xl bg-saudi-50 p-4 text-center text-sm font-semibold text-saudi-600">أُنجزت المهمة ووصلت الصور للمضيف ✓</p>}
+      {c.status === "done" && <p className="rounded-2xl bg-saudi-50 p-4 text-center text-sm font-semibold text-saudi-600">{companyId ? "أُنجزت المهمة ووصلت الصور للشركة ✓" : "أُنجزت المهمة ووصلت الصور للمضيف ✓"}</p>}
     </div>
   );
 }

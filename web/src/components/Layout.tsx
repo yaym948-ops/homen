@@ -17,6 +17,7 @@ import {
   Wallet,
   X,
   type LucideIcon,
+  Wrench,
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
@@ -40,6 +41,7 @@ const COMPANY_NAV: NavItem[] = [
   { to: "/extensions", label: "طلبات المهلة", icon: Hourglass, roles: ["admin", "agent"] },
   { to: "/units", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
   { to: "/owners", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
+  { to: "/care", label: "عقود النظافة والصيانة", icon: Wrench, roles: ["admin", "agent", "operations"] },
   { to: "/tasks", label: "مهام التنظيف", icon: SprayCan, roles: ["admin", "agent", "operations"] },
   { to: "/services", label: "الخدمات والطلبات", icon: Sparkles, roles: ["admin", "agent", "operations"] },
   { to: "/messages", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
@@ -50,6 +52,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "لوحة المؤشرات", icon: BarChart3 },
   { to: "/admin/companies", label: "الشركات", icon: Building2 },
   { to: "/admin/hosts", label: "الاستضافة", icon: BedDouble },
+  { to: "/admin/care", label: "عقود الشركات", icon: Wrench },
   { to: "/admin/operators", label: "فرق التشغيل", icon: SprayCan },
   { to: "/admin/plans", label: "الباقات والدفع", icon: CreditCard },
   { to: "/admin/whatsapp", label: "ربط الواتساب", icon: MessageCircle },

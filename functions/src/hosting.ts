@@ -42,7 +42,7 @@ const hostRef = (uid: string) => db.collection("hosts").doc(uid);
 const unitsOf = (uid: string) => hostRef(uid).collection("units");
 const cleaningsOf = (uid: string) => hostRef(uid).collection("cleanings");
 const ordersOf = (uid: string) => hostRef(uid).collection("orders");
-const paymentsKeysRef = () => db.collection("platform").doc("payments");
+export const paymentsKeysRef = () => db.collection("platform").doc("payments");
 
 async function pricing(): Promise<HostingPricing> {
   return { ...DEFAULT_PRICING, ...((await db.collection("platform").doc("hosting").get()).data() || {}) } as HostingPricing;
@@ -57,7 +57,7 @@ async function ensurePlatformOperator() {
 }
 
 /** A partner operator serving the unit's city, else homeN's team. */
-async function operatorFor(city: string): Promise<string> {
+export async function operatorFor(city: string): Promise<string> {
   await ensurePlatformOperator();
   const partners = await db.collection("operators").where("active", "==", true).where("cities", "array-contains", city).limit(1).get();
   return partners.empty ? PLATFORM_OPERATOR : partners.docs[0].id;
@@ -280,7 +280,7 @@ export const hostSyncNow = onCall(async (req) => {
 
 /* ───────────────────────── Payment ───────────────────────── */
 
-interface PlatformKeys {
+export interface PlatformKeys {
   moyasarPublishableKey?: string;
   moyasarSecretKey?: string;
 }
@@ -441,7 +441,19 @@ async function paymentOf(uid: string, id: string, c: Cleaning): Promise<string |
   return null;
 }
 
-async function refundPayment(paymentId: string, amount: number): Promise<void> {
+/** Reads a payment from Moyasar with homeN's secret key. */
+export async function fetchMoyasarPayment(paymentId: string): Promise<{ id: string; status: string; amount: number; currency: string; metadata?: Record<string, string> }> {
+  const keys = ((await paymentsKeysRef().get()).data() || {}) as PlatformKeys;
+  if (!keys.moyasarSecretKey) throw new HttpsError("failed-precondition", "الدفع غير مفعّل");
+  const base = process.env.MOYASAR_API_BASE || "https://api.moyasar.com";
+  const res = await fetch(`${base}/v1/payments/${encodeURIComponent(paymentId)}`, {
+    headers: { Authorization: "Basic " + Buffer.from(`${keys.moyasarSecretKey}:`).toString("base64") },
+  });
+  if (!res.ok) throw new HttpsError("not-found", "لم نجد عملية الدفع");
+  return (await res.json()) as { id: string; status: string; amount: number; currency: string; metadata?: Record<string, string> };
+}
+
+export async function refundPayment(paymentId: string, amount: number): Promise<void> {
   const keys = ((await paymentsKeysRef().get()).data() || {}) as PlatformKeys;
   if (!keys.moyasarSecretKey) throw new Error("مفتاح ميسّر غير مضبوط");
   const base = process.env.MOYASAR_API_BASE || "https://api.moyasar.com";
@@ -513,14 +525,20 @@ export const hostCancelCleaning = onCall(async (req) => {
 
 /* ───────────────────────── Operations (cleaners) ───────────────────────── */
 
-async function staffCleaning(req: CallableRequest) {
+/**
+ * A job of the caller's operator: a host's cleaning ({hostId}) or a property company's contract
+ * visit / maintenance request ({companyId}). Photos live under a matching Storage prefix.
+ */
+export async function staffCleaning(req: CallableRequest) {
   const me = await requireStaff(req);
-  const hostId = str(req.data?.hostId, "hostId", 128);
   const cleaningId = str(req.data?.cleaningId, "cleaningId", 160);
-  const ref = cleaningsOf(hostId).doc(cleaningId);
+  const companyId = typeof req.data?.companyId === "string" && req.data.companyId ? str(req.data.companyId, "companyId", 128) : "";
+  const hostId = companyId ? "" : str(req.data?.hostId, "hostId", 128);
+  const ref = companyId ? db.collection("companies").doc(companyId).collection("cleanings").doc(cleaningId) : cleaningsOf(hostId).doc(cleaningId);
   const c = (await ref.get()).data() as Cleaning | undefined;
   if (!c || c.operatorId !== me.operatorId) throw new HttpsError("not-found", "المهمة غير موجودة");
-  return { me, ref, c, hostId, cleaningId };
+  const photoPrefix = companyId ? `jobs/${companyId}/${cleaningId}` : `cleanings/${hostId}/${cleaningId}`;
+  return { me, ref, c, hostId, companyId, cleaningId, photoPrefix };
 }
 
 export const opStartCleaning = onCall(async (req) => {
@@ -532,10 +550,10 @@ export const opStartCleaning = onCall(async (req) => {
 
 /** Records photos the cleaner uploaded to Storage (cleanings/{hostId}/{cleaningId}/{phase}/…). */
 export const opAddPhotos = onCall(async (req) => {
-  const { ref, c, hostId, cleaningId } = await staffCleaning(req);
+  const { ref, c, photoPrefix } = await staffCleaning(req);
   const phase = req.data?.phase === "after" ? "after" : "before";
   const paths = (Array.isArray(req.data?.paths) ? req.data.paths : []).filter(
-    (p: unknown): p is string => typeof p === "string" && p.startsWith(`cleanings/${hostId}/${cleaningId}/${phase}/`) && p.length < 300,
+    (p: unknown): p is string => typeof p === "string" && p.startsWith(`${photoPrefix}/${phase}/`) && p.length < 300,
   );
   if (!paths.length) throw new HttpsError("invalid-argument", "لا توجد صور");
   if (c.status === "done" || c.status === "cancelled") throw new HttpsError("failed-precondition", "المهمة مغلقة");
@@ -545,11 +563,13 @@ export const opAddPhotos = onCall(async (req) => {
 });
 
 export const opCompleteCleaning = onCall(async (req) => {
-  const { ref, c, hostId } = await staffCleaning(req);
+  const { ref, c, hostId, companyId } = await staffCleaning(req);
   if (c.status !== "in_progress") throw new HttpsError("failed-precondition", "ابدأ المهمة أولاً");
-  if (!c.before.length || !c.after.length) throw new HttpsError("failed-precondition", "أرفق صورة واحدة على الأقل قبل وبعد التنظيف");
+  if (!c.before.length || !c.after.length) throw new HttpsError("failed-precondition", "أرفق صورة واحدة على الأقل قبل وبعد");
+  if (c.parts?.status === "proposed") throw new HttpsError("failed-precondition", "بانتظار موافقة الشركة على قطع الغيار");
   const notes = typeof req.data?.notes === "string" ? req.data.notes.slice(0, 500) : "";
   await ref.update({ status: "done", doneAt: Date.now(), staffNotes: notes });
+  if (companyId) return { ok: true }; // the company sees the photos in its contract page
   // Tell the host; the photos are already on their unit page.
   await sendTemplate({
     companyId: "",

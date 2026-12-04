@@ -22,6 +22,8 @@ import { Messages, Services } from "./pages/Services";
 import { Settings } from "./pages/Settings";
 import { Units } from "./pages/Units";
 import { OwnerDetail, Owners } from "./pages/Owners";
+import { Care, CareDetail, CarePaid } from "./pages/Care";
+import { AdminCare } from "./pages/AdminCare";
 
 function Splash() {
   return (
@@ -105,11 +107,13 @@ export function App() {
       <Route path="/ops" element={<OpsOnly />}>
         <Route index element={<OpsList />} />
         <Route path=":hostId/:id" element={<OpsTask />} />
+        <Route path="c/:companyId/:id" element={<OpsTask />} />
         <Route path="*" element={<Navigate to="/ops" replace />} />
       </Route>
       <Route path="/admin" element={<PlatformOnly />}>
         <Route index element={<AdminOverview />} />
         <Route path="hosts" element={<AdminHosts />} />
+        <Route path="care" element={<AdminCare />} />
         <Route path="operators" element={<AdminOperators />} />
         <Route path="plans" element={<AdminPlans />} />
         <Route path="companies" element={<AdminCompanies />} />
@@ -125,6 +129,9 @@ export function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="extensions" element={<Extensions />} />
         <Route path="units" element={<Units />} />
+        <Route path="care" element={<Care />} />
+        <Route path="care/paid" element={<CarePaid />} />
+        <Route path="care/:id" element={<CareDetail />} />
         <Route path="owners" element={<Owners />} />
         <Route path="owners/:id" element={<OwnerDetail />} />
         <Route path="tasks" element={<Tasks />} />

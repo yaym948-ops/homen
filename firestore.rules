@@ -27,6 +27,16 @@ service cloud.firestore {
     }
 
     // platform/whatsapp holds the Meta keys: server only. whatsappStatus is what the admin page shows.
+    // Monthly cleaning (+ maintenance) plans for property companies, set by the system admin.
+    match /servicePlans/{id} {
+      allow read: if signedIn();
+      allow write: if platformAdmin() && (request.resource == null || (request.resource.data.name is string
+        && request.resource.data.visitsPerMonth is int && request.resource.data.visitsPerMonth > 0
+        && request.resource.data.price is int && request.resource.data.price >= 0
+        && request.resource.data.maintenancePrice is int && request.resource.data.maintenancePrice >= 0
+        && request.resource.data.active is bool));
+    }
+
     match /platform/{doc} {
       allow read: if (doc in ['whatsappStatus', 'paymentsStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn()) || doc == 'public';
       allow write: if (doc == 'hosting' && platformAdmin()
@@ -140,6 +150,11 @@ service cloud.firestore {
         allow update: if hasRole(cid, ['admin', 'agent', 'operations']) && onlyChanges(['status'])
           && request.resource.data.status in ['scheduled', 'done', 'cancelled'];
       }
+
+      // Cleaning & maintenance contracts with homeN: written by the server only.
+      match /serviceContracts/{id} { allow read: if member(cid); allow write: if false; }
+      match /careOrders/{id}       { allow read: if staff(cid); allow write: if false; }
+      match /cleanings/{id}        { allow read: if member(cid) || staffOf(resource.data.operatorId) || platformAdmin(); allow write: if false; }
 
       match /tasks/{id} {
         allow read: if member(cid);

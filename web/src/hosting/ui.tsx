@@ -7,6 +7,7 @@ import { usePhoto } from "./data";
 export const CLEANING_TONE: Record<CleaningStatus, string> = {
   awaiting_payment: "bg-amber-50 text-amber-700",
   scheduled: "bg-brand-50 text-brand-800",
+  requested: "bg-violet-50 text-violet-700",
   in_progress: "bg-sky-50 text-sky-700",
   done: "bg-saudi-50 text-saudi-600",
   cancelled: "bg-slate-100 text-slate-500",
