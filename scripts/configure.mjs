@@ -19,8 +19,13 @@ try {
 } catch (e) {
   const detail = `${e.stdout || ""}${e.stderr || ""}` || String(e);
   console.error(detail);
-  if (/not.?found|does not exist/i.test(detail))
+  if (/not.?found|does not exist/i.test(detail)) {
+    try {
+      const dbs = firebase("firestore:databases:list");
+      console.error("Databases in this project:", JSON.stringify(dbs));
+    } catch {}
     throw new Error("No (default) Firestore database in this project. Create it in the Firebase console (Firestore Database → Create database), then run again.");
+  }
   throw new Error("Could not read the Firestore database (see the error above).");
 }
 const MULTI = { nam5: "us-central1", nam7: "us-east1", eur3: "europe-west1" };
