@@ -76,26 +76,15 @@ cd web && VITE_USE_EMULATORS=true npm run dev
 
 ## النشر على Firebase
 
-1. أنشئ مشروع Firebase واختر موقع قاعدة البيانات **me-central2 (الدمام)** لتبقى بيانات المستأجرين داخل المملكة (نظام حماية البيانات الشخصية). إن اخترت موقعاً آخر غيّر `REGION` في `functions/src/admin.ts` و `web/src/lib/firebase.ts`.
-2. فعّل خطة **Blaze** (مطلوبة للدوال المجدولة والاتصال بالواتساب وميسّر).
-3. فعّل Authentication (البريد وكلمة المرور)، و Firestore، و Storage.
-4. ضع اسم المشروع في `.firebaserc`، وانسخ `web/.env.example` إلى `web/.env.local` واملأه من إعدادات تطبيق الويب.
-5. الأسرار:
+النشر تلقائي عبر GitHub Actions عند كل دفع إلى `main` (أو يدوياً من تبويب Actions). يحتاج مرة واحدة:
 
-```bash
-npx firebase functions:secrets:set WHATSAPP_TOKEN
-```
+1. في Firebase: فعّل خطة **Blaze**، ثم أنشئ **Firestore Database** (يُفضّل موقع `me-central2` الدمام إن كان متاحاً لمشروعك)، وفعّل **Storage** و**Authentication ← Email/Password**.
+2. أنشئ مفتاح نشر: Project settings ← Service accounts ← Generate new private key. ثم في Google Cloud ← IAM أعطِ حساب الخدمة نفسه الأدوار: Editor، Secret Manager Admin، Cloud Functions Admin، Service Account User.
+3. في GitHub: Settings ← Secrets and variables ← Actions ← New repository secret باسم `FIREBASE_SERVICE_ACCOUNT` والصق محتوى ملف JSON كاملاً.
 
-```bash
-npx firebase functions:secrets:set WHATSAPP_APP_SECRET
-```
+اسم المشروع، ومنطقة الدوال (تتبع موقع Firestore)، وإعدادات تطبيق الويب تُقرأ تلقائياً من المشروع (`scripts/configure.mjs`). بعد النشر يعمل النظام على `https://<project-id>.web.app`.
 
-6. في `functions/.env` ضع `WHATSAPP_PHONE_NUMBER_ID` و `WHATSAPP_VERIFY_TOKEN` (أي نص سري تختاره).
-7. النشر:
-
-```bash
-npm run deploy
-```
+لربط الواتساب لاحقاً أضف في GitHub الأسرار `WHATSAPP_TOKEN` و `WHATSAPP_APP_SECRET` والمتغيرات `WHATSAPP_PHONE_NUMBER_ID` و `WHATSAPP_VERIFY_TOKEN`، ثم أعد تشغيل النشر.
 
 ## ربط الواتساب (WhatsApp Cloud API)
 

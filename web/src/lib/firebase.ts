@@ -16,8 +16,8 @@ export const app = initializeApp({
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
-// Must match REGION in functions/src/admin.ts
-export const functions = getFunctions(app, "me-central2");
+// Must match the functions' region (set from the Firestore location at deploy).
+export const functions = getFunctions(app, env.VITE_HOMEN_REGION || "me-central2");
 
 if (env.VITE_USE_EMULATORS === "true") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });

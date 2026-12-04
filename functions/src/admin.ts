@@ -7,10 +7,11 @@ import type { Company, Role, UserProfile } from "./core/types";
 import { DEFAULT_REMINDERS } from "./core/types";
 
 /**
- * Functions run next to the Firestore database. Create the database in me-central2 (Dammam)
- * to keep tenants' personal data in Saudi Arabia (PDPL); change both together if needed.
+ * Functions must run in the Firestore database's region. The deploy (scripts/configure.mjs)
+ * sets HOMEN_REGION from the database location; me-central2 (Dammam) keeps tenants'
+ * personal data in Saudi Arabia (PDPL) where the project has access to it.
  */
-export const REGION = "me-central2";
+export const REGION = process.env.HOMEN_REGION || "me-central2";
 setGlobalOptions({ region: REGION, maxInstances: 10 });
 
 initializeApp();

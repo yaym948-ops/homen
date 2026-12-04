@@ -7,3 +7,5 @@ functions/.secret.local
 functions/.env.local
 .env.local
 *.tsbuildinfo
+web/.env.production
+functions/.env.*

@@ -4,11 +4,27 @@ import { col } from "./admin";
 import { TEMPLATES, render } from "./core/messages";
 import type { MessageKind, MessageLog } from "./core/types";
 
+/**
+ * Placeholder used until WhatsApp is connected, so the first deploy works without Meta keys.
+ * Any setting or secret holding it counts as empty everywhere (sending, signatures, verification).
+ */
+export const NOT_SET = "not-set";
+
+/** Reads a param or secret, treating missing values and the placeholder as "". */
+export function setting(p: { value(): string }): string {
+  try {
+    const v = p.value();
+    return v && v !== NOT_SET ? v : "";
+  } catch {
+    return "";
+  }
+}
+
 // One WhatsApp Business number for the whole platform (homen). Messages carry each company's name.
 export const WHATSAPP_TOKEN = defineSecret("WHATSAPP_TOKEN");
 export const WHATSAPP_APP_SECRET = defineSecret("WHATSAPP_APP_SECRET");
-export const WHATSAPP_PHONE_NUMBER_ID = defineString("WHATSAPP_PHONE_NUMBER_ID", { default: "" });
-export const WHATSAPP_VERIFY_TOKEN = defineString("WHATSAPP_VERIFY_TOKEN", { default: "" });
+export const WHATSAPP_PHONE_NUMBER_ID = defineString("WHATSAPP_PHONE_NUMBER_ID", { default: NOT_SET });
+export const WHATSAPP_VERIFY_TOKEN = defineString("WHATSAPP_VERIFY_TOKEN", { default: NOT_SET });
 export const WHATSAPP_LANG = defineString("WHATSAPP_LANG", { default: "ar" });
 
 /** Graph API base. Overridable only to point local tests at a mock server. */
@@ -21,11 +37,7 @@ interface SendResult {
 }
 
 function configured(): boolean {
-  try {
-    return !!WHATSAPP_PHONE_NUMBER_ID.value() && !!WHATSAPP_TOKEN.value();
-  } catch {
-    return false;
-  }
+  return !!setting(WHATSAPP_PHONE_NUMBER_ID) && !!setting(WHATSAPP_TOKEN);
 }
 
 async function post(body: unknown): Promise<SendResult> {

@@ -1,0 +1,92 @@
+name: Deploy to Firebase
+
+# Deploys on every push to main, or by hand from the Actions tab.
+# Needs one repository secret: FIREBASE_SERVICE_ACCOUNT (the JSON key of a service account
+# that can deploy). The project id, region and web app settings are read from the project itself.
+# Optional: WHATSAPP_TOKEN, WHATSAPP_APP_SECRET (secrets) and WHATSAPP_PHONE_NUMBER_ID,
+# WHATSAPP_VERIFY_TOKEN (variables). Until they are set, reminders are logged but not sent.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+            web/package-lock.json
+
+      - name: Install
+        run: |
+          npm ci
+          npm --prefix functions ci
+          npm --prefix web ci
+
+      - name: Test
+        run: npm test
+
+      - name: Check the deploy key is set
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT secret (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: WhatsApp settings
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+          WHATSAPP_TOKEN: ${{ secrets.WHATSAPP_TOKEN }}
+          WHATSAPP_APP_SECRET: ${{ secrets.WHATSAPP_APP_SECRET }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ vars.WHATSAPP_PHONE_NUMBER_ID }}
+          WHATSAPP_VERIFY_TOKEN: ${{ vars.WHATSAPP_VERIFY_TOKEN }}
+        run: |
+          {
+            echo "WHATSAPP_PHONE_NUMBER_ID=${WHATSAPP_PHONE_NUMBER_ID:-not-set}"
+            echo "WHATSAPP_VERIFY_TOKEN=${WHATSAPP_VERIFY_TOKEN:-not-set}"
+          } > "functions/.env.$PROJECT"
+          # Region (from the Firestore location) and the web app settings.
+          node scripts/configure.mjs "$PROJECT"
+          for NAME in WHATSAPP_TOKEN WHATSAPP_APP_SECRET; do
+            VALUE="${!NAME}"
+            if [ -n "$VALUE" ]; then
+              printf '%s' "$VALUE" | npx firebase functions:secrets:set "$NAME" --data-file=- --project "$PROJECT" --force --non-interactive
+            elif ! npx firebase functions:secrets:access "$NAME" --project "$PROJECT" > /dev/null 2>&1; then
+              # Placeholder so functions can deploy before WhatsApp is connected; the code treats it as empty.
+              printf 'not-set' | npx firebase functions:secrets:set "$NAME" --data-file=- --project "$PROJECT" --force --non-interactive
+            fi
+          done
+
+      - name: Deploy
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: npx firebase deploy --project "$PROJECT" --non-interactive --force
+
+      - name: Links
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        run: |
+          echo "### homen is live" >> "$GITHUB_STEP_SUMMARY"
+          echo "- App: https://$PROJECT.web.app" >> "$GITHUB_STEP_SUMMARY"
+          echo "- WhatsApp webhook: https://$PROJECT.web.app/api/whatsapp" >> "$GITHUB_STEP_SUMMARY"

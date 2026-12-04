@@ -9,7 +9,7 @@ import { EXTENSION_OPTIONS, extensionPayload, parseExtensionPayload, rentParams 
 import { decide, effectiveDue, warningDeadline } from "./core/reminders";
 import { generateSchedule } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
-import { WHATSAPP_APP_SECRET, WHATSAPP_TOKEN, WHATSAPP_VERIFY_TOKEN, sendTemplate, sendText } from "./whatsapp";
+import { WHATSAPP_APP_SECRET, WHATSAPP_TOKEN, WHATSAPP_VERIFY_TOKEN, sendTemplate, sendText, setting } from "./whatsapp";
 
 const secrets = [WHATSAPP_TOKEN, WHATSAPP_APP_SECRET];
 
@@ -235,12 +235,7 @@ async function handleExtension(from: string, payload: string): Promise<void> {
 }
 
 function validSignature(raw: Buffer, header: string | undefined): boolean {
-  let secret = "";
-  try {
-    secret = WHATSAPP_APP_SECRET.value();
-  } catch {
-    /* not configured */
-  }
+  const secret = setting(WHATSAPP_APP_SECRET);
   if (!secret || !header?.startsWith("sha256=")) return false;
   const expected = createHmac("sha256", secret).update(raw).digest("hex");
   const got = header.slice(7);
@@ -260,7 +255,8 @@ interface WaMessage {
 /** WhatsApp Cloud API webhook: verification (GET) and incoming messages (POST). */
 export const whatsappWebhook = onRequest({ secrets }, async (req, res) => {
   if (req.method === "GET") {
-    const ok = req.query["hub.mode"] === "subscribe" && !!WHATSAPP_VERIFY_TOKEN.value() && req.query["hub.verify_token"] === WHATSAPP_VERIFY_TOKEN.value();
+    const verify = setting(WHATSAPP_VERIFY_TOKEN);
+    const ok = req.query["hub.mode"] === "subscribe" && !!verify && req.query["hub.verify_token"] === verify;
     if (ok) res.status(200).send(String(req.query["hub.challenge"] ?? ""));
     else res.sendStatus(403);
     return;
