@@ -31,3 +31,29 @@ describe("hosting packages", () => {
     expect(id).toMatch(/^u1_[A-Za-z0-9]+$/);
   });
 });
+
+import { cancelOutcome, freeCancelDeadline, usesQuota } from "../src/core/hosting";
+
+describe("cancelling a cleaning", () => {
+  const at = (s: string) => Date.parse(s + "+03:00");
+  const base = { date: "2026-12-10", price: 15000 };
+  it("free until noon the day before", () => {
+    expect(freeCancelDeadline("2026-12-10")).toBe(at("2026-12-09T12:00:00"));
+    const early = cancelOutcome({ ...base, status: "scheduled", billing: "paid" }, at("2026-12-09T11:59:00"));
+    expect(early).toMatchObject({ allowed: true, free: true, effect: "refund", refund: 15000 });
+    const late = cancelOutcome({ ...base, status: "scheduled", billing: "paid" }, at("2026-12-09T12:00:00"));
+    expect(late).toMatchObject({ allowed: true, free: false, effect: "no_refund", refund: 0 });
+  });
+  it("package cleanings give the quota back only in time", () => {
+    expect(cancelOutcome({ ...base, status: "scheduled", billing: "package", price: 0 }, at("2026-12-08T09:00:00"))).toMatchObject({ effect: "quota_back" });
+    expect(cancelOutcome({ ...base, status: "scheduled", billing: "package", price: 0 }, at("2026-12-10T08:00:00"))).toMatchObject({ effect: "counts" });
+    expect(usesQuota({ billing: "package", status: "cancelled", lateCancel: true })).toBe(true);
+    expect(usesQuota({ billing: "package", status: "cancelled" })).toBe(false);
+    expect(usesQuota({ billing: "paid", status: "scheduled" })).toBe(false);
+  });
+  it("unpaid cleanings cancel freely at any time; started or past ones cannot", () => {
+    expect(cancelOutcome({ ...base, status: "awaiting_payment", billing: "unpaid" }, at("2026-12-10T08:00:00"))).toMatchObject({ allowed: true, free: true, effect: "nothing_due" });
+    expect(cancelOutcome({ ...base, status: "in_progress", billing: "paid" }, at("2026-12-01T08:00:00")).allowed).toBe(false);
+    expect(cancelOutcome({ ...base, status: "scheduled", billing: "paid" }, at("2026-12-10T12:00:00")).allowed).toBe(false);
+  });
+});

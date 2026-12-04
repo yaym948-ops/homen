@@ -6,7 +6,7 @@ import { Shell, type NavItem } from "../components/Layout";
 import { BarList, SERIES } from "../components/charts";
 import { Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
 import { call, errorText } from "../lib/firebase";
-import { addDays, cycleFor, todayRiyadh, type Cleaning, type HostUnit } from "../lib/format";
+import { addDays, cancelOutcome, cycleFor, todayRiyadh, type Cleaning, type HostUnit } from "../lib/format";
 import { useSession } from "../lib/session";
 import { CITIES } from "./Auth";
 import { riyal, useHostCollection, type WithId } from "./data";
@@ -381,13 +381,68 @@ export function CleaningCard({ c, showUnit }: { c: WithId<Cleaning>; showUnit?: 
         <div className="flex items-center gap-2">
           <CleaningBadge status={c.status} />
           {c.status === "awaiting_payment" && <Link to={`/host/billing?cleaning=${c.id}`} className="btn-brand px-3 py-1.5 text-xs">ادفع</Link>}
+          {(c.status === "scheduled" || c.status === "awaiting_payment") && cancelOutcome(c, Date.now()).allowed && <CancelCleaning c={c} />}
           {photos > 0 && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setOpen(!open)}>{open ? "إخفاء الصور" : `الصور (${photos})`}</button>}
         </div>
       </div>
       {open && photos > 0 && <div className="mt-4 border-t border-slate-100 pt-4"><BeforeAfter before={c.before} after={c.after} /></div>}
-      {c.staffNotes && <p className="mt-3 rounded-xl bg-sand-50 px-3 py-2 text-sm text-slate-600">ملاحظة الفريق: {c.staffNotes}</p>}
+      {c.status === "cancelled" && <CancelNote c={c} />}
+      {c.staffNotes && c.cancelledBy !== "calendar" && <p className="mt-3 rounded-xl bg-sand-50 px-3 py-2 text-sm text-slate-600">ملاحظة الفريق: {c.staffNotes}</p>}
     </div>
   );
+}
+
+const deadlineText = (ms: number) =>
+  new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit" }).format(ms);
+
+/** Cancel with the outcome spelled out first (terms §4: free until 24 hours before). */
+function CancelCleaning({ c }: { c: WithId<Cleaning> }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const out = cancelOutcome(c, Date.now());
+  if (!out.allowed) return null;
+  const text = {
+    nothing_due: "لم يُدفع هذا التنظيف بعد، فلن يُحتسب عليك شيء.",
+    quota_back: "الإلغاء مجاني: يعود هذا التنظيف إلى رصيد باقتك لهذا الشهر.",
+    refund: <>الإلغاء مجاني: يُسترجع <b className="num">{riyal(out.refund)}</b> إلى وسيلة الدفع نفسها خلال 5–14 يوم عمل.</>,
+    counts: "مضى موعد الإلغاء المجاني، فسيُحتسب هذا التنظيف من باقتك.",
+    no_refund: <>مضى موعد الإلغاء المجاني، فلن يُسترجع مبلغ التنظيف (<span className="num">{riyal(c.price)}</span>).</>,
+  }[out.effect];
+  async function go() {
+    setBusy(true);
+    setErr(null);
+    try { await call("hostCancelCleaning")({ cleaningId: c.id }); setOpen(false); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <>
+      <button className="btn-ghost px-3 py-1.5 text-xs text-red-600" onClick={() => setOpen(true)}>إلغاء</button>
+      <Modal open={open} title="إلغاء التنظيف" onClose={() => setOpen(false)}>
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600">{c.unitName} · <span className="num">{c.date}</span></p>
+          <p className={`rounded-xl px-4 py-3 text-sm leading-7 ${out.free ? "bg-saudi-50 text-saudi-700" : "bg-amber-50 text-amber-800"}`}>{text}</p>
+          {out.free && out.effect !== "nothing_due" && <p className="text-xs text-slate-500">الإلغاء المجاني متاح حتى {deadlineText(out.deadline)}.</p>}
+          {c.origin === "checkout" && <p className="text-xs text-slate-500">إن بقي الحجز في التقويم فلن يُنشأ التنظيف مرة أخرى؛ احجز تنظيفاً لمرة واحدة إن احتجته.</p>}
+          <ErrorNote text={err} />
+          <div className="flex gap-2">
+            <button className="btn-primary bg-red-600 hover:bg-red-700" disabled={busy} onClick={go}>تأكيد الإلغاء</button>
+            <button className="btn-ghost" onClick={() => setOpen(false)}>تراجع</button>
+          </div>
+        </div>
+      </Modal>
+    </>
+  );
+}
+
+function CancelNote({ c }: { c: WithId<Cleaning> }) {
+  const r = c.refund;
+  let t: React.ReactNode = c.cancelledBy === "calendar" ? "أُلغي لأن الحجز أُلغي أو تغيّر في التقويم" : "ألغيته أنت";
+  if (r?.status === "refunded") t = <>{t} · استُرجع <span className="num">{riyal(r.amount)}</span> إلى وسيلة الدفع</>;
+  else if (r) t = <>{t} · استرجاع <span className="num">{riyal(r.amount)}</span> قيد المعالجة</>;
+  else if (c.lateCancel && c.billing === "package") t = <>{t} · بعد موعد الإلغاء المجاني، فاحتُسب من الباقة</>;
+  else if (c.lateCancel && c.billing === "paid") t = <>{t} · بعد موعد الإلغاء المجاني، فلا استرجاع</>;
+  else if (c.billing === "package") t = <>{t} · عاد إلى رصيد الباقة</>;
+  return <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">{t}</p>;
 }
 
 export function HostCleanings() {

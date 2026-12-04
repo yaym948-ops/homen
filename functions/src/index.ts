@@ -4,6 +4,8 @@ export {
   hostSaveUnit,
   hostDeleteUnit,
   hostSyncNow,
+  hostCancelCleaning,
+  adminRetryRefund,
   syncHostCalendarsHourly,
   hostCheckout,
   hostConfirmPayment,

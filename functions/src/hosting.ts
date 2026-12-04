@@ -5,6 +5,7 @@ import { auth, db, isPlatformAdmin, requirePlatformAdmin, str } from "./admin";
 import { addDays, todayRiyadh, type ISODate } from "./core/dates";
 import {
   DEFAULT_PRICING,
+  cancelOutcome,
   checkoutCleaningId,
   coverage,
   cycleFor,
@@ -19,6 +20,7 @@ import {
   type OpStaff,
   type OrderItem,
   type Plan,
+  usesQuota,
 } from "./core/hosting";
 import { isBlock, parseICal } from "./core/ical";
 import { normalizePhone } from "./core/messages";
@@ -179,7 +181,7 @@ function usage(cleanings: Cleaning[], unit: HostUnit) {
   return (date: ISODate) => {
     const c = cycleFor(unit, date);
     if (!c) return 0;
-    return cleanings.filter((x) => x.billing === "package" && x.status !== "cancelled" && x.date >= c.start && x.date <= c.end).length;
+    return cleanings.filter((x) => usesQuota(x) && x.date >= c.start && x.date <= c.end).length;
   };
 }
 
@@ -199,16 +201,24 @@ export async function syncHostUnit(uid: string, unitId: string): Promise<{ creat
     const wanted = new Map(events.map((e) => [checkoutCleaningId(unitId, e.uid, e.end), e]));
     const existingSnap = await cleaningsOf(uid).where("unitId", "==", unitId).where("date", ">=", addDays(today, -40)).get();
     const all = existingSnap.docs.map((d) => ({ id: d.id, ...(d.data() as Cleaning) }));
-    const batch = db.batch();
     let cancelled = 0;
+    let freed = false;
     for (const c of all) {
       if (c.origin !== "checkout" || c.date < today || wanted.has(c.id)) continue;
       if (c.status === "scheduled" || c.status === "awaiting_payment") {
-        batch.update(cleaningsOf(uid).doc(c.id), { status: "cancelled", staffNotes: "أُلغي الحجز أو تغيّر موعد الخروج" });
+        // Same rule as a cancel by the host: free (quota back or refund) until 24h before.
+        const r = await cancelCleaning(uid, c.id, "calendar", { recover: false }).catch((e) => {
+          logger.warn("Calendar cancel failed", { uid, id: c.id, error: String(e) });
+          return null;
+        });
+        if (!r) continue;
         c.status = "cancelled";
+        c.lateCancel = !r.free;
+        freed ||= r.effect === "quota_back";
         cancelled++;
       }
     }
+    const batch = db.batch();
     const have = new Set(all.map((c) => c.id));
     const price = await pricing();
     let created = 0;
@@ -242,6 +252,7 @@ export async function syncHostUnit(uid: string, unitId: string): Promise<{ creat
     }
     batch.update(unitRef, { lastSyncAt: Date.now(), lastError: null });
     await batch.commit();
+    if (freed) await recover(uid, unitId);
     return { created, cancelled, events: events.length };
   } catch (e) {
     await unitRef.update({ lastSyncAt: Date.now(), lastError: String((e as Error).message || e) });
@@ -378,7 +389,7 @@ export const hostConfirmPayment = onCall(async (req) => {
         unit.cycles = [...(unit.cycles || []), cycle].slice(-12);
         tx.update(unitsOf(uid).doc(it.unitId), { cycles: unit.cycles });
       } else if (it.kind === "cleaning") {
-        tx.update(cleaningsOf(uid).doc(it.cleaningId), { status: "scheduled", billing: "paid" });
+        tx.update(cleaningsOf(uid).doc(it.cleaningId), { status: "scheduled", billing: "paid", orderId, paymentId: p.id });
       } else {
         const unit = units.get(it.unitId)!;
         const cleaning: Cleaning = {
@@ -400,6 +411,8 @@ export const hostConfirmPayment = onCall(async (req) => {
           before: [],
           after: [],
           createdAt: Date.now(),
+          orderId,
+          paymentId: p.id,
         };
         tx.set(cleaningsOf(uid).doc(`${it.unitId}_once_${orderId}_${it.date}`), cleaning);
       }
@@ -412,6 +425,90 @@ export const hostConfirmPayment = onCall(async (req) => {
     for (const it of outcome.order.items) if (it.kind === "subscription") await recover(uid, it.unitId);
   }
   return { status: outcome.status, amount: outcome.order.amount, items: outcome.order.items.map((i) => i.label) };
+});
+
+/* ───────────────────────── Cancelling ───────────────────────── */
+
+/** The Moyasar payment that paid for a cleaning: stored on it since this change, found in the orders for older ones. */
+async function paymentOf(uid: string, id: string, c: Cleaning): Promise<string | null> {
+  if (c.paymentId) return c.paymentId;
+  const orders = await ordersOf(uid).where("status", "==", "paid").get();
+  for (const o of orders.docs) {
+    const order = o.data() as HostOrder;
+    const hit = order.items.some((it) => (it.kind === "cleaning" && it.cleaningId === id) || (it.kind === "one_time" && id === `${it.unitId}_once_${o.id}_${it.date}`));
+    if (hit && order.paymentId) return order.paymentId;
+  }
+  return null;
+}
+
+async function refundPayment(paymentId: string, amount: number): Promise<void> {
+  const keys = ((await paymentsKeysRef().get()).data() || {}) as PlatformKeys;
+  if (!keys.moyasarSecretKey) throw new Error("مفتاح ميسّر غير مضبوط");
+  const base = process.env.MOYASAR_API_BASE || "https://api.moyasar.com";
+  const res = await fetch(`${base}/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+    method: "POST",
+    headers: { Authorization: "Basic " + Buffer.from(`${keys.moyasarSecretKey}:`).toString("base64"), "Content-Type": "application/json" },
+    body: JSON.stringify({ amount }),
+  });
+  if (!res.ok) throw new Error(`ميسّر رفض الاسترجاع (${res.status}): ${(await res.text()).slice(0, 200)}`);
+}
+
+/**
+ * Cancels a cleaning under the terms (§4): until 24h before it is free — the package cleaning is
+ * given back, or the paid amount is refunded to the card through Moyasar; later it still counts.
+ */
+export async function cancelCleaning(uid: string, id: string, by: "host" | "calendar", opts: { recover?: boolean } = {}) {
+  const ref = cleaningsOf(uid).doc(id);
+  const result = await db.runTransaction(async (tx) => {
+    const c = (await tx.get(ref)).data() as Cleaning | undefined;
+    if (!c) throw new HttpsError("not-found", "التنظيف غير موجود");
+    const out = cancelOutcome(c, Date.now());
+    if (!out.allowed) throw new HttpsError("failed-precondition", out.reason);
+    const patch: Partial<Cleaning> = { status: "cancelled", cancelledAt: Date.now(), cancelledBy: by, lateCancel: !out.free };
+    if (by === "calendar") patch.staffNotes = "أُلغي الحجز أو تغيّر موعد الخروج";
+    if (out.effect === "refund" && out.refund > 0) patch.refund = { amount: out.refund, status: "pending", at: Date.now() };
+    tx.update(ref, patch);
+    return { out, c };
+  });
+  const { out, c } = result;
+  if (out.effect === "refund" && out.refund > 0) {
+    // Outside the transaction: a refund can't be rolled back, and a failure leaves it "failed" for the admin to follow up.
+    try {
+      const paymentId = await paymentOf(uid, id, c);
+      if (!paymentId) throw new Error("لم نجد عملية الدفع");
+      await refundPayment(paymentId, out.refund);
+      await ref.update({ refund: { amount: out.refund, status: "refunded", paymentId, at: Date.now() } });
+    } catch (e) {
+      logger.error("Cleaning refund failed", { uid, id, error: String(e) });
+      await ref.update({ refund: { amount: out.refund, status: "failed", at: Date.now(), error: String((e as Error).message || e).slice(0, 300) } });
+    }
+  }
+  if (out.effect === "quota_back" && opts.recover !== false) await recover(uid, c.unitId);
+  return { free: out.free, effect: out.effect, refund: out.refund };
+}
+
+export const adminRetryRefund = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const uid = str(req.data?.hostId, "hostId", 128);
+  const id = str(req.data?.cleaningId, "cleaningId", 120);
+  const ref = cleaningsOf(uid).doc(id);
+  const c = (await ref.get()).data() as Cleaning | undefined;
+  if (!c?.refund || c.refund.status !== "failed") throw new HttpsError("failed-precondition", "لا يوجد استرجاع متعثر");
+  const paymentId = await paymentOf(uid, id, c);
+  if (!paymentId) throw new HttpsError("not-found", "لم نجد عملية الدفع");
+  try {
+    await refundPayment(paymentId, c.refund.amount);
+  } catch (e) {
+    await ref.update({ "refund.error": String((e as Error).message || e).slice(0, 300), "refund.at": Date.now() });
+    throw new HttpsError("unavailable", String((e as Error).message || e));
+  }
+  await ref.update({ refund: { amount: c.refund.amount, status: "refunded", paymentId, at: Date.now() } });
+  return { ok: true };
+});
+
+export const hostCancelCleaning = onCall(async (req) => {
+  const { uid } = await requireHost(req);
+  return cancelCleaning(uid, str(req.data?.cleaningId, "cleaningId", 120), "host");
 });
 
 /* ───────────────────────── Operations (cleaners) ───────────────────────── */
@@ -528,6 +625,13 @@ export const adminHostingStats = onCall(async (req) => {
     db.collection("operators").get(),
   ]);
   const cleanings = cleanSnap.docs.map((d) => d.data() as Cleaning).filter((c) => c.date <= addDays(today, 30));
+  // Refunds Moyasar refused: the admin retries them or refunds by hand.
+  const refundsFailed = cleanSnap.docs
+    .filter((d) => (d.data() as Cleaning).refund?.status === "failed")
+    .map((d) => {
+      const c = d.data() as Cleaning;
+      return { hostId: c.hostId, id: d.id, hostName: c.hostName, unitName: c.unitName, date: c.date, amount: c.refund!.amount, error: c.refund!.error || "" };
+    });
   // Done in the last 30 days, by when it was finished (a cleaning can be done ahead of its date).
   const doneRecently = (c: Cleaning) => c.status === "done" && (c.doneAt || 0) >= Date.now() - 30 * 86_400_000;
   const rows = await Promise.all(
@@ -559,6 +663,7 @@ export const adminHostingStats = onCall(async (req) => {
   return {
     rows,
     operators,
+    refundsFailed,
     cleanings: {
       done30: cleanings.filter(doneRecently).length,
       upcoming: cleanings.filter((c) => c.date >= today && (c.status === "scheduled" || c.status === "in_progress")).length,

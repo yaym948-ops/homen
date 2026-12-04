@@ -116,6 +116,14 @@ export interface Cleaning {
   startedAt?: number;
   doneAt?: number;
   createdAt: number;
+  /** Order and Moyasar payment that paid for this cleaning (billing "paid"), for refunds. */
+  orderId?: string;
+  paymentId?: string;
+  cancelledAt?: number;
+  cancelledBy?: "host" | "calendar";
+  /** Cancelled less than 24 hours before: a package cleaning still counts, nothing is refunded. */
+  lateCancel?: boolean;
+  refund?: { amount: Halalas; status: "pending" | "refunded" | "failed"; paymentId?: string; at: number; error?: string };
 }
 
 export type OrderItem =
@@ -180,6 +188,35 @@ export function nextCycle(unit: Pick<HostUnit, "cycles">, plan: Plan & { id: str
 export function checkoutCleaningId(unitId: string, eventUid: string, date: ISODate): string {
   const safe = `${eventUid}|${date}`.replace(/[^A-Za-z0-9]/g, "").slice(-40);
   return `${unitId}_${safe}`;
+}
+
+/** Cleanings start at noon (Riyadh) on their day; free cancellation ends 24 hours before. */
+export const CLEANING_START_HOUR = 12;
+export const FREE_CANCEL_HOURS = 24;
+
+export function freeCancelDeadline(date: ISODate): number {
+  return Date.parse(`${date}T${String(CLEANING_START_HOUR).padStart(2, "0")}:00:00+03:00`) - FREE_CANCEL_HOURS * 3600_000;
+}
+
+export type CancelOutcome =
+  | { allowed: false; reason: string }
+  | { allowed: true; free: boolean; effect: "nothing_due" | "quota_back" | "refund" | "counts" | "no_refund"; refund: Halalas; deadline: number };
+
+/** What cancelling this cleaning now means for the host (terms §4). Shared by the server and the confirm dialog. */
+export function cancelOutcome(c: Pick<Cleaning, "status" | "billing" | "price" | "date">, now: number): CancelOutcome {
+  if (c.status === "in_progress" || c.status === "done") return { allowed: false, reason: "بدأ الفريق التنظيف أو أنجزه" };
+  if (c.status === "cancelled") return { allowed: false, reason: "التنظيف ملغى مسبقاً" };
+  const deadline = freeCancelDeadline(c.date);
+  if (now >= deadline + FREE_CANCEL_HOURS * 3600_000) return { allowed: false, reason: "فات موعد التنظيف" };
+  const free = now < deadline;
+  if (c.status === "awaiting_payment" || c.billing === "unpaid") return { allowed: true, free: true, effect: "nothing_due", refund: 0, deadline };
+  if (c.billing === "package") return { allowed: true, free, effect: free ? "quota_back" : "counts", refund: 0, deadline };
+  return { allowed: true, free, effect: free ? "refund" : "no_refund", refund: free ? c.price : 0, deadline };
+}
+
+/** A package cleaning uses the cycle's quota unless it was cancelled in time. */
+export function usesQuota(c: Pick<Cleaning, "billing" | "status" | "lateCancel">): boolean {
+  return c.billing === "package" && (c.status !== "cancelled" || !!c.lateCancel);
 }
 
 export const CLEANING_STATUS_LABEL: Record<CleaningStatus, string> = {

@@ -3,7 +3,7 @@ export { normalizePhone } from "../../../functions/src/core/messages";
 export { todayRiyadh, addDays, diffDays } from "../../../functions/src/core/dates";
 export type * from "../../../functions/src/core/types";
 export type * from "../../../functions/src/core/hosting";
-export { CLEANING_STATUS_LABEL, cycleFor, oneTimePrice, DEFAULT_PRICING } from "../../../functions/src/core/hosting";
+export { CLEANING_STATUS_LABEL, cancelOutcome, cycleFor, oneTimePrice, DEFAULT_PRICING } from "../../../functions/src/core/hosting";
 
 import type { InstallmentStatus, TaskStatus, ServiceOrderStatus, Role } from "../../../functions/src/core/types";
 

@@ -16,8 +16,35 @@ interface HostRow { id: string; name: string; email: string; phone: string; city
 interface Stats {
   rows: HostRow[];
   operators: { id: string; name: string; done30: number; open: number }[];
+  refundsFailed: { hostId: string; id: string; hostName: string; unitName: string; date: string; amount: number; error: string }[];
   cleanings: { done30: number; upcoming: number; late: number; awaitingPayment: number };
   generatedAt: number;
+}
+
+/** Refunds Moyasar refused after a host cancelled in time: retry, or refund by hand from the Moyasar dashboard. */
+function RefundsFailed({ rows, onDone }: { rows: Stats["refundsFailed"]; onDone: () => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  async function retry(r: Stats["refundsFailed"][number]) {
+    setBusy(r.id);
+    setErr(null);
+    try { await call("adminRetryRefund")({ hostId: r.hostId, cleaningId: r.id }); onDone(); } catch (e) { setErr(errorText(e)); } finally { setBusy(null); }
+  }
+  return (
+    <section className="card border-amber-200 bg-amber-50/60">
+      <h2 className="font-bold text-amber-900">استرجاعات متعثرة ({rows.length})</h2>
+      <p className="mt-0.5 text-xs text-amber-800">ألغى المضيف قبل 24 ساعة ورفض ميسّر الاسترجاع. أعد المحاولة أو استرجع يدوياً من لوحة ميسّر.</p>
+      <ErrorNote text={err} />
+      <ul className="mt-3 divide-y divide-amber-100">
+        {rows.map((r) => (
+          <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
+            <span><b>{r.hostName}</b> · {r.unitName} · <span className="num">{r.date}</span> · <span className="num">{riyal(r.amount)}</span><span className="block text-xs text-slate-500">{r.error}</span></span>
+            <button className="btn-ghost px-3 py-1.5 text-xs" disabled={busy === r.id} onClick={() => retry(r)}>إعادة المحاولة</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
 }
 
 export function AdminHosts() {
@@ -43,6 +70,7 @@ export function AdminHosts() {
         actions={<button className="btn-ghost" onClick={load} disabled={busy}><RefreshCw className={`h-4 w-4 ${busy ? "animate-spin" : ""}`} /> تحديث</button>}
       />
       <ErrorNote text={err} />
+      {!!s?.refundsFailed?.length && <RefundsFailed rows={s.refundsFailed} onDone={load} />}
       <KpiBand
         items={[
           { label: "المضيفون", value: dash(rows.length) },
