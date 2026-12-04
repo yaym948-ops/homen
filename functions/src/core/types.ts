@@ -1,0 +1,229 @@
+import type { ISODate } from "./dates";
+
+/** Money is stored in halalas (1 SAR = 100 halalas) to avoid rounding errors. */
+export type Halalas = number;
+
+export type Role = "admin" | "agent" | "operations" | "owner";
+
+export interface UserProfile {
+  companyId: string;
+  role: Role;
+  name: string;
+  email?: string;
+}
+
+export interface ReminderSettings {
+  /** Days before the due date for the first reminder. */
+  beforeDays: number;
+  /** Days after the due date for the late notice. */
+  lateNoticeDays: number;
+  /** Days after the due date for the final warning (execution order). */
+  warningDays: number;
+  /** Days given in the final warning before the execution request is filed. */
+  warningGraceDays: number;
+  /** If true, the final warning waits for the agent's approval instead of being sent automatically. */
+  warningNeedsApproval: boolean;
+}
+
+export const DEFAULT_REMINDERS: ReminderSettings = {
+  beforeDays: 7,
+  lateNoticeDays: 3,
+  warningDays: 10,
+  warningGraceDays: 5,
+  warningNeedsApproval: false,
+};
+
+export interface Company {
+  name: string;
+  /** Short public name shown in WhatsApp messages and the landing page. */
+  displayName: string;
+  phone?: string;
+  logoUrl?: string;
+  reminders: ReminderSettings;
+  createdAt: number;
+}
+
+export interface Property {
+  name: string;
+  city?: string;
+  district?: string;
+  ownerId?: string;
+}
+
+export type UnitStatus = "vacant" | "rented" | "maintenance" | "cleaning";
+export type RentalMode = "long" | "short";
+
+export interface Unit {
+  propertyId: string;
+  name: string; // e.g. "شقة 12"
+  /** Short public code used in the landing page URL and QR. */
+  code: string;
+  mode: RentalMode;
+  status: UnitStatus;
+  areaSqm?: number;
+  bedrooms?: number;
+}
+
+export interface Owner {
+  name: string;
+  phone: string;
+  iban?: string;
+  managementFeePct?: number;
+}
+
+export interface Tenant {
+  name: string;
+  /** International format without +, e.g. 9665XXXXXXXX. */
+  phone: string;
+  nationalId?: string;
+}
+
+export type Frequency = 1 | 3 | 6 | 12; // months per installment
+
+export type ContractStatus = "active" | "ended" | "terminated";
+
+export interface Contract {
+  unitId: string;
+  tenantId: string;
+  /** Denormalized for messages and lists. */
+  tenantName: string;
+  tenantPhone: string;
+  unitName: string;
+  ejarNumber?: string;
+  startDate: ISODate;
+  endDate: ISODate;
+  /** Total rent for the whole contract. */
+  totalAmount: Halalas;
+  frequency: Frequency;
+  status: ContractStatus;
+  fileUrl?: string;
+  filePath?: string;
+  createdAt: number;
+  createdBy: string;
+}
+
+export type InstallmentStatus = "upcoming" | "due" | "late" | "warned" | "execution" | "paid";
+
+export interface Installment {
+  contractId: string;
+  unitId: string;
+  tenantName: string;
+  tenantPhone: string;
+  unitName: string;
+  seq: number; // 1-based
+  count: number;
+  dueDate: ISODate;
+  amount: Halalas;
+  /** Set when the agent approves an extension. Reminders follow this date instead of dueDate. */
+  extendedUntil?: ISODate;
+  status: InstallmentStatus;
+  paidAt?: number;
+  paidAmount?: Halalas;
+  paymentNote?: string;
+  /** Keys of reminder stages already sent, e.g. "before@2026-05-01". */
+  sent: string[];
+  /** Set when a final warning is waiting for the agent to approve it. */
+  warningPending?: boolean;
+  /** True while the tenant's extension request waits for the agent's decision. */
+  extensionPending?: boolean;
+  /** Date the final warning was sent; the execution stage counts its grace days from here. */
+  warnedOn?: ISODate;
+}
+
+export type ExtensionStatus = "pending" | "approved" | "rejected";
+
+export interface ExtensionRequest {
+  installmentId: string;
+  contractId: string;
+  tenantName: string;
+  tenantPhone: string;
+  unitName: string;
+  dueDate: ISODate;
+  amount: Halalas;
+  days: number;
+  requestedUntil: ISODate;
+  status: ExtensionStatus;
+  createdAt: number;
+  decidedAt?: number;
+  decidedBy?: string;
+}
+
+export type MessageKind =
+  | "reminder_before"
+  | "reminder_due"
+  | "late_notice"
+  | "final_warning"
+  | "extension_received"
+  | "extension_approved"
+  | "extension_rejected"
+  | "service_paid"
+  | "other";
+
+export interface MessageLog {
+  to: string;
+  kind: MessageKind;
+  installmentId?: string;
+  body: string;
+  status: "sent" | "failed" | "skipped";
+  error?: string;
+  providerId?: string;
+  createdAt: number;
+}
+
+export interface CalendarFeed {
+  unitId: string;
+  unitName: string;
+  source: string; // e.g. "جاذر إن", "Airbnb"
+  url: string;
+  lastSyncAt?: number;
+  lastError?: string;
+  lastEventCount?: number;
+}
+
+export type TaskStatus = "pending" | "in_progress" | "done" | "cancelled";
+
+export interface CleaningTask {
+  unitId: string;
+  unitName: string;
+  date: ISODate;
+  origin: "checkout" | "service";
+  calendarId?: string;
+  eventUid?: string;
+  serviceOrderId?: string;
+  title: string;
+  status: TaskStatus;
+  assignee?: string;
+  photoUrls?: string[];
+  notes?: string;
+  createdAt: number;
+  doneAt?: number;
+}
+
+export interface Service {
+  name: string;
+  description?: string;
+  price: Halalas;
+  /** Optional extra price per square metre (for size-based cleaning). */
+  pricePerSqm?: Halalas;
+  durationHours?: number;
+  active: boolean;
+  sort: number;
+}
+
+export type ServiceOrderStatus = "awaiting_payment" | "paid" | "scheduled" | "done" | "cancelled" | "failed";
+
+export interface ServiceOrder {
+  serviceId: string;
+  serviceName: string;
+  unitId: string;
+  unitName: string;
+  customerName: string;
+  customerPhone: string;
+  date: ISODate;
+  notes?: string;
+  amount: Halalas;
+  status: ServiceOrderStatus;
+  paymentId?: string;
+  createdAt: number;
+  paidAt?: number;
+}

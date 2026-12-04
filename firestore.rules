@@ -1,0 +1,73 @@
+rules_version = '2';
+// homen: every record lives under companies/{cid}. A user belongs to one company (users/{uid}).
+// Anything that sends messages, takes money or changes reminder state goes through Cloud Functions.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function signedIn() { return request.auth != null; }
+    function member(cid) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid; }
+    function hasRole(cid, roles) { return member(cid) && profile().role in roles; }
+    function staff(cid) { return hasRole(cid, ['admin', 'agent']); }
+    function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow read: if signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && hasRole(resource.data.companyId, ['admin']);
+      allow write: if false; // createCompany / addMember
+    }
+
+    match /companies/{cid} {
+      allow read: if member(cid);
+      allow update: if hasRole(cid, ['admin']) && onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders']);
+
+      match /private/{doc} { allow read, write: if false; }   // payment secret keys
+      match /settings/{doc} { allow read: if member(cid); allow write: if false; }
+
+      match /properties/{id} { allow read: if member(cid); allow write: if staff(cid); }
+      match /owners/{id}     { allow read: if member(cid); allow write: if staff(cid); }
+      match /tenants/{id}    { allow read: if member(cid); allow write: if staff(cid); }
+      match /services/{id}   { allow read: if member(cid); allow write: if staff(cid); }
+      match /calendars/{id}  { allow read: if member(cid); allow write: if staff(cid); }
+      match /units/{id} {
+        allow read: if member(cid);
+        allow create, delete: if staff(cid);
+        allow update: if staff(cid) || (hasRole(cid, ['operations']) && onlyChanges(['status']));
+      }
+
+      match /contracts/{id} {
+        allow read: if member(cid);
+        allow create: if staff(cid)
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.status == 'active'
+          && request.resource.data.totalAmount is int && request.resource.data.totalAmount > 0
+          && request.resource.data.frequency in [1, 3, 6, 12]
+          && request.resource.data.startDate is string && request.resource.data.endDate > request.resource.data.startDate;
+        // Amounts and dates are fixed once installments exist; end or terminate instead.
+        allow update: if staff(cid) && onlyChanges(['status', 'fileUrl', 'filePath', 'ejarNumber']);
+      }
+
+      match /installments/{id} {
+        allow read: if member(cid);
+        // Agents record payments. Reminder state is owned by the server.
+        allow update: if staff(cid) && onlyChanges(['status', 'paidAt', 'paidAmount', 'paymentNote'])
+          && (request.resource.data.status == 'paid' || resource.data.status == 'paid');
+      }
+
+      match /extensions/{id} { allow read: if staff(cid); allow write: if false; }
+      match /messages/{id}   { allow read: if staff(cid); allow write: if false; }
+
+      match /orders/{id} {
+        allow read: if member(cid);
+        allow update: if hasRole(cid, ['admin', 'agent', 'operations']) && onlyChanges(['status'])
+          && request.resource.data.status in ['scheduled', 'done', 'cancelled'];
+      }
+
+      match /tasks/{id} {
+        allow read: if member(cid);
+        allow create: if hasRole(cid, ['admin', 'agent', 'operations']);
+        allow update: if hasRole(cid, ['admin', 'agent', 'operations'])
+          && onlyChanges(['status', 'assignee', 'photoUrls', 'notes', 'doneAt', 'date']);
+      }
+    }
+  }
+}

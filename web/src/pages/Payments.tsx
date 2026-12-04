@@ -1,0 +1,218 @@
+import { doc, orderBy, updateDoc, where } from "firebase/firestore";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { call, db, errorText } from "../lib/firebase";
+import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus } from "../lib/format";
+import { useCompanyCollection, type WithId } from "../lib/hooks";
+import { useSession } from "../lib/session";
+
+const FILTERS: { key: string; label: string; statuses: InstallmentStatus[] }[] = [
+  { key: "open", label: "غير مسددة", statuses: ["due", "late", "warned", "execution"] },
+  { key: "late", label: "متأخرة", statuses: ["late", "warned"] },
+  { key: "execution", label: "طلب تنفيذ", statuses: ["execution"] },
+  { key: "upcoming", label: "قادمة", statuses: ["upcoming"] },
+  { key: "paid", label: "مسددة", statuses: ["paid"] },
+];
+
+export function Payments() {
+  const [filter, setFilter] = useState("open");
+  const f = FILTERS.find((x) => x.key === filter)!;
+  const horizon = addDays(todayRiyadh(), 45);
+  const constraints = filter === "upcoming"
+    ? [where("status", "==", "upcoming"), where("dueDate", "<=", horizon), orderBy("dueDate")]
+    : [where("status", "in", f.statuses), orderBy("dueDate")];
+  const { rows, loading } = useCompanyCollection<Installment>("installments", constraints, [filter]);
+  const [pay, setPay] = useState<WithId<Installment> | null>(null);
+  const [running, setRunning] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  async function runNow() {
+    setRunning("…");
+    setErr(null);
+    try {
+      const r = (await call<unknown, Record<string, number>>("runRemindersNow")({})) || {};
+      const total = Object.entries(r).filter(([k]) => k !== "failed").reduce((a, [, v]) => a + v, 0);
+      setRunning(total ? `تمت معالجة ${total} دفعة` : "لا توجد رسائل مستحقة اليوم");
+    } catch (e) {
+      setErr(errorText(e));
+      setRunning(null);
+    }
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="الدفعات والتحصيل"
+        subtitle="التذكير يُرسل تلقائياً كل يوم الساعة 9 صباحاً"
+        actions={<button className="btn-ghost" onClick={runNow}>تشغيل التذكير الآن</button>}
+      />
+      {running && <p className="mb-3 text-sm text-brand-700">{running}</p>}
+      <ErrorNote text={err} />
+      <div className="mb-4 flex flex-wrap gap-2">
+        {FILTERS.map((x) => (
+          <button key={x.key} onClick={() => setFilter(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${filter === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      {filter === "execution" && rows.length > 0 && (
+        <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          هذه الدفعات انتهت مهلة الإنذار النهائي دون سداد. يمكن رفع طلب التنفيذ عبر منصة ناجز بعقد إيجار الموثّق.
+        </p>
+      )}
+      {!loading && rows.length === 0 ? (
+        <Empty>لا توجد دفعات هنا.</Empty>
+      ) : (
+        <div className="card overflow-x-auto p-0">
+          <table className="w-full">
+            <thead><tr><th className="th">المستأجر</th><th className="th">الوحدة</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th"></th></tr></thead>
+            <tbody>
+              {rows.map((i) => <Row key={i.id} i={i} onPay={() => setPay(i)} />)}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <PayModal inst={pay} onClose={() => setPay(null)} />
+    </div>
+  );
+}
+
+function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
+  const [busy, setBusy] = useState(false);
+  async function approve() {
+    if (!confirm("إرسال الإنذار النهائي للمستأجر عبر الواتساب؟")) return;
+    setBusy(true);
+    try {
+      await call("approveWarning")({ installmentId: i.id });
+    } catch (e) {
+      alert(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const wa = `https://wa.me/${i.tenantPhone}`;
+  return (
+    <tr className="hover:bg-slate-50">
+      <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link><a href={wa} target="_blank" rel="noreferrer" className="num block text-xs text-slate-400 hover:text-brand-700">{i.tenantPhone}</a></td>
+      <td className="td">{i.unitName}<div className="num text-xs text-slate-400">{i.seq}/{i.count}</div></td>
+      <td className="td num">{i.dueDate}{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى {i.extendedUntil}</div>}</td>
+      <td className="td"><Money h={i.amount} /></td>
+      <td className="td">
+        <Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>
+        {i.extensionPending && <div className="mt-1 text-xs text-amber-700">طلب مهلة بانتظار ردك</div>}
+      </td>
+      <td className="td whitespace-nowrap text-end">
+        {i.warningPending && <button className="me-3 text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}
+        {i.status !== "paid" ? (
+          <button className="text-sm font-semibold text-olive-600" onClick={onPay}>تسجيل سداد</button>
+        ) : (
+          <span className="num text-xs text-slate-400">{i.paidAt ? new Date(i.paidAt).toLocaleDateString("en-CA") : ""}</span>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export function PayModal({ inst, onClose }: { inst: WithId<Installment> | null; onClose: () => void }) {
+  const { cid } = useSession();
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!inst) return;
+    try {
+      await updateDoc(doc(db, "companies", cid, "installments", inst.id), {
+        status: "paid",
+        paidAt: Date.now(),
+        paidAmount: amount ? toHalalas(amount) : inst.amount,
+        paymentNote: note,
+      });
+      setAmount("");
+      setNote("");
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <Modal open={!!inst} title="تسجيل سداد" onClose={onClose}>
+      {inst && (
+        <form onSubmit={save} className="space-y-3">
+          <p className="text-sm text-slate-600">{inst.tenantName} · {inst.unitName} · <span className="num">{inst.dueDate}</span></p>
+          <Field label="المبلغ المستلم (ريال)" hint={`المستحق ${(inst.amount / 100).toLocaleString("en-US")} ريال`}>
+            <input className="input num" type="number" step="0.01" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={String(inst.amount / 100)} />
+          </Field>
+          <Field label="ملاحظة (طريقة الدفع، رقم الحوالة)"><input className="input" value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+          <ErrorNote text={err} />
+          <button className="btn-olive w-full">تأكيد السداد</button>
+        </form>
+      )}
+    </Modal>
+  );
+}
+
+export function Extensions() {
+  const { rows, loading } = useCompanyCollection<ExtensionRequest>("extensions", [orderBy("createdAt", "desc")]);
+  const pending = rows.filter((r) => r.status === "pending");
+  const done = rows.filter((r) => r.status !== "pending").slice(0, 30);
+  const [busy, setBusy] = useState<string | null>(null);
+  async function decide(id: string, approve: boolean) {
+    setBusy(id);
+    try {
+      await call("decideExtension")({ requestId: id, approve });
+    } catch (e) {
+      alert(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <div>
+      <PageHeader title="طلبات المهلة" subtitle="يطلبها المستأجر بزر في رسالة التذكير على الواتساب، ويصله ردك تلقائياً" />
+      {!loading && pending.length === 0 && <Empty>لا توجد طلبات بانتظار الرد.</Empty>}
+      <div className="grid gap-4 md:grid-cols-2">
+        {pending.map((r) => (
+          <div key={r.id} className="card">
+            <div className="flex items-start justify-between">
+              <div>
+                <div className="font-bold">{r.tenantName}</div>
+                <div className="text-sm text-slate-500">{r.unitName}</div>
+              </div>
+              <Badge tone="bg-amber-100 text-amber-800">مهلة {r.days} يوم</Badge>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <div>المبلغ: <Money h={r.amount} /></div>
+              <div>الاستحقاق: <span className="num">{r.dueDate}</span></div>
+              <div className="col-span-2">الموعد المطلوب: <span className="num font-semibold">{r.requestedUntil}</span></div>
+            </div>
+            <div className="mt-4 flex gap-2">
+              <button className="btn-olive flex-1" disabled={busy === r.id} onClick={() => decide(r.id, true)}>موافقة</button>
+              <button className="btn-danger flex-1" disabled={busy === r.id} onClick={() => decide(r.id, false)}>رفض</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      {done.length > 0 && (
+        <>
+          <h2 className="mb-3 mt-8 font-bold text-slate-700">طلبات سابقة</h2>
+          <div className="card overflow-x-auto p-0">
+            <table className="w-full">
+              <tbody>
+                {done.map((r) => (
+                  <tr key={r.id}>
+                    <td className="td">{r.tenantName}</td>
+                    <td className="td">{r.unitName}</td>
+                    <td className="td num">{r.requestedUntil}</td>
+                    <td className="td">{r.status === "approved" ? <Badge tone="bg-olive-100 text-olive-700">موافق</Badge> : <Badge tone="bg-red-100 text-red-700">مرفوض</Badge>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,23 @@
+{
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
+  "storage": { "rules": "storage.rules" },
+  "functions": [{ "source": "functions", "codebase": "default", "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"], "ignore": ["node_modules", "test", "*.log"] }],
+  "hosting": {
+    "public": "web/dist",
+    "predeploy": ["npm --prefix web run build"],
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [
+      { "source": "/api/whatsapp", "function": { "functionId": "whatsappWebhook", "region": "me-central2" } },
+      { "source": "**", "destination": "/index.html" }
+    ],
+    "headers": [{ "source": "**", "headers": [{ "key": "X-Frame-Options", "value": "SAMEORIGIN" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }] }]
+  },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "functions": { "port": 5001 },
+    "firestore": { "port": 8080 },
+    "storage": { "port": 9199 },
+    "hosting": { "port": 5000 },
+    "ui": { "enabled": true }
+  }
+}

@@ -1,0 +1,53 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { Layout } from "./components/Layout";
+import { Logo } from "./components/Logo";
+import { useSession } from "./lib/session";
+import { ContractDetail, Contracts } from "./pages/Contracts";
+import { Dashboard } from "./pages/Dashboard";
+import { Landing, LandingPaid } from "./pages/Landing";
+import { Login, Onboarding } from "./pages/Login";
+import { ShortTerm, Tasks } from "./pages/Operations";
+import { Extensions, Payments } from "./pages/Payments";
+import { Messages, Services } from "./pages/Services";
+import { Settings } from "./pages/Settings";
+import { Units } from "./pages/Units";
+
+function Splash() {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <div className="animate-pulse"><Logo size="text-5xl" /></div>
+    </div>
+  );
+}
+
+function Private() {
+  const { loading, user, profile } = useSession();
+  if (loading) return <Splash />;
+  if (!user) return <Login />;
+  if (!profile) return <Onboarding />;
+  return <Layout />;
+}
+
+export function App() {
+  return (
+    <Routes>
+      {/* Public services landing page (QR in each unit) */}
+      <Route path="/s/:cid/:code" element={<Landing />} />
+      <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
+      <Route element={<Private />}>
+        <Route index element={<Dashboard />} />
+        <Route path="contracts" element={<Contracts />} />
+        <Route path="contracts/:id" element={<ContractDetail />} />
+        <Route path="payments" element={<Payments />} />
+        <Route path="extensions" element={<Extensions />} />
+        <Route path="units" element={<Units />} />
+        <Route path="short-term" element={<ShortTerm />} />
+        <Route path="tasks" element={<Tasks />} />
+        <Route path="services" element={<Services />} />
+        <Route path="messages" element={<Messages />} />
+        <Route path="settings" element={<Settings />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Route>
+    </Routes>
+  );
+}

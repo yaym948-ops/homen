@@ -1,0 +1,18 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function member(cid) {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/users/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.companyId == cid;
+    }
+    // Contract files (PDF or photos) and cleaning photos, max 15 MB each.
+    match /companies/{cid}/{folder}/{file=**} {
+      allow read: if member(cid) && folder in ['contracts', 'tasks'];
+      allow create: if member(cid) && folder in ['contracts', 'tasks']
+        && request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow update, delete: if false;
+    }
+  }
+}

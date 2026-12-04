@@ -1,0 +1,205 @@
+import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { useEffect, useState } from "react";
+import { ErrorNote, Field, PageHeader } from "../components/ui";
+import { call, db, errorText } from "../lib/firebase";
+import { ROLE_LABEL, normalizePhone, type ReminderSettings, type Role, type UserProfile } from "../lib/format";
+import { useSession } from "../lib/session";
+
+export function Settings() {
+  return (
+    <div className="space-y-6">
+      <PageHeader title="الإعدادات" />
+      <CompanySettings />
+      <ReminderSettingsCard />
+      <PaymentSettings />
+      <Team />
+    </div>
+  );
+}
+
+function Saved({ ok }: { ok: boolean }) {
+  return ok ? <span className="text-sm font-semibold text-olive-600">تم الحفظ ✓</span> : null;
+}
+
+function CompanySettings() {
+  const { company, cid } = useSession();
+  const [f, setF] = useState({ displayName: company?.displayName || "", phone: company?.phone || "" });
+  const [ok, setOk] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    const p = f.phone ? normalizePhone(f.phone) : "";
+    if (p === null) return setErr("رقم التواصل غير صحيح");
+    try {
+      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "" });
+      setOk(true);
+      setTimeout(() => setOk(false), 2000);
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <form onSubmit={save} className="card space-y-3">
+      <h2 className="font-bold">بيانات الشركة</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="الاسم في الرسائل وصفحة الخدمات"><input className="input" value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} required /></Field>
+        <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+      </div>
+      <ErrorNote text={err} />
+      <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
+    </form>
+  );
+}
+
+function ReminderSettingsCard() {
+  const { company, cid } = useSession();
+  const [r, setR] = useState<ReminderSettings>(company!.reminders);
+  const [ok, setOk] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const num = (k: keyof ReminderSettings) => (e: React.ChangeEvent<HTMLInputElement>) => setR({ ...r, [k]: Math.max(0, Math.min(90, Number(e.target.value) || 0)) });
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    if (r.lateNoticeDays < 1 || r.warningDays <= r.lateNoticeDays) return setErr("الإنذار النهائي يجب أن يأتي بعد إشعار التأخر");
+    if (r.warningGraceDays < 1) return setErr("مهلة الإنذار يوم واحد على الأقل");
+    try {
+      await updateDoc(doc(db, "companies", cid), { reminders: r });
+      setOk(true);
+      setTimeout(() => setOk(false), 2000);
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <form onSubmit={save} className="card space-y-4">
+      <div>
+        <h2 className="font-bold">مراحل التذكير والإنذار</h2>
+        <p className="text-sm text-slate-500">كل رسالة تُرسل مرة واحدة على الواتساب الساعة 9 صباحاً. رسائل التذكير فيها زر «طلب مهلة» (7 أو 14 يوماً).</p>
+      </div>
+      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <li className="rounded-xl bg-brand-50 p-3"><Field label="١. تذكير قبل الاستحقاق بـ (أيام)"><input className="input num" type="number" value={r.beforeDays} onChange={num("beforeDays")} /></Field></li>
+        <li className="rounded-xl bg-brand-50 p-3"><div className="label">٢. تذكير يوم الاستحقاق</div><p className="text-sm text-slate-500">تلقائي</p></li>
+        <li className="rounded-xl bg-amber-50 p-3"><Field label="٣. إشعار تأخر بعد (أيام)"><input className="input num" type="number" value={r.lateNoticeDays} onChange={num("lateNoticeDays")} /></Field></li>
+        <li className="rounded-xl bg-red-50 p-3">
+          <Field label="٤. إنذار نهائي بعد (أيام)"><input className="input num" type="number" value={r.warningDays} onChange={num("warningDays")} /></Field>
+          <div className="mt-2"><Field label="مهلة السداد في الإنذار (أيام)"><input className="input num" type="number" value={r.warningGraceDays} onChange={num("warningGraceDays")} /></Field></div>
+        </li>
+      </ol>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={r.warningNeedsApproval} onChange={(e) => setR({ ...r, warningNeedsApproval: e.target.checked })} />
+        <span>لا تُرسل الإنذار النهائي تلقائياً، انتظر اعتمادي له من صفحة الدفعات.</span>
+      </label>
+      <p className="rounded-xl bg-slate-50 p-3 text-xs leading-6 text-slate-600">
+        نص الإنذار: «في حال عدم السداد قبل [التاريخ] سيتم رفع طلب تنفيذ عبر منصة ناجز استناداً إلى عقد الإيجار الموثّق في منصة إيجار بصفته سنداً تنفيذياً.»
+        بعد انتهاء مهلة الإنذار دون سداد، تظهر الدفعة في تبويب «طلب تنفيذ».
+      </p>
+      <ErrorNote text={err} />
+      <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
+    </form>
+  );
+}
+
+function PaymentSettings() {
+  const { cid } = useSession();
+  const [state, setState] = useState<{ enabled?: boolean; mode?: string } | null>(null);
+  const [f, setF] = useState({ publishableKey: "", secretKey: "" });
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onSnapshot(doc(db, "companies", cid, "settings", "payments"), (s) => setState(s.data() || {})), [cid]);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      await call("savePaymentKeys")(f);
+      setF({ publishableKey: "", secretKey: "" });
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={save} className="card space-y-3">
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold">الدفع الإلكتروني (ميسّر)</h2>
+        {state?.enabled ? (
+          <span className="text-sm font-semibold text-olive-600">مفعّل {state.mode === "test" ? "— وضع التجربة" : "— حقيقي"}</span>
+        ) : (
+          <span className="text-sm text-slate-400">غير مفعّل</span>
+        )}
+      </div>
+      <p className="text-sm text-slate-500">مدى، فيزا، ماستركارد، Apple Pay. المبالغ تذهب لحساب شركتك في ميسّر مباشرة. المفتاح السري يُحفظ في الخادم ولا يظهر مرة أخرى.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="المفتاح العام (pk_…)"><input className="input num text-start" value={f.publishableKey} onChange={(e) => setF({ ...f, publishableKey: e.target.value.trim() })} required /></Field>
+        <Field label="المفتاح السري (sk_…)"><input className="input num text-start" type="password" value={f.secretKey} onChange={(e) => setF({ ...f, secretKey: e.target.value.trim() })} required autoComplete="off" /></Field>
+      </div>
+      <ErrorNote text={err} />
+      <button className="btn-primary" disabled={busy}>{state?.enabled ? "تحديث المفاتيح" : "تفعيل الدفع"}</button>
+    </form>
+  );
+}
+
+function Team() {
+  const { cid, profile } = useSession();
+  const [members, setMembers] = useState<(UserProfile & { id: string })[]>([]);
+  const [f, setF] = useState<{ name: string; email: string; role: Role }>({ name: "", email: "", role: "agent" });
+  const [link, setLink] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(
+    () => onSnapshot(query(collection(db, "users"), where("companyId", "==", cid)), (s) => setMembers(s.docs.map((d) => ({ ...(d.data() as UserProfile), id: d.id })))),
+    [cid],
+  );
+  async function add(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    try {
+      const r = await call<typeof f, { link: string }>("addMember")(f);
+      setLink(r.link);
+      setF({ name: "", email: "", role: f.role });
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  async function remove(uid: string) {
+    if (!confirm("إزالة هذا العضو؟")) return;
+    try {
+      await call("removeMember")({ uid });
+    } catch (e) {
+      alert(errorText(e));
+    }
+  }
+  return (
+    <div className="card space-y-4">
+      <h2 className="font-bold">فريق العمل</h2>
+      <ul className="divide-y divide-slate-100">
+        {members.map((m) => (
+          <li key={m.id} className="flex items-center justify-between py-2 text-sm">
+            <span><span className="font-semibold">{m.name}</span> <span className="num text-slate-400">{m.email}</span></span>
+            <span className="flex items-center gap-3">
+              <span className="text-slate-500">{ROLE_LABEL[m.role]}</span>
+              {m.id !== profile?.uid && <button className="text-xs text-slate-400 hover:text-red-600" onClick={() => remove(m.id)}>إزالة</button>}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <form onSubmit={add} className="grid gap-3 sm:grid-cols-4">
+        <input className="input" placeholder="الاسم" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required />
+        <input className="input num text-start" type="email" placeholder="البريد" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
+        <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>
+          {(["agent", "operations", "admin"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+        </select>
+        <button className="btn-ghost">إضافة عضو</button>
+      </form>
+      <ErrorNote text={err} />
+      {link && (
+        <div className="rounded-xl bg-brand-50 p-3 text-sm">
+          أرسل هذا الرابط للعضو ليضع كلمة المرور:
+          <div className="num mt-1 break-all text-xs">{link}</div>
+          <button className="mt-2 text-xs font-semibold text-brand-700" onClick={() => navigator.clipboard.writeText(link)}>نسخ الرابط</button>
+        </div>
+      )}
+    </div>
+  );
+}

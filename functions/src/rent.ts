@@ -1,0 +1,287 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { logger } from "firebase-functions/v2";
+import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
+import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { col, db, getCompany, requireMember, str } from "./admin";
+import { addDays, todayRiyadh, type ISODate } from "./core/dates";
+import { EXTENSION_OPTIONS, extensionPayload, parseExtensionPayload, rentParams } from "./core/messages";
+import { decide, effectiveDue, warningDeadline } from "./core/reminders";
+import { generateSchedule } from "./core/schedule";
+import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
+import { WHATSAPP_APP_SECRET, WHATSAPP_TOKEN, WHATSAPP_VERIFY_TOKEN, sendTemplate, sendText } from "./whatsapp";
+
+const secrets = [WHATSAPP_TOKEN, WHATSAPP_APP_SECRET];
+
+// ---------------------------------------------------------------- contracts
+
+/** When an agent uploads a contract, its installments are generated and the unit is marked rented. */
+export const onContractCreated = onDocumentCreated("companies/{cid}/contracts/{contractId}", async (event) => {
+  const snap = event.data;
+  if (!snap) return;
+  const c = snap.data() as Contract;
+  const { cid, contractId } = event.params;
+  const schedule = generateSchedule(c);
+  const batch = db.batch();
+  for (const s of schedule) {
+    const inst: Installment = {
+      contractId,
+      unitId: c.unitId,
+      tenantName: c.tenantName,
+      tenantPhone: c.tenantPhone,
+      unitName: c.unitName,
+      seq: s.seq,
+      count: s.count,
+      dueDate: s.dueDate,
+      amount: s.amount,
+      status: "upcoming",
+      sent: [],
+    };
+    batch.set(col(cid, "installments").doc(`${contractId}_${String(s.seq).padStart(3, "0")}`), inst);
+  }
+  batch.update(col(cid, "units").doc(c.unitId), { status: "rented" });
+  await batch.commit();
+  logger.info("Installments generated", { cid, contractId, count: schedule.length });
+});
+
+/** Ending a contract frees its unit. */
+export const onContractUpdated = onDocumentUpdated("companies/{cid}/contracts/{contractId}", async (event) => {
+  const before = event.data?.before.data() as Contract | undefined;
+  const after = event.data?.after.data() as Contract | undefined;
+  if (!before || !after || before.status !== "active" || after.status === "active") return;
+  await col(event.params.cid, "units").doc(after.unitId).update({ status: "vacant" });
+});
+
+// ---------------------------------------------------------------- reminders
+
+function contactLine(company: Company): string {
+  return company.phone ? `${company.displayName} — ${company.phone}` : company.displayName;
+}
+
+/** Runs the reminder decision for one installment and performs it. Returns what was done. */
+async function processInstallment(cid: string, company: Company, id: string, inst: Installment, today: ISODate): Promise<string | null> {
+  const d = decide(inst, company.reminders, today);
+  const ref = col(cid, "installments").doc(id);
+  if (!d.stage || !d.key) {
+    if (d.status !== inst.status) await ref.update({ status: d.status });
+    return null;
+  }
+
+  // While the tenant's extension request waits for the agent, no late notice or warning goes out.
+  if (inst.extensionPending && d.stage !== "before" && d.stage !== "due") return "held";
+
+  if (d.stage === "execution") {
+    // No message: the agent now files the execution request on Najiz. The dashboard lists these.
+    await ref.update({ status: "execution", sent: [...inst.sent, d.key] });
+    return "execution";
+  }
+
+  if (d.kind === "final_warning" && d.needsApproval) {
+    if (!inst.warningPending || inst.status !== d.status) await ref.update({ warningPending: true, status: d.status });
+    return "warning_pending";
+  }
+
+  const isWarning = d.kind === "final_warning";
+  const params = rentParams(d.kind!, {
+    tenantName: inst.tenantName,
+    unitName: inst.unitName,
+    amount: inst.amount,
+    date: d.effectiveDue,
+    company: company.displayName,
+    extra: isWarning ? warningDeadline(today, company.reminders) : contactLine(company),
+  });
+  // No extension button once an extension was already granted, nor on the final warning.
+  const offerExtension = !isWarning && !inst.extendedUntil;
+  const result = await sendTemplate({
+    companyId: cid,
+    to: inst.tenantPhone,
+    kind: d.kind!,
+    params,
+    installmentId: id,
+    buttonPayloads: offerExtension ? EXTENSION_OPTIONS.map((days) => extensionPayload(cid, id, days)) : undefined,
+  });
+  // Not sent (failed, or WhatsApp not connected yet): the stage stays open and is retried next run.
+  if (result.status !== "sent") return result.status;
+  const update: Partial<Installment> = { status: isWarning ? "warned" : d.status, sent: [...inst.sent, d.key], warningPending: false };
+  if (isWarning) update.warnedOn = today;
+  await ref.update(update);
+  return d.stage;
+}
+
+async function runCompany(cid: string, today: ISODate) {
+  const company = await getCompany(cid);
+  const horizon = addDays(today, company.reminders.beforeDays + 1);
+  // Unpaid installments due up to the reminder horizon (extended ones are re-checked by decide()).
+  const snap = await col(cid, "installments").where("status", "in", ["upcoming", "due", "late", "warned"]).where("dueDate", "<=", horizon).get();
+  // Ended or terminated contracts get no more reminders.
+  const active = new Set((await col(cid, "contracts").where("status", "==", "active").select().get()).docs.map((d) => d.id));
+  const counts: Record<string, number> = {};
+  for (const doc of snap.docs) {
+    if (!active.has((doc.data() as Installment).contractId)) continue;
+    try {
+      const r = await processInstallment(cid, company, doc.id, doc.data() as Installment, today);
+      if (r) counts[r] = (counts[r] || 0) + 1;
+    } catch (e) {
+      logger.error("Reminder failed", { cid, id: doc.id, error: String(e) });
+    }
+  }
+  return counts;
+}
+
+export const dailyReminders = onSchedule({ schedule: "0 9 * * *", timeZone: "Asia/Riyadh", secrets }, async () => {
+  const today = todayRiyadh();
+  const companies = await db.collection("companies").select().get();
+  for (const c of companies.docs) {
+    const counts = await runCompany(c.id, today);
+    logger.info("Reminders run", { cid: c.id, today, ...counts });
+  }
+});
+
+/** Lets an agent run today's reminders now (e.g. right after uploading contracts). */
+export const runRemindersNow = onCall({ secrets }, async (req) => {
+  const me = await requireMember(req);
+  return runCompany(me.companyId, todayRiyadh());
+});
+
+/** Sends a final warning that was held for the agent's approval. */
+export const approveWarning = onCall({ secrets }, async (req) => {
+  const me = await requireMember(req);
+  const id = str(req.data?.installmentId, "installmentId", 100);
+  const company = await getCompany(me.companyId);
+  const ref = col(me.companyId, "installments").doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError("not-found", "Installment not found");
+  const inst = snap.data() as Installment;
+  if (!inst.warningPending) throw new HttpsError("failed-precondition", "No warning is waiting");
+  const r = await processInstallment(me.companyId, { ...company, reminders: { ...company.reminders, warningNeedsApproval: false } }, id, inst, todayRiyadh());
+  return { result: r };
+});
+
+// ---------------------------------------------------------------- extensions
+
+/** Agent approves or rejects a tenant's extension request; the tenant is told on WhatsApp. */
+export const decideExtension = onCall({ secrets }, async (req) => {
+  const me = await requireMember(req);
+  const id = str(req.data?.requestId, "requestId", 100);
+  const approve = req.data?.approve === true;
+  const reqRef = col(me.companyId, "extensions").doc(id);
+  const outcome = await db.runTransaction(async (tx) => {
+    const s = await tx.get(reqRef);
+    if (!s.exists) throw new HttpsError("not-found", "Request not found");
+    const er = s.data() as ExtensionRequest;
+    if (er.status !== "pending") throw new HttpsError("failed-precondition", "Already decided");
+    const instRef = col(me.companyId, "installments").doc(er.installmentId);
+    const inst = (await tx.get(instRef)).data() as Installment | undefined;
+    if (!inst) throw new HttpsError("not-found", "Installment not found");
+    tx.update(reqRef, { status: approve ? "approved" : "rejected", decidedAt: Date.now(), decidedBy: me.uid });
+    tx.update(instRef, approve ? { extendedUntil: er.requestedUntil, status: "due", warningPending: false, extensionPending: false } : { extensionPending: false });
+    return { er, inst };
+  });
+  const { er, inst } = outcome;
+  await sendTemplate({
+    companyId: me.companyId,
+    to: er.tenantPhone,
+    kind: approve ? "extension_approved" : "extension_rejected",
+    params: [approve ? er.requestedUntil : effectiveDue(inst), er.unitName],
+    installmentId: er.installmentId,
+  });
+  return { ok: true };
+});
+
+/** Creates an extension request from a tenant's WhatsApp button press. */
+async function handleExtension(from: string, payload: string): Promise<void> {
+  const p = parseExtensionPayload(payload);
+  if (!p) return;
+  const instRef = col(p.companyId, "installments").doc(p.installmentId);
+  const snap = await instRef.get();
+  if (!snap.exists) return;
+  const inst = snap.data() as Installment;
+  // Only the tenant on the contract can ask, and only once per installment.
+  if (inst.tenantPhone !== from) {
+    logger.warn("Extension from a different number ignored", { companyId: p.companyId, installmentId: p.installmentId });
+    return;
+  }
+  const company = await getCompany(p.companyId);
+  if (inst.status === "paid") {
+    await sendText(p.companyId, from, `هذه الدفعة مسددة بالفعل. شكراً لكم — ${company.displayName}`);
+    return;
+  }
+  const reqRef = col(p.companyId, "extensions").doc(p.installmentId);
+  const existing = await reqRef.get();
+  if (existing.exists) {
+    const st = (existing.data() as ExtensionRequest).status;
+    const msg = st === "pending" ? "طلب المهلة السابق قيد المراجعة، وسيتم الرد عليكم قريباً." : "تمت معالجة طلب مهلة لهذه الدفعة مسبقاً. للتواصل: " + contactLine(company);
+    await sendText(p.companyId, from, msg);
+    return;
+  }
+  const until = addDays(inst.dueDate, p.days);
+  const er: ExtensionRequest = {
+    installmentId: p.installmentId,
+    contractId: inst.contractId,
+    tenantName: inst.tenantName,
+    tenantPhone: inst.tenantPhone,
+    unitName: inst.unitName,
+    dueDate: inst.dueDate,
+    amount: inst.amount,
+    days: p.days,
+    requestedUntil: until,
+    status: "pending",
+    createdAt: Date.now(),
+  };
+  await reqRef.set(er);
+  await instRef.update({ extensionPending: true });
+  // The tenant just wrote to us, so a free-text reply is allowed (24-hour window).
+  await sendText(p.companyId, from, `تم استلام طلب المهلة حتى ${until} للوحدة ${inst.unitName}، وسيتم الرد عليكم قريباً. — ${company.displayName}`, "extension_received");
+}
+
+function validSignature(raw: Buffer, header: string | undefined): boolean {
+  let secret = "";
+  try {
+    secret = WHATSAPP_APP_SECRET.value();
+  } catch {
+    /* not configured */
+  }
+  if (!secret || !header?.startsWith("sha256=")) return false;
+  const expected = createHmac("sha256", secret).update(raw).digest("hex");
+  const got = header.slice(7);
+  return got.length === expected.length && timingSafeEqual(Buffer.from(got), Buffer.from(expected));
+}
+
+interface WaWebhook {
+  entry?: { changes?: { value?: { messages?: WaMessage[] } }[] }[];
+}
+interface WaMessage {
+  from: string;
+  type: string;
+  button?: { payload?: string; text?: string };
+  interactive?: { button_reply?: { id?: string } };
+}
+
+/** WhatsApp Cloud API webhook: verification (GET) and incoming messages (POST). */
+export const whatsappWebhook = onRequest({ secrets }, async (req, res) => {
+  if (req.method === "GET") {
+    const ok = req.query["hub.mode"] === "subscribe" && !!WHATSAPP_VERIFY_TOKEN.value() && req.query["hub.verify_token"] === WHATSAPP_VERIFY_TOKEN.value();
+    if (ok) res.status(200).send(String(req.query["hub.challenge"] ?? ""));
+    else res.sendStatus(403);
+    return;
+  }
+  if (req.method !== "POST") {
+    res.sendStatus(405);
+    return;
+  }
+  if (!validSignature(req.rawBody, req.get("x-hub-signature-256"))) {
+    res.sendStatus(401);
+    return;
+  }
+  const body = req.body as WaWebhook;
+  const messages = (body.entry || []).flatMap((e) => (e.changes || []).flatMap((c) => c.value?.messages || []));
+  for (const m of messages) {
+    const payload = m.button?.payload || m.interactive?.button_reply?.id;
+    try {
+      if (payload) await handleExtension(m.from, payload);
+    } catch (e) {
+      logger.error("Webhook message failed", { error: String(e) });
+    }
+  }
+  res.sendStatus(200);
+});

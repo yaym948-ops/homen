@@ -1,0 +1,37 @@
+export { sar, generateSchedule } from "../../../functions/src/core/schedule";
+export { normalizePhone } from "../../../functions/src/core/messages";
+export { todayRiyadh, addDays, diffDays } from "../../../functions/src/core/dates";
+export type * from "../../../functions/src/core/types";
+
+import type { InstallmentStatus, TaskStatus, ServiceOrderStatus, Role } from "../../../functions/src/core/types";
+
+export const toHalalas = (sarValue: string | number) => Math.round(Number(sarValue) * 100);
+
+export const INSTALLMENT_STATUS: Record<InstallmentStatus, { label: string; tone: string }> = {
+  upcoming: { label: "قادمة", tone: "bg-slate-100 text-slate-600" },
+  due: { label: "مستحقة", tone: "bg-brand-100 text-brand-800" },
+  late: { label: "متأخرة", tone: "bg-amber-100 text-amber-800" },
+  warned: { label: "أُرسل إنذار", tone: "bg-orange-100 text-orange-800" },
+  execution: { label: "جاهزة لطلب التنفيذ", tone: "bg-red-100 text-red-800" },
+  paid: { label: "مسددة", tone: "bg-olive-100 text-olive-700" },
+};
+
+export const TASK_STATUS: Record<TaskStatus, { label: string; tone: string }> = {
+  pending: { label: "بانتظار التنفيذ", tone: "bg-amber-100 text-amber-800" },
+  in_progress: { label: "قيد التنفيذ", tone: "bg-brand-100 text-brand-800" },
+  done: { label: "مكتملة", tone: "bg-olive-100 text-olive-700" },
+  cancelled: { label: "ملغاة", tone: "bg-slate-100 text-slate-500" },
+};
+
+export const ORDER_STATUS: Record<ServiceOrderStatus, { label: string; tone: string }> = {
+  awaiting_payment: { label: "بانتظار الدفع", tone: "bg-slate-100 text-slate-600" },
+  paid: { label: "مدفوع", tone: "bg-brand-100 text-brand-800" },
+  scheduled: { label: "مجدول", tone: "bg-brand-100 text-brand-800" },
+  done: { label: "منفّذ", tone: "bg-olive-100 text-olive-700" },
+  cancelled: { label: "ملغى", tone: "bg-slate-100 text-slate-500" },
+  failed: { label: "فشل الدفع", tone: "bg-red-100 text-red-700" },
+};
+
+export const ROLE_LABEL: Record<Role, string> = { admin: "مدير", agent: "وكيل", operations: "تشغيل", owner: "مالك" };
+
+export const FREQUENCY_LABEL: Record<number, string> = { 1: "شهري", 3: "ربع سنوي", 6: "نصف سنوي", 12: "سنوي (دفعة واحدة)" };

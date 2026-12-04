@@ -1,0 +1,220 @@
+import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { useMemo, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { db, errorText, storage } from "../lib/firebase";
+import {
+  FREQUENCY_LABEL,
+  INSTALLMENT_STATUS,
+  generateSchedule,
+  normalizePhone,
+  toHalalas,
+  type Contract,
+  type Frequency,
+  type Installment,
+  type Unit,
+} from "../lib/format";
+import { useCompanyCollection } from "../lib/hooks";
+import { useSession } from "../lib/session";
+import { PayModal } from "./Payments";
+
+const CONTRACT_STATUS = { active: "ساري", ended: "منتهٍ", terminated: "مفسوخ" } as const;
+
+export function Contracts() {
+  const { rows, loading } = useCompanyCollection<Contract>("contracts", [orderBy("createdAt", "desc")]);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const list = rows.filter((c) => !q || `${c.tenantName} ${c.unitName} ${c.tenantPhone} ${c.ejarNumber ?? ""}`.includes(q));
+  return (
+    <div>
+      <PageHeader
+        title="العقود"
+        subtitle="ارفع العقد، ويُنشئ النظام جدول الدفعات ويذكّر المستأجر تلقائياً"
+        actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ رفع عقد</button>}
+      />
+      <input className="input mb-4 max-w-sm" placeholder="بحث بالاسم أو الوحدة أو رقم إيجار" value={q} onChange={(e) => setQ(e.target.value)} />
+      {!loading && rows.length === 0 ? (
+        <Empty>لا توجد عقود بعد. أضف الوحدات أولاً ثم ارفع العقود.</Empty>
+      ) : (
+        <div className="card overflow-x-auto p-0">
+          <table className="w-full">
+            <thead><tr><th className="th">المستأجر</th><th className="th">الوحدة</th><th className="th">المدة</th><th className="th">القيمة</th><th className="th">الدفع</th><th className="th">الحالة</th></tr></thead>
+            <tbody>
+              {list.map((c) => (
+                <tr key={c.id} className="hover:bg-slate-50">
+                  <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${c.id}`}>{c.tenantName}</Link><div className="num text-xs text-slate-400">{c.tenantPhone}</div></td>
+                  <td className="td">{c.unitName}</td>
+                  <td className="td num text-xs">{c.startDate} → {c.endDate}</td>
+                  <td className="td"><Money h={c.totalAmount} /></td>
+                  <td className="td">{FREQUENCY_LABEL[c.frequency]}</td>
+                  <td className="td">{CONTRACT_STATUS[c.status]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <ContractForm open={open} onClose={() => setOpen(false)} />
+    </div>
+  );
+}
+
+function ContractForm({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { cid, user } = useSession();
+  const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
+  const empty = { unitId: "", tenantName: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
+  const [f, setF] = useState(empty);
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
+
+  const preview = useMemo(() => {
+    try {
+      if (!f.startDate || !f.endDate || !(Number(f.total) > 0)) return null;
+      return generateSchedule({ startDate: f.startDate, endDate: f.endDate, totalAmount: toHalalas(f.total), frequency: Number(f.frequency) as Frequency });
+    } catch {
+      return null;
+    }
+  }, [f.startDate, f.endDate, f.total, f.frequency]);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    const phone = normalizePhone(f.tenantPhone);
+    if (!phone) return setErr("رقم جوال المستأجر غير صحيح");
+    if (!preview) return setErr("تحقق من التواريخ وقيمة العقد");
+    const unit = units.find((u) => u.id === f.unitId);
+    if (!unit) return setErr("اختر الوحدة");
+    setBusy(true);
+    try {
+      const tenantRef = await addDoc(collection(db, "companies", cid, "tenants"), { name: f.tenantName, phone, ...(f.nationalId ? { nationalId: f.nationalId } : {}) });
+      const contractRef = doc(collection(db, "companies", cid, "contracts"));
+      let fileFields = {};
+      if (file) {
+        const path = `companies/${cid}/contracts/${contractRef.id}-${file.name.replace(/[^\w.\-]/g, "_")}`;
+        await uploadBytes(ref(storage, path), file, { contentType: file.type });
+        fileFields = { filePath: path, fileUrl: await getDownloadURL(ref(storage, path)) };
+      }
+      const contract: Contract = {
+        unitId: unit.id,
+        unitName: unit.name,
+        tenantId: tenantRef.id,
+        tenantName: f.tenantName,
+        tenantPhone: phone,
+        ...(f.ejarNumber ? { ejarNumber: f.ejarNumber } : {}),
+        startDate: f.startDate,
+        endDate: f.endDate,
+        totalAmount: toHalalas(f.total),
+        frequency: Number(f.frequency) as Frequency,
+        status: "active",
+        createdAt: Date.now(),
+        createdBy: user!.uid,
+        ...fileFields,
+      };
+      await setDoc(contractRef, contract);
+      setF(empty);
+      setFile(null);
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open={open} title="رفع عقد إيجار" onClose={onClose} wide>
+      <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
+        <Field label="الوحدة">
+          <select className="input" value={f.unitId} onChange={set("unitId")} required>
+            <option value="">اختر وحدة (إيجار طويل)</option>
+            {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.status === "rented" ? " — مؤجرة" : ""}</option>)}
+          </select>
+        </Field>
+        <Field label="رقم عقد إيجار" hint="رقم توثيق العقد في منصة إيجار"><input className="input num" value={f.ejarNumber} onChange={set("ejarNumber")} /></Field>
+        <Field label="اسم المستأجر"><input className="input" value={f.tenantName} onChange={set("tenantName")} required /></Field>
+        <Field label="جوال المستأجر (واتساب)"><input className="input num text-start" value={f.tenantPhone} onChange={set("tenantPhone")} placeholder="05XXXXXXXX" required /></Field>
+        <Field label="رقم الهوية / الإقامة"><input className="input num" value={f.nationalId} onChange={set("nationalId")} /></Field>
+        <Field label="دورية الدفع">
+          <select className="input" value={f.frequency} onChange={set("frequency")}>
+            {[1, 3, 6, 12].map((n) => <option key={n} value={n}>{FREQUENCY_LABEL[n]}</option>)}
+          </select>
+        </Field>
+        <Field label="بداية العقد"><input className="input num" type="date" value={f.startDate} onChange={set("startDate")} required /></Field>
+        <Field label="نهاية العقد"><input className="input num" type="date" value={f.endDate} onChange={set("endDate")} required /></Field>
+        <Field label="قيمة العقد كاملة (ريال)"><input className="input num" type="number" min={1} step="0.01" value={f.total} onChange={set("total")} required /></Field>
+        <Field label="ملف العقد (PDF أو صورة)">
+          <input className="input" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+        </Field>
+        {preview && (
+          <div className="md:col-span-2 rounded-xl bg-brand-50 p-4">
+            <div className="mb-2 text-sm font-semibold text-brand-800">جدول الدفعات: {preview.length} دفعات</div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {preview.map((p) => (
+                <span key={p.seq} className="rounded-lg bg-white px-2 py-1"><span className="num">{p.dueDate}</span> · <Money h={p.amount} /></span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="md:col-span-2 space-y-3">
+          <ErrorNote text={err} />
+          <button className="btn-primary w-full" disabled={busy}>{busy ? "جارٍ الحفظ…" : "حفظ العقد وإنشاء الدفعات"}</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export function ContractDetail() {
+  const { id = "" } = useParams();
+  const { cid } = useSession();
+  const { rows: contracts } = useCompanyCollection<Contract>("contracts");
+  const contract = contracts.find((c) => c.id === id);
+  const { rows: insts } = useCompanyCollection<Installment>("installments", [where("contractId", "==", id), orderBy("seq")], [id]);
+  const [pay, setPay] = useState<(Installment & { id: string }) | null>(null);
+  if (!contract) return <p className="text-slate-500">جارٍ التحميل…</p>;
+  const paid = insts.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
+  return (
+    <div>
+      <PageHeader
+        title={`عقد ${contract.tenantName}`}
+        subtitle={`${contract.unitName} · ${contract.startDate} → ${contract.endDate}`}
+        actions={
+          <>
+            {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer">ملف العقد</a>}
+            {contract.status === "active" && (
+              <button className="btn-danger" onClick={() => confirm("إنهاء العقد؟ لن تُرسل تذكيرات للدفعات غير المسددة.") && updateDoc(doc(db, "companies", cid, "contracts", id), { status: "ended" })}>
+                إنهاء العقد
+              </button>
+            )}
+          </>
+        }
+      />
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <div className="card"><div className="text-sm text-slate-500">قيمة العقد</div><div className="text-xl font-bold"><Money h={contract.totalAmount} /></div></div>
+        <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-olive-600"><Money h={paid} /></div></div>
+        <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>
+      </div>
+      <div className="card overflow-x-auto p-0">
+        <table className="w-full">
+          <thead><tr><th className="th">#</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th">الرسائل المرسلة</th><th className="th"></th></tr></thead>
+          <tbody>
+            {insts.map((i) => (
+              <tr key={i.id}>
+                <td className="td num">{i.seq}/{i.count}</td>
+                <td className="td num">{i.dueDate}{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى {i.extendedUntil}</div>}</td>
+                <td className="td"><Money h={i.amount} /></td>
+                <td className="td"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
+                <td className="td text-xs text-slate-500">{i.sent.length}</td>
+                <td className="td text-end">{i.status !== "paid" && <button className="text-sm font-semibold text-olive-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <PayModal inst={pay} onClose={() => setPay(null)} />
+    </div>
+  );
+}

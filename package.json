@@ -1,0 +1,13 @@
+{
+  "name": "homen",
+  "private": true,
+  "scripts": {
+    "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-homen",
+    "dev": "npm --prefix web run dev",
+    "test": "npm --prefix functions test",
+    "deploy": "firebase deploy"
+  },
+  "devDependencies": {
+    "firebase-tools": "^13.29.0"
+  }
+}

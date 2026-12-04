@@ -1,0 +1,9 @@
+node_modules/
+functions/lib/
+web/dist/
+*.log
+.firebase/
+functions/.secret.local
+functions/.env.local
+.env.local
+*.tsbuildinfo
