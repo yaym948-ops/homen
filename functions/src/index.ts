@@ -11,4 +11,5 @@ export {
   adminAddMember,
   saveWhatsApp,
   testWhatsApp,
+  adminStats,
 } from "./platform";

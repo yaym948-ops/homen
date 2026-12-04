@@ -1,7 +1,7 @@
 /**
  * homen identity.
  * Mark: the "n" is an arched doorway (Najdi arch) in Saudi green under a turquoise double roof
- * line, the second line echoing the layered rooflines of Najdi buildings. Wordmark: "home" in turquoise + "n" in Saudi green, always LTR.
+ * line, the second line echoing the layered rooflines of Najdi buildings. Wordmark: "home" in turquoise + capital "N" in Saudi green, always LTR.
  * `tone="light"` is for dark backgrounds.
  */
 type Tone = "color" | "light";
@@ -25,9 +25,9 @@ export function Mark({ className = "h-10 w-10", tone = "color" }: { className?: 
 export function Wordmark({ size = "text-2xl", tone = "color" }: { size?: string; tone?: Tone }) {
   const c = C[tone];
   return (
-    <span dir="ltr" className={`font-logo font-semibold leading-none tracking-[-0.03em] ${size}`} aria-label="homen">
+    <span dir="ltr" className={`font-logo font-semibold leading-none tracking-[-0.03em] ${size}`} aria-label="homeN">
       <span className={c.home}>home</span>
-      <span className={c.n}>n</span>
+      <span className={c.n}>N</span>
     </span>
   );
 }

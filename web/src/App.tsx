@@ -4,7 +4,9 @@ import { Mark } from "./components/Logo";
 import { AdminCompanies, AdminTeam, AdminWhatsApp } from "./pages/Admin";
 import { useSession } from "./lib/session";
 import { ContractDetail, Contracts } from "./pages/Contracts";
+import { AdminOverview } from "./pages/AdminOverview";
 import { Dashboard } from "./pages/Dashboard";
+import { Insights } from "./pages/Insights";
 import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
 import { ShortTerm, Tasks } from "./pages/Operations";
@@ -45,13 +47,15 @@ export function App() {
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
       <Route path="/admin" element={<PlatformOnly />}>
-        <Route index element={<AdminCompanies />} />
+        <Route index element={<AdminOverview />} />
+        <Route path="companies" element={<AdminCompanies />} />
         <Route path="whatsapp" element={<AdminWhatsApp />} />
         <Route path="team" element={<AdminTeam />} />
         <Route path="*" element={<Navigate to="/admin" replace />} />
       </Route>
       <Route element={<Private />}>
         <Route index element={<Dashboard />} />
+        <Route path="insights" element={<Insights />} />
         <Route path="contracts" element={<Contracts />} />
         <Route path="contracts/:id" element={<ContractDetail />} />
         <Route path="payments" element={<Payments />} />

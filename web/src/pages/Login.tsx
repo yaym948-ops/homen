@@ -159,9 +159,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             ))}
           </ul>
         </div>
-        <div className="relative flex items-center gap-2 text-xs text-slate-500">
-          <span className="h-px w-8 bg-saudi-400" /> صُنع في المملكة العربية السعودية
-        </div>
+        <span />
       </aside>
     </div>
   );

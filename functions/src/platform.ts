@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { AggregateField } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { auth, companyRef, db, requirePlatformAdmin, str } from "./admin";
 import { normalizePhone } from "./core/messages";
@@ -199,4 +200,45 @@ export const testWhatsApp = onCall(async (req) => {
     sendError = r.ok ? "" : r.json.error?.message || `HTTP ${r.status}`;
   }
   return { connected: true, displayPhone: status.displayPhone, verifiedName: status.verifiedName, sent, sendError };
+});
+
+/**
+ * Figures for the system admin's dashboard: one row per company, computed with Firestore
+ * count/sum aggregations so no documents are downloaded.
+ */
+export const adminStats = onCall(async (req) => {
+  await requirePlatformAdmin(req);
+  const now = Date.now();
+  const since30 = now - 30 * 86_400_000;
+  // Start of this month in Riyadh (UTC+3).
+  const r = new Date(now + 3 * 3_600_000);
+  const monthStart = Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), 1) - 3 * 3_600_000;
+  const companies = await db.collection("companies").get();
+  const rows = await Promise.all(
+    companies.docs.map(async (c) => {
+      const sub = (n: string) => c.ref.collection(n);
+      const count = async (q: FirebaseFirestore.Query) => (await q.count().get()).data().count;
+      const [units, rented, contracts, late, messages, collectedAgg] = await Promise.all([
+        count(sub("units")),
+        count(sub("units").where("status", "==", "rented")),
+        count(sub("contracts").where("status", "==", "active")),
+        count(sub("installments").where("status", "in", ["late", "warned", "execution"])),
+        count(sub("messages").where("status", "==", "sent").where("createdAt", ">=", since30)),
+        sub("installments").where("status", "==", "paid").where("paidAt", ">=", monthStart).aggregate({ total: AggregateField.sum("paidAmount") }).get(),
+      ]);
+      const company = c.data() as Company;
+      return {
+        id: c.id,
+        name: company.name,
+        suspended: !!company.suspended,
+        units,
+        rented,
+        contracts,
+        late,
+        messages,
+        collected: collectedAgg.data().total || 0,
+      };
+    }),
+  );
+  return { rows, generatedAt: now };
 });

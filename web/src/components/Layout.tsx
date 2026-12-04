@@ -1,4 +1,5 @@
 import {
+  BarChart3,
   Building2,
   CalendarRange,
   FileText,
@@ -31,6 +32,7 @@ export interface NavItem {
 
 const COMPANY_NAV: NavItem[] = [
   { to: "/", label: "الرئيسية", icon: Gauge, roles: ["admin", "agent", "operations", "owner"] },
+  { to: "/insights", label: "لوحة المؤشرات", icon: BarChart3, roles: ["admin", "agent", "operations", "owner"] },
   { to: "/contracts", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
   { to: "/payments", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
   { to: "/extensions", label: "طلبات المهلة", icon: Hourglass, roles: ["admin", "agent"] },
@@ -43,7 +45,8 @@ const COMPANY_NAV: NavItem[] = [
 ];
 
 export const ADMIN_NAV: NavItem[] = [
-  { to: "/admin", label: "الشركات", icon: Building2 },
+  { to: "/admin", label: "لوحة المؤشرات", icon: BarChart3 },
+  { to: "/admin/companies", label: "الشركات", icon: Building2 },
   { to: "/admin/whatsapp", label: "ربط الواتساب", icon: MessageCircle },
   { to: "/admin/team", label: "مدراء النظام", icon: Settings },
 ];
