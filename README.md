@@ -90,17 +90,7 @@ cd web && VITE_USE_EMULATORS=true npm run dev
 
 1. من Meta Business أنشئ تطبيقاً وأضف WhatsApp، واربط رقم homen.
 2. عنوان الـ Webhook: `https://<نطاقك>/api/whatsapp`، و Verify token هو `WHATSAPP_VERIFY_TOKEN`، واشترك في `messages`.
-3. اطلب اعتماد القوالب التالية بلغة **العربية (ar)** وتصنيف **Utility**، بالنصوص الموجودة في `functions/src/core/messages.ts` حرفياً:
-
-| القالب | الأزرار (Quick reply) |
-|---|---|
-| `homen_rent_reminder` | طلب مهلة 7 أيام · طلب مهلة 14 يوماً |
-| `homen_rent_due_today` | طلب مهلة 7 أيام · طلب مهلة 14 يوماً |
-| `homen_rent_late` | طلب مهلة 7 أيام · طلب مهلة 14 يوماً |
-| `homen_rent_final_warning` | — |
-| `homen_extension_approved` | — |
-| `homen_extension_rejected` | — |
-| `homen_service_confirmed` | — |
+3. اطلب اعتماد القوالب بلغة **العربية (ar)** وتصنيف **Utility**. النصوص والأزرار وقيم الأمثلة جاهزة للنسخ في [`docs/whatsapp-templates.md`](docs/whatsapp-templates.md).
 
 إلى أن يُربط الواتساب، تظهر الرسائل في «سجل الرسائل» بحالة «لم تُرسل» ولا تُحتسب، فتُرسل تلقائياً بعد الربط.
 

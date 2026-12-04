@@ -90,8 +90,9 @@ async function processInstallment(cid: string, company: Company, id: string, ins
     company: company.displayName,
     extra: isWarning ? warningDeadline(today, company.reminders) : contactLine(company),
   });
-  // No extension button once an extension was already granted, nor on the final warning.
-  const offerExtension = !isWarning && !inst.extendedUntil;
+  // The approved templates always show the buttons; a second press after an extension gets a
+  // "already handled" reply from handleExtension. The final warning has no buttons.
+  const offerExtension = !isWarning;
   const result = await sendTemplate({
     companyId: cid,
     to: inst.tenantPhone,
@@ -182,7 +183,7 @@ export const decideExtension = onCall({ secrets }, async (req) => {
     companyId: me.companyId,
     to: er.tenantPhone,
     kind: approve ? "extension_approved" : "extension_rejected",
-    params: [approve ? er.requestedUntil : effectiveDue(inst), er.unitName],
+    params: [er.unitName, approve ? er.requestedUntil : effectiveDue(inst)],
     installmentId: er.installmentId,
   });
   return { ok: true };

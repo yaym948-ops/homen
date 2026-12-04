@@ -6,6 +6,8 @@ import type { Halalas, MessageKind } from "./types";
  * Messages a business sends first on WhatsApp must use templates approved by Meta.
  * Each template below has its exact Arabic body (to submit for approval) and the order of its
  * {{n}} parameters. Keep the two in sync: `render` fills the body for the message log.
+ * Meta rejects bodies that start or end with a parameter or number them out of order, so every
+ * body uses {{1}}, {{2}}… in reading order and ends with fixed text.
  */
 export interface TemplateDef {
   name: string;
@@ -23,36 +25,36 @@ export const EXTENSION_OPTIONS = [7, 14] as const;
 export const TEMPLATES: Record<Exclude<MessageKind, "other">, TemplateDef> = {
   reminder_before: {
     name: "homen_rent_reminder",
-    body: "مرحباً {{1}}، نذكّركم بأن دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال تستحق بتاريخ {{4}}. للاستفسار تواصلوا مع {{5}}.",
+    body: "مرحباً {{1}}، نذكّركم بأن دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال تستحق بتاريخ {{4}}. للاستفسار: {{5}}. يمكنكم طلب مهلة من الأزرار أدناه.",
     buttons: ["طلب مهلة 7 أيام", "طلب مهلة 14 يوماً"],
   },
   reminder_due: {
     name: "homen_rent_due_today",
-    body: "مرحباً {{1}}، اليوم {{4}} موعد سداد دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال. نأمل السداد اليوم. {{5}}",
+    body: "مرحباً {{1}}، تستحق اليوم دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال بتاريخ {{4}}. للاستفسار: {{5}}. نأمل السداد اليوم.",
     buttons: ["طلب مهلة 7 أيام", "طلب مهلة 14 يوماً"],
   },
   late_notice: {
     name: "homen_rent_late",
-    body: "مرحباً {{1}}، لم يصلنا سداد دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال المستحقة بتاريخ {{4}}. نرجو المبادرة بالسداد. {{5}}",
+    body: "مرحباً {{1}}، لم يصلنا سداد دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال المستحقة بتاريخ {{4}}. للاستفسار: {{5}}. نرجو المبادرة بالسداد.",
     buttons: ["طلب مهلة 7 أيام", "طلب مهلة 14 يوماً"],
   },
   final_warning: {
     name: "homen_rent_final_warning",
     body:
-      "إشعار نهائي — {{1}}: لم يتم سداد دفعة الإيجار للوحدة {{2}} بمبلغ {{3}} ريال المستحقة بتاريخ {{4}}. " +
-      "في حال عدم السداد قبل {{5}} سيتم رفع طلب تنفيذ عبر منصة ناجز استناداً إلى عقد الإيجار الموثّق في منصة إيجار بصفته سنداً تنفيذياً.",
+      "إشعار نهائي من {{1}} إلى {{2}}: لم يتم سداد دفعة الإيجار للوحدة {{3}} بمبلغ {{4}} ريال المستحقة بتاريخ {{5}}. " +
+      "في حال عدم السداد قبل {{6}} سيتم رفع طلب تنفيذ عبر منصة ناجز استناداً إلى عقد الإيجار الموثّق في منصة إيجار بصفته سنداً تنفيذياً.",
   },
   extension_received: {
     name: "homen_extension_received",
-    body: "تم استلام طلب المهلة حتى {{1}} للوحدة {{2}}، وسيتم الرد عليكم قريباً.",
+    body: "تم استلام طلب المهلة للوحدة {{1}} حتى {{2}}، وسيتم الرد عليكم قريباً.",
   },
   extension_approved: {
     name: "homen_extension_approved",
-    body: "تمت الموافقة على المهلة. موعد السداد الجديد للوحدة {{2}} هو {{1}}.",
+    body: "تمت الموافقة على طلب المهلة للوحدة {{1}}. موعد السداد الجديد هو {{2}}، شكراً لكم.",
   },
   extension_rejected: {
     name: "homen_extension_rejected",
-    body: "نعتذر، لم تتم الموافقة على طلب المهلة للوحدة {{2}}. موعد السداد يبقى {{1}}.",
+    body: "نعتذر، لم تتم الموافقة على طلب المهلة للوحدة {{1}}. موعد السداد يبقى {{2}}، شكراً لكم.",
   },
   service_paid: {
     name: "homen_service_confirmed",
@@ -73,7 +75,7 @@ export interface RentParams {
 /** Parameters for rent templates in {{1}}..{{5}} order. */
 export function rentParams(kind: MessageKind, p: RentParams): string[] {
   if (kind === "final_warning") {
-    return [p.tenantName, p.unitName, sar(p.amount), p.date, p.extra ?? ""];
+    return [p.company, p.tenantName, p.unitName, sar(p.amount), p.date, p.extra ?? ""];
   }
   return [p.tenantName, p.unitName, sar(p.amount), p.date, p.extra ?? p.company];
 }

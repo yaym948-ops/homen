@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, addMonths, utcToRiyadhDate } from "../src/core/dates";
 import { checkoutTaskId, isBlock, parseICal } from "../src/core/ical";
-import { normalizePhone, parseExtensionPayload, extensionPayload, render, rentParams } from "../src/core/messages";
+import { TEMPLATES, normalizePhone, parseExtensionPayload, extensionPayload, render, rentParams } from "../src/core/messages";
 import { decide } from "../src/core/reminders";
 import { contractMonths, generateSchedule } from "../src/core/schedule";
 import { DEFAULT_REMINDERS, type Installment } from "../src/core/types";
@@ -114,6 +114,16 @@ describe("messages", () => {
     expect(body).toContain("2026-05-25");
     expect(body).toContain("ناجز");
   });
+});
+
+describe("templates follow Meta's rules", () => {
+  for (const t of Object.values(TEMPLATES)) {
+    it(t.name, () => {
+      const nums = [...t.body.matchAll(/\{\{(\d+)\}\}/g)].map((m) => +m[1]);
+      expect(nums).toEqual(nums.map((_, i) => i + 1)); // {{1}}, {{2}}… in reading order, once each
+      expect(t.body.trim()).not.toMatch(/^\{\{|\}\}[.،!؟]?$/); // no parameter at the start or end
+    });
+  }
 });
 
 describe("ical", () => {
