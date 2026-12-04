@@ -16,8 +16,12 @@ const firebase = (...args) =>
 let location;
 try {
   location = firebase("firestore:databases:get", "(default)").locationId;
-} catch {
-  throw new Error("No Firestore database yet. Create it in the Firebase console (Firestore Database → Create database), then run again.");
+} catch (e) {
+  const detail = `${e.stdout || ""}${e.stderr || ""}` || String(e);
+  console.error(detail);
+  if (/not.?found|does not exist/i.test(detail))
+    throw new Error("No (default) Firestore database in this project. Create it in the Firebase console (Firestore Database → Create database), then run again.");
+  throw new Error("Could not read the Firestore database (see the error above).");
 }
 const MULTI = { nam5: "us-central1", nam7: "us-east1", eur3: "europe-west1" };
 const region = MULTI[location] || location;
