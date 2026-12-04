@@ -1,0 +1,196 @@
+import { doc, onSnapshot, orderBy, where } from "firebase/firestore";
+import { ref, uploadBytes } from "firebase/storage";
+import { ArrowRight, Camera, CheckCircle2, KeyRound, Loader2, LogOut, MapPin, Phone, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, Outlet, useParams } from "react-router-dom";
+import { Logo } from "../components/Logo";
+import { ErrorNote } from "../components/ui";
+import { call, db, errorText, storage } from "../lib/firebase";
+import { addDays, todayRiyadh, type Cleaning } from "../lib/format";
+import { useSession } from "../lib/session";
+import { useGroup, type WithId } from "./data";
+import { BeforeAfter, CleaningBadge, weekday } from "./ui";
+
+/** The cleaners' app: phone-first, one task at a time. */
+export function OpsLayout() {
+  const { opStaff, logout } = useSession();
+  return (
+    <div className="min-h-screen bg-sand-50">
+      <header className="sticky top-0 z-30 flex items-center justify-between bg-ink-900 px-4 py-3 text-white">
+        <Link to="/ops" className="flex items-center gap-2"><Logo size="text-xl" tone="light" /><span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-brand-200">التشغيل</span></Link>
+        <div className="flex items-center gap-3 text-sm">
+          <span className="hidden text-slate-300 sm:inline">{opStaff?.name}</span>
+          <button onClick={logout} className="rounded-lg p-2 text-slate-300 hover:bg-white/10" aria-label="تسجيل الخروج"><LogOut className="h-4 w-4" /></button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-2xl px-4 py-5"><Outlet /></main>
+    </div>
+  );
+}
+
+const pathOf = (c: { path: string }) => c.path.split("/"); // hosts/{hostId}/cleanings/{id}
+
+export function OpsList() {
+  const { opStaff } = useSession();
+  const today = todayRiyadh();
+  const [tab, setTab] = useState<"today" | "next" | "done">("today");
+  const { rows, loading, error } = useGroup<Cleaning>("cleanings", [where("operatorId", "==", opStaff?.operatorId || "-"), where("date", ">=", addDays(today, -7)), orderBy("date")], [opStaff?.operatorId]);
+  const live = rows.filter((c) => c.status !== "cancelled" && c.status !== "awaiting_payment");
+  const lists = {
+    today: live.filter((c) => (c.date <= today && c.status !== "done") || (c.date === today && c.status === "done")),
+    next: live.filter((c) => c.date > today && c.status !== "done"),
+    done: live.filter((c) => c.status === "done").reverse(),
+  };
+  const list = lists[tab];
+  return (
+    <div className="space-y-4">
+      <div>
+        <h1 className="text-xl font-bold">مهام التنظيف</h1>
+        <p className="text-sm text-slate-500">{weekday(today)} <span className="num">{today}</span></p>
+      </div>
+      <div className="grid grid-cols-3 rounded-xl bg-white p-1 text-sm font-semibold shadow-soft">
+        {([["today", "اليوم"], ["next", "القادمة"], ["done", "المنجزة"]] as const).map(([k, l]) => (
+          <button key={k} onClick={() => setTab(k)} className={`rounded-lg py-2 ${tab === k ? "bg-ink-900 text-white" : "text-slate-500"}`}>
+            {l} <span className="num text-xs opacity-70">{lists[k].length}</span>
+          </button>
+        ))}
+      </div>
+      <ErrorNote text={error} />
+      {loading && <div className="py-10 text-center"><Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" /></div>}
+      {!loading && list.length === 0 && <p className="rounded-2xl bg-white p-8 text-center text-sm text-slate-400">لا مهام هنا</p>}
+      <ul className="space-y-3">
+        {list.map((c) => {
+          const [, hostId, , id] = pathOf(c);
+          return (
+            <li key={c.path}>
+              <Link to={`/ops/${hostId}/${id}`} className="block rounded-2xl bg-white p-4 shadow-soft ring-1 ring-slate-100 transition active:scale-[0.99]">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-bold">{c.unitName}</div>
+                    <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-500"><MapPin className="h-3.5 w-3.5" /> {c.city}{c.address ? ` · ${c.address}` : ""}</div>
+                  </div>
+                  <CleaningBadge status={c.status} />
+                </div>
+                <div className="mt-3 flex items-center justify-between text-xs text-slate-400">
+                  <span>{weekday(c.date)} <span className="num">{c.date}</span> · {c.origin === "checkout" ? "بعد خروج ضيف" : "طلب مباشر"}</span>
+                  <span className="num">📷 {c.before.length + c.after.length}</span>
+                </div>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Phone photos are large; resize to 1600px JPEG before upload. */
+async function shrink(file: File): Promise<Blob> {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    return await new Promise((res) => canvas.toBlob((b) => res(b || file), "image/jpeg", 0.82));
+  } catch {
+    return file;
+  }
+}
+
+export function OpsTask() {
+  const { hostId = "", id = "" } = useParams();
+  const [c, setC] = useState<WithId<Cleaning> | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
+  useEffect(() => onSnapshot(doc(db, "hosts", hostId, "cleanings", id), (s) => setC(s.exists() ? { ...(s.data() as Cleaning), id: s.id } : null), (e) => setErr(e.message)), [hostId, id]);
+
+  async function act(name: string, fn: () => Promise<unknown>) {
+    setErr(null);
+    setBusy(name);
+    try {
+      await fn();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+  const upload = (phase: "before" | "after") => async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []).slice(0, 10);
+    e.target.value = "";
+    if (!files.length) return;
+    await act(phase, async () => {
+      const paths: string[] = [];
+      for (const [i, f] of files.entries()) {
+        const p = `cleanings/${hostId}/${id}/${phase}/${Date.now()}-${i}.jpg`;
+        await uploadBytes(ref(storage, p), await shrink(f), { contentType: "image/jpeg" });
+        paths.push(p);
+      }
+      await call("opAddPhotos")({ hostId, cleaningId: id, phase, paths });
+    });
+  };
+
+  if (!c) return <div className="py-10 text-center">{err ? <ErrorNote text={err} /> : <Loader2 className="mx-auto h-6 w-6 animate-spin text-slate-400" />}</div>;
+  const working = c.status === "in_progress";
+  const PhotoButton = ({ phase, label }: { phase: "before" | "after"; label: string }) => (
+    <label className={`flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed py-5 font-semibold ${phase === "after" ? "border-saudi-300 text-saudi-600" : "border-brand-300 text-brand-700"} ${busy ? "pointer-events-none opacity-50" : ""}`}>
+      {busy === phase ? <Loader2 className="h-5 w-5 animate-spin" /> : <Camera className="h-5 w-5" />} {label}
+      <input type="file" accept="image/*" capture="environment" multiple className="hidden" onChange={upload(phase)} />
+    </label>
+  );
+
+  return (
+    <div className="space-y-4">
+      <Link to="/ops" className="inline-flex items-center gap-1 text-sm text-slate-500"><ArrowRight className="h-4 w-4" /> المهام</Link>
+      <div className="rounded-2xl bg-white p-5 shadow-soft">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold">{c.unitName}</h1>
+            <p className="text-sm text-slate-500">{weekday(c.date)} <span className="num">{c.date}</span> · {c.origin === "checkout" ? "بعد خروج ضيف" : "طلب مباشر"}</p>
+          </div>
+          <CleaningBadge status={c.status} />
+        </div>
+        <div className="mt-4 space-y-2 text-sm">
+          <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /> <span>{c.city}{c.address ? ` · ${c.address}` : ""}{c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noreferrer" className="font-semibold text-brand-700">افتح الخريطة</a></>}</span></div>
+          {c.accessNotes && <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-amber-900"><KeyRound className="mt-0.5 h-4 w-4 shrink-0" /> <span className="whitespace-pre-line">{c.accessNotes}</span></div>}
+          <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-slate-400" /> {c.hostName} · <a href={`tel:+${c.hostPhone}`} className="num font-semibold text-brand-700" dir="ltr">+{c.hostPhone}</a></div>
+        </div>
+      </div>
+
+      <ErrorNote text={err} />
+
+      {c.status === "scheduled" && (
+        <button className="btn-primary w-full py-4 text-base" disabled={!!busy} onClick={() => act("start", () => call("opStartCleaning")({ hostId, cleaningId: id }))}>
+          {busy === "start" ? <Loader2 className="h-5 w-5 animate-spin" /> : <Play className="h-5 w-5" />} ابدأ التنظيف
+        </button>
+      )}
+
+      {(working || c.status === "done") && (
+        <div className="space-y-4 rounded-2xl bg-white p-5 shadow-soft">
+          {working && (
+            <div className="grid grid-cols-2 gap-3">
+              <PhotoButton phase="before" label="صور قبل" />
+              <PhotoButton phase="after" label="صور بعد" />
+            </div>
+          )}
+          <BeforeAfter before={c.before} after={c.after} compact />
+        </div>
+      )}
+
+      {working && (
+        <div className="space-y-3 rounded-2xl bg-white p-5 shadow-soft">
+          <textarea className="input min-h-[80px]" placeholder="ملاحظات للمضيف (اختياري): أغراض ناقصة، أعطال…" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={500} />
+          <button className="btn-saudi w-full py-4 text-base" disabled={!!busy || !c.before.length || !c.after.length} onClick={() => act("done", () => call("opCompleteCleaning")({ hostId, cleaningId: id, notes }))}>
+            {busy === "done" ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />} تم التنظيف — أرسل الصور للمضيف
+          </button>
+          {(!c.before.length || !c.after.length) && <p className="text-center text-xs text-slate-400">أرفق صورة واحدة على الأقل قبل وبعد</p>}
+        </div>
+      )}
+
+      {c.status === "done" && <p className="rounded-2xl bg-saudi-50 p-4 text-center text-sm font-semibold text-saudi-600">أُنجزت المهمة ووصلت الصور للمضيف ✓</p>}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { Bell, CalendarCheck, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
 import { ErrorNote, Field } from "../components/ui";
 import { auth, call, errorText } from "../lib/firebase";
@@ -126,7 +127,7 @@ export function NoAccess({ suspended }: { suspended?: boolean }) {
 
 const FEATURES = [
   { icon: Bell, title: "تحصيل يعمل وحده", text: "تذكير المستأجرين على الواتساب، وطلب المهلة، والإنذار النهائي." },
-  { icon: CalendarCheck, title: "تشغيل الإيجار القصير", text: "مهمة تنظيف تلقائية بعد خروج كل نزيل من تقويم المنصة." },
+  { icon: CalendarCheck, title: "عقود ودفعات منظّمة", text: "جدول دفعات لكل عقد، ومتابعة المتأخرات والمهل في مكان واحد." },
   { icon: Sparkles, title: "خدمات بدفع إلكتروني", text: "صفحة خدمات لكل وحدة برمز QR، والدفع عبر مدى وApple Pay." },
   { icon: ShieldCheck, title: "بياناتك في المملكة", text: "الخوادم في الدمام، وكل شركة معزولة عن غيرها." },
 ];
@@ -138,7 +139,9 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="w-full max-w-sm">
           <div className="mb-10 lg:hidden"><Logo size="text-3xl" /></div>
           {children}
-          <p className="mt-10 text-center text-xs text-slate-400">© homen · إدارة الأملاك بإتقان</p>
+          <p className="mt-10 text-center text-xs text-slate-400">
+            مضيف إيجار قصير؟ <Link to="/host" className="font-semibold text-brand-700">homeN استضافة</Link>
+          </p>
         </div>
       </main>
       <aside className="najdi relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-14">

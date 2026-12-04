@@ -8,6 +8,7 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function active(cid) { return get(/databases/$(database)/documents/companies/$(cid)).data.get('suspended', false) != true; }
     function member(cid) { return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid && active(cid); }
+    function staffOf(op) { return signedIn() && exists(/databases/$(database)/documents/opStaff/$(request.auth.uid)) && get(/databases/$(database)/documents/opStaff/$(request.auth.uid)).data.operatorId == op; }
     function platformAdmin() { return signedIn() && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid)); }
     function hasRole(cid, roles) { return member(cid) && profile().role in roles; }
     function staff(cid) { return hasRole(cid, ['admin', 'agent']); }
@@ -27,8 +28,38 @@ service cloud.firestore {
 
     // platform/whatsapp holds the Meta keys: server only. whatsappStatus is what the admin page shows.
     match /platform/{doc} {
-      allow read: if doc == 'whatsappStatus' && platformAdmin();
+      allow read: if (doc in ['whatsappStatus', 'paymentsStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn());
+      allow write: if doc == 'hosting' && platformAdmin()
+        && request.resource.data.oneTimePrice is int && request.resource.data.perBedroom is int;
+    }
+
+    // ── homeN Hosting (short-term hosts). Everything that changes state goes through Cloud Functions.
+    match /plans/{id} {
+      allow read: if signedIn();
+      allow write: if platformAdmin();
+    }
+    match /operators/{id} {
+      allow read: if platformAdmin() || staffOf(id);
       allow write: if false;
+    }
+    match /opStaff/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || platformAdmin());
+      allow write: if false;
+    }
+    match /hosts/{hid} {
+      allow read: if signedIn() && (request.auth.uid == hid || platformAdmin());
+      allow write: if false;
+      match /{sub}/{id} {
+        allow read: if signedIn() && (request.auth.uid == hid || platformAdmin());
+        allow write: if false;
+      }
+      match /cleanings/{id} {
+        allow read: if signedIn() && (request.auth.uid == hid || platformAdmin() || staffOf(resource.data.operatorId));
+      }
+    }
+    // Cleaners list their operator's cleanings across all hosts.
+    match /{path=**}/cleanings/{id} {
+      allow read: if staffOf(resource.data.operatorId) || platformAdmin();
     }
 
     match /companies/{cid} {

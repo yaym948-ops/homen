@@ -58,12 +58,11 @@ export function Units() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full">
-                    <thead><tr><th className="th">الوحدة</th><th className="th">النوع</th><th className="th">الحالة</th><th className="th">المساحة</th><th className="th"></th></tr></thead>
+                    <thead><tr><th className="th">الوحدة</th><th className="th">الحالة</th><th className="th">المساحة</th><th className="th"></th></tr></thead>
                     <tbody>
                       {list.map((u) => (
                         <tr key={u.id}>
                           <td className="td font-semibold">{u.name}</td>
-                          <td className="td">{u.mode === "short" ? "إيجار قصير" : "إيجار طويل"}</td>
                           <td className="td">
                             <select
                               className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
@@ -151,12 +150,6 @@ function UnitForm({ propertyId, onClose }: { propertyId: string | null; onClose:
     <Modal open={!!propertyId} title="وحدة جديدة" onClose={onClose}>
       <form onSubmit={save} className="space-y-3">
         <Field label="اسم الوحدة"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="شقة 12" required /></Field>
-        <Field label="نوع التأجير">
-          <select className="input" value={f.mode} onChange={(e) => setF({ ...f, mode: e.target.value })}>
-            <option value="long">إيجار طويل (عقود)</option>
-            <option value="short">إيجار قصير (منصات حجز)</option>
-          </select>
-        </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="المساحة م²" hint="تُستخدم في تسعير التنظيف"><input className="input num" type="number" min={0} value={f.areaSqm} onChange={(e) => setF({ ...f, areaSqm: e.target.value })} /></Field>
           <Field label="غرف النوم"><input className="input num" type="number" min={0} value={f.bedrooms} onChange={(e) => setF({ ...f, bedrooms: e.target.value })} /></Field>

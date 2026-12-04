@@ -86,6 +86,8 @@ export interface TemplateMessage {
   /** Payloads for the template's quick-reply buttons, in order. */
   buttonPayloads?: string[];
   installmentId?: string;
+  /** Where to record the message; defaults to the company's message log. */
+  log?: FirebaseFirestore.CollectionReference;
 }
 
 /** Sends an approved template and records it in the company's message log. */
@@ -102,7 +104,7 @@ export async function sendTemplate(m: TemplateMessage): Promise<SendResult> {
   } catch (e) {
     result = { status: "failed", error: String(e) };
   }
-  await log(m.companyId, { to: m.to, kind: m.kind, installmentId: m.installmentId, body: render(m.kind, m.params), ...result });
+  await log(m.log || m.companyId, { to: m.to, kind: m.kind, installmentId: m.installmentId, body: render(m.kind, m.params), ...result });
   if (result.status === "failed") logger.warn("WhatsApp template failed", { kind: m.kind, error: result.error });
   return result;
 }
@@ -119,7 +121,8 @@ export async function sendText(companyId: string, to: string, body: string, kind
   return result;
 }
 
-async function log(companyId: string, entry: Omit<MessageLog, "createdAt">) {
+async function log(target: string | FirebaseFirestore.CollectionReference, entry: Omit<MessageLog, "createdAt">) {
   const clean = Object.fromEntries(Object.entries(entry).filter(([, v]) => v !== undefined));
-  await col(companyId, "messages").add({ ...clean, createdAt: Date.now() });
+  const ref = typeof target === "string" ? col(target, "messages") : target;
+  await ref.add({ ...clean, createdAt: Date.now() });
 }

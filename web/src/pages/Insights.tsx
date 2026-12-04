@@ -1,8 +1,9 @@
 import { orderBy, where } from "firebase/firestore";
+import { Download, Printer } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarList, ColumnChart, Hero, SERIES, SplitBar, riyals } from "../components/charts";
-import { PageHeader } from "../components/ui";
-import { addDays, diffDays, todayRiyadh, type CleaningTask, type Contract, type Installment, type ServiceOrder, type Unit } from "../lib/format";
+import { addDays, diffDays, todayRiyadh, type CleaningTask, type Contract, type Installment, type Property, type ServiceOrder, type Unit } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -13,61 +14,161 @@ const sarText = (v: number) => `${v.toLocaleString("en-US")} ر.س`;
 /** Last `n` months as YYYY-MM, oldest first. */
 function lastMonths(today: string, n: number): string[] {
   const [y, m] = today.split("-").map(Number);
-  return Array.from({ length: n }, (_, i) => {
-    const d = new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1));
-    return d.toISOString().slice(0, 7);
-  });
+  return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1 - (n - 1 - i), 1)).toISOString().slice(0, 7));
 }
 const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1];
+const monthLabel = (ym: string) => `${monthName(ym)} ${ym.slice(0, 4)}`;
 const riyadhMonth = (ms: number) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
+const effective = (i: Installment) => i.extendedUntil || i.dueDate;
 
 function Section({ title, subtitle, children, action }: { title: string; subtitle?: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
-    <section className="card">
+    <section className="card break-inside-avoid">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
           <h2 className="font-bold">{title}</h2>
           {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
         </div>
-        {action}
+        <span className="no-print">{action}</span>
       </div>
       {children}
     </section>
   );
 }
 
+const PERIODS = [3, 6, 12] as const;
+
 export function Insights() {
-  const { profile } = useSession();
+  const { profile, company } = useSession();
   const finance = profile?.role !== "operations";
+  const today = todayRiyadh();
+  const [period, setPeriod] = useState<(typeof PERIODS)[number]>(6);
+  const [propertyId, setPropertyId] = useState("all");
+  const months = lastMonths(today, period);
+  const from = months[0] + "-01";
+
+  const { rows: properties } = useCompanyCollection<Property>("properties");
+  const { rows: allUnits } = useCompanyCollection<Unit>("units");
+  const { rows: allWindow } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", from), orderBy("dueDate")], [from]);
+  const { rows: allOverdue } = useCompanyCollection<Installment>("installments", [where("status", "in", ["late", "warned", "execution"])]);
+  const { rows: allContracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
+  const { rows: allTasks } = useCompanyCollection<CleaningTask>("tasks", [where("date", ">=", addDays(today, -30)), orderBy("date")]);
+  const { rows: allOrders } = useCompanyCollection<ServiceOrder>("orders", [where("createdAt", ">=", Date.parse(from + "T00:00:00+03:00")), orderBy("createdAt")], [from]);
+
+  // Property filter: everything is narrowed to the chosen property's units.
+  const d = useMemo(() => {
+    const units = propertyId === "all" ? allUnits : allUnits.filter((u) => u.propertyId === propertyId);
+    const ids = new Set(units.map((u) => u.id));
+    const keep = <T extends { unitId: string }>(rows: T[]) => (propertyId === "all" ? rows : rows.filter((r) => ids.has(r.unitId)));
+    return { units, window: keep(allWindow), overdue: keep(allOverdue), contracts: keep(allContracts), tasks: keep(allTasks), orders: keep(allOrders) };
+  }, [propertyId, allUnits, allWindow, allOverdue, allContracts, allTasks, allOrders]);
+
+  // Collection figures
+  const due = months.map((m) => d.window.filter((i) => i.dueDate.startsWith(m)).reduce((a, i) => a + i.amount, 0));
+  const collected = months.map((m) => d.window.filter((i) => i.dueDate.startsWith(m) && i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0));
+  const dueToDate = d.window.filter((i) => effective(i) <= today);
+  const dueSum = dueToDate.reduce((a, i) => a + i.amount, 0);
+  const paidSum = dueToDate.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
+  const rate = dueSum ? Math.round((paidSum / dueSum) * 100) : null;
+  const overdueSum = d.overdue.reduce((a, i) => a + i.amount, 0);
+  const long = d.units.filter((u) => u.mode !== "short");
+  const occupancy = long.length ? Math.round((long.filter((u) => u.status === "rented").length / long.length) * 100) : null;
+  const paidOrders = d.orders.filter((o) => ["paid", "scheduled", "done"].includes(o.status));
+  const revenue = months.map((m) => paidOrders.filter((o) => riyadhMonth(o.paidAt || o.createdAt) === m).reduce((a, o) => a + o.amount, 0));
+  const propertyName = propertyId === "all" ? "كل العقارات" : properties.find((p) => p.id === propertyId)?.name || "";
+
+  function exportCsv() {
+    const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const lines: (string | number)[][] = [
+      ["homeN — لوحة المؤشرات", company?.displayName || ""],
+      ["العقار", propertyName],
+      ["الفترة", `${monthLabel(months[0])} – ${monthLabel(months.at(-1)!)}`],
+      ["تاريخ التصدير", today],
+      [],
+      ["المؤشر", "القيمة"],
+      ["نسبة التحصيل %", rate ?? ""],
+      ["المحصّل (ر.س)", sarValue(paidSum)],
+      ["المتبقي (ر.س)", sarValue(dueSum - paidSum)],
+      ["إجمالي المتأخر (ر.س)", sarValue(overdueSum)],
+      ["دفعات متأخرة", d.overdue.length],
+      ["نسبة الإشغال %", occupancy ?? ""],
+      ["الوحدات", d.units.length],
+      ["عقود نشطة", d.contracts.length],
+      [],
+      ["الشهر", "المستحق (ر.س)", "المحصّل (ر.س)", "نسبة التحصيل %", "إيراد الخدمات (ر.س)"],
+      ...months.map((m, i) => [monthLabel(m), sarValue(due[i]), sarValue(collected[i]), due[i] ? Math.round((collected[i] / due[i]) * 100) : "", sarValue(revenue[i])]),
+      [],
+      ["الدفعات المتأخرة"],
+      ["المستأجر", "الوحدة", "تاريخ الاستحقاق", "أيام التأخير", "المبلغ (ر.س)"],
+      ...d.overdue.map((i) => [i.tenantName || "", i.unitName || "", effective(i), diffDays(effective(i), today), sarValue(i.amount)]),
+    ];
+    const csv = "﻿" + lines.map((l) => l.map(esc).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `homeN-insights-${today}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
   return (
     <div className="space-y-6">
-      <PageHeader title="لوحة المؤشرات" subtitle="صورة شاملة عن التحصيل والإشغال والتشغيل" />
-      {finance && <Collection />}
-      {finance && <Occupancy />}
-      <Operations showRevenue={finance} />
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">لوحة المؤشرات</h1>
+          <p className="mt-1 text-sm text-slate-500">{company?.displayName} · {propertyName} · آخر {period} أشهر</p>
+        </div>
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
+            {PERIODS.map((p) => (
+              <button key={p} onClick={() => setPeriod(p)} className={`rounded-lg px-3 py-1.5 ${period === p ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>
+                <span className="num">{p}</span> أشهر
+              </button>
+            ))}
+          </div>
+          <select className="input w-auto py-2 text-sm" value={propertyId} onChange={(e) => setPropertyId(e.target.value)} aria-label="العقار">
+            <option value="all">كل العقارات</option>
+            {properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+          </select>
+          {finance && <button className="btn-ghost" onClick={exportCsv}><Download className="h-4 w-4" /> Excel</button>}
+          <button className="btn-ghost" onClick={() => window.print()}><Printer className="h-4 w-4" /> PDF</button>
+        </div>
+      </div>
+
+      {finance && (
+        <div className="najdi relative overflow-hidden rounded-3xl bg-ink-900 p-6 text-white shadow-soft sm:p-8 print:bg-ink-900">
+          <div className="relative grid grid-cols-2 gap-6 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
+            <div className="col-span-2 lg:col-span-1">
+              <div className="text-xs font-medium text-slate-400">نسبة التحصيل</div>
+              <div className="mt-1 text-5xl font-bold text-brand-300"><span className="num">{rate === null ? "—" : `${rate}%`}</span></div>
+              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand-400" style={{ width: `${rate ?? 0}%` }} /></div>
+              <div className="mt-1.5 text-xs text-slate-400">مما استحق حتى اليوم خلال الفترة</div>
+            </div>
+            {[
+              { label: "المحصّل", value: riyals(paidSum), tone: "text-white" },
+              { label: "المتبقي", value: riyals(dueSum - paidSum), tone: dueSum - paidSum > 0 ? "text-amber-300" : "text-white" },
+              { label: "المتأخرات", value: riyals(overdueSum), tone: overdueSum ? "text-amber-300" : "text-white", sub: `${d.overdue.length} دفعة` },
+              { label: "الإشغال", value: occupancy === null ? "—" : `${occupancy}%`, tone: "text-saudi-300", sub: `${d.contracts.length} عقد نشط` },
+            ].map((k) => (
+              <div key={k.label} className="min-w-0 lg:border-s lg:border-white/10 lg:ps-6">
+                <div className="text-xs font-medium text-slate-400">{k.label}</div>
+                <div className={`mt-1.5 truncate text-2xl font-bold ${k.tone}`}><span className="num">{k.value}</span></div>
+                {k.sub && <div className="mt-1 text-xs text-slate-400">{k.sub}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {finance && <Collection months={months} due={due} collected={collected} overdue={d.overdue} today={today} />}
+      {finance && <Occupancy units={d.units} contracts={d.contracts} today={today} />}
+      <Operations tasks={d.tasks} months={months} revenue={revenue} paidOrders={paidOrders} today={today} showRevenue={finance} />
     </div>
   );
 }
 
 /* ───────── Collection ───────── */
 
-function Collection() {
-  const today = todayRiyadh();
-  const months = lastMonths(today, 6);
-  const from = months[0] + "-01";
-  const { rows: window } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", from), orderBy("dueDate")]);
-  const { rows: overdue } = useCompanyCollection<Installment>("installments", [where("status", "in", ["late", "warned", "execution"])]);
-
-  const effective = (i: Installment) => i.extendedUntil || i.dueDate;
-  const due = months.map((m) => window.filter((i) => i.dueDate.startsWith(m)).reduce((a, i) => a + i.amount, 0));
-  const collected = months.map((m) => window.filter((i) => i.dueDate.startsWith(m) && i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0));
-
-  // Collection rate over everything due up to today in the window.
-  const dueToDate = window.filter((i) => effective(i) <= today);
-  const dueSum = dueToDate.reduce((a, i) => a + i.amount, 0);
-  const paidSum = dueToDate.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
-  const rate = dueSum ? Math.round((paidSum / dueSum) * 100) : null;
-
+function Collection({ months, due, collected, overdue, today }: { months: string[]; due: number[]; collected: number[]; overdue: (Installment & { id: string })[]; today: string }) {
   const buckets = [
     { key: "a", label: "1 – 7 أيام", min: 1, max: 7 },
     { key: "b", label: "8 – 30 يوماً", min: 8, max: 30 },
@@ -76,27 +177,34 @@ function Collection() {
   ].map((b) => ({
     key: b.key,
     label: b.label,
-    value: overdue.filter((i) => { const d = diffDays(effective(i), today); return d >= b.min && d <= b.max; }).reduce((a, i) => a + i.amount, 0),
+    value: sarValue(overdue.filter((i) => { const x = diffDays(effective(i), today); return x >= b.min && x <= b.max; }).reduce((a, i) => a + i.amount, 0)),
   }));
-  const overdueSum = overdue.reduce((a, i) => a + i.amount, 0);
-
+  const top = [...overdue].sort((a, b) => b.amount - a.amount).slice(0, 5);
   return (
     <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-      <Section title="التحصيل الشهري" subtitle="المستحق مقابل المحصّل لدفعات كل شهر، آخر 6 أشهر" action={<Link to="/payments" className="text-sm font-semibold text-brand-700">الدفعات ←</Link>}>
-        <div className="mb-6 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3">
-          <div className="col-span-2 sm:col-span-1"><Hero label="نسبة التحصيل" value={rate === null ? "—" : `${rate}%`} tone={rate !== null && rate >= 90 ? "text-saudi-500" : "text-ink-900"} sub="مما استحق حتى اليوم" /></div>
-          <Hero label="المحصّل" value={riyals(paidSum)} />
-          <Hero label="المتبقي" value={riyals(dueSum - paidSum)} tone={dueSum - paidSum > 0 ? "text-amber-700" : "text-ink-900"} />
-        </div>
+      <Section title="التحصيل الشهري" subtitle={`المستحق مقابل المحصّل لدفعات كل شهر، آخر ${months.length} أشهر`} action={<Link to="/payments" className="text-sm font-semibold text-brand-700">الدفعات ←</Link>}>
         <ColumnChart
           labels={months.map(monthName)}
           series={[{ name: "المستحق", values: due.map(sarValue) }, { name: "المحصّل", values: collected.map(sarValue) }]}
           format={sarText}
+          height={220}
         />
       </Section>
       <Section title="المتأخرات حسب المدة" subtitle="مبالغ الدفعات المتأخرة بحسب أيام التأخير">
-        <div className="mb-6"><Hero label="إجمالي المتأخر" value={riyals(overdueSum)} tone={overdueSum ? "text-amber-700" : "text-ink-900"} sub={`${overdue.length} دفعة`} /></div>
-        <BarList rows={buckets.map((b) => ({ ...b, value: sarValue(b.value) }))} format={sarText} color="#C9A227" />
+        <BarList rows={buckets} format={sarText} color="#C9A227" />
+        {top.length > 0 && (
+          <>
+            <div className="mb-2 mt-6 text-sm font-semibold text-slate-600">الأعلى مبلغاً</div>
+            <ul className="divide-y divide-slate-100 text-sm">
+              {top.map((i) => (
+                <li key={i.id} className="flex items-center justify-between py-2">
+                  <span className="min-w-0 truncate">{i.tenantName} <span className="text-slate-400">· {i.unitName}</span></span>
+                  <span className="num shrink-0 text-xs text-amber-700">{riyals(i.amount)} · {diffDays(effective(i), today)} يوماً</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </Section>
     </div>
   );
@@ -104,24 +212,17 @@ function Collection() {
 
 /* ───────── Occupancy ───────── */
 
-function Occupancy() {
-  const today = todayRiyadh();
-  const { rows: units } = useCompanyCollection<Unit>("units");
-  const { rows: contracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
+function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Contract & { id: string })[]; today: string }) {
   const count = (s: Unit["status"]) => units.filter((u) => u.status === s).length;
-  const long = units.filter((u) => u.mode === "long");
-  const rented = long.filter((u) => u.status === "rented").length;
-  const rate = long.length ? Math.round((rented / long.length) * 100) : null;
-  const ending = [30, 60, 90].map((d) => ({ d, n: contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, d)).length }));
+  const ending = [30, 60, 90].map((n) => ({ n, c: contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, n)).length }));
   const soon = contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, 60)).sort((a, b) => a.endDate.localeCompare(b.endDate)).slice(0, 5);
-
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-      <Section title="الإشغال والوحدات" action={<Link to="/units" className="text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
+      <Section title="الوحدات حسب الحالة" action={<Link to="/units" className="text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
         <div className="mb-6 grid grid-cols-3 gap-4">
-          <Hero label="نسبة الإشغال" value={rate === null ? "—" : `${rate}%`} tone="text-saudi-500" sub="الإيجار الطويل" />
           <Hero label="كل الوحدات" value={units.length} />
-          <Hero label="إيجار قصير" value={units.length - long.length} />
+          <Hero label="مؤجرة" value={count("rented")} tone="text-saudi-500" />
+          <Hero label="شاغرة" value={count("vacant")} tone={count("vacant") ? "text-amber-700" : "text-ink-900"} />
         </div>
         <SplitBar
           parts={[
@@ -134,9 +235,9 @@ function Occupancy() {
       <Section title="عقود تنتهي قريباً" subtitle="العقود النشطة التي ينتهي أجلها خلال الفترة" action={<Link to="/contracts" className="text-sm font-semibold text-brand-700">العقود ←</Link>}>
         <div className="mb-5 grid grid-cols-3 gap-3">
           {ending.map((e) => (
-            <div key={e.d} className="rounded-xl bg-sand-100 p-3 text-center">
-              <div className="num text-2xl font-bold">{e.n}</div>
-              <div className="text-xs text-slate-500">خلال <span className="num">{e.d}</span> يوماً</div>
+            <div key={e.n} className="rounded-xl bg-sand-100 p-3 text-center">
+              <div className="num text-2xl font-bold">{e.c}</div>
+              <div className="text-xs text-slate-500">خلال <span className="num">{e.n}</span> يوماً</div>
             </div>
           ))}
         </div>
@@ -156,25 +257,17 @@ function Occupancy() {
 
 /* ───────── Operations & services ───────── */
 
-function Operations({ showRevenue }: { showRevenue: boolean }) {
-  const today = todayRiyadh();
-  const months = lastMonths(today, 6);
-  const since = addDays(today, -30);
-  const { rows: tasks } = useCompanyCollection<CleaningTask>("tasks", [where("date", ">=", since), orderBy("date")]);
-  const { rows: orders } = useCompanyCollection<ServiceOrder>("orders", [where("createdAt", ">=", Date.parse(months[0] + "-01T00:00:00+03:00")), orderBy("createdAt")]);
+function Operations({ tasks, months, revenue, paidOrders, today, showRevenue }: { tasks: CleaningTask[]; months: string[]; revenue: number[]; paidOrders: ServiceOrder[]; today: string; showRevenue: boolean }) {
   const past = tasks.filter((t) => t.date <= today && t.status !== "cancelled");
   const done = past.filter((t) => t.status === "done").length;
   const late = past.filter((t) => t.date < today && (t.status === "pending" || t.status === "in_progress")).length;
   const upcoming = tasks.filter((t) => t.date > today && t.status !== "cancelled").length;
-  const paidOrders = orders.filter((o) => ["paid", "scheduled", "done"].includes(o.status));
-  const revenue = months.map((m) => paidOrders.filter((o) => riyadhMonth(o.paidAt || o.createdAt) === m).reduce((a, o) => a + o.amount, 0));
   const byService = Object.entries(paidOrders.reduce<Record<string, number>>((a, o) => ({ ...a, [o.serviceName]: (a[o.serviceName] || 0) + o.amount }), {}))
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
-
   return (
     <div className={`grid gap-6 ${showRevenue ? "xl:grid-cols-[1fr_1.6fr]" : ""}`}>
-      <Section title="التشغيل والتنظيف" subtitle="مهام آخر 30 يوماً" action={<Link to="/tasks" className="text-sm font-semibold text-brand-700">المهام ←</Link>}>
+      <Section title="التشغيل والصيانة" subtitle="مهام آخر 30 يوماً" action={<Link to="/tasks" className="text-sm font-semibold text-brand-700">المهام ←</Link>}>
         <div className="grid grid-cols-3 gap-4">
           <Hero label="منجزة" value={done} tone="text-saudi-500" sub={past.length ? `${Math.round((done / past.length) * 100)}% من المستحقة` : undefined} />
           <Hero label="متأخرة" value={late} tone={late ? "text-amber-700" : "text-ink-900"} />
@@ -182,16 +275,12 @@ function Operations({ showRevenue }: { showRevenue: boolean }) {
         </div>
       </Section>
       {showRevenue && (
-        <Section title="إيرادات الخدمات" subtitle="طلبات الخدمات المدفوعة عبر صفحة الخدمات، آخر 6 أشهر" action={<Link to="/services" className="text-sm font-semibold text-brand-700">الخدمات ←</Link>}>
+        <Section title="إيرادات الخدمات" subtitle={`طلبات الخدمات المدفوعة، آخر ${months.length} أشهر`} action={<Link to="/services" className="text-sm font-semibold text-brand-700">الخدمات ←</Link>}>
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <ColumnChart labels={months.map(monthName)} series={[{ name: "الإيراد", values: revenue.map(sarValue) }]} format={sarText} height={160} />
             <div>
               <div className="mb-3 text-sm font-semibold text-slate-600">الأكثر طلباً</div>
-              {byService.length ? (
-                <BarList rows={byService.map(([name, v]) => ({ key: name, label: name, value: sarValue(v) }))} format={sarText} color={SERIES[1]} />
-              ) : (
-                <p className="text-sm text-slate-400">لا طلبات مدفوعة بعد</p>
-              )}
+              {byService.length ? <BarList rows={byService.map(([name, v]) => ({ key: name, label: name, value: sarValue(v) }))} format={sarText} color={SERIES[1]} /> : <p className="text-sm text-slate-400">لا طلبات مدفوعة بعد</p>}
             </div>
           </div>
         </Section>

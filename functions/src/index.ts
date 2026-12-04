@@ -1,5 +1,21 @@
 export { onContractCreated, onContractUpdated, dailyReminders, runRemindersNow, approveWarning, decideExtension, whatsappWebhook } from "./rent";
-export { syncCalendarsHourly, syncCalendarNow } from "./calendars";
+export {
+  hostSignup,
+  hostSaveUnit,
+  hostDeleteUnit,
+  hostSyncNow,
+  syncHostCalendarsHourly,
+  hostCheckout,
+  hostConfirmPayment,
+  opStartCleaning,
+  opAddPhotos,
+  opCompleteCleaning,
+  adminSaveHostingPayments,
+  adminSaveOperator,
+  adminAddOpStaff,
+  adminRemoveOpStaff,
+  adminHostingStats,
+} from "./hosting";
 export { getLanding, createServiceOrder, confirmServicePayment, savePaymentKeys } from "./services";
 export { addMember, removeMember, setMemberPassword } from "./company";
 export {

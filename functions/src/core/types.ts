@@ -167,6 +167,7 @@ export type MessageKind =
   | "extension_received"
   | "extension_approved"
   | "extension_rejected"
+  | "cleaning_done"
   | "service_paid"
   | "other";
 

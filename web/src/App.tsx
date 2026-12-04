@@ -5,11 +5,16 @@ import { AdminCompanies, AdminTeam, AdminWhatsApp } from "./pages/Admin";
 import { useSession } from "./lib/session";
 import { ContractDetail, Contracts } from "./pages/Contracts";
 import { AdminOverview } from "./pages/AdminOverview";
+import { AdminHosts, AdminOperators, AdminPlans } from "./pages/AdminHosting";
+import { HostAuth, WrongProduct } from "./hosting/Auth";
+import { HostBilling, HostPaid } from "./hosting/Billing";
+import { HostCleanings, HostLayout, HostOverview, HostUnitDetail, HostUnits } from "./hosting/Host";
+import { OpsLayout, OpsList, OpsTask } from "./hosting/Ops";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
 import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
-import { ShortTerm, Tasks } from "./pages/Operations";
+import { Tasks } from "./pages/Operations";
 import { Extensions, Payments } from "./pages/Payments";
 import { Messages, Services } from "./pages/Services";
 import { Settings } from "./pages/Settings";
@@ -24,10 +29,15 @@ function Splash() {
 }
 
 function Private() {
-  const { loading, user, profile, company, platformAdmin } = useSession();
+  const { loading, user, profile, company, platformAdmin, host, opStaff } = useSession();
   if (loading) return <Splash />;
   if (!user) return <Login />;
-  if (!profile) return platformAdmin ? <Navigate to="/admin" replace /> : <NoAccess />;
+  if (!profile) {
+    if (platformAdmin) return <Navigate to="/admin" replace />;
+    if (host) return <Navigate to="/host" replace />;
+    if (opStaff) return <Navigate to="/ops" replace />;
+    return <NoAccess />;
+  }
   if (company?.suspended) return <NoAccess suspended />;
   return <Layout />;
 }
@@ -40,14 +50,52 @@ function PlatformOnly() {
   return <AdminLayout />;
 }
 
+/** homeN Hosting: hosts only. Its own sign-in and sign-up, separate from property management. */
+function HostOnly() {
+  const { loading, user, profile, platformAdmin, host, opStaff } = useSession();
+  if (loading) return <Splash />;
+  if (opStaff) return <Navigate to="/ops" replace />;
+  if (user && !host && profile) return <WrongProduct to="/" label="إدارة الأملاك" />;
+  if (user && !host && platformAdmin) return <WrongProduct to="/admin" label="إدارة النظام" />;
+  if (!user || !host) return <HostAuth />;
+  return <HostLayout />;
+}
+
+/** Cleaners and supervisors of an operator. */
+function OpsOnly() {
+  const { loading, user, host, opStaff, profile, platformAdmin } = useSession();
+  if (loading) return <Splash />;
+  if (!user) return <HostAuth />;
+  if (host) return <Navigate to="/host" replace />;
+  if (!opStaff) return profile ? <WrongProduct to="/" label="إدارة الأملاك" /> : platformAdmin ? <WrongProduct to="/admin" label="إدارة النظام" /> : <HostAuth />;
+  return <OpsLayout />;
+}
+
 export function App() {
   return (
     <Routes>
       {/* Public services landing page (QR in each unit) */}
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
+      <Route path="/host" element={<HostOnly />}>
+        <Route index element={<HostOverview />} />
+        <Route path="units" element={<HostUnits />} />
+        <Route path="units/:id" element={<HostUnitDetail />} />
+        <Route path="cleanings" element={<HostCleanings />} />
+        <Route path="billing" element={<HostBilling />} />
+        <Route path="paid" element={<HostPaid />} />
+        <Route path="*" element={<Navigate to="/host" replace />} />
+      </Route>
+      <Route path="/ops" element={<OpsOnly />}>
+        <Route index element={<OpsList />} />
+        <Route path=":hostId/:id" element={<OpsTask />} />
+        <Route path="*" element={<Navigate to="/ops" replace />} />
+      </Route>
       <Route path="/admin" element={<PlatformOnly />}>
         <Route index element={<AdminOverview />} />
+        <Route path="hosts" element={<AdminHosts />} />
+        <Route path="operators" element={<AdminOperators />} />
+        <Route path="plans" element={<AdminPlans />} />
         <Route path="companies" element={<AdminCompanies />} />
         <Route path="whatsapp" element={<AdminWhatsApp />} />
         <Route path="team" element={<AdminTeam />} />
@@ -61,7 +109,6 @@ export function App() {
         <Route path="payments" element={<Payments />} />
         <Route path="extensions" element={<Extensions />} />
         <Route path="units" element={<Units />} />
-        <Route path="short-term" element={<ShortTerm />} />
         <Route path="tasks" element={<Tasks />} />
         <Route path="services" element={<Services />} />
         <Route path="messages" element={<Messages />} />

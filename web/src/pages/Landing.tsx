@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { ErrorNote, Field } from "../components/ui";
 import { call, errorText } from "../lib/firebase";
+import { loadMoyasar } from "../lib/moyasar";
 
 interface LandingData {
   company: { name: string; phone: string | null; logoUrl: string | null };
@@ -17,29 +18,6 @@ interface OrderStart {
   amount: number;
   description: string;
   publishableKey: string;
-}
-
-declare global {
-  interface Window {
-    Moyasar?: { init: (cfg: Record<string, unknown>) => void };
-  }
-}
-
-const MOYASAR_VERSION = "1.14.0";
-
-function loadMoyasar(): Promise<void> {
-  if (window.Moyasar) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet";
-    css.href = `https://cdn.moyasar.com/mpf/${MOYASAR_VERSION}/moyasar.css`;
-    document.head.appendChild(css);
-    const s = document.createElement("script");
-    s.src = `https://cdn.moyasar.com/mpf/${MOYASAR_VERSION}/moyasar.js`;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error("تعذّر تحميل بوابة الدفع"));
-    document.head.appendChild(s);
-  });
 }
 
 const price = (h: number) => (h / 100).toLocaleString("en-US", { maximumFractionDigits: 2 });

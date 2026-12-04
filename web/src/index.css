@@ -30,3 +30,12 @@
 .najdi {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28' viewBox='0 0 48 28'%3E%3Cpath d='M0 28 12 14 24 28M24 28 36 14 48 28M12 14 24 0 36 14' fill='none' stroke='%233CC6C1' stroke-opacity='.08' stroke-width='1.2'/%3E%3C/svg%3E");
 }
+
+/* Reports print (Insights → PDF): only the page content, colors kept. */
+@media print {
+  @page { size: A4; margin: 12mm; }
+  html, body { background: #fff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  aside, header, .no-print { display: none !important; }
+  main { padding: 0 !important; }
+  .card, section { break-inside: avoid; box-shadow: none !important; }
+}

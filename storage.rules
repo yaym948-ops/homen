@@ -7,6 +7,22 @@ service firebase.storage {
         && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.companyId == cid
         && firestore.get(/databases/(default)/documents/companies/$(cid)).data.get('suspended', false) != true;
     }
+    function staffOf(op) {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/opStaff/$(request.auth.uid))
+        && firestore.get(/databases/(default)/documents/opStaff/$(request.auth.uid)).data.operatorId == op;
+    }
+    // Before / after photos of a hosting cleaning: uploaded by the operator's cleaners, seen by the host.
+    match /cleanings/{hid}/{cid}/{phase}/{file} {
+      allow read: if request.auth != null && (request.auth.uid == hid
+        || staffOf(firestore.get(/databases/(default)/documents/hosts/$(hid)/cleanings/$(cid)).data.operatorId)
+        || firestore.exists(/databases/(default)/documents/platformAdmins/$(request.auth.uid)));
+      allow create: if phase in ['before', 'after']
+        && staffOf(firestore.get(/databases/(default)/documents/hosts/$(hid)/cleanings/$(cid)).data.operatorId)
+        && request.resource.size < 15 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow update, delete: if false;
+    }
     // Contract files (PDF or photos) and cleaning photos, max 15 MB each.
     match /companies/{cid}/{folder}/{file=**} {
       allow read: if member(cid) && folder in ['contracts', 'tasks'];

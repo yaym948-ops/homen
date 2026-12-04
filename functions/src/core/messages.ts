@@ -56,6 +56,10 @@ export const TEMPLATES: Record<Exclude<MessageKind, "other">, TemplateDef> = {
     name: "homen_extension_rejected",
     body: "نعتذر، لم تتم الموافقة على طلب المهلة للوحدة {{1}}. موعد السداد يبقى {{2}}، شكراً لكم.",
   },
+  cleaning_done: {
+    name: "homen_cleaning_done",
+    body: "تم تنظيف الوحدة {{1}} بتاريخ {{2}}، وأُرفقت {{3}} صور قبل وبعد التنظيف في حسابك على homeN. شكراً لكم.",
+  },
   service_paid: {
     name: "homen_service_confirmed",
     body: "تم تأكيد طلب {{1}} للوحدة {{2}} بتاريخ {{3}}، بمبلغ {{4}} ريال. شكراً لكم.",

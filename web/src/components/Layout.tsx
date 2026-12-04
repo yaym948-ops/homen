@@ -1,7 +1,8 @@
 import {
   BarChart3,
+  BedDouble,
+  CreditCard,
   Building2,
-  CalendarRange,
   FileText,
   Gauge,
   Hourglass,
@@ -37,7 +38,6 @@ const COMPANY_NAV: NavItem[] = [
   { to: "/payments", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
   { to: "/extensions", label: "طلبات المهلة", icon: Hourglass, roles: ["admin", "agent"] },
   { to: "/units", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
-  { to: "/short-term", label: "الإيجار القصير", icon: CalendarRange, roles: ["admin", "agent", "operations"] },
   { to: "/tasks", label: "مهام التنظيف", icon: SprayCan, roles: ["admin", "agent", "operations"] },
   { to: "/services", label: "الخدمات والطلبات", icon: Sparkles, roles: ["admin", "agent", "operations"] },
   { to: "/messages", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
@@ -47,11 +47,14 @@ const COMPANY_NAV: NavItem[] = [
 export const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "لوحة المؤشرات", icon: BarChart3 },
   { to: "/admin/companies", label: "الشركات", icon: Building2 },
+  { to: "/admin/hosts", label: "الاستضافة", icon: BedDouble },
+  { to: "/admin/operators", label: "فرق التشغيل", icon: SprayCan },
+  { to: "/admin/plans", label: "الباقات والدفع", icon: CreditCard },
   { to: "/admin/whatsapp", label: "ربط الواتساب", icon: MessageCircle },
   { to: "/admin/team", label: "مدراء النظام", icon: Settings },
 ];
 
-function Shell({ items, who, sub, badge }: { items: NavItem[]; who?: string; sub?: string; badge?: string }) {
+export function Shell({ items, who, sub, badge }: { items: NavItem[]; who?: string; sub?: string; badge?: string }) {
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
   const nav = (
@@ -60,7 +63,7 @@ function Shell({ items, who, sub, badge }: { items: NavItem[]; who?: string; sub
         <NavLink
           key={to}
           to={to}
-          end={to === "/" || to === "/admin"}
+          end={to === "/" || to === "/admin" || to === "/host" || to === "/ops"}
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${

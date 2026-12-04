@@ -154,7 +154,7 @@ export function Hero({ label, value, sub, tone = "text-ink-900" }: { label: stri
   return (
     <div>
       <div className="text-sm text-slate-500">{label}</div>
-      <div className={`num mt-1 whitespace-nowrap text-2xl font-bold sm:text-3xl tracking-tight ${tone}`}>{value}</div>
+      <div className={`mt-1 whitespace-nowrap text-2xl font-bold sm:text-3xl tracking-tight ${tone}`}><span className="num">{value}</span></div>
       {sub && <div className="mt-1 text-xs text-slate-400">{sub}</div>}
     </div>
   );
