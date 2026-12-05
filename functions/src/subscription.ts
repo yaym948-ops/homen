@@ -1,7 +1,7 @@
 import { logger } from "firebase-functions/v2";
 import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { col, companyRef, db, FieldValue, getCompany, requireMember, requirePlatformAdmin, str } from "./admin";
+import { auth, col, companyRef, db, FieldValue, getCompany, requireMember, requirePlatformAdmin, str } from "./admin";
 import { addDays, todayRiyadh, type ISODate } from "./core/dates";
 import {
   DEFAULT_SUB_PRICING,
@@ -146,7 +146,10 @@ async function applySubPayment(cid: string, orderId: string, paymentId: string):
     tx.update(orderRef, { status: "paid", paymentId: p.id, paidAt, ...(stale ? { needsReview: true } : {}) });
     return { status: "paid", order: { ...order, status: "paid", paymentId: p.id, paidAt, needsReview: stale || undefined }, fresh: true };
   });
-  if (out.fresh) await notifyAdmins(cid, out.order).catch((e) => logger.warn("payment email failed", { cid, error: String(e) }));
+  if (out.fresh) {
+    await notifyAdmins(cid, out.order).catch((e) => logger.warn("payment email failed", { cid, error: String(e) }));
+    await emailReceipt(cid, orderId, out.order).catch((e) => logger.warn("receipt email failed", { cid, error: String(e) }));
+  }
   return out;
 }
 
@@ -201,6 +204,52 @@ export async function settlePendingSubPayments(): Promise<{ paid: number; failed
 
 const money = (h: number) => `${(h / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} ر.س`;
 
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+/** Keeps dates and ids left-to-right inside Arabic text. */
+const ltr = (t: string) => `\u2066${t}\u2069`;
+
+function mailHtml(title: string, rows: [string, string][], footer = ""): string {
+  return (
+    `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:14px;color:#0A1F1F">` +
+    `<h2 style="color:#19B3AE;margin:0 0 12px">${esc(title)}</h2>` +
+    `<table cellpadding="6" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#64748b">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>` +
+    (footer ? `<p style="color:#64748b;font-size:12px;margin-top:16px">${footer}</p>` : "") +
+    `</div>`
+  );
+}
+
+const appUrl = () => process.env.APP_URL || `https://${process.env.GCLOUD_PROJECT || "homen1"}.web.app`;
+
+/** The payment receipt (not a tax invoice) to the company's admins after each subscription payment. */
+async function emailReceipt(cid: string, orderId: string, o: SubOrder): Promise<void> {
+  const admins = await db.collection("users").where("companyId", "==", cid).where("role", "==", "admin").get();
+  const to = (await Promise.all(admins.docs.map((u) => auth.getUser(u.id).then((x) => x.email).catch(() => undefined)))).filter((e): e is string => !!e);
+  if (!to.length) return;
+  const company = (await companyRef(cid).get()).data() as Company;
+  const e = ((await db.collection("platform").doc("public").get()).data() || {}) as { legalName?: string; crNumber?: string; email?: string };
+  const seller = `${e.legalName || "homeN"}${e.crNumber ? ` · سجل تجاري ${e.crNumber}` : ""}`;
+  const rows: [string, string][] = [
+    ["رقم الإيصال", orderId],
+    ["تاريخ الدفع", ltr(todayRiyadh())],
+    ["العميل", company.name],
+    ["الباقة", `${o.planName} — ${PERIOD_LABEL[o.period]}`],
+    ["فترة الاشتراك", `من ${ltr(o.start)} إلى ${ltr(o.end)}`],
+    ["السعر", money(o.price)],
+    ...(o.credit ? ([["رصيد من الاشتراك السابق", `− ${money(o.credit)}`]] as [string, string][]) : []),
+    ["المبلغ المدفوع", money(o.amount)],
+    ["طريقة الدفع", "إلكتروني عبر ميسّر"],
+    ["رقم العملية", o.paymentId || "—"],
+  ];
+  const link = `${appUrl()}/subscription`;
+  const html = mailHtml(`إيصال دفع — ${seller}`, rows,
+    `هذا إيصال بدفعة إلكترونية، وليس فاتورة ضريبية. سجل مدفوعاتك وإيصالاتك في <a href="${esc(link)}">صفحة الاشتراك</a>.`);
+  await db.collection("mail").add({
+    to,
+    message: { subject: `إيصال اشتراك homeN — ${o.planName} (${money(o.amount)})`, html, text: rows.map(([k, v]) => `${k}: ${v}`).join("\n") + `\n${link}` },
+    companyId: cid, kind: "receipt", createdAt: Date.now(),
+  });
+}
+
 /**
  * Email to every system admin, written for the Firebase "Trigger Email" extension (collection
  * `mail`). Without the extension the documents simply stay there as a log.
@@ -221,11 +270,7 @@ async function notifyAdmins(cid: string, o: SubOrder, kind: "paid" | "refunded" 
     ["رقم عملية ميسّر", o.paymentId || "—"],
     ...(o.needsReview ? ([["تنبيه", "دُفع بعد طلب أحدث؛ لم يُغيَّر الاشتراك — راجعه من «اشتراكات الشركات»"]] as [string, string][]) : []),
   ];
-  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-  const html =
-    `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:14px;color:#0A1F1F">` +
-    `<h2 style="color:#19B3AE;margin:0 0 12px">${kind === "paid" ? "دفعة اشتراك جديدة" : "استرداد اشتراك"}</h2>` +
-    `<table cellpadding="6" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#64748b">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table></div>`;
+  const html = mailHtml(kind === "paid" ? "دفعة اشتراك جديدة" : "استرداد اشتراك", rows);
   await db.collection("mail").add({ to, message: { subject, html, text: rows.map(([k, v]) => `${k}: ${v}`).join("\n") }, companyId: cid, kind, createdAt: Date.now() });
 }
 
