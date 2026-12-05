@@ -9,6 +9,7 @@ import { EXTENSION_OPTIONS, extensionPayload, parseExtensionPayload, rentParams 
 import { decide, effectiveDue, warningDeadline } from "./core/reminders";
 import { generateSchedule } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
+import { careRenewalReminders } from "./care";
 import { getConfig, sendTemplate, sendText } from "./whatsapp";
 
 
@@ -136,6 +137,9 @@ export const dailyReminders = onSchedule({ schedule: "0 9 * * *", timeZone: "Asi
     const counts = await runCompany(c.id, today);
     logger.info("Reminders run", { cid: c.id, today, ...counts });
   }
+  // Cleaning contracts ending in 5 days: one renewal reminder each.
+  const care = await careRenewalReminders(today).catch((e) => (logger.error("Care renewal reminders failed", { error: String(e) }), null));
+  logger.info("Care renewal reminders", { today, ...care });
 });
 
 /** Lets an agent run today's reminders now (e.g. right after uploading contracts). */

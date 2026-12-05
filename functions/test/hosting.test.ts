@@ -81,3 +81,18 @@ describe("company care contracts", () => {
     expect(canRenew(c, "2026-12-09")).toBe(true);
   });
 });
+
+import { renewalDue } from "../src/core/hosting";
+
+describe("care renewal reminder", () => {
+  const cyc = (start: string, end: string) => ({ start, end, visits: 4, maintenance: false, amount: 1, orderId: "o", paymentId: "p" });
+  const c = { cycles: [cyc("2026-11-20", "2026-12-19")] };
+  it("fires once, 5 days before the paid month ends", () => {
+    expect(renewalDue(c, "2026-12-14")?.end).toBe("2026-12-19");
+    expect(renewalDue(c, "2026-12-13")).toBeNull();
+    expect(renewalDue({ ...c, renewalReminded: "2026-12-19" }, "2026-12-14")).toBeNull();
+    expect(renewalDue({ ...c, stopped: true }, "2026-12-14")).toBeNull();
+    // paid ahead: the last month ends later
+    expect(renewalDue({ cycles: [...c.cycles, cyc("2026-12-20", "2027-01-19")] }, "2026-12-14")).toBeNull();
+  });
+});

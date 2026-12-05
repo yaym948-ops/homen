@@ -136,6 +136,7 @@ const KIND_LABEL: Record<string, string> = {
   extension_rejected: "رفض مهلة",
   service_paid: "تأكيد خدمة",
   owner_statement: "كشف مالك",
+  care_renewal: "تجديد عقد نظافة",
   other: "أخرى",
 };
 

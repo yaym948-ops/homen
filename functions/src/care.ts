@@ -1,3 +1,4 @@
+import { logger } from "firebase-functions/v2";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { col, db, getCompany, requireMember, requirePlatformAdmin, str } from "./admin";
 import { addDays, todayRiyadh, type ISODate } from "./core/dates";
@@ -7,6 +8,7 @@ import {
   careMonthly,
   careState,
   nextCareCycle,
+  renewalDue,
   type CareOrder,
   type CareOrderItem,
   type Cleaning,
@@ -16,6 +18,7 @@ import {
 import { normalizePhone } from "./core/messages";
 import type { Property, Unit } from "./core/types";
 import { fetchMoyasarPayment, operatorFor, paymentsKeysRef, staffCleaning, type PlatformKeys } from "./hosting";
+import { sendTemplate } from "./whatsapp";
 
 /**
  * Cleaning & maintenance contracts for property companies. An agent books a monthly contract for
@@ -339,3 +342,43 @@ export const adminCareOverview = onCall(async (req) => {
   );
   return { rows, requests };
 });
+
+/* ───────── Renewal reminder (runs with the daily rent reminders) ───────── */
+
+/**
+ * WhatsApp to the company 5 days before a paid month ends, unless the contract is stopped or
+ * already paid ahead. Goes to the company's phone, else the on-site contact.
+ */
+export async function careRenewalReminders(today: ISODate): Promise<{ sent: number; skipped: number }> {
+  const snap = await db.collectionGroup("serviceContracts").get();
+  let sent = 0;
+  let skipped = 0;
+  for (const d of snap.docs) {
+    const c = d.data() as ServiceContract;
+    const cycle = renewalDue(c, today);
+    if (!cycle) continue;
+    const cid = d.ref.parent.parent!.id;
+    const company = await getCompany(cid, { allowSuspended: true });
+    const plan = (await db.collection("servicePlans").doc(c.planId).get()).data() as ServicePlan | undefined;
+    const to = company.phone || c.contactPhone;
+    if (company.suspended || !plan?.active || !to) {
+      skipped++;
+      continue;
+    }
+    await d.ref.update({ renewalReminded: cycle.end });
+    await sendTemplate({
+      companyId: cid,
+      to,
+      kind: "care_renewal",
+      params: [
+        company.displayName || company.name,
+        `${plan.name}${c.includesMaintenance ? " مع الصيانة" : ""}`,
+        c.propertyName ? `${c.propertyName} · ${c.unitName}` : c.unitName,
+        cycle.end,
+        (careMonthly(plan, c.includesMaintenance) / 100).toLocaleString("en-US"),
+      ],
+    }).catch((e) => logger.warn("care_renewal failed", { cid, id: d.id, error: String(e) }));
+    sent++;
+  }
+  return { sent, skipped };
+}

@@ -176,6 +176,7 @@ export type MessageKind =
   | "cleaning_done"
   | "service_paid"
   | "owner_statement"
+  | "care_renewal"
   | "other";
 
 export interface MessageLog {

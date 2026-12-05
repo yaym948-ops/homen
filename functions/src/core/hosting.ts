@@ -186,6 +186,8 @@ export interface ServiceContract {
   cycles: CareCycle[];
   /** stopped = not renewed; the paid month still runs to its end. */
   stopped?: boolean;
+  /** End date of the month whose renewal reminder was sent (so it goes once). */
+  renewalReminded?: ISODate;
   createdBy: string;
   createdAt: number;
 }
@@ -225,6 +227,15 @@ export function nextCareCycle(c: Pick<ServiceContract, "cycles">, today: ISODate
   const last = (c.cycles || []).at(-1);
   const start = last && last.end >= today ? addDays(last.end, 1) : today;
   return { start, end: addDays(addMonths(start, 1), -1) };
+}
+
+export const CARE_REMINDER_DAYS = 5;
+
+/** The paid month that ends in 5 days, when the contract renews and has not been paid ahead. */
+export function renewalDue(c: Pick<ServiceContract, "cycles" | "stopped" | "renewalReminded">, today: ISODate): CareCycle | null {
+  const last = (c.cycles || []).at(-1);
+  if (c.stopped || !last || last.end !== addDays(today, CARE_REMINDER_DAYS) || c.renewalReminded === last.end) return null;
+  return last;
 }
 
 /** Paying ahead is allowed in the last 10 days of the running month, not further. */
