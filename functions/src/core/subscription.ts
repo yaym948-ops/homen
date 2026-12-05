@@ -8,6 +8,8 @@ export const TRIAL_DAYS = 14;
 export const GRACE_DAYS = 7;
 /** Reminder on WhatsApp this many days before the paid period (or trial) ends. */
 export const SUB_REMINDER_DAYS = 5;
+/** The first subscription payment is refundable in full this many days after paying (terms §6). */
+export const REFUND_DAYS = 7;
 
 /** companyPlans/{id}: a tier set by the system admin. */
 export interface CompanyPlan {

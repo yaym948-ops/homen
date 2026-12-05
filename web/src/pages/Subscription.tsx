@@ -1,4 +1,4 @@
-import { collection, doc, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
 import { AlertTriangle, Check, Clock, Crown, Lock, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -8,6 +8,7 @@ import { riyal } from "../hosting/data";
 import { call, db, errorText } from "../lib/firebase";
 import {
   DEFAULT_SUB_PRICING,
+  REFUND_DAYS,
   GRACE_DAYS,
   SUB_STATE_LABEL,
   addDays,
@@ -217,6 +218,7 @@ export function Subscription() {
     <div className="space-y-6">
       <PageHeader title="الاشتراك" subtitle="باقات homeN حسب عدد الوحدات، شهرياً أو سنوياً بخصم." />
       <CurrentCard s={s} units={units} />
+      {isAdmin && <RefundFirst />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">الباقات</h2>
         <PeriodToggle period={period} setPeriod={setPeriod} freeMonths={pricing.yearlyFreeMonths} />
@@ -252,8 +254,48 @@ export function Subscription() {
       <p className="text-xs leading-6 text-slate-400">
         الأسعار بالريال السعودي. عند انتهاء الاشتراك تُمنح مهلة <span className="num">{GRACE_DAYS}</span> أيام، ثم يصبح الحساب للقراءة فقط مع حفظ كل البيانات حتى التجديد.
         الترقية لباقة أكبر تبدأ فوراً ويُخصم منها ما تبقى من اشتراكك الحالي؛ التجديد أو الانتقال لباقة أصغر يبدأ بعد نهاية الفترة الحالية.
+        أول دفعة اشتراك قابلة للاسترداد كاملةً خلال <span className="num">{REFUND_DAYS}</span> أيام من دفعها.
       </p>
       {checkout && <PayModal o={checkout} onClose={() => setCheckout(null)} back="/subscription/paid" />}
+    </div>
+  );
+}
+
+interface PaidOrder { status: string; amount: number; paidAt?: number; planName: string }
+
+/** Terms §6: the first subscription payment can be refunded in full within 7 days. */
+function RefundFirst() {
+  const { cid } = useSession();
+  const [orders, setOrders] = useState<PaidOrder[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  useEffect(
+    () => onSnapshot(query(collection(db, "companies", cid, "subOrders"), where("status", "in", ["paid", "refunding", "refunded"])), (s) => setOrders(s.docs.map((d) => d.data() as PaidOrder)), () => setOrders([])),
+    [cid],
+  );
+  if (!orders || orders.length !== 1) return null;
+  const o = orders[0];
+  const until = (o.paidAt || 0) + REFUND_DAYS * 86400000;
+  if (o.status === "refunded") return <div className="card text-sm text-slate-600">استُرد مبلغ <span className="num">{riyal(o.amount)}</span> إلى بطاقتك، وانتهى الاشتراك.</div>;
+  if (o.status !== "paid" || Date.now() > until || done) return null;
+  async function refund() {
+    if (!confirm(`استرداد ${riyal(o.amount)} كاملاً وإنهاء الاشتراك الآن؟ يصبح الحساب للقراءة فقط حتى تشترك من جديد.`)) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      await call("companySubRefund")({});
+      setDone(true);
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <div className="card flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div className="text-slate-600">
+        ضمان الاسترداد: يمكنك استرداد أول دفعة (<span className="num">{riyal(o.amount)}</span>) كاملةً حتى{" "}
+        <span className="num">{new Date(until).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" })}</span>.
+        <ErrorNote text={err} />
+      </div>
+      <button className="btn-ghost border border-slate-200 text-red-600" disabled={busy} onClick={refund}>{busy ? "…" : "استرداد وإلغاء الاشتراك"}</button>
     </div>
   );
 }

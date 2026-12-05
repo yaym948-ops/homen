@@ -6,6 +6,7 @@ import { addDays, todayRiyadh, type ISODate } from "./core/dates";
 import {
   DEFAULT_SUB_PRICING,
   GRACE_DAYS,
+  REFUND_DAYS,
   lockAtFor,
   planFits,
   purchaseFor,
@@ -18,7 +19,7 @@ import {
   type SubPricing,
 } from "./core/subscription";
 import type { Company } from "./core/types";
-import { fetchMoyasarPayment, paymentsKeysRef, type PlatformKeys } from "./hosting";
+import { fetchMoyasarPayment, paymentsKeysRef, refundPayment, type PlatformKeys } from "./hosting";
 import { sendTemplate } from "./whatsapp";
 
 /**
@@ -43,7 +44,8 @@ interface SubOrder {
   amount: number;
   value: number;
   when: "now" | "after";
-  status: "awaiting_payment" | "paid" | "failed";
+  status: "awaiting_payment" | "paid" | "failed" | "refunding" | "refunded";
+  refundedAt?: number;
   paymentId?: string;
   paidAt?: number;
   createdBy: string;
@@ -133,6 +135,38 @@ export const companySubConfirm = onCall(async (req) => {
     amount: o.amount,
     items: [`${o.planName} — ${PERIOD_LABEL[o.period]}`, `حتى ${o.end}`, ...(o.credit ? [`خُصم ${(o.credit / 100).toLocaleString("en-US")} ريال رصيداً من الاشتراك السابق`] : [])],
   };
+});
+
+/**
+ * Terms §6: the company's first subscription payment is refunded in full within 7 days of paying
+ * it, and the subscription ends (read-only) at once. Later payments are not refundable.
+ */
+export const companySubRefund = onCall(async (req) => {
+  const me = await requireMember(req, ["admin"], { readOnlyOk: true });
+  const cid = me.companyId;
+  const paid = await orders(cid).where("status", "in", ["paid", "refunding", "refunded"]).get();
+  if (paid.size !== 1) throw new HttpsError("failed-precondition", "الاسترداد متاح لأول دفعة اشتراك فقط");
+  const ref = paid.docs[0].ref;
+  const order = await db.runTransaction(async (tx) => {
+    const o = (await tx.get(ref)).data() as SubOrder;
+    if (o.status !== "paid" || !o.paymentId) throw new HttpsError("failed-precondition", "الدفعة مستردة أو قيد الاسترداد");
+    if (Date.now() > (o.paidAt || 0) + REFUND_DAYS * 86400000) throw new HttpsError("failed-precondition", `انتهت مهلة الاسترداد (${REFUND_DAYS} أيام من الدفع)`);
+    tx.update(ref, { status: "refunding" });
+    return o;
+  });
+  try {
+    await refundPayment(order.paymentId!, order.amount);
+  } catch (e) {
+    await ref.update({ status: "paid" });
+    logger.error("Subscription refund failed", { cid, orderId: ref.id, error: String(e) });
+    throw new HttpsError("unavailable", "تعذّر الاسترداد الآن؛ حاول لاحقاً أو تواصل مع homeN");
+  }
+  const end = addDays(todayRiyadh(), -GRACE_DAYS - 1);
+  await db.runTransaction(async (tx) => {
+    tx.update(ref, { status: "refunded", refundedAt: Date.now() });
+    tx.update(companyRef(cid), { "subscription.end": end, "subscription.lockAt": Math.min(lockAtFor(end), Date.now()), "subscription.amount": 0 });
+  });
+  return { ok: true, amount: order.amount };
 });
 
 /**

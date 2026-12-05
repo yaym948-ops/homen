@@ -99,6 +99,14 @@ function Plans({ plans }: { plans: WithId<CompanyPlan>[] | null }) {
   const [edit, setEdit] = useState<WithId<CompanyPlan> | "new" | null>(null);
   const [free, setFree] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  async function addSuggested() {
+    const tiers: CompanyPlan[] = [
+      { name: "الأساسية", maxUnits: 50, monthlyPrice: 19900, active: true, sort: 0, description: "للمكاتب الصغيرة — حتى 50 وحدة" },
+      { name: "المتقدمة", maxUnits: 200, monthlyPrice: 49900, active: true, sort: 1, description: "للشركات المتنامية — حتى 200 وحدة" },
+      { name: "المؤسسات", maxUnits: null, monthlyPrice: 99900, active: true, sort: 2, description: "وحدات بلا حد" },
+    ];
+    for (const t of tiers) await addDoc(collection(db, "companyPlans"), t);
+  }
   async function saveFree() {
     const n = Math.round(Number(free));
     if (!(n >= 0 && n <= 11)) return setErr("من 0 إلى 11 شهراً");
@@ -141,7 +149,14 @@ function Plans({ plans }: { plans: WithId<CompanyPlan>[] | null }) {
             <div className="mt-1 text-sm text-slate-500">سنوياً: <span className="num">{riyal(periodPrice(p, "yearly", pricing))}</span></div>
           </div>
         ))}
-        {plans && plans.length === 0 && <Empty>لا باقات بعد. أضف الباقات لتظهر للشركات وفي الصفحة الرئيسية.</Empty>}
+        {plans && plans.length === 0 && (
+          <div className="sm:col-span-2 xl:col-span-3">
+            <Empty>
+              لا باقات بعد. أضف الباقات لتظهر للشركات وفي الصفحة الرئيسية.
+              <button className="btn-primary mx-auto mt-4" onClick={() => addSuggested().catch((e) => setErr(errorText(e)))}>إضافة الباقات المقترحة (199 / 499 / 999 ر.س)</button>
+            </Empty>
+          </div>
+        )}
       </div>
       {edit && <PlanForm plan={edit === "new" ? null : edit} nextSort={plans?.length || 0} onClose={() => setEdit(null)} />}
     </section>

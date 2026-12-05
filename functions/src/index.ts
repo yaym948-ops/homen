@@ -43,4 +43,4 @@ export {
   adminUpdateJob,
   adminCareOverview,
 } from "./care";
-export { companySubCheckout, companySubConfirm, adminSetSubscription, onUnitWritten } from "./subscription";
+export { companySubCheckout, companySubConfirm, companySubRefund, adminSetSubscription, onUnitWritten } from "./subscription";

@@ -41,6 +41,6 @@ export type * from "../../../functions/src/core/statement";
 export { buildStatement, monthRange, EXPENSE_CATEGORIES, paidDay } from "../../../functions/src/core/statement";
 
 export {
-  GRACE_DAYS, TRIAL_DAYS, SUB_STATE_LABEL, DEFAULT_SUB_PRICING, canAddUnits, daysLeft, isReadOnly, periodPrice, planFits, purchaseFor, subState,
+  GRACE_DAYS, REFUND_DAYS, TRIAL_DAYS, SUB_STATE_LABEL, DEFAULT_SUB_PRICING, canAddUnits, daysLeft, isReadOnly, periodPrice, planFits, purchaseFor, subState,
 } from "../../../functions/src/core/subscription";
 export type { BillingPeriod, CompanyPlan, CompanySubscription, SubPricing, SubState } from "../../../functions/src/core/subscription";
