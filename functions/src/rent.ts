@@ -10,6 +10,8 @@ import { decide, effectiveDue, warningDeadline } from "./core/reminders";
 import { generateSchedule } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
 import { careRenewalReminders } from "./care";
+import { subscriptionReminders } from "./subscription";
+import { isReadOnly } from "./core/subscription";
 import { getConfig, sendTemplate, sendText } from "./whatsapp";
 
 
@@ -131,15 +133,18 @@ async function runCompany(cid: string, today: ISODate) {
 
 export const dailyReminders = onSchedule({ schedule: "0 9 * * *", timeZone: "Asia/Riyadh" }, async () => {
   const today = todayRiyadh();
-  const companies = await db.collection("companies").select("suspended").get();
+  const companies = await db.collection("companies").select("suspended", "subscription").get();
   for (const c of companies.docs) {
-    if (c.get("suspended")) continue;
+    // Suspended, or read-only after the subscription and its grace ended: no reminders.
+    if (c.get("suspended") || isReadOnly(c.get("subscription"))) continue;
     const counts = await runCompany(c.id, today);
     logger.info("Reminders run", { cid: c.id, today, ...counts });
   }
   // Cleaning contracts ending in 5 days: one renewal reminder each.
   const care = await careRenewalReminders(today).catch((e) => (logger.error("Care renewal reminders failed", { error: String(e) }), null));
   logger.info("Care renewal reminders", { today, ...care });
+  const subs = await subscriptionReminders(today).catch((e) => (logger.error("Subscription reminders failed", { error: String(e) }), null));
+  logger.info("Subscription reminders", { today, ...subs });
 });
 
 /** Lets an agent run today's reminders now (e.g. right after uploading contracts). */

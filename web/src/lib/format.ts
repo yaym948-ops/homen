@@ -39,3 +39,8 @@ export const ROLE_LABEL: Record<Role, string> = { admin: "مدير", agent: "و�
 export const FREQUENCY_LABEL: Record<number, string> = { 1: "شهري", 3: "ربع سنوي", 6: "نصف سنوي", 12: "سنوي (دفعة واحدة)" };
 export type * from "../../../functions/src/core/statement";
 export { buildStatement, monthRange, EXPENSE_CATEGORIES, paidDay } from "../../../functions/src/core/statement";
+
+export {
+  GRACE_DAYS, TRIAL_DAYS, SUB_STATE_LABEL, DEFAULT_SUB_PRICING, canAddUnits, daysLeft, isReadOnly, periodPrice, planFits, purchaseFor, subState,
+} from "../../../functions/src/core/subscription";
+export type { BillingPeriod, CompanyPlan, CompanySubscription, SubPricing, SubState } from "../../../functions/src/core/subscription";

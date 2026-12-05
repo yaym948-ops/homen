@@ -1,3 +1,4 @@
+import type { CompanySubscription } from "./subscription";
 import type { ISODate } from "./dates";
 
 /** Money is stored in halalas (1 SAR = 100 halalas) to avoid rounding errors. */
@@ -51,6 +52,10 @@ export interface Company {
   termsVersion?: string;
   termsAcceptedAt?: number;
   termsAcceptedBy?: string;
+  /** homeN subscription (see core/subscription.ts). Missing on accounts from before subscriptions. */
+  subscription?: CompanySubscription;
+  /** Number of units, kept by the server for the plan limit. */
+  unitCount?: number;
 }
 
 /** platformAdmins/{uid}: people who run homen itself (companies, WhatsApp connection). */
@@ -177,6 +182,8 @@ export type MessageKind =
   | "service_paid"
   | "owner_statement"
   | "care_renewal"
+  | "sub_renewal"
+  | "sub_ended"
   | "other";
 
 export interface MessageLog {

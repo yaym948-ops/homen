@@ -137,6 +137,8 @@ const KIND_LABEL: Record<string, string> = {
   service_paid: "تأكيد خدمة",
   owner_statement: "كشف مالك",
   care_renewal: "تجديد عقد نظافة",
+  sub_renewal: "تجديد اشتراك homeN",
+  sub_ended: "انتهاء اشتراك homeN",
   other: "أخرى",
 };
 

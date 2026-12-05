@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
 import { db } from "../lib/firebase";
 import { LegalLinks } from "./Legal";
+import { PeriodToggle, PlanCard, useCompanyPlans, useSubPricing } from "./Subscription";
+import { TRIAL_DAYS, type BillingPeriod } from "../lib/format";
 
 /** Public homepage at the domain root for visitors who are not signed in. */
 
@@ -38,6 +40,7 @@ export function Home() {
           <Logo size="text-2xl" />
           <nav className="flex items-center gap-2 text-sm">
             <a href="#pm" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">إدارة الأملاك</a>
+            <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">الأسعار</a>
             <a href="#hosting" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">الاستضافة</a>
             <Link to="/login" className="btn-primary">تسجيل الدخول</Link>
           </nav>
@@ -75,6 +78,8 @@ export function Home() {
           ))}
         </div>
       </section>
+
+      <Pricing />
 
       <section id="hosting" className="scroll-mt-20 bg-sand-50">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[1fr_1.2fr] lg:items-center">
@@ -125,5 +130,32 @@ export function Home() {
         <span>© <span className="num">{new Date().getFullYear()}</span> homeN</span>
       </footer>
     </div>
+  );
+}
+
+/** Public prices from companyPlans; hidden until the system admin publishes plans. */
+function Pricing() {
+  const plans = useCompanyPlans();
+  const pricing = useSubPricing();
+  const [period, setPeriod] = useState<BillingPeriod>("yearly");
+  if (!plans?.length) return null;
+  return (
+    <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 sm:px-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">الأسعار</span>
+          <h2 className="mt-2 text-3xl font-bold">باقة حسب عدد وحداتك</h2>
+          <p className="mt-3 max-w-2xl text-slate-500">كل المزايا في كل الباقات. جرّب <span className="num">{TRIAL_DAYS}</span> يوماً مجاناً بلا بطاقة.</p>
+        </div>
+        <PeriodToggle period={period} setPeriod={setPeriod} freeMonths={pricing.yearlyFreeMonths} />
+      </div>
+      <div className={`mt-10 grid gap-5 sm:grid-cols-2 ${plans.length >= 3 ? "lg:grid-cols-3" : ""}`}>
+        {plans.map((p, i) => (
+          <PlanCard key={p.id} plan={p} period={period} pricing={pricing} highlight={plans.length >= 3 && i === 1 ? "الأكثر طلباً" : undefined}>
+            <a href="#contact" className={i === 1 ? "btn-primary w-full" : "btn-ghost w-full border border-slate-200"}>ابدأ التجربة المجانية</a>
+          </PlanCard>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -7,6 +7,7 @@ import { normalizePhone } from "./core/messages";
 import { sar } from "./core/schedule";
 import { buildStatement, monthRange, previousMonth, type Expense, type OwnerAccount, type Payout, type Statement } from "./core/statement";
 import type { Company, Installment } from "./core/types";
+import { isReadOnly } from "./core/subscription";
 import { sendTemplate } from "./whatsapp";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -79,7 +80,7 @@ export const monthlyOwnerStatements = onSchedule({ schedule: "0 10 1 * *", timeZ
   const companies = await db.collection("companies").get();
   for (const c of companies.docs) {
     const company = c.data() as Company;
-    if (company.suspended || company.ownerStatements === false) continue;
+    if (company.suspended || company.ownerStatements === false || isReadOnly(company.subscription)) continue;
     const owners = await col(c.id, "owners").get();
     for (const o of owners.docs) {
       try {

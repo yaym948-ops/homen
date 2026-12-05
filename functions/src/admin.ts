@@ -5,6 +5,7 @@ import { setGlobalOptions } from "firebase-functions/v2";
 import { HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import type { Company, Role, UserProfile } from "./core/types";
 import { DEFAULT_REMINDERS } from "./core/types";
+import { isReadOnly } from "./core/subscription";
 
 /**
  * Functions must run in the Firestore database's region. The deploy (scripts/configure.mjs)
@@ -32,14 +33,26 @@ export async function getCompany(cid: string, opts: { allowSuspended?: boolean }
 }
 
 /** Loads the caller's profile and checks their role. Every callable that touches company data goes through here. */
-export async function requireMember(req: CallableRequest, roles: Role[] = ["admin", "agent"]): Promise<UserProfile & { uid: string }> {
+export async function requireMember(
+  req: CallableRequest,
+  roles: Role[] = ["admin", "agent"],
+  opts: { readOnlyOk?: boolean } = {},
+): Promise<UserProfile & { uid: string }> {
   if (!req.auth) throw new HttpsError("unauthenticated", "Sign in first");
   const snap = await db.collection("users").doc(req.auth.uid).get();
   if (!snap.exists) throw new HttpsError("permission-denied", "No company for this account");
   const p = snap.data() as UserProfile;
   if (!roles.includes(p.role)) throw new HttpsError("permission-denied", "Not allowed for your role");
-  await getCompany(p.companyId); // throws if the company is suspended
+  const company = await getCompany(p.companyId); // throws if the company is suspended
+  if (!opts.readOnlyOk) assertWritable(company);
   return { ...p, uid: req.auth.uid };
+}
+
+export const READ_ONLY_MESSAGE = "انتهى اشتراك الشركة في homeN؛ الحساب للقراءة فقط حتى التجديد";
+
+/** After the subscription and its grace period end, nothing new is added until the company renews. */
+export function assertWritable(company: Company): void {
+  if (isReadOnly(company.subscription)) throw new HttpsError("failed-precondition", READ_ONLY_MESSAGE);
 }
 
 /** System admins (platformAdmins/{uid}) run the platform: companies and the WhatsApp connection. */

@@ -4,6 +4,8 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { auth, companyRef, db, requirePlatformAdmin, str } from "./admin";
 import { normalizePhone } from "./core/messages";
 import { DEFAULT_REMINDERS, type Company, type PlatformAdmin } from "./core/types";
+import { trialFor } from "./core/subscription";
+import { todayRiyadh } from "./core/dates";
 import { createMember, email, password } from "./company";
 import { clearConfigCache, configRef, getConfig, graph, statusRef, type WhatsAppConfig, type WhatsAppStatus } from "./whatsapp";
 
@@ -77,6 +79,8 @@ export const adminCreateCompany = onCall(async (req) => {
     plan: typeof d.plan === "string" ? d.plan.slice(0, 120) : undefined,
     reminders: DEFAULT_REMINDERS,
     createdAt: Date.now(),
+    // Every new company starts with 14 days of everything, then picks a plan.
+    subscription: trialFor(todayRiyadh()),
   };
   const admin = { email: email(d.adminEmail), name: str(d.adminName, "adminName", 80), password: password(d.adminPassword) };
   const ref = db.collection("companies").doc();

@@ -42,12 +42,17 @@ const AUTH_ERRORS: Record<string, string> = {
   "auth/network-request-failed": "تعذّر الاتصال، تحقق من الإنترنت",
 };
 
+let readOnlyHint = false;
+/** Set by the company layout: the subscription ended, so the rules refuse every change. */
+export function setReadOnlyHint(v: boolean) { readOnlyHint = v; }
+
 export function errorText(e: unknown): string {
   const err = e as { code?: string; message?: string };
   if (err?.code && AUTH_ERRORS[err.code]) return AUTH_ERRORS[err.code];
   // Server errors written in Arabic are meant for the user as they are.
   if (err?.message && /[\u0600-\u06FF]/.test(err.message)) return err.message;
-  if (err?.code === "permission-denied" || err?.code === "functions/permission-denied") return "ليست لديك صلاحية لهذا الإجراء";
+  if (err?.code === "permission-denied" || err?.code === "functions/permission-denied")
+    return readOnlyHint ? "انتهى اشتراك الشركة؛ الحساب للقراءة فقط حتى التجديد من صفحة «الاشتراك»" : "ليست لديك صلاحية لهذا الإجراء";
   return err?.message || "حدث خطأ غير متوقع";
 }
 

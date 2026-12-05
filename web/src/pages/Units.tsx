@@ -3,7 +3,8 @@ import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
-import type { Property, Unit, UnitStatus } from "../lib/format";
+import { canAddUnits, type Property, type Unit, type UnitStatus } from "../lib/format";
+import { Link } from "react-router-dom";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -88,7 +89,7 @@ export function Units() {
         })}
       </div>
       <PropertyForm open={propOpen} onClose={() => setPropOpen(false)} />
-      <UnitForm propertyId={unitFor} onClose={() => setUnitFor(null)} />
+      <UnitForm propertyId={unitFor} count={units.length} onClose={() => setUnitFor(null)} />
       <QrModal unit={qrUnit} onClose={() => setQrUnit(null)} />
     </div>
   );
@@ -123,12 +124,15 @@ function PropertyForm({ open, onClose }: { open: boolean; onClose: () => void })
   );
 }
 
-function UnitForm({ propertyId, onClose }: { propertyId: string | null; onClose: () => void }) {
-  const { cid } = useSession();
+function UnitForm({ propertyId, count, onClose }: { propertyId: string | null; count: number; onClose: () => void }) {
+  const { cid, company, profile } = useSession();
+  const sub = company?.subscription;
+  const full = !canAddUnits(sub, Math.max(count, company?.unitCount ?? 0));
   const [f, setF] = useState({ name: "", mode: "long", areaSqm: "", bedrooms: "" });
   const [err, setErr] = useState<string | null>(null);
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (full) return;
     try {
       const unit: Unit = {
         propertyId: propertyId!,
@@ -148,6 +152,12 @@ function UnitForm({ propertyId, onClose }: { propertyId: string | null; onClose:
   }
   return (
     <Modal open={!!propertyId} title="وحدة جديدة" onClose={onClose}>
+      {full && (
+        <div className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+          وصلت إلى حد باقتك ({sub?.planName}: حتى <span className="num">{sub?.maxUnits}</span> وحدة).{" "}
+          {profile?.role === "admin" ? <Link to="/subscription" className="font-bold underline">رقِّ الباقة</Link> : "اطلب من مدير الحساب ترقية الباقة."}
+        </div>
+      )}
       <form onSubmit={save} className="space-y-3">
         <Field label="اسم الوحدة"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="شقة 12" required /></Field>
         <div className="grid grid-cols-2 gap-3">
@@ -155,7 +165,7 @@ function UnitForm({ propertyId, onClose }: { propertyId: string | null; onClose:
           <Field label="غرف النوم"><input className="input num" type="number" min={0} value={f.bedrooms} onChange={(e) => setF({ ...f, bedrooms: e.target.value })} /></Field>
         </div>
         <ErrorNote text={err} />
-        <button className="btn-primary w-full">حفظ</button>
+        <button className="btn-primary w-full" disabled={full}>حفظ</button>
       </form>
     </Modal>
   );

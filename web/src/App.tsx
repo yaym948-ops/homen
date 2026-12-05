@@ -24,6 +24,8 @@ import { Units } from "./pages/Units";
 import { OwnerDetail, Owners } from "./pages/Owners";
 import { Care, CareDetail, CarePaid } from "./pages/Care";
 import { AdminCare } from "./pages/AdminCare";
+import { Subscription, SubscriptionPaid } from "./pages/Subscription";
+import { AdminSubscriptions } from "./pages/AdminSubscriptions";
 
 function Splash() {
   return (
@@ -114,6 +116,7 @@ export function App() {
         <Route index element={<AdminOverview />} />
         <Route path="hosts" element={<AdminHosts />} />
         <Route path="care" element={<AdminCare />} />
+        <Route path="subscriptions" element={<AdminSubscriptions />} />
         <Route path="operators" element={<AdminOperators />} />
         <Route path="plans" element={<AdminPlans />} />
         <Route path="companies" element={<AdminCompanies />} />
@@ -137,6 +140,8 @@ export function App() {
         <Route path="tasks" element={<Tasks />} />
         <Route path="services" element={<Services />} />
         <Route path="messages" element={<Messages />} />
+        <Route path="subscription" element={<Subscription />} />
+        <Route path="subscription/paid" element={<SubscriptionPaid />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

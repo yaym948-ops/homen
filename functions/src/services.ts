@@ -1,5 +1,5 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { col, db, getCompany, requireMember, str } from "./admin";
+import { assertWritable, col, db, getCompany, requireMember, str } from "./admin";
 import { addDays, todayRiyadh } from "./core/dates";
 import { normalizePhone } from "./core/messages";
 import { sar } from "./core/schedule";
@@ -40,6 +40,7 @@ export const getLanding = onCall(async (req) => {
   const { d, companyId } = ids(req.data);
   const code = str(d.unitCode, "unitCode", 40);
   const company = await getCompany(companyId);
+  assertWritable(company);
   const { unit } = await findUnit(companyId, code);
   const services = await col(companyId, "services").where("active", "==", true).get();
   const keys = ((await paymentKeysRef(companyId).get()).data() || {}) as PaymentKeys;
@@ -72,6 +73,7 @@ export const createServiceOrder = onCall(async (req) => {
   if (!keys.moyasarPublishableKey || !keys.moyasarSecretKey) throw new HttpsError("failed-precondition", "الدفع غير مفعّل لهذه الشركة بعد");
 
   const company = await getCompany(companyId);
+  assertWritable(company);
   const order: ServiceOrder = {
     serviceId: sSnap.id,
     serviceName: service.name,
@@ -159,7 +161,7 @@ export const confirmServicePayment = onCall(async (req) => {
 
 /** Admin saves the company's Moyasar keys. The secret key is never readable from the browser. */
 export const savePaymentKeys = onCall(async (req) => {
-  const me = await requireMember(req, ["admin"]);
+  const me = await requireMember(req, ["admin"], { readOnlyOk: true });
   const d = (req.data || {}) as Record<string, unknown>;
   const pub = str(d.publishableKey, "publishableKey", 200);
   const sec = str(d.secretKey, "secretKey", 200);

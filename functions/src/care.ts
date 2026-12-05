@@ -103,7 +103,7 @@ export const companySaveContract = onCall(async (req) => {
 
 /** Builds an order from the company's choice. Amounts come from the plans and the technician's quote only. */
 export const companyCareCheckout = onCall(async (req) => {
-  const me = await requireMember(req);
+  const me = await requireMember(req, ["admin", "agent"], { readOnlyOk: true });
   const cid = me.companyId;
   const keys = ((await paymentsKeysRef().get()).data() || {}) as PlatformKeys;
   if (!keys.moyasarPublishableKey) throw new HttpsError("failed-precondition", "الدفع الإلكتروني غير مفعّل بعد");
@@ -151,7 +151,7 @@ export const companyCareCheckout = onCall(async (req) => {
 
 /** Moyasar sends the agent back here; the payment is verified with homeN's secret key before anything changes. */
 export const companyCareConfirm = onCall(async (req) => {
-  const me = await requireMember(req);
+  const me = await requireMember(req, ["admin", "agent"], { readOnlyOk: true });
   const cid = me.companyId;
   const orderId = str(req.data?.orderId, "orderId", 100);
   const p = await fetchMoyasarPayment(str(req.data?.paymentId, "paymentId", 100));
@@ -213,7 +213,7 @@ export const companyRequestMaintenance = onCall(async (req) => {
 });
 
 export const companyRejectParts = onCall(async (req) => {
-  const me = await requireMember(req);
+  const me = await requireMember(req, ["admin", "agent"], { readOnlyOk: true });
   const ref = jobs(me.companyId).doc(str(req.data?.jobId, "jobId", 160));
   const j = (await ref.get()).data() as Cleaning | undefined;
   if (j?.parts?.status !== "proposed") throw new HttpsError("failed-precondition", "لا توجد قطع بانتظار الموافقة");

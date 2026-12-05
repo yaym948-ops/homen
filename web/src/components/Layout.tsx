@@ -2,6 +2,7 @@ import {
   BarChart3,
   BedDouble,
   CreditCard,
+  Crown,
   Building2,
   FileText,
   Gauge,
@@ -21,7 +22,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
-import { ROLE_LABEL } from "../lib/format";
+import { ROLE_LABEL, isReadOnly } from "../lib/format";
+import { setReadOnlyHint } from "../lib/firebase";
+import { SubscriptionBanner } from "../pages/Subscription";
 import { useSession } from "../lib/session";
 import { Logo } from "./Logo";
 import type { Role } from "../lib/format";
@@ -45,6 +48,7 @@ const COMPANY_NAV: NavItem[] = [
   { to: "/tasks", label: "مهام التنظيف", icon: SprayCan, roles: ["admin", "agent", "operations"] },
   { to: "/services", label: "الخدمات والطلبات", icon: Sparkles, roles: ["admin", "agent", "operations"] },
   { to: "/messages", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
+  { to: "/subscription", label: "الاشتراك", icon: Crown, roles: ["admin"] },
   { to: "/settings", label: "الإعدادات", icon: Settings, roles: ["admin"] },
 ];
 
@@ -52,6 +56,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "/admin", label: "لوحة المؤشرات", icon: BarChart3 },
   { to: "/admin/companies", label: "الشركات", icon: Building2 },
   { to: "/admin/hosts", label: "الاستضافة", icon: BedDouble },
+  { to: "/admin/subscriptions", label: "اشتراكات الشركات", icon: Crown },
   { to: "/admin/care", label: "عقود الشركات", icon: Wrench },
   { to: "/admin/operators", label: "فرق التشغيل", icon: SprayCan },
   { to: "/admin/plans", label: "الباقات والدفع", icon: CreditCard },
@@ -59,7 +64,7 @@ export const ADMIN_NAV: NavItem[] = [
   { to: "/admin/team", label: "مدراء النظام", icon: Settings },
 ];
 
-export function Shell({ items, who, sub, badge }: { items: NavItem[]; who?: string; sub?: string; badge?: string }) {
+export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode }) {
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
   const nav = (
@@ -118,7 +123,7 @@ export function Shell({ items, who, sub, badge }: { items: NavItem[]; who?: stri
       </header>
       {open && <div className="space-y-4 border-b border-slate-200 bg-white p-4 lg:hidden">{nav}{footer}</div>}
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-10">
-        <div className="mx-auto max-w-6xl"><Outlet /></div>
+        <div className="mx-auto max-w-6xl">{banner}<Outlet /></div>
       </main>
     </div>
   );
@@ -127,7 +132,9 @@ export function Shell({ items, who, sub, badge }: { items: NavItem[]; who?: stri
 export function Layout() {
   const { profile, company } = useSession();
   const items = COMPANY_NAV.filter((n) => profile && n.roles!.includes(profile.role));
-  return <Shell items={items} who={profile?.name} sub={`${profile ? ROLE_LABEL[profile.role] : ""} · ${company?.displayName || ""}`} />;
+  // Permission errors while the subscription is over are explained as such.
+  setReadOnlyHint(isReadOnly(company?.subscription));
+  return <Shell items={items} who={profile?.name} sub={`${profile ? ROLE_LABEL[profile.role] : ""} · ${company?.displayName || ""}`} banner={<SubscriptionBanner />} />;
 }
 
 export function AdminLayout() {

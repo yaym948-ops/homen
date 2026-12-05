@@ -61,7 +61,7 @@ export const addMember = onCall(async (req) => {
 });
 
 export const removeMember = onCall(async (req) => {
-  const me = await requireMember(req, ["admin"]);
+  const me = await requireMember(req, ["admin"], { readOnlyOk: true });
   const uid = str(req.data?.uid, "uid", 128);
   if (uid === me.uid) throw new HttpsError("failed-precondition", "لا يمكنك حذف حسابك");
   const ref = db.collection("users").doc(uid);
@@ -80,7 +80,7 @@ export const setMemberPassword = onCall(async (req) => {
   const target = await db.collection("users").doc(uid).get();
   if (!target.exists) throw new HttpsError("not-found", "Member not found");
   if (!(await isPlatformAdmin(req.auth.uid))) {
-    const me = await requireMember(req, ["admin"]);
+    const me = await requireMember(req, ["admin"], { readOnlyOk: true });
     if ((target.data() as UserProfile).companyId !== me.companyId) throw new HttpsError("not-found", "Member not found");
   }
   await auth.updateUser(uid, { password: pw });
