@@ -42,6 +42,12 @@ function b64(b: Blob): Promise<string> {
   });
 }
 
+/** Reads one photo or PDF on the server and returns the draft for the form. */
+export async function readFile<T>(kind: "contract" | "invoice", file: File): Promise<T> {
+  const payload = await toPayload(file);
+  return (await call<unknown, { draft: T }>("readDocument")({ kind, ...payload })).draft;
+}
+
 export function ReadDocButton<T extends { missing: string[] }>({
   kind, label, onDraft,
 }: { kind: "contract" | "invoice"; label: string; onDraft: (draft: T, file: File) => void }) {
@@ -53,12 +59,11 @@ export function ReadDocButton<T extends { missing: string[] }>({
     setBusy(true);
     setNote(null);
     try {
-      const payload = await toPayload(file);
-      const r = await call<unknown, { draft: T }>("readDocument")({ kind, ...payload });
-      onDraft(r.draft, file);
+      const draft = await readFile<T>(kind, file);
+      onDraft(draft, file);
       setNote(
-        r.draft.missing.length
-          ? { ok: false, text: `قُرئ المستند. لم يظهر بوضوح: ${r.draft.missing.join("، ")} — أكملها وراجع الباقي قبل الحفظ.` }
+        draft.missing.length
+          ? { ok: false, text: `قُرئ المستند. لم يظهر بوضوح: ${draft.missing.join("، ")} — أكملها وراجع الباقي قبل الحفظ.` }
           : { ok: true, text: "قُرئ المستند وعُبّئت الحقول. راجعها قبل الحفظ." },
       );
     } catch (e) {

@@ -48,7 +48,7 @@ describe("Excel import", () => {
       {
         owners: [{ "اسم المالك": "عبدالله", "الجوال": "+966551234567" }],
         units: [{ "العقار": "برج  النخيل", "الوحدة": "شقة 1" }, { "العقار": "برج النخيل", "الوحدة": "شقة 3" }],
-        contracts: [{ "العقار": "برج النخيل", "الوحدة": "شقة 3", "اسم المستأجر": "سالم", "جوال المستأجر": "0559876543", "تاريخ البداية": "2026-06-01", "تاريخ النهاية": "2027-05-31", "القيمة الإجمالية": 12000, "دورية الدفع": "سنوي", "دفعات مسددة": 0 }],
+        contracts: [{ "العقار": "برج النخيل", "الوحدة": "شقة 3", "اسم المستأجر": "سالم", "جوال المستأجر": "0559876543", "تاريخ البداية": "2026-06-01", "تاريخ النهاية": "2027-05-31", "القيمة الإجمالية": 12000, "دورية الدفع": "سنوي", "دفعات مسددة": 0, "خاضع للضريبة": "نعم" }],
       },
       {
         owners: [{ id: "O1", phone: "966551234567" }],
@@ -62,7 +62,7 @@ describe("Excel import", () => {
     expect(p.owners).toHaveLength(0);
     expect(p.properties).toHaveLength(0);
     expect(p.units).toMatchObject([{ name: "شقة 3", property: { id: "P1" } }]);
-    expect(p.contracts).toMatchObject([{ unit: { ref: "u0" }, tenant: { id: "T1" }, paidCount: 0 }]);
+    expect(p.contracts).toMatchObject([{ unit: { ref: "u0" }, tenant: { id: "T1" }, paidCount: 0, vat: true }]);
     expect(p.tenants).toHaveLength(0);
     expect(p.skipped).toHaveLength(2);
     expect(p.errors).toHaveLength(0);

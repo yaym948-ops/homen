@@ -17,14 +17,14 @@ export const SHEETS = {
   units: { name: "العقارات والوحدات", cols: ["العقار*", "المدينة", "الحي", "جوال المالك", "الوحدة", "النوع", "المساحة م²", "الغرف"] },
   contracts: {
     name: "العقود",
-    cols: ["العقار*", "الوحدة*", "اسم المستأجر*", "جوال المستأجر*", "رقم الهوية", "رقم عقد إيجار", "تاريخ البداية*", "تاريخ النهاية*", "القيمة الإجمالية*", "دورية الدفع*", "دفعات مسددة"],
+    cols: ["العقار*", "الوحدة*", "اسم المستأجر*", "جوال المستأجر*", "رقم الهوية", "رقم عقد إيجار", "تاريخ البداية*", "تاريخ النهاية*", "القيمة الإجمالية*", "دورية الدفع*", "دفعات مسددة", "خاضع للضريبة"],
   },
 } as const;
 
 export const EXAMPLES: Record<keyof typeof SHEETS, Cell[]> = {
   owners: ["عبدالله محمد", "0551234567", "SA0380000000608010167519", 5],
   units: ["برج النخيل", "الرياض", "الملقا", "0551234567", "شقة 12", "طويل", 120, 3],
-  contracts: ["برج النخيل", "شقة 12", "سالم أحمد", "0559876543", "1012345678", "10012345678", "2026-01-01", "2026-12-31", 36000, "ربع سنوي", ""],
+  contracts: ["برج النخيل", "شقة 12", "سالم أحمد", "0559876543", "1012345678", "10012345678", "2026-01-01", "2026-12-31", 36000, "ربع سنوي", "", "لا"],
 };
 
 /** Strips the "*" so rows read by header name match either spelling. */
@@ -109,6 +109,8 @@ export interface ImportPlan {
     totalAmount: number;
     frequency: Frequency;
     paidCount: number;
+    /** Commercial lease subject to VAT (amounts include VAT). */
+    vat: boolean;
   }[];
   errors: ImportIssue[];
   /** Rows left out because the item already exists (not an error). */
@@ -222,6 +224,9 @@ export function planImport(
     const paidRaw = num(get(r, "دفعات مسددة"));
     const paidCount = paidRaw == null ? schedule.filter((s) => s.dueDate < today).length : Math.round(paidRaw);
     if (paidCount < 0 || paidCount > schedule.length) return err(S3, row, `دفعات مسددة بين 0 و${schedule.length}`);
+    const vatRaw = text(get(r, "خاضع للضريبة")).toLowerCase();
+    const vat = ["نعم", "y", "yes", "1", "true", "تجاري"].includes(vatRaw);
+    if (vatRaw && !vat && !["لا", "n", "no", "0", "false", "سكني"].includes(vatRaw)) return err(S3, row, "خاضع للضريبة: نعم أو لا");
     let tenant = tenantByPhone.get(phone);
     const nationalId = text(get(r, "رقم الهوية")).replace(/\D/g, "");
     if (!tenant) {
@@ -233,7 +238,7 @@ export function planImport(
     plan.contracts.push({
       unit, unitName: uName, tenant, tenantName: name, tenantPhone: phone,
       ...(nationalId ? { nationalId } : {}), ...(ejar ? { ejarNumber: ejar } : {}),
-      startDate: start, endDate: end, totalAmount, frequency, paidCount,
+      startDate: start, endDate: end, totalAmount, frequency, paidCount, vat,
     });
     busy.add(unitTag);
   });

@@ -1,9 +1,9 @@
 import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { ReadDocButton } from "../components/ReadDoc";
+import { ReadDocButton, readFile } from "../components/ReadDoc";
 import type { InvoiceDraft } from "../../../functions/src/core/docread";
-import { ArrowLeft, Banknote, Landmark, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, Trash2 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Banknote, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, ScanText, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { call, db, errorText, storage } from "../lib/firebase";
@@ -168,7 +168,7 @@ export function OwnerDetail() {
   const { company, profile, cid } = useSession();
   const isAdmin = profile?.role === "admin";
   const [month, setMonth] = useState(todayRiyadh().slice(0, 7));
-  const [modal, setModal] = useState<"expense" | "payout" | null>(null);
+  const [modal, setModal] = useState<"expense" | "payout" | "bulk" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const { rows: owners } = useCompanyCollection<OwnerAccount>("owners");
@@ -214,6 +214,7 @@ export function OwnerDetail() {
         <div className="flex flex-wrap items-center gap-2">
           <input type="month" className="input num w-auto py-2" value={month} max={todayRiyadh().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="الشهر" />
           <button className="btn-ghost" onClick={() => setModal("expense")}><Receipt className="h-4 w-4" /> مصروف</button>
+          <button className="btn-ghost" onClick={() => setModal("bulk")}><ScanText className="h-4 w-4" /> عدة فواتير</button>
           <button className="btn-ghost" onClick={() => setModal("payout")}><Banknote className="h-4 w-4" /> تحويل للمالك</button>
           <button className="btn-ghost" onClick={() => window.print()}><Printer className="h-4 w-4" /> PDF</button>
           <button className="btn-saudi" onClick={send} disabled={sending}><MessageCircle className="h-4 w-4" /> واتساب</button>
@@ -284,6 +285,7 @@ export function OwnerDetail() {
         <footer className="border-t border-slate-100 pt-4 text-center text-[11px] text-slate-400">صدر من homeN بتاريخ <span className="num">{todayRiyadh()}</span> · المبالغ بالريال السعودي</footer>
       </article>
 
+      {modal === "bulk" && <BulkExpenses ownerId={id} properties={properties} units={units} onClose={() => setModal(null)} />}
       {modal === "expense" && <ExpenseForm ownerId={id} properties={properties} units={units} onClose={() => setModal(null)} />}
       {modal === "payout" && <PayoutForm ownerId={id} suggested={Math.max(0, s.closing)} onClose={() => setModal(null)} />}
     </div>
@@ -309,6 +311,114 @@ function Lines({ title, rows, empty }: { title: string; empty: string; rows: { k
         </table>
       )}
     </section>
+  );
+}
+
+/** Several invoice photos at once: each is read, reviewed in one table, and saved as an expense with its photo. */
+type BulkRow = { file: File; state: "reading" | "ready" | "error" | "saved"; error?: string; include: boolean; propertyId: string; unitId: string; date: string; amount: string; category: string; description: string };
+
+function BulkExpenses({ ownerId, properties, units, onClose }: { ownerId: string; properties: WithId<Property>[]; units: WithId<Unit>[]; onClose: () => void }) {
+  const { cid, user } = useSession();
+  const input = useRef<HTMLInputElement>(null);
+  const [rows, setRows] = useState<BulkRow[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const patch = (i: number, p: Partial<BulkRow>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...p } : r)));
+
+  async function pick(files: FileList | null) {
+    if (!files?.length) return;
+    const list = Array.from(files).slice(0, 20);
+    const start = rows.length;
+    setRows((rs) => [...rs, ...list.map((file): BulkRow => ({ file, state: "reading", include: true, propertyId: properties[0]?.id || "", unitId: "", date: todayRiyadh(), amount: "", category: "أخرى", description: "" }))]);
+    if (input.current) input.current.value = "";
+    // Two at a time: quick, without tripping the service's rate limit.
+    let next = 0;
+    const worker = async () => {
+      while (next < list.length) {
+        const k = next++;
+        try {
+          const d = await readFile<InvoiceDraft>("invoice", list[k]);
+          patch(start + k, { state: "ready", date: d.date || todayRiyadh(), amount: d.amount, category: d.category, description: d.description, include: !!d.amount });
+        } catch (e) {
+          patch(start + k, { state: "error", error: errorText(e), include: false });
+        }
+      }
+    };
+    await Promise.all([worker(), worker()]);
+  }
+
+  async function saveAll() {
+    setErr(null);
+    const todo = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.include && r.state !== "saved");
+    const bad = todo.find(({ r }) => !properties.some((p) => p.id === r.propertyId) || !(toHalalas(r.amount) > 0) || !r.date);
+    if (bad) return setErr(`أكمل العقار والمبلغ والتاريخ في الفاتورة ${bad.i + 1}`);
+    setBusy(true);
+    for (const { r, i } of todo) {
+      try {
+        const prop = properties.find((p) => p.id === r.propertyId)!;
+        const unit = units.find((u) => u.id === r.unitId);
+        const d = doc(collection(db, "companies", cid, "expenses"));
+        const attachmentPath = `companies/${cid}/expenses/${d.id}-${r.file.name.replace(/[^\w.\-]/g, "_")}`;
+        await uploadBytes(ref(storage, attachmentPath), r.file, { contentType: r.file.type });
+        const data: Expense = {
+          ownerId, propertyId: prop.id, propertyName: prop.name, ...(unit ? { unitId: unit.id, unitName: unit.name } : {}),
+          date: r.date, amount: toHalalas(r.amount), category: r.category, description: r.description.trim(), attachmentPath, createdBy: user!.uid, createdAt: Date.now(),
+        };
+        await setDoc(d, data);
+        patch(i, { state: "saved" });
+      } catch (e) {
+        patch(i, { state: "error", error: errorText(e) });
+      }
+    }
+    setBusy(false);
+  }
+
+  const reading = rows.some((r) => r.state === "reading");
+  const count = rows.filter((r) => r.include && r.state !== "saved").length;
+  const allSaved = rows.length > 0 && rows.every((r) => r.state === "saved" || !r.include);
+  return (
+    <Modal open title="قراءة عدة فواتير" onClose={onClose} wide>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-brand-300 bg-brand-50/60 p-4 text-sm">
+          <div><div className="font-semibold">اختر صور الفواتير (حتى 20 مرة واحدة)</div><div className="text-xs text-slate-500">تُقرأ كلها، ثم تراجعها هنا وتحفظها مصاريف مع صورها.</div></div>
+          <button className="btn-primary" disabled={busy} onClick={() => input.current?.click()}><ScanText className="h-4 w-4" /> اختيار الصور</button>
+          <input ref={input} type="file" multiple accept="image/*,application/pdf" className="hidden" onChange={(e) => pick(e.target.files)} />
+        </div>
+        {rows.length > 0 && (
+          <div className="max-h-[55vh] space-y-3 overflow-y-auto">
+            {rows.map((r, i) => (
+              <div key={i} className={`rounded-xl border p-3 ${r.state === "saved" ? "border-saudi-200 bg-saudi-50" : r.include ? "border-slate-200" : "border-slate-100 opacity-60"}`}>
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                  <label className="flex min-w-0 items-center gap-2">
+                    <input type="checkbox" checked={r.include} disabled={r.state === "reading" || r.state === "saved"} onChange={(e) => patch(i, { include: e.target.checked })} aria-label="تضمين" />
+                    <span className="truncate font-semibold" title={r.file.name}>{r.file.name}</span>
+                  </label>
+                  {r.state === "reading" && <span className="shrink-0 text-brand-700"><Loader2 className="inline h-3 w-3 animate-spin" /> نقرأ…</span>}
+                  {r.state === "saved" && <span className="shrink-0 font-semibold text-saudi-600">حُفظ</span>}
+                  {r.state === "error" && <span className="text-red-700">{r.error}</span>}
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <select className="input py-1.5 text-xs" aria-label="العقار" value={r.propertyId} onChange={(e) => patch(i, { propertyId: e.target.value, unitId: "" })}>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                  <select className="input py-1.5 text-xs" aria-label="الوحدة" value={r.unitId} onChange={(e) => patch(i, { unitId: e.target.value })}><option value="">العقار كله</option>{units.filter((u) => u.propertyId === r.propertyId).map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+                  <input className="input num py-1.5 text-xs" aria-label="التاريخ" type="date" value={r.date} max={todayRiyadh()} onChange={(e) => patch(i, { date: e.target.value })} />
+                  <input className="input num py-1.5 text-xs" aria-label="المبلغ" placeholder="المبلغ" type="number" min={0} step="0.01" value={r.amount} onChange={(e) => patch(i, { amount: e.target.value })} />
+                  <select className="input py-1.5 text-xs" aria-label="البند" value={r.category} onChange={(e) => patch(i, { category: e.target.value })}>{EXPENSE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+                  <input className="input py-1.5 text-xs lg:col-span-3" aria-label="الوصف" placeholder="الوصف" value={r.description} onChange={(e) => patch(i, { description: e.target.value })} />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+        <ErrorNote text={err} />
+        {allSaved ? (
+          <button className="btn-primary w-full" onClick={onClose}>تم</button>
+        ) : (
+          <button className="btn-primary w-full" disabled={busy || reading || count === 0 || !properties.length} onClick={saveAll}>
+            {busy ? "جارٍ الحفظ…" : reading ? "ننتظر انتهاء القراءة…" : <>حفظ <span className="num">{count}</span> مصروف</>}
+          </button>
+        )}
+      </div>
+    </Modal>
   );
 }
 

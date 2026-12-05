@@ -70,6 +70,7 @@ async function templateBook() {
     "دورية الدفع: شهري، ربع سنوي، نصف سنوي، سنوي.",
     "دفعات مسددة: عدد الدفعات المحصّلة قبل الاستيراد. إن تركته فارغاً تُعدّ كل دفعة استحقت قبل اليوم مسددة، فلا تُرسل تذكيرات عنها.",
     "النوع: طويل (عقد إيجار) أو قصير (إيجار يومي). الفارغ = طويل.",
+    "خاضع للضريبة: نعم للعقود التجارية إن كانت شركتك مسجلة في ضريبة القيمة المضافة (القيمة شاملة الضريبة)، وإلا فاتركه فارغاً أو لا.",
   ].forEach((t) => notes.addRow([t]));
   notes.views = [{ rightToLeft: true }];
   notes.getColumn(1).width = 110;
@@ -148,7 +149,7 @@ export function DataIO() {
     const STATUS = { active: "ساري", ended: "منتهٍ", terminated: "مفسوخ" } as const;
     add(SHEETS.contracts.name, [...SHEETS.contracts.cols, "الحالة"], s.contracts.map((c) => {
       const u = unitOf.get(c.unitId);
-      return [propName.get(u?.propertyId || "") || "", c.unitName, c.tenantName, phone0(c.tenantPhone), tenantOf.get(c.tenantId)?.nationalId || "", c.ejarNumber || "", c.startDate, c.endDate, sarN(c.totalAmount), FREQUENCY_LABEL[c.frequency], paidBy.get(c.id) || 0, STATUS[c.status]];
+      return [propName.get(u?.propertyId || "") || "", c.unitName, c.tenantName, phone0(c.tenantPhone), tenantOf.get(c.tenantId)?.nationalId || "", c.ejarNumber || "", c.startDate, c.endDate, sarN(c.totalAmount), FREQUENCY_LABEL[c.frequency], paidBy.get(c.id) || 0, c.vat ? "نعم" : "لا", STATUS[c.status]];
     }));
     add("الدفعات", ["المستأجر", "الجوال", "الوحدة", "الدفعة", "تاريخ الاستحقاق", "المبلغ", "الحالة", "تاريخ السداد", "المبلغ المسدد", "ملاحظة"],
       insts.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((i) => [i.tenantName, phone0(i.tenantPhone), i.unitName, `${i.seq}/${i.count}`, i.dueDate, sarN(i.amount), INSTALLMENT_STATUS[i.status].label, day(i.paidAt), sarN(i.paidAmount), i.paymentNote || ""]));
@@ -198,7 +199,7 @@ export function DataIO() {
       ["contracts", () => p.contracts.map((c) => [doc(col("contracts")), {
         unitId: id(c.unit), unitName: c.unitName, tenantId: id(c.tenant), tenantName: c.tenantName, tenantPhone: c.tenantPhone,
         ...(c.ejarNumber ? { ejarNumber: c.ejarNumber } : {}), startDate: c.startDate, endDate: c.endDate, totalAmount: c.totalAmount,
-        frequency: c.frequency, status: "active", ...(c.paidCount ? { paidCount: c.paidCount } : {}), createdAt: Date.now(), createdBy: user!.uid,
+        frequency: c.frequency, status: "active", ...(c.paidCount ? { paidCount: c.paidCount } : {}), ...(c.vat ? { vat: true } : {}), createdAt: Date.now(), createdBy: user!.uid,
       } as Contract])],
     ];
     for (const [, build] of steps) {
