@@ -49,6 +49,8 @@ export interface CompanySubscription {
   amount?: number;
   /** Last period an end-of-period reminder was sent for ("<end>:<stage>"). */
   reminded?: string;
+  /** createdAt of the order that set this period, so a late-confirmed older order can't overwrite it. */
+  orderAt?: number;
   /** Set when the system admin grants or edits the period by hand. */
   manual?: boolean;
 }

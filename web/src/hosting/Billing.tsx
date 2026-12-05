@@ -234,13 +234,14 @@ export function HostBilling() {
 }
 
 /** Moyasar's form for an order on homeN's own account. `back` is the page Moyasar returns to. */
-export function PayModal({ o, onClose, back = "/host/paid" }: { o: { orderId: string; amount: number; description: string; publishableKey: string }; onClose: () => void; back?: string }) {
+export function PayModal({ o, onClose, back = "/host/paid", attach }: { o: { orderId: string; amount: number; description: string; publishableKey: string }; onClose: () => void; back?: string; attach?: string }) {
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     loadMoyasar()
-      .then(() => mountMoyasar({ element: ".host-moyasar", amount: o.amount, description: o.description, publishableKey: o.publishableKey, callbackUrl: `${window.location.origin}${back}?order=${o.orderId}`, orderId: o.orderId }))
+      .then(() => mountMoyasar({ element: ".host-moyasar", amount: o.amount, description: o.description, publishableKey: o.publishableKey, callbackUrl: `${window.location.origin}${back}?order=${o.orderId}`, orderId: o.orderId,
+        onCompleted: attach ? (paymentId) => call(attach)({ orderId: o.orderId, paymentId }) : undefined }))
       .catch((e) => setErr(errorText(e)));
-  }, [o, back]);
+  }, [o, back, attach]);
   return (
     <Modal open title={`الدفع · ${riyal(o.amount)}`} onClose={onClose}>
       <ErrorNote text={err} />

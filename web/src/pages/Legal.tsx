@@ -14,10 +14,10 @@ import { useSession } from "../lib/session";
 export const LEGAL_VERSION = "2026-12.3";
 const UPDATED = "5 ديسمبر 2026";
 
-interface Entity { legalName?: string; crNumber?: string; email?: string; phone?: string }
+export interface Entity { legalName?: string; crNumber?: string; email?: string; phone?: string }
 
 /** Legal entity and contact, kept by the system admin in platform/public. */
-function useEntity(): Entity {
+export function useEntity(): Entity {
   const [e, setE] = useState<Entity>({});
   useEffect(() => { getDoc(doc(db, "platform", "public")).then((s) => s.exists() && setE(s.data() as Entity)).catch(() => {}); }, []);
   return e;

@@ -1,8 +1,9 @@
 import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { AlertTriangle, Check, Clock, Crown, Lock, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Clock, Crown, Lock, Printer, Receipt, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, ErrorNote, PageHeader } from "../components/ui";
+import { Badge, ErrorNote, Modal, PageHeader } from "../components/ui";
+import { useEntity } from "./Legal";
 import { PaidResult, PayModal } from "../hosting/Billing";
 import { riyal } from "../hosting/data";
 import { call, db, errorText } from "../lib/firebase";
@@ -201,6 +202,7 @@ export function Subscription() {
   const current = useMemo(() => plans?.find((p) => p.id === s?.planId) || null, [plans, s]);
   const best = useMemo(() => plans?.find((p) => planFits(p, units))?.id, [plans, units]);
   const isAdmin = profile?.role === "admin";
+  const paidOrders = usePaidOrders();
 
   async function buy(planId: string) {
     setErr(null);
@@ -218,7 +220,7 @@ export function Subscription() {
     <div className="space-y-6">
       <PageHeader title="الاشتراك" subtitle="باقات homeN حسب عدد الوحدات، شهرياً أو سنوياً بخصم." />
       <CurrentCard s={s} units={units} />
-      {isAdmin && <RefundFirst />}
+      {isAdmin && <RefundFirst orders={paidOrders} />}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">الباقات</h2>
         <PeriodToggle period={period} setPeriod={setPeriod} freeMonths={pricing.yearlyFreeMonths} />
@@ -251,29 +253,121 @@ export function Subscription() {
         })}
       </div>
       {!isAdmin && <p className="text-sm text-slate-500">الاشتراك يديره مدير الحساب.</p>}
+      {isAdmin && paidOrders && <PaymentHistory orders={paidOrders} />}
       <p className="text-xs leading-6 text-slate-400">
         الأسعار بالريال السعودي. عند انتهاء الاشتراك تُمنح مهلة <span className="num">{GRACE_DAYS}</span> أيام، ثم يصبح الحساب للقراءة فقط مع حفظ كل البيانات حتى التجديد.
         الترقية لباقة أكبر تبدأ فوراً ويُخصم منها ما تبقى من اشتراكك الحالي؛ التجديد أو الانتقال لباقة أصغر يبدأ بعد نهاية الفترة الحالية.
         أول دفعة اشتراك قابلة للاسترداد كاملةً خلال <span className="num">{REFUND_DAYS}</span> أيام من دفعها.
       </p>
-      {checkout && <PayModal o={checkout} onClose={() => setCheckout(null)} back="/subscription/paid" />}
+      {checkout && <PayModal o={checkout} onClose={() => setCheckout(null)} back="/subscription/paid" attach="companySubAttach" />}
     </div>
   );
 }
 
-interface PaidOrder { status: string; amount: number; paidAt?: number; planName: string }
+interface PaidOrder {
+  id: string; status: string; amount: number; price: number; credit: number; paidAt?: number; refundedAt?: number;
+  planName: string; period: BillingPeriod; start: string; end: string; paymentId?: string;
+}
 
-/** Terms §6: the first subscription payment can be refunded in full within 7 days. */
-function RefundFirst() {
+/** Paid (and refunded) subscription orders, newest first. Only the company admin can read them. */
+function usePaidOrders() {
   const { cid } = useSession();
   const [orders, setOrders] = useState<PaidOrder[] | null>(null);
+  useEffect(
+    () => onSnapshot(query(collection(db, "companies", cid, "subOrders"), where("status", "in", ["paid", "refunding", "refunded"])),
+      (s) => setOrders(s.docs.map((d) => ({ ...(d.data() as Omit<PaidOrder, "id">), id: d.id })).sort((a, b) => (b.paidAt || 0) - (a.paidAt || 0))), () => setOrders([])),
+    [cid],
+  );
+  return orders;
+}
+
+/** Keeps a date or number left-to-right inside Arabic text (Unicode isolate). */
+const ltr = (t: string) => `\u2066${t}\u2069`;
+const dateOf = (ms?: number) => (ms ? new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }) : "—");
+const ORDER_STATUS: Record<string, { label: string; tone: string }> = {
+  paid: { label: "مدفوع", tone: "bg-saudi-50 text-saudi-600" },
+  refunding: { label: "قيد الاسترداد", tone: "bg-amber-50 text-amber-700" },
+  refunded: { label: "مسترد", tone: "bg-slate-100 text-slate-500" },
+};
+
+function PaymentHistory({ orders }: { orders: PaidOrder[] }) {
+  const [receipt, setReceipt] = useState<PaidOrder | null>(null);
+  if (!orders.length) return null;
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-bold">سجل المدفوعات</h2>
+      <div className="card overflow-x-auto p-0">
+        <table className="w-full">
+          <thead><tr><th className="th">التاريخ</th><th className="th">الباقة</th><th className="th">الفترة</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th" /></tr></thead>
+          <tbody>
+            {orders.map((o) => (
+              <tr key={o.id} className="border-t border-slate-100">
+                <td className="td num">{dateOf(o.paidAt)}</td>
+                <td className="td">{o.planName} <span className="text-xs text-slate-400">· {o.period === "yearly" ? "سنوي" : "شهري"}</span></td>
+                <td className="td text-slate-600">من <span className="num">{o.start}</span> إلى <span className="num">{o.end}</span></td>
+                <td className="td num font-semibold">{riyal(o.amount)}</td>
+                <td className="td"><Badge tone={ORDER_STATUS[o.status]?.tone || ""}>{ORDER_STATUS[o.status]?.label || o.status}</Badge></td>
+                <td className="td text-left"><button className="btn-ghost px-2.5 text-xs" onClick={() => setReceipt(o)}><Receipt className="h-4 w-4" /> إيصال</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {receipt && <ReceiptModal o={receipt} onClose={() => setReceipt(null)} />}
+    </section>
+  );
+}
+
+/** A payment receipt (not a tax invoice) the admin can print or save as PDF. */
+function ReceiptModal({ o, onClose }: { o: PaidOrder; onClose: () => void }) {
+  const { company } = useSession();
+  const e = useEntity();
+  const rows: [string, string][] = [
+    ["رقم الإيصال", o.id],
+    ["تاريخ الدفع", dateOf(o.paidAt)],
+    ["العميل", company?.name || ""],
+    ["الباقة", `${o.planName} — ${o.period === "yearly" ? "سنوي" : "شهري"}`],
+    ["فترة الاشتراك", `من ${ltr(o.start)} إلى ${ltr(o.end)}`],
+    ["السعر", riyal(o.price ?? o.amount)],
+    ...(o.credit ? ([["رصيد من الاشتراك السابق", `− ${riyal(o.credit)}`]] as [string, string][]) : []),
+    ["المبلغ المدفوع", riyal(o.amount)],
+    ["طريقة الدفع", "إلكتروني عبر ميسّر"],
+    ["رقم العملية", o.paymentId || "—"],
+    ...(o.status === "refunded" ? ([["الحالة", `مسترد بتاريخ ${ltr(dateOf(o.refundedAt))}`]] as [string, string][]) : []),
+  ];
+  const seller = `${e.legalName || "homeN"}${e.crNumber ? ` · سجل تجاري ${e.crNumber}` : ""}`;
+  function print() {
+    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const w = window.open("", "_blank", "width=720,height=900");
+    if (!w) return;
+    w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال ${esc(o.id)}</title>
+<style>body{font-family:Tahoma,Arial,sans-serif;color:#0A1F1F;margin:40px}h1{color:#19B3AE;font-size:22px;margin:0}
+.m{color:#64748b;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #e2e8f0;font-size:14px}
+td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.n{margin-top:28px;font-size:12px;color:#64748b}</style></head><body>
+<h1>homeN — إيصال دفع</h1><div class="m">${esc(seller)}${e.email ? " · " + esc(e.email) : ""}${e.phone ? " · " + esc(e.phone) : ""}</div>
+<table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>
+<p class="n">هذا إيصال بدفعة إلكترونية، وليس فاتورة ضريبية.</p><script>window.onload=()=>window.print()</script></body></html>`);
+    w.document.close();
+  }
+  return (
+    <Modal open title="إيصال دفع" onClose={onClose}>
+      <div className="text-sm text-slate-500">{seller}</div>
+      <dl className="mt-4 divide-y divide-slate-100 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-4 py-2"><dt className="text-slate-500">{k}</dt><dd dir="auto" className="font-semibold">{v}</dd></div>
+        ))}
+      </dl>
+      <p className="mt-4 text-xs text-slate-400">هذا إيصال بدفعة إلكترونية، وليس فاتورة ضريبية.</p>
+      <button className="btn-primary mt-4 w-full" onClick={print}><Printer className="h-4 w-4" /> طباعة / حفظ PDF</button>
+    </Modal>
+  );
+}
+
+/** Terms §6: the first subscription payment can be refunded in full within 7 days. */
+function RefundFirst({ orders }: { orders: PaidOrder[] | null }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  useEffect(
-    () => onSnapshot(query(collection(db, "companies", cid, "subOrders"), where("status", "in", ["paid", "refunding", "refunded"])), (s) => setOrders(s.docs.map((d) => d.data() as PaidOrder)), () => setOrders([])),
-    [cid],
-  );
   if (!orders || orders.length !== 1) return null;
   const o = orders[0];
   const until = (o.paidAt || 0) + REFUND_DAYS * 86400000;

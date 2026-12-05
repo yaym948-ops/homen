@@ -10,7 +10,7 @@ import { decide, effectiveDue, warningDeadline } from "./core/reminders";
 import { generateSchedule } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
 import { careRenewalReminders } from "./care";
-import { subscriptionReminders } from "./subscription";
+import { settlePendingSubPayments, subscriptionReminders } from "./subscription";
 import { isReadOnly } from "./core/subscription";
 import { getConfig, sendTemplate, sendText } from "./whatsapp";
 
@@ -145,6 +145,9 @@ export const dailyReminders = onSchedule({ schedule: "0 9 * * *", timeZone: "Asi
   logger.info("Care renewal reminders", { today, ...care });
   const subs = await subscriptionReminders(today).catch((e) => (logger.error("Subscription reminders failed", { error: String(e) }), null));
   logger.info("Subscription reminders", { today, ...subs });
+  // Subscription payments whose page was closed before Moyasar redirected back.
+  const settled = await settlePendingSubPayments().catch((e) => (logger.error("Pending payments check failed", { error: String(e) }), null));
+  logger.info("Pending subscription payments", { ...settled });
 });
 
 /** Lets an agent run today's reminders now (e.g. right after uploading contracts). */

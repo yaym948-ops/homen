@@ -22,7 +22,11 @@ export function loadMoyasar(): Promise<void> {
   });
 }
 
-export function mountMoyasar(o: { element: string; amount: number; description: string; publishableKey: string; callbackUrl: string; orderId: string }) {
+export function mountMoyasar(o: {
+  element: string; amount: number; description: string; publishableKey: string; callbackUrl: string; orderId: string;
+  /** Called with the payment id before Moyasar redirects, so a closed tab doesn't lose it. */
+  onCompleted?: (paymentId: string) => Promise<unknown>;
+}) {
   window.Moyasar!.init({
     element: o.element,
     amount: o.amount,
@@ -34,5 +38,6 @@ export function mountMoyasar(o: { element: string; amount: number; description: 
     apple_pay: { country: "SA", label: "homeN", validate_merchant_url: "https://api.moyasar.com/v1/applepay/initiate" },
     metadata: { order_id: o.orderId },
     language: "ar",
+    ...(o.onCompleted ? { on_completed: (p: { id: string }) => o.onCompleted!(p.id).catch(() => undefined) } : {}),
   });
 }
