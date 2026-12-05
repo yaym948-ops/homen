@@ -13,6 +13,7 @@ import { OpsLayout, OpsList, OpsTask } from "./hosting/Ops";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
 import { DataIO } from "./pages/DataIO";
+import { PublicInvoice } from "./components/Invoice";
 import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
 import { Home } from "./pages/Home";
@@ -95,6 +96,7 @@ export function App() {
       {/* Public services landing page (QR in each unit) */}
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
+      <Route path="/invoice/:cid/:id/:token" element={<PublicInvoice />} />
       <Route path="/login" element={<LoginPage />} />
       <Route path="/privacy" element={<Privacy />} />
       <Route path="/terms" element={<Terms />} />

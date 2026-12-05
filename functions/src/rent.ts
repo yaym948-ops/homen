@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { logger } from "firebase-functions/v2";
 import { onDocumentCreated, onDocumentUpdated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
@@ -7,7 +7,7 @@ import { col, db, getCompany, requireMember, str } from "./admin";
 import { addDays, todayRiyadh, type ISODate } from "./core/dates";
 import { EXTENSION_OPTIONS, extensionPayload, parseExtensionPayload, rentParams } from "./core/messages";
 import { decide, effectiveDue, warningDeadline } from "./core/reminders";
-import { generateSchedule } from "./core/schedule";
+import { generateSchedule, sar } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
 import { careRenewalReminders } from "./care";
 import { settlePendingSubPayments, subscriptionReminders } from "./subscription";
@@ -53,6 +53,57 @@ export const onContractUpdated = onDocumentUpdated("companies/{cid}/contracts/{c
   const after = event.data?.after.data() as Contract | undefined;
   if (!before || !after || before.status !== "active" || after.status === "active") return;
   await col(event.params.cid, "units").doc(after.unitId).update({ status: "vacant" });
+});
+
+// ---------------------------------------------------------------- receipts and invoices
+
+const appUrl = () => process.env.APP_URL || `https://${process.env.GCLOUD_PROJECT || "homen1"}.web.app`;
+export const invoiceLink = (cid: string, id: string, token: string) => `${appUrl()}/invoice/${cid}/${id}/${token}`;
+
+/**
+ * When an agent records a payment, the tenant gets a WhatsApp receipt with a link to the paid invoice
+ * (unless the company turned receipts off). The link carries a random token, so only the tenant has it.
+ */
+export const onInstallmentPaid = onDocumentUpdated("companies/{cid}/installments/{id}", async (event) => {
+  const before = event.data?.before.data() as Installment | undefined;
+  const after = event.data?.after.data() as Installment | undefined;
+  if (!before || !after || before.status === "paid" || after.status !== "paid") return;
+  const { cid, id } = event.params;
+  const token = after.invoiceToken || randomBytes(12).toString("base64url");
+  if (!after.invoiceToken) await event.data!.after.ref.update({ invoiceToken: token });
+  const snap = await db.collection("companies").doc(cid).get();
+  const company = snap.data() as Company | undefined;
+  if (!company || company.suspended || isReadOnly(company.subscription) || company.paymentReceipts === false) return;
+  const paidOn = new Date(after.paidAt || Date.now()).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+  await sendTemplate({
+    companyId: cid,
+    to: after.tenantPhone,
+    kind: "rent_receipt",
+    params: [after.tenantName, after.unitName, sar(after.paidAmount ?? after.amount), paidOn, invoiceLink(cid, id, token), company.displayName],
+    installmentId: id,
+  });
+});
+
+/** The tenant's invoice page (no sign-in): everything the invoice shows, if the token matches. */
+export const getInvoice = onCall(async (req) => {
+  const cid = str(req.data?.cid, "cid", 64);
+  const id = str(req.data?.id, "id", 100);
+  const token = str(req.data?.token, "token", 64);
+  const snap = await col(cid, "installments").doc(id).get();
+  const inst = snap.data() as Installment | undefined;
+  const a = Buffer.from(inst?.invoiceToken || "");
+  const b = Buffer.from(token);
+  if (!inst || a.length !== b.length || !timingSafeEqual(a, b)) throw new HttpsError("not-found", "الفاتورة غير موجودة");
+  const company = (await db.collection("companies").doc(cid).get()).data() as Company;
+  const contract = (await col(cid, "contracts").doc(inst.contractId).get()).data() as Contract | undefined;
+  return {
+    company: { name: company.name, displayName: company.displayName, phone: company.phone || null, logoUrl: company.logoUrl || null, vatNumber: company.vatNumber || null },
+    contract: contract ? { ejarNumber: contract.ejarNumber || null, startDate: contract.startDate, endDate: contract.endDate, vat: !!contract.vat } : null,
+    inst: {
+      id, contractId: inst.contractId, seq: inst.seq, count: inst.count, dueDate: inst.dueDate, amount: inst.amount, status: inst.status,
+      paidAt: inst.paidAt || null, paidAmount: inst.paidAmount ?? null, tenantName: inst.tenantName, tenantPhone: inst.tenantPhone, unitName: inst.unitName,
+    },
+  };
 });
 
 // ---------------------------------------------------------------- reminders

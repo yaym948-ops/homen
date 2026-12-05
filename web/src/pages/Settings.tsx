@@ -1,3 +1,4 @@
+import { isVatNumber } from "../../../functions/src/core/invoice";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
@@ -24,7 +25,7 @@ function Saved({ ok }: { ok: boolean }) {
 
 function CompanySettings() {
   const { company, cid } = useSession();
-  const [f, setF] = useState({ displayName: company?.displayName || "", phone: company?.phone || "" });
+  const [f, setF] = useState({ displayName: company?.displayName || "", phone: company?.phone || "", vatNumber: company?.vatNumber || "", receipts: company?.paymentReceipts !== false });
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function save(e: React.FormEvent) {
@@ -32,8 +33,10 @@ function CompanySettings() {
     setErr(null);
     const p = f.phone ? normalizePhone(f.phone) : "";
     if (p === null) return setErr("رقم التواصل غير صحيح");
+    const vatNumber = f.vatNumber.replace(/\s/g, "");
+    if (vatNumber && !isVatNumber(vatNumber)) return setErr("الرقم الضريبي 15 رقماً يبدأ وينتهي بالرقم 3");
     try {
-      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "" });
+      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "", vatNumber, paymentReceipts: f.receipts });
       setOk(true);
       setTimeout(() => setOk(false), 2000);
     } catch (e) {
@@ -46,7 +49,14 @@ function CompanySettings() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="الاسم في الرسائل وصفحة الخدمات"><input className="input" value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} required /></Field>
         <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
+        <Field label="الرقم الضريبي (اختياري)" hint="للشركات المسجلة في ضريبة القيمة المضافة: تصدر فواتير العقود التجارية ضريبية">
+          <input className="input num text-start" value={f.vatNumber} onChange={(e) => setF({ ...f, vatNumber: e.target.value })} placeholder="3XXXXXXXXXXXXX3" inputMode="numeric" />
+        </Field>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={f.receipts} onChange={(e) => setF({ ...f, receipts: e.target.checked })} />
+        إرسال إيصال واتساب للمستأجر مع رابط الفاتورة عند تسجيل السداد
+      </label>
       <ErrorNote text={err} />
       <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
     </form>

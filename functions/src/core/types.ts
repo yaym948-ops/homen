@@ -54,6 +54,10 @@ export interface Company {
   termsAcceptedBy?: string;
   /** homeN subscription (see core/subscription.ts). Missing on accounts from before subscriptions. */
   subscription?: CompanySubscription;
+  /** VAT registration number (15 digits): enables tax invoices for contracts marked as subject to VAT. */
+  vatNumber?: string;
+  /** WhatsApp receipt with the invoice link to the tenant when a payment is recorded (on unless false). */
+  paymentReceipts?: boolean;
   /** Number of units, kept by the server for the plan limit. */
   unitCount?: number;
 }
@@ -120,6 +124,8 @@ export interface Contract {
   status: ContractStatus;
   fileUrl?: string;
   filePath?: string;
+  /** Commercial lease subject to VAT: its invoices are simplified tax invoices (amounts include VAT). */
+  vat?: boolean;
   /** Imported mid-term: the first N installments were collected before homeN and are recorded as paid. */
   paidCount?: number;
   createdAt: number;
@@ -144,6 +150,8 @@ export interface Installment {
   paidAt?: number;
   paidAmount?: Halalas;
   paymentNote?: string;
+  /** Secret part of the tenant's public invoice link, set by the server when the payment is recorded. */
+  invoiceToken?: string;
   /** Keys of reminder stages already sent, e.g. "before@2026-05-01". */
   sent: string[];
   /** Set when a final warning is waiting for the agent to approve it. */
@@ -186,6 +194,7 @@ export type MessageKind =
   | "care_renewal"
   | "sub_renewal"
   | "sub_ended"
+  | "rent_receipt"
   | "other";
 
 export interface MessageLog {

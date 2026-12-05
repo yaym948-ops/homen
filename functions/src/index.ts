@@ -1,4 +1,4 @@
-export { onContractCreated, onContractUpdated, dailyReminders, runRemindersNow, approveWarning, decideExtension, whatsappWebhook } from "./rent";
+export { onContractCreated, onContractUpdated, onInstallmentPaid, getInvoice, dailyReminders, runRemindersNow, approveWarning, decideExtension, whatsappWebhook } from "./rent";
 export {
   hostSignup,
   hostSaveUnit,

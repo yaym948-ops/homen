@@ -64,8 +64,9 @@ export function Contracts() {
 }
 
 function ContractForm({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { cid, user } = useSession();
+  const { cid, user, company } = useSession();
   const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
+  const [vat, setVat] = useState(false);
   const empty = { unitId: "", tenantName: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
   const [f, setF] = useState(empty);
   const [file, setFile] = useState<File | null>(null);
@@ -111,6 +112,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
         endDate: f.endDate,
         totalAmount: toHalalas(f.total),
         frequency: Number(f.frequency) as Frequency,
+        ...(vat && company?.vatNumber ? { vat: true } : {}),
         status: "active",
         createdAt: Date.now(),
         createdBy: user!.uid,
@@ -119,6 +121,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
       await setDoc(contractRef, contract);
       setF(empty);
       setFile(null);
+      setVat(false);
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -176,6 +179,12 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
           <input className="input" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {file && <span className="mt-1 block truncate text-xs text-slate-500">مرفق: {file.name}</span>}
         </Field>
+        {company?.vatNumber && (
+          <label className="md:col-span-2 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} />
+            عقد تجاري خاضع لضريبة القيمة المضافة <span className="text-slate-500">(القيمة شاملة الضريبة، وتصدر فواتيره ضريبية)</span>
+          </label>
+        )}
         {preview && (
           <div className="md:col-span-2 rounded-xl bg-brand-50 p-4">
             <div className="mb-2 text-sm font-semibold text-brand-800">جدول الدفعات: {preview.length} دفعات</div>
@@ -197,7 +206,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
 
 export function ContractDetail() {
   const { id = "" } = useParams();
-  const { cid } = useSession();
+  const { cid, company } = useSession();
   const { rows: contracts } = useCompanyCollection<Contract>("contracts");
   const contract = contracts.find((c) => c.id === id);
   const { rows: insts } = useCompanyCollection<Installment>("installments", [where("contractId", "==", id), orderBy("seq")], [id]);
@@ -225,6 +234,12 @@ export function ContractDetail() {
         <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>
       </div>
+      {company?.vatNumber && (
+        <label className="mb-4 flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={!!contract.vat} onChange={(e) => updateDoc(doc(db, "companies", cid, "contracts", id), { vat: e.target.checked }).catch((er) => alert(errorText(er)))} />
+          عقد تجاري خاضع لضريبة القيمة المضافة — فواتيره ضريبية مبسطة (المبالغ شاملة الضريبة)
+        </label>
+      )}
       <div className="card overflow-x-auto p-0">
         <table className="w-full">
           <thead><tr><th className="th">#</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th">الرسائل المرسلة</th><th className="th"></th></tr></thead>
