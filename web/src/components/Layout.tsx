@@ -1,4 +1,5 @@
 import {
+  FileSpreadsheet,
   BarChart3,
   BedDouble,
   CreditCard,
@@ -48,6 +49,7 @@ const COMPANY_NAV: NavItem[] = [
   { to: "/tasks", label: "مهام التنظيف", icon: SprayCan, roles: ["admin", "agent", "operations"] },
   { to: "/services", label: "الخدمات والطلبات", icon: Sparkles, roles: ["admin", "agent", "operations"] },
   { to: "/messages", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
+  { to: "/data", label: "الاستيراد والتصدير", icon: FileSpreadsheet, roles: ["admin", "agent"] },
   { to: "/subscription", label: "الاشتراك", icon: Crown, roles: ["admin"] },
   { to: "/settings", label: "الإعدادات", icon: Settings, roles: ["admin"] },
 ];

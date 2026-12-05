@@ -1,5 +1,5 @@
 import { addDoc, collection, deleteDoc, doc, onSnapshot, setDoc } from "firebase/firestore";
-import { CreditCard, Pencil, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react";
+import { CreditCard, Pencil, ScanText, Plus, RefreshCw, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { BarList, SERIES } from "../components/charts";
 import { Badge, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
@@ -140,6 +140,7 @@ export function AdminPlans() {
       <div className="grid gap-6 lg:grid-cols-2">
         <PricingForm />
         <PaymentsForm />
+        <AiKeyForm />
       </div>
       {edit && <PlanForm plan={edit === "new" ? null : edit} nextSort={plans.length} onClose={() => setEdit(null)} />}
     </div>
@@ -242,6 +243,35 @@ function PaymentsForm() {
       <Field label="Secret key"><input className="input num text-start" type="password" value={f.secretKey} onChange={(e) => setF({ ...f, secretKey: e.target.value.trim() })} placeholder={st?.enabled ? "محفوظ — أدخله مجدداً للتغيير" : "sk_live_…"} required autoComplete="off" /></Field>
       <ErrorNote text={err} />
       <button className="btn-primary" disabled={busy}>حفظ المفاتيح</button>
+    </form>
+  );
+}
+
+/** homeN's Anthropic key for reading contract and invoice photos (server only after saving). */
+function AiKeyForm() {
+  const [st, setSt] = useState<{ configured?: boolean; last4?: string | null } | null>(null);
+  const [key, setKey] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onSnapshot(doc(db, "platform", "aiStatus"), (s) => setSt(s.data() || {})), []);
+  async function save(k: string) {
+    setErr(null);
+    setBusy(true);
+    try { await call("adminSaveAiKey")({ anthropicApiKey: k }); setKey(""); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save(key); }} className="card space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="flex items-center gap-2 font-bold"><ScanText className="h-4 w-4" /> قراءة العقود والفواتير</h2>
+        {st?.configured ? <Badge tone="bg-saudi-50 text-saudi-600">مفعّل ···{st.last4}</Badge> : <Badge tone="bg-slate-100 text-slate-500">غير مفعّل</Badge>}
+      </div>
+      <p className="text-sm text-slate-500">مفتاح Anthropic API الخاص بـ homeN لقراءة صور العقود وفواتير المصاريف (تكلفة القراءة أقل من هللة تقريباً، وحدّ 300 قراءة يومياً لكل شركة). يُحفظ في الخادم فقط ولا يظهر بعد الحفظ.</p>
+      <Field label="API key"><input className="input num text-start" type="password" value={key} onChange={(e) => setKey(e.target.value.trim())} placeholder={st?.configured ? "محفوظ — أدخله مجدداً للتغيير" : "sk-ant-…"} required autoComplete="off" /></Field>
+      <ErrorNote text={err} />
+      <div className="flex gap-2">
+        <button className="btn-primary" disabled={busy}>حفظ المفتاح</button>
+        {st?.configured && <button type="button" className="btn-ghost text-red-600" disabled={busy} onClick={() => confirm("إيقاف قراءة المستندات وحذف المفتاح؟") && save("")}>إيقاف</button>}
+      </div>
     </form>
   );
 }

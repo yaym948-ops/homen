@@ -44,3 +44,4 @@ export {
   adminCareOverview,
 } from "./care";
 export { companySubCheckout, companySubConfirm, companySubAttach, companySubRefund, adminSetSubscription, onUnitWritten } from "./subscription";
+export { readDocument, adminSaveAiKey } from "./docread";

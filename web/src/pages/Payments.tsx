@@ -1,6 +1,7 @@
 import { doc, orderBy, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { InvoiceButton } from "../components/Invoice";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus } from "../lib/format";
@@ -104,6 +105,7 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
       </td>
       <td className="td whitespace-nowrap text-end">
         {i.warningPending && <button className="me-3 text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}
+        <span className="me-3"><InvoiceButton inst={i} /></span>
         {i.status !== "paid" ? (
           <button className="text-sm font-semibold text-saudi-600" onClick={onPay}>تسجيل سداد</button>
         ) : (

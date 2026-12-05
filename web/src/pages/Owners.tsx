@@ -1,5 +1,7 @@
 import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { ReadDocButton } from "../components/ReadDoc";
+import type { InvoiceDraft } from "../../../functions/src/core/docread";
 import { ArrowLeft, Banknote, Landmark, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -357,6 +359,14 @@ function ExpenseForm({ ownerId, properties, units, onClose }: { ownerId: string;
   return (
     <Modal open title="مصروف على العقار" onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
+        <ReadDocButton<InvoiceDraft>
+          kind="invoice"
+          label="قراءة الفاتورة من صورة"
+          onDraft={(d, picked) => {
+            setF((cur) => ({ ...cur, date: d.date || cur.date, amount: d.amount || cur.amount, category: d.category || cur.category, description: d.description || cur.description }));
+            setFile(picked);
+          }}
+        />
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="العقار"><select className="input" value={f.propertyId} onChange={(e) => setF({ ...f, propertyId: e.target.value, unitId: "" })}>{properties.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
           <Field label="الوحدة (اختياري)">
@@ -374,6 +384,7 @@ function ExpenseForm({ ownerId, properties, units, onClose }: { ownerId: string;
         <Field label="الوصف"><input className="input" value={f.description} onChange={set("description")} maxLength={200} placeholder="تغيير مضخة المياه" /></Field>
         <Field label="الفاتورة أو الإيصال" hint="صورة أو PDF">
           <input className="input" type="file" accept="image/*,application/pdf" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+          {file && <span className="mt-1 block truncate text-xs text-slate-500">مرفق: {file.name}</span>}
         </Field>
         <p className="text-xs text-slate-400">لا يمكن تعديل القيد بعد حفظه؛ مدير الشركة يستطيع حذفه.</p>
         <ErrorNote text={err} />

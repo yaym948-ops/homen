@@ -120,6 +120,8 @@ export interface Contract {
   status: ContractStatus;
   fileUrl?: string;
   filePath?: string;
+  /** Imported mid-term: the first N installments were collected before homeN and are recorded as paid. */
+  paidCount?: number;
   createdAt: number;
   createdBy: string;
 }

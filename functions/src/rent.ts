@@ -39,6 +39,7 @@ export const onContractCreated = onDocumentCreated("companies/{cid}/contracts/{c
       status: "upcoming",
       sent: [],
     };
+    if (c.paidCount && s.seq <= c.paidCount) Object.assign(inst, { status: "paid", paidAt: c.createdAt, paidAmount: s.amount, paymentNote: "مسددة قبل الاستيراد" });
     batch.set(col(cid, "installments").doc(`${contractId}_${String(s.seq).padStart(3, "0")}`), inst);
   }
   batch.update(col(cid, "units").doc(c.unitId), { status: "rented" });

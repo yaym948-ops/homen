@@ -18,6 +18,9 @@ import {
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { PayModal } from "./Payments";
+import { InvoiceButton } from "../components/Invoice";
+import { ReadDocButton } from "../components/ReadDoc";
+import type { ContractDraft } from "../../../functions/src/core/docread";
 
 const CONTRACT_STATUS = { active: "ساري", ended: "منتهٍ", terminated: "مفسوخ" } as const;
 
@@ -127,6 +130,30 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
   return (
     <Modal open={open} title="رفع عقد إيجار" onClose={onClose} wide>
       <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <ReadDocButton<ContractDraft>
+            kind="contract"
+            label="قراءة العقد من صورة أو PDF"
+            onDraft={(d, picked) => {
+              // Match the unit by the name written on the contract ("شقة 12" / "12").
+              const n = (t: string) => t.replace(/\s+/g, " ").trim();
+              const unit = d.unitName ? units.find((u) => n(u.name) === n(d.unitName)) || units.find((u) => n(u.name).endsWith(` ${n(d.unitName).split(" ").pop()}`)) : undefined;
+              setF((cur) => ({
+                ...cur,
+                unitId: unit?.id || cur.unitId,
+                tenantName: d.tenantName || cur.tenantName,
+                tenantPhone: d.tenantPhone || cur.tenantPhone,
+                nationalId: d.nationalId || cur.nationalId,
+                ejarNumber: d.ejarNumber || cur.ejarNumber,
+                startDate: d.startDate || cur.startDate,
+                endDate: d.endDate || cur.endDate,
+                total: d.total || cur.total,
+                frequency: d.frequency || cur.frequency,
+              }));
+              setFile(picked);
+            }}
+          />
+        </div>
         <Field label="الوحدة">
           <select className="input" value={f.unitId} onChange={set("unitId")} required>
             <option value="">اختر وحدة (إيجار طويل)</option>
@@ -147,6 +174,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
         <Field label="قيمة العقد كاملة (ريال)"><input className="input num" type="number" min={1} step="0.01" value={f.total} onChange={set("total")} required /></Field>
         <Field label="ملف العقد (PDF أو صورة)">
           <input className="input" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          {file && <span className="mt-1 block truncate text-xs text-slate-500">مرفق: {file.name}</span>}
         </Field>
         {preview && (
           <div className="md:col-span-2 rounded-xl bg-brand-50 p-4">
@@ -208,7 +236,7 @@ export function ContractDetail() {
                 <td className="td"><Money h={i.amount} /></td>
                 <td className="td"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
                 <td className="td text-xs text-slate-500">{i.sent.length}</td>
-                <td className="td text-end">{i.status !== "paid" && <button className="text-sm font-semibold text-saudi-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
+                <td className="td whitespace-nowrap text-end"><span className="me-3"><InvoiceButton inst={i} contract={contract} /></span>{i.status !== "paid" && <button className="text-sm font-semibold text-saudi-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
               </tr>
             ))}
           </tbody>

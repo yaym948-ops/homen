@@ -55,7 +55,7 @@ service cloud.firestore {
     }
 
     match /platform/{doc} {
-      allow read: if (doc in ['whatsappStatus', 'paymentsStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn()) || doc in ['public', 'pricing'];
+      allow read: if (doc in ['whatsappStatus', 'paymentsStatus', 'aiStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn()) || doc in ['public', 'pricing'];
       allow write: if (doc == 'hosting' && platformAdmin()
         && request.resource.data.oneTimePrice is int && request.resource.data.perBedroom is int)
         // Contact details shown on the public homepage.

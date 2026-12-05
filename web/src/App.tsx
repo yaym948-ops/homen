@@ -12,6 +12,7 @@ import { HostCleanings, HostLayout, HostOverview, HostUnitDetail, HostUnits } fr
 import { OpsLayout, OpsList, OpsTask } from "./hosting/Ops";
 import { Dashboard } from "./pages/Dashboard";
 import { Insights } from "./pages/Insights";
+import { DataIO } from "./pages/DataIO";
 import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
 import { Home } from "./pages/Home";
@@ -136,6 +137,7 @@ export function App() {
         <Route path="care/paid" element={<CarePaid />} />
         <Route path="care/:id" element={<CareDetail />} />
         <Route path="owners" element={<Owners />} />
+        <Route path="data" element={<DataIO />} />
         <Route path="owners/:id" element={<OwnerDetail />} />
         <Route path="tasks" element={<Tasks />} />
         <Route path="services" element={<Services />} />
