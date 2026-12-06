@@ -8,7 +8,7 @@ import { invoiceNumber } from "./core/invoice";
 import { matchReceipt, type OpenInstallment } from "./core/paymatch";
 import { sar } from "./core/schedule";
 import type { Installment, PaymentClaim } from "./core/types";
-import { downloadMedia, sendText } from "./whatsapp";
+import { downloadMedia, sendTemplate, sendText } from "./whatsapp";
 
 /**
  * Tenants who pay outside homeN (bank transfer, Ejar / SADAD, cash deposit) send a photo or PDF of
@@ -134,16 +134,17 @@ export const decidePaymentClaim = onCall(async (req) => {
     } else tx.update(instRef, { claimPending: false });
     return { c, alreadyPaid: inst.status === "paid" };
   });
-  // Approval: the paid trigger sends the receipt with the invoice link. Rejection: tell the tenant
-  // (free text, delivered only within 24 hours of their message; logged either way).
+  // Approval: the paid trigger sends the receipt with the invoice link. Rejection: an approved
+  // template, so it reaches the tenant however long the review took.
   if (!approve) {
     const co = await getCompany(me.companyId);
-    await sendText(
-      me.companyId,
-      result.c.tenantPhone,
-      `لم نتمكن من اعتماد إيصال السداد للوحدة ${result.c.unitName}${reason ? `: ${reason}` : ""}. للتواصل: ${co.displayName}${co.phone ? ` — ${co.phone}` : ""}`,
-      
-    );
+    await sendTemplate({
+      companyId: me.companyId,
+      to: result.c.tenantPhone,
+      kind: "receipt_rejected",
+      params: [result.c.unitName, reason || "لم نجد الحوالة في الحساب بعد", co.phone ? `${co.displayName} — ${co.phone}` : co.displayName],
+      installmentId: result.c.installmentId,
+    });
   }
   return { ok: true, alreadyPaid: result.alreadyPaid };
 });

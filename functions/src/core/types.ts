@@ -197,6 +197,7 @@ export type MessageKind =
   | "sub_renewal"
   | "sub_ended"
   | "rent_receipt"
+  | "receipt_rejected"
   | "other";
 
 export interface MessageLog {
