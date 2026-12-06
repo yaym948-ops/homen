@@ -269,7 +269,7 @@ async function handleExtension(from: string, payload: string): Promise<void> {
   }
   const company = await getCompany(p.companyId);
   if (inst.status === "paid") {
-    await sendText(p.companyId, from, `هذه الدفعة مسددة بالفعل. شكراً لكم — ${company.displayName}`);
+    await sendText(p.companyId, from, `هذه الدفعة مسددة بالفعل. شكراً لكم — ${company.displayName}`, "other", { auto: true });
     return;
   }
   const reqRef = col(p.companyId, "extensions").doc(p.installmentId);
@@ -277,7 +277,7 @@ async function handleExtension(from: string, payload: string): Promise<void> {
   if (existing.exists) {
     const st = (existing.data() as ExtensionRequest).status;
     const msg = st === "pending" ? "طلب المهلة السابق قيد المراجعة، وسيتم الرد عليكم قريباً." : "تمت معالجة طلب مهلة لهذه الدفعة مسبقاً. للتواصل: " + contactLine(company);
-    await sendText(p.companyId, from, msg);
+    await sendText(p.companyId, from, msg, "other", { auto: true });
     return;
   }
   const until = addDays(inst.dueDate, p.days);
@@ -297,7 +297,7 @@ async function handleExtension(from: string, payload: string): Promise<void> {
   await reqRef.set(er);
   await instRef.update({ extensionPending: true });
   // The tenant just wrote to us, so a free-text reply is allowed (24-hour window).
-  await sendText(p.companyId, from, `تم استلام طلب المهلة حتى ${until} للوحدة ${inst.unitName}، وسيتم الرد عليكم قريباً. — ${company.displayName}`, "extension_received");
+  await sendText(p.companyId, from, `تم استلام طلب المهلة حتى ${until} للوحدة ${inst.unitName}، وسيتم الرد عليكم قريباً. — ${company.displayName}`, "extension_received", { auto: true });
 }
 
 async function validSignature(raw: Buffer, header: string | undefined): Promise<boolean> {

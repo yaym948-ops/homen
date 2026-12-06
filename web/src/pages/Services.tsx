@@ -159,7 +159,7 @@ export function Messages() {
               {rows.map((m) => (
                 <tr key={m.id} className={m.direction === "in" ? "bg-brand-50/50" : ""}>
                   <td className="td num whitespace-nowrap text-xs">{new Date(m.createdAt).toLocaleString("en-GB")}</td>
-                  <td className="td whitespace-nowrap">{m.direction === "in" ? "رسالة من المستأجر" : KIND_LABEL[m.kind] ?? m.kind}</td>
+                  <td className="td whitespace-nowrap">{m.direction === "in" ? "رسالة من المستأجر" : m.auto && m.kind === "other" ? "رد آلي" : KIND_LABEL[m.kind] ?? m.kind}</td>
                   <td className="td num text-xs">{m.direction === "in" ? <a className="text-brand-700" href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer">{m.to}</a> : m.to}</td>
                   <td className={`td max-w-md text-xs ${m.direction === "in" ? "font-semibold text-slate-800" : "text-slate-600"}`}>{m.body}</td>
                   <td className="td">

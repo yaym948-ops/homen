@@ -205,6 +205,8 @@ export interface MessageLog {
   to: string;
   /** "in": a message the tenant sent us. */
   direction?: "in";
+  /** An automatic reply to a tenant's message (receipt received, please send the receipt…). */
+  auto?: boolean;
   kind: MessageKind;
   installmentId?: string;
   body: string;

@@ -110,14 +110,14 @@ export async function sendTemplate(m: TemplateMessage): Promise<SendResult> {
 }
 
 /** Free text: only allowed within 24 hours of the tenant's last message to us. */
-export async function sendText(companyId: string, to: string, body: string, kind: MessageKind = "other"): Promise<SendResult> {
+export async function sendText(companyId: string, to: string, body: string, kind: MessageKind = "other", opts: { auto?: boolean } = {}): Promise<SendResult> {
   let result: SendResult;
   try {
     result = await post({ to, type: "text", text: { body } });
   } catch (e) {
     result = { status: "failed", error: String(e) };
   }
-  await log(companyId, { to, kind, body, ...result });
+  await log(companyId, { to, kind, body, ...(opts.auto ? { auto: true } : {}), ...result });
   return result;
 }
 

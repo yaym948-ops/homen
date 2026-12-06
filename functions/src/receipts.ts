@@ -79,7 +79,7 @@ async function handleText(m: InboundMedia): Promise<string> {
     : unpaid.length
       ? `شكراً لرسالتكم، وصلت إلى ${co.displayName}. إن سددتم الإيجار فأرسلوا صورة إيصال التحويل هنا ليتم تأكيده. للاستفسار: ${reach}`
       : `شكراً لرسالتكم، وصلت إلى ${co.displayName}. للاستفسار: ${reach}`;
-  await sendText(cid, m.from, text);
+  await sendText(cid, m.from, text, "other", { auto: true });
   return "replied";
 }
 
@@ -90,18 +90,18 @@ async function handleReceipt(mid: string, m: InboundMedia & { mediaId: string })
   const latestCid = [...all].sort((a, b) => b.inst.dueDate.localeCompare(a.inst.dueDate))[0].cid;
   if (!unpaid.length) {
     const co = await getCompany(latestCid, { allowSuspended: true });
-    await sendText(latestCid, m.from, `شكراً لكم، لا توجد دفعات مستحقة عليكم حالياً. للتواصل: ${co.displayName}${co.phone ? ` — ${co.phone}` : ""}`);
+    await sendText(latestCid, m.from, `شكراً لكم، لا توجد دفعات مستحقة عليكم حالياً. للتواصل: ${co.displayName}${co.phone ? ` — ${co.phone}` : ""}`, "other", { auto: true });
     return "nothing-due";
   }
   const open = unpaid.filter((x) => !x.inst.claimPending);
   if (!open.length) {
-    await sendText(unpaid[0].cid, m.from, "إيصالكم السابق قيد المراجعة، وسنؤكد لكم فور اعتماده. شكراً لكم.");
+    await sendText(unpaid[0].cid, m.from, "إيصالكم السابق قيد المراجعة، وسنؤكد لكم فور اعتماده. شكراً لكم.", "other", { auto: true });
     return "already-pending";
   }
 
   const file = await downloadMedia(m.mediaId, MAX_BYTES);
   if (!file || !isMedia(file.mimeType)) {
-    await sendText(open[0].cid, m.from, "تعذّر فتح الملف. أرسلوا صورة الإيصال (JPG أو PNG) أو ملف PDF أصغر من 7 ميجابايت.");
+    await sendText(open[0].cid, m.from, "تعذّر فتح الملف. أرسلوا صورة الإيصال (JPG أو PNG) أو ملف PDF أصغر من 7 ميجابايت.", "other", { auto: true });
     return "bad-file";
   }
 
@@ -145,7 +145,7 @@ async function handleReceipt(mid: string, m: InboundMedia & { mediaId: string })
   const text = looksLikeReceipt
     ? `تم استلام إيصال السداد${amount} للوحدة ${inst.unitName} (دفعة ${inst.dueDate}). سنؤكد لكم بعد مطابقته مع الحساب. — ${co.displayName}`
     : `استلمنا الصورة، لكنها لا تبدو إيصال سداد. إن كانت إيصالاً فسيراجعها الموظف، وإلا فأرسلوا صورة إيصال التحويل. — ${co.displayName}`;
-  await sendText(cid, m.from, text);
+  await sendText(cid, m.from, text, "other", { auto: true });
   return looksLikeReceipt ? "claim" : "claim-unclear";
 }
 
