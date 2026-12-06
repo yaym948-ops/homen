@@ -35,6 +35,12 @@ service firebase.storage {
         && request.resource.contentType.matches('image/.*');
       allow update, delete: if false;
     }
+    // Transfer receipts tenants sent on WhatsApp: stored by the server, read by staff.
+    match /companies/{cid}/receipts/{file} {
+      allow read: if member(cid)
+        && firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role in ['admin', 'agent'];
+      allow write: if false;
+    }
     // Contract files (PDF or photos) and cleaning photos, max 15 MB each.
     match /companies/{cid}/{folder}/{file=**} {
       allow read: if member(cid) && folder in ['contracts', 'tasks', 'expenses'];

@@ -5,7 +5,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { z } from "zod";
 import { col, db, FieldValue, requireMember, requirePlatformAdmin } from "./admin";
 import { todayRiyadh } from "./core/dates";
-import { contractDraft, invoiceDraft, type ContractRead, type InvoiceRead } from "./core/docread";
+import { contractDraft, invoiceDraft, receiptDraft, type ContractRead, type InvoiceRead, type ReceiptDraft, type ReceiptRead } from "./core/docread";
 import { EXPENSE_CATEGORIES } from "./core/statement";
 
 /**
@@ -19,7 +19,8 @@ const MODEL = "claude-haiku-5-5";
 /** Per company per day, to keep a runaway script from running up the bill. */
 const DAILY_LIMIT = 300;
 const MEDIA = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"] as const;
-type Media = (typeof MEDIA)[number];
+export type Media = (typeof MEDIA)[number];
+export const isMedia = (m: string): m is Media => (MEDIA as readonly string[]).includes(m);
 
 const aiRef = () => db.collection("platform").doc("ai");
 
@@ -51,7 +52,20 @@ const InvoiceSchema = z.object({
   description: z.string().nullable(),
 });
 
-const PROMPTS = {
+const ReceiptSchema = z.object({
+  isReceipt: z.boolean(),
+  amount: z.number().nullable(),
+  date: DateSchema,
+  payerName: z.string().nullable(),
+  bank: z.string().nullable(),
+  reference: z.string().nullable(),
+  note: z.string().nullable(),
+});
+
+const SCHEMAS = { contract: ContractSchema, invoice: InvoiceSchema, receipt: ReceiptSchema };
+type Kind = keyof typeof SCHEMAS;
+
+const PROMPTS: Record<Kind, string> = {
   contract:
     "هذا عقد إيجار سعودي (قد يكون عقد منصة إيجار). استخرج الحقول المطلوبة كما هي مكتوبة في المستند فقط.\n" +
     "- المستأجر هو الطرف الثاني (وليس المؤجر أو الوسيط). tenantName اسمه الكامل، tenantPhone جواله، nationalId رقم هويته أو إقامته.\n" +
@@ -68,6 +82,12 @@ const PROMPTS = {
     `- category أنسب بند من: ${EXPENSE_CATEGORIES.join("، ")}.\n` +
     "- description وصف قصير بالعربية لما دُفع مقابله (أقل من 12 كلمة). vendor اسم المورّد، invoiceNumber رقم الفاتورة.\n" +
     "- إن لم يظهر حقل بوضوح فاجعله null ولا تخمّن. حوّل الأرقام العربية الهندية إلى أرقام لاتينية.",
+  receipt:
+    "أرسل مستأجر هذه الصورة على أنها إثبات سداد إيجار (إيصال تحويل بنكي، أو سداد عبر منصة إيجار أو سداد، أو إيداع). استخرج الحقول كما هي مكتوبة فقط.\n" +
+    "- isReceipt: true فقط إن كانت إيصال تحويل أو دفع أو إيداع فعلي؛ false لأي صورة أخرى.\n" +
+    "- amount المبلغ المحوَّل بالريال (دون رسوم التحويل). date تاريخ العملية مع calendar كما كُتب دون تحويل.\n" +
+    "- payerName اسم المحوِّل، bank البنك أو المنصة، reference الرقم المرجعي للعملية، note ما كتبه المحوِّل في الغرض أو الملاحظة.\n" +
+    "- إن لم يظهر حقل بوضوح فاجعله null ولا تخمّن. حوّل الأرقام العربية الهندية إلى أرقام لاتينية.",
 };
 
 /** The system admin saves homeN's Anthropic key (never readable from the browser afterwards). */
@@ -82,17 +102,27 @@ export const adminSaveAiKey = onCall(async (req) => {
 
 export const readDocument = onCall({ memory: "512MiB", timeoutSeconds: 120 }, async (req) => {
   const me = await requireMember(req, ["admin", "agent"]);
-  const kind = req.data?.kind === "invoice" ? "invoice" : "contract";
+  const kind: "contract" | "invoice" = req.data?.kind === "invoice" ? "invoice" : "contract";
   const mediaType = req.data?.mediaType as Media;
   const data = typeof req.data?.data === "string" ? req.data.data : "";
   if (!MEDIA.includes(mediaType)) throw new HttpsError("invalid-argument", "الملف يجب أن يكون صورة أو PDF");
   if (!data || data.length > 9_500_000 || !/^[A-Za-z0-9+/=]+$/.test(data.slice(0, 2000))) throw new HttpsError("invalid-argument", "الملف كبير أو غير صالح (الحد 7 ميجابايت)");
+  const today = todayRiyadh();
+  const out = await readWithAi(me.companyId, kind, data, mediaType);
+  if (kind === "contract") return { kind, draft: contractDraft(out as ContractRead) };
+  return { kind, draft: invoiceDraft(out as InvoiceRead, EXPENSE_CATEGORIES, today) };
+});
+
+/**
+ * One read with Claude, counted against the company's daily cap. Throws HttpsError with an Arabic
+ * message the caller may show; returns the parsed output.
+ */
+export async function readWithAi(cid: string, kind: Kind, data: string, mediaType: Media): Promise<unknown> {
   const key = ((await aiRef().get()).data() || {}).anthropicApiKey as string | undefined;
   if (!key) throw new HttpsError("failed-precondition", "قراءة المستندات غير مفعّلة بعد؛ تواصل مع homeN");
 
   // Daily cap per company, counted before the call so parallel requests can't slip past it.
-  const today = todayRiyadh();
-  const usage = col(me.companyId, "aiUsage").doc(today);
+  const usage = col(cid, "aiUsage").doc(todayRiyadh());
   await db.runTransaction(async (tx) => {
     const n = ((await tx.get(usage)).data()?.reads as number) || 0;
     if (n >= DAILY_LIMIT) throw new HttpsError("resource-exhausted", "بلغت الحد اليومي لقراءة المستندات؛ حاول غداً");
@@ -109,11 +139,11 @@ export const readDocument = onCall({ memory: "512MiB", timeoutSeconds: 120 }, as
     msg = await client.messages.parse({
       model: MODEL,
       max_tokens: 4000,
-      output_config: { effort: "low", format: zodOutputFormat(kind === "contract" ? ContractSchema : InvoiceSchema) },
+      output_config: { effort: "low", format: zodOutputFormat(SCHEMAS[kind]) },
       messages: [{ role: "user", content: [file, { type: "text", text: PROMPTS[kind] }] }],
     });
   } catch (e) {
-    logger.warn("readDocument failed", { cid: me.companyId, kind, error: String(e) });
+    logger.warn("readWithAi failed", { cid: cid, kind, error: String(e) });
     if (e instanceof Anthropic.BadRequestError) throw new HttpsError("invalid-argument", "تعذّرت قراءة الملف؛ جرّب صورة أوضح أو PDF أصغر");
     if (e instanceof Anthropic.AuthenticationError) throw new HttpsError("failed-precondition", "مفتاح القراءة غير صالح؛ تواصل مع homeN");
     if (e instanceof Anthropic.RateLimitError) throw new HttpsError("resource-exhausted", "الخدمة مشغولة الآن؛ حاول بعد دقيقة");
@@ -121,6 +151,15 @@ export const readDocument = onCall({ memory: "512MiB", timeoutSeconds: 120 }, as
   }
   await usage.set({ inputTokens: FieldValue.increment(msg.usage.input_tokens), outputTokens: FieldValue.increment(msg.usage.output_tokens) }, { merge: true });
   if (msg.stop_reason === "refusal" || !msg.parsed_output) throw new HttpsError("failed-precondition", "لم نتمكن من قراءة هذا المستند؛ أدخل البيانات يدوياً");
-  if (kind === "contract") return { kind, draft: contractDraft(msg.parsed_output as ContractRead) };
-  return { kind, draft: invoiceDraft(msg.parsed_output as InvoiceRead, EXPENSE_CATEGORIES, today) };
-});
+  return msg.parsed_output;
+}
+
+/** Reads a tenant's transfer receipt; null when reading is not set up or failed (the agent still sees the image). */
+export async function readReceipt(cid: string, data: string, mediaType: Media): Promise<ReceiptDraft | null> {
+  try {
+    return receiptDraft((await readWithAi(cid, "receipt", data, mediaType)) as ReceiptRead);
+  } catch (e) {
+    logger.info("receipt not read", { cid, error: String(e) });
+    return null;
+  }
+}

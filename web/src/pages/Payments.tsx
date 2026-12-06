@@ -2,6 +2,7 @@ import { doc, orderBy, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { InvoiceButton } from "../components/Invoice";
+import { PaymentClaims } from "../components/PaymentClaims";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus } from "../lib/format";
@@ -27,6 +28,8 @@ export function Payments() {
   const [pay, setPay] = useState<WithId<Installment> | null>(null);
   const [running, setRunning] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const { profile } = useSession();
+  const staff = profile?.role === "admin" || profile?.role === "agent";
 
   async function runNow() {
     setRunning("…");
@@ -49,6 +52,7 @@ export function Payments() {
         actions={<button className="btn-ghost" onClick={runNow}>تشغيل التذكير الآن</button>}
       />
       {running && <p className="mb-3 text-sm text-brand-700">{running}</p>}
+      {staff && <PaymentClaims />}
       <ErrorNote text={err} />
       <div className="mb-4 flex flex-wrap gap-2">
         {FILTERS.map((x) => (
@@ -102,6 +106,7 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
       <td className="td">
         <Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>
         {i.extensionPending && <div className="mt-1 text-xs text-amber-700">طلب مهلة بانتظار ردك</div>}
+        {i.claimPending && i.status !== "paid" && <div className="mt-1 text-xs text-brand-700">إيصال تحويل بانتظار التأكيد</div>}
       </td>
       <td className="td whitespace-nowrap text-end">
         {i.warningPending && <button className="me-3 text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}

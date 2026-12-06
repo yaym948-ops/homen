@@ -144,3 +144,39 @@ export function invoiceDraft(r: InvoiceRead, categories: readonly string[], toda
   d.missing = [!d.date && "التاريخ", !d.amount && "المبلغ"].filter((x): x is string => !!x);
   return d;
 }
+
+/** What the model returns for a bank transfer receipt a tenant sent on WhatsApp. */
+export interface ReceiptRead {
+  /** False when the picture is not a payment or transfer receipt at all. */
+  isReceipt: boolean;
+  amount: number | null;
+  date: ReadDate | null;
+  payerName: string | null;
+  bank: string | null;
+  reference: string | null;
+  /** Free text the payer wrote on the transfer (where an invoice number may be). */
+  note: string | null;
+}
+
+export interface ReceiptDraft {
+  isReceipt: boolean;
+  /** Halalas, or null when unread. */
+  amount: number | null;
+  date: string;
+  payerName: string;
+  bank: string;
+  reference: string;
+  note: string;
+}
+
+export function receiptDraft(r: ReceiptRead): ReceiptDraft {
+  return {
+    isReceipt: !!r.isReceipt,
+    amount: r.amount && r.amount > 0 ? Math.round(r.amount * 100) : null,
+    date: readDateToISO(r.date) || "",
+    payerName: clean(r.payerName),
+    bank: clean(r.bank),
+    reference: digits(clean(r.reference)).replace(/\s/g, ""),
+    note: clean(r.note).slice(0, 200),
+  };
+}

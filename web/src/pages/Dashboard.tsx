@@ -1,7 +1,7 @@
 import { limit, orderBy, where } from "firebase/firestore";
 import { Link } from "react-router-dom";
 import { Badge, Money, PageHeader, Stat } from "../components/ui";
-import { INSTALLMENT_STATUS, TASK_STATUS, addDays, todayRiyadh, type CleaningTask, type ExtensionRequest, type Installment } from "../lib/format";
+import { INSTALLMENT_STATUS, TASK_STATUS, addDays, todayRiyadh, type CleaningTask, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -38,6 +38,7 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
         <Stat label="محصّل هذا الشهر" value={<Money h={collected} />} tone="text-saudi-600" />
       </div>
       {canSeeExtensions && <PendingExtensions />}
+      {canSeeExtensions && <PendingClaims />}
       <section className="card mb-6 overflow-x-auto p-0">
         <div className="flex items-center justify-between p-4">
           <h2 className="font-bold">يحتاج متابعة</h2>
@@ -68,6 +69,17 @@ function PendingExtensions() {
   return (
     <Link to="/extensions" className="mb-6 flex items-center justify-between rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
       <span className="font-semibold">{rows.length} طلب مهلة بانتظار ردك</span>
+      <span className="text-sm">مراجعة ←</span>
+    </Link>
+  );
+}
+
+function PendingClaims() {
+  const { rows } = useCompanyCollection<PaymentClaim>("paymentClaims", [where("status", "==", "pending"), limit(20)]);
+  if (!rows.length) return null;
+  return (
+    <Link to="/payments" className="mb-6 flex items-center justify-between rounded-2xl bg-brand-50 p-4 text-brand-900 ring-1 ring-brand-200">
+      <span className="font-semibold">{rows.length} إيصال تحويل من المستأجرين بانتظار التأكيد</span>
       <span className="text-sm">مراجعة ←</span>
     </Link>
   );

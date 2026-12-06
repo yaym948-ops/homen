@@ -163,6 +163,8 @@ service cloud.firestore {
       }
 
       match /extensions/{id} { allow read: if staff(cid); allow write: if false; }
+      // Transfer receipts tenants sent on WhatsApp: written by the server, decided via decidePaymentClaim.
+      match /paymentClaims/{id} { allow read: if staff(cid); allow write: if false; }
       match /messages/{id}   { allow read: if staff(cid); allow write: if false; }
 
       match /orders/{id} {

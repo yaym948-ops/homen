@@ -158,6 +158,8 @@ export interface Installment {
   warningPending?: boolean;
   /** True while the tenant's extension request waits for the agent's decision. */
   extensionPending?: boolean;
+  /** A transfer receipt from the tenant waits for the agent's confirmation: late notices are held. */
+  claimPending?: boolean;
   /** Date the final warning was sent; the execution stage counts its grace days from here. */
   warnedOn?: ISODate;
 }
@@ -264,4 +266,29 @@ export interface ServiceOrder {
   paymentId?: string;
   createdAt: number;
   paidAt?: number;
+}
+
+/** companies/{cid}/paymentClaims/{id}: a transfer receipt a tenant sent on WhatsApp, written by the server. */
+export interface PaymentClaim {
+  installmentId: string;
+  contractId: string;
+  tenantName: string;
+  tenantPhone: string;
+  unitName: string;
+  dueDate: string;
+  /** The installment's amount. */
+  expected: Halalas;
+  /** What was read off the receipt (empty when reading was not possible). */
+  read: { isReceipt: boolean; amount: Halalas | null; date: string; payerName: string; bank: string; reference: string; note: string } | null;
+  matchedBy: "invoice" | "amount" | "oldest";
+  filePath: string;
+  /** Text the tenant sent with the file. */
+  caption?: string;
+  status: "pending" | "approved" | "rejected";
+  /** The amount recorded on approval. */
+  amount?: Halalas;
+  reason?: string;
+  createdAt: number;
+  decidedAt?: number;
+  decidedBy?: string;
 }

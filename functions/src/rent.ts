@@ -13,6 +13,7 @@ import { careRenewalReminders } from "./care";
 import { settlePendingSubPayments, subscriptionReminders } from "./subscription";
 import { isReadOnly } from "./core/subscription";
 import { getConfig, sendTemplate, sendText } from "./whatsapp";
+import { inboundRef, type InboundMedia } from "./receipts";
 
 
 // ---------------------------------------------------------------- contracts
@@ -121,8 +122,8 @@ async function processInstallment(cid: string, company: Company, id: string, ins
     return null;
   }
 
-  // While the tenant's extension request waits for the agent, no late notice or warning goes out.
-  if (inst.extensionPending && d.stage !== "before" && d.stage !== "due") return "held";
+  // While the tenant's extension request or transfer receipt waits for the agent, no late notice or warning goes out.
+  if ((inst.extensionPending || inst.claimPending) && d.stage !== "before" && d.stage !== "due") return "held";
 
   if (d.stage === "execution") {
     // No message: the agent now files the execution request on Najiz. The dashboard lists these.
@@ -311,10 +312,24 @@ interface WaWebhook {
   entry?: { changes?: { value?: { messages?: WaMessage[] } }[] }[];
 }
 interface WaMessage {
+  id?: string;
   from: string;
   type: string;
+  image?: { id?: string; mime_type?: string; caption?: string };
+  document?: { id?: string; mime_type?: string; caption?: string };
   button?: { payload?: string; text?: string };
   interactive?: { button_reply?: { id?: string } };
+}
+
+/** A photo or PDF from a tenant is taken as a payment receipt; handled by onReceiptReceived. */
+async function queueReceipt(m: WaMessage): Promise<void> {
+  const media = m.image || m.document;
+  if (!m.id || !media?.id || !/^\d{8,15}$/.test(m.from)) return;
+  const doc: InboundMedia = { from: m.from, mediaId: media.id, mimeType: media.mime_type || "", receivedAt: Date.now(), ...(media.caption ? { caption: media.caption.slice(0, 300) } : {}) };
+  // create() fails if Meta re-delivers the same message: nothing is done twice.
+  await inboundRef(m.id.slice(0, 200).replace(/\//g, "_")).create(doc).catch((e) => {
+    if (e?.code !== 6) throw e;
+  });
 }
 
 /** WhatsApp Cloud API webhook: verification (GET) and incoming messages (POST). */
@@ -340,6 +355,7 @@ export const whatsappWebhook = onRequest(async (req, res) => {
     const payload = m.button?.payload || m.interactive?.button_reply?.id;
     try {
       if (payload) await handleExtension(m.from, payload);
+      else await queueReceipt(m);
     } catch (e) {
       logger.error("Webhook message failed", { error: String(e) });
     }

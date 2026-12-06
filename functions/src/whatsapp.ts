@@ -126,3 +126,18 @@ async function log(target: string | FirebaseFirestore.CollectionReference, entry
   const ref = typeof target === "string" ? col(target, "messages") : target;
   await ref.add({ ...clean, createdAt: Date.now() });
 }
+
+/** Fetches a media file a user sent us (image or document) by its WhatsApp media id. */
+export async function downloadMedia(mediaId: string, maxBytes: number): Promise<{ bytes: Buffer; mimeType: string } | null> {
+  const cfg = await getConfig();
+  if (!cfg.token || !/^[\w-]{1,100}$/.test(mediaId)) return null;
+  const meta = await graph(cfg, mediaId);
+  const url = typeof meta.json.url === "string" ? meta.json.url : "";
+  if (!meta.ok || !url) return null;
+  if (Number(meta.json.file_size) > maxBytes) return null;
+  const res = await fetch(url, { headers: { Authorization: `Bearer ${cfg.token}` } });
+  if (!res.ok) return null;
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length > maxBytes) return null;
+  return { bytes, mimeType: String(meta.json.mime_type || res.headers.get("content-type") || "").split(";")[0].trim() };
+}
