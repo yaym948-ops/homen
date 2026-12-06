@@ -21,10 +21,12 @@ import { downloadMedia, sendTemplate, sendText } from "./whatsapp";
 const MAX_BYTES = 7 * 1024 * 1024;
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif", "application/pdf": "pdf" };
 
+/** A message from a tenant: a media file (taken as a receipt) or plain text. */
 export interface InboundMedia {
   from: string;
-  mediaId: string;
-  mimeType: string;
+  mediaId?: string;
+  mimeType?: string;
+  text?: string;
   caption?: string;
   receivedAt: number;
 }
@@ -35,7 +37,7 @@ export const onReceiptReceived = onDocumentCreated({ document: "waInbound/{mid}"
   const m = event.data?.data() as InboundMedia | undefined;
   if (!m) return;
   try {
-    const outcome = await handleReceipt(event.params.mid, m);
+    const outcome = m.mediaId ? await handleReceipt(event.params.mid, m as InboundMedia & { mediaId: string }) : await handleText(m);
     await event.data!.ref.update({ outcome });
   } catch (e) {
     logger.error("Receipt failed", { error: String(e) });
@@ -43,9 +45,46 @@ export const onReceiptReceived = onDocumentCreated({ document: "waInbound/{mid}"
   }
 });
 
-async function handleReceipt(mid: string, m: InboundMedia): Promise<string> {
-  const snap = await db.collectionGroup("installments").where("tenantPhone", "==", m.from).get();
-  const all = snap.docs.map((d) => ({ ref: d.ref, cid: d.ref.parent.parent!.id, inst: d.data() as Installment }));
+async function tenantInstallments(phone: string) {
+  const snap = await db.collectionGroup("installments").where("tenantPhone", "==", phone).get();
+  return snap.docs.map((d) => ({ ref: d.ref, cid: d.ref.parent.parent!.id, inst: d.data() as Installment }));
+}
+
+const AUTO_REPLY_GAP = 12 * 3600_000;
+
+/**
+ * A text from a tenant: logged in the company's message log for the agent, and answered (at most
+ * once every 12 hours per tenant) asking for the receipt picture.
+ */
+async function handleText(m: InboundMedia): Promise<string> {
+  const all = await tenantInstallments(m.from);
+  if (!all.length) return "unknown-number";
+  const unpaid = all.filter((x) => x.inst.status !== "paid").sort((a, b) => a.inst.dueDate.localeCompare(b.inst.dueDate));
+  const pick = unpaid[0] || [...all].sort((a, b) => b.inst.dueDate.localeCompare(a.inst.dueDate))[0];
+  const cid = pick.cid;
+  await col(cid, "messages").add({ to: m.from, direction: "in", kind: "other", body: m.text || "", status: "received", installmentId: pick.ref.id, createdAt: Date.now() });
+
+  const contact = db.collection("waContacts").doc(m.from);
+  const due = await db.runTransaction(async (tx) => {
+    const last = ((await tx.get(contact)).data()?.lastAutoReplyAt as number) || 0;
+    if (Date.now() - last < AUTO_REPLY_GAP) return false;
+    tx.set(contact, { lastAutoReplyAt: Date.now() }, { merge: true });
+    return true;
+  });
+  if (!due) return "logged";
+  const co = await getCompany(cid, { allowSuspended: true });
+  const reach = `${co.displayName}${co.phone ? ` — ${co.phone}` : ""}`;
+  const text = unpaid.some((x) => x.inst.claimPending)
+    ? `شكراً لرسالتكم. إيصالكم قيد المراجعة وسنؤكد لكم فور اعتماده. للاستفسار: ${reach}`
+    : unpaid.length
+      ? `شكراً لرسالتكم، وصلت إلى ${co.displayName}. إن سددتم الإيجار فأرسلوا صورة إيصال التحويل هنا ليتم تأكيده. للاستفسار: ${reach}`
+      : `شكراً لرسالتكم، وصلت إلى ${co.displayName}. للاستفسار: ${reach}`;
+  await sendText(cid, m.from, text);
+  return "replied";
+}
+
+async function handleReceipt(mid: string, m: InboundMedia & { mediaId: string }): Promise<string> {
+  const all = await tenantInstallments(m.from);
   if (!all.length) return "unknown-number";
   const unpaid = all.filter((x) => x.inst.status !== "paid");
   const latestCid = [...all].sort((a, b) => b.inst.dueDate.localeCompare(a.inst.dueDate))[0].cid;

@@ -317,15 +317,20 @@ interface WaMessage {
   type: string;
   image?: { id?: string; mime_type?: string; caption?: string };
   document?: { id?: string; mime_type?: string; caption?: string };
+  text?: { body?: string };
   button?: { payload?: string; text?: string };
   interactive?: { button_reply?: { id?: string } };
 }
 
-/** A photo or PDF from a tenant is taken as a payment receipt; handled by onReceiptReceived. */
-async function queueReceipt(m: WaMessage): Promise<void> {
+/** A photo or PDF from a tenant is taken as a payment receipt; text is logged and answered. Handled by onReceiptReceived. */
+async function queueInbound(m: WaMessage): Promise<void> {
+  if (!m.id || !/^\d{8,15}$/.test(m.from)) return;
   const media = m.image || m.document;
-  if (!m.id || !media?.id || !/^\d{8,15}$/.test(m.from)) return;
-  const doc: InboundMedia = { from: m.from, mediaId: media.id, mimeType: media.mime_type || "", receivedAt: Date.now(), ...(media.caption ? { caption: media.caption.slice(0, 300) } : {}) };
+  const text = m.type === "text" ? (m.text?.body || "").trim().slice(0, 1000) : "";
+  if (!media?.id && !text) return;
+  const doc: InboundMedia = media?.id
+    ? { from: m.from, mediaId: media.id, mimeType: media.mime_type || "", receivedAt: Date.now(), ...(media.caption ? { caption: media.caption.slice(0, 300) } : {}) }
+    : { from: m.from, text, receivedAt: Date.now() };
   // create() fails if Meta re-delivers the same message: nothing is done twice.
   await inboundRef(m.id.slice(0, 200).replace(/\//g, "_")).create(doc).catch((e) => {
     if (e?.code !== 6) throw e;
@@ -355,7 +360,7 @@ export const whatsappWebhook = onRequest(async (req, res) => {
     const payload = m.button?.payload || m.interactive?.button_reply?.id;
     try {
       if (payload) await handleExtension(m.from, payload);
-      else await queueReceipt(m);
+      else await queueInbound(m);
     } catch (e) {
       logger.error("Webhook message failed", { error: String(e) });
     }

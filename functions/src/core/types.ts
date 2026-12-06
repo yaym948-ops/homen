@@ -201,11 +201,14 @@ export type MessageKind =
   | "other";
 
 export interface MessageLog {
+  /** The tenant's number, for messages sent and received alike. */
   to: string;
+  /** "in": a message the tenant sent us. */
+  direction?: "in";
   kind: MessageKind;
   installmentId?: string;
   body: string;
-  status: "sent" | "failed" | "skipped";
+  status: "sent" | "failed" | "skipped" | "received";
   error?: string;
   providerId?: string;
   createdAt: number;

@@ -139,6 +139,8 @@ const KIND_LABEL: Record<string, string> = {
   care_renewal: "تجديد عقد نظافة",
   sub_renewal: "تجديد اشتراك homeN",
   sub_ended: "انتهاء اشتراك homeN",
+  rent_receipt: "إيصال سداد",
+  receipt_rejected: "رفض إيصال",
   other: "أخرى",
 };
 
@@ -146,24 +148,25 @@ export function Messages() {
   const { rows, loading } = useCompanyCollection<MessageLog>("messages", [orderBy("createdAt", "desc"), limit(200)]);
   return (
     <div>
-      <PageHeader title="سجل الرسائل" subtitle="كل رسالة واتساب أرسلها النظام، ونتيجة إرسالها" />
+      <PageHeader title="سجل الرسائل" subtitle="رسائل واتساب التي أرسلها النظام ونتيجتها، ورسائل المستأجرين الواردة" />
       {!loading && rows.length === 0 ? (
         <Empty>لم تُرسل رسائل بعد.</Empty>
       ) : (
         <div className="card overflow-x-auto p-0">
           <table className="w-full">
-            <thead><tr><th className="th">الوقت</th><th className="th">النوع</th><th className="th">إلى</th><th className="th">النص</th><th className="th">الحالة</th></tr></thead>
+            <thead><tr><th className="th">الوقت</th><th className="th">النوع</th><th className="th">الرقم</th><th className="th">النص</th><th className="th">الحالة</th></tr></thead>
             <tbody>
               {rows.map((m) => (
-                <tr key={m.id}>
+                <tr key={m.id} className={m.direction === "in" ? "bg-brand-50/50" : ""}>
                   <td className="td num whitespace-nowrap text-xs">{new Date(m.createdAt).toLocaleString("en-GB")}</td>
-                  <td className="td whitespace-nowrap">{KIND_LABEL[m.kind] ?? m.kind}</td>
-                  <td className="td num text-xs">{m.to}</td>
-                  <td className="td max-w-md text-xs text-slate-600">{m.body}</td>
+                  <td className="td whitespace-nowrap">{m.direction === "in" ? "رسالة من المستأجر" : KIND_LABEL[m.kind] ?? m.kind}</td>
+                  <td className="td num text-xs">{m.direction === "in" ? <a className="text-brand-700" href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer">{m.to}</a> : m.to}</td>
+                  <td className={`td max-w-md text-xs ${m.direction === "in" ? "font-semibold text-slate-800" : "text-slate-600"}`}>{m.body}</td>
                   <td className="td">
                     {m.status === "sent" && <Badge tone="bg-saudi-100 text-saudi-700">أُرسلت</Badge>}
                     {m.status === "failed" && <Badge tone="bg-red-100 text-red-700">فشلت</Badge>}
                     {m.status === "skipped" && <Badge tone="bg-slate-100 text-slate-500">لم تُرسل</Badge>}
+                    {m.status === "received" && <Badge tone="bg-brand-100 text-brand-700">واردة</Badge>}
                     {m.error && <div className="mt-1 text-xs text-red-600">{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}
                   </td>
                 </tr>
