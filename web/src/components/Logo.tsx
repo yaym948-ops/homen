@@ -1,10 +1,9 @@
 /**
  * homen identity.
- * Mark: a geometric "N" in Saudi green standing as the house under a turquoise double roof line;
- * the tops of its stems follow the roof's slope, and the second roof line echoes the layered
- * rooflines of Najdi buildings. Wordmark: "home" in turquoise + a drawn capital "N" in Saudi green
- * crowned with a band of Najdi crenellations (شرفات), always LTR. No rounded arch: it is too close
- * to other brands' marks.
+ * Mark: a rectangular Najdi doorway in Saudi green, crowned with three pointed crenellations
+ * (شرفات), under a turquoise double roof line echoing the layered rooflines of Najdi buildings.
+ * Wordmark: "home" in turquoise + a drawn capital "N" in Saudi green under a band of pointed
+ * crenellations, always LTR. No rounded arch: it is too close to other brands' marks.
  * `tone="light"` is for dark backgrounds.
  */
 type Tone = "color" | "light";
@@ -20,7 +19,8 @@ export function Mark({ className = "h-10 w-10", tone = "color" }: { className?: 
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none">
       <path d="M5 34 32 9l27 25" stroke={c.roof} strokeWidth="3.4" strokeLinejoin="miter" />
       <path d="M14 34 32 17.5 50 34" stroke={c.roof} strokeWidth="1.6" strokeLinejoin="miter" opacity=".55" />
-      <path d="M21 59V35.6l7-6.4 8 11.8V29.2l7 6.4V59h-7l-8-11.8V59z" fill={c.door} />
+      <path fillRule="evenodd" d="M19.5 59V38h25v21zM26.5 59V45h11v14z" fill={c.door} />
+      <path d="M19.5 36l4.17-6.5 4.16 6.5zM27.83 36 32 29.5l4.17 6.5zM36.17 36l4.16-6.5 4.17 6.5z" fill={c.door} />
     </svg>
   );
 }
