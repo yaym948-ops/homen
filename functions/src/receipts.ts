@@ -4,6 +4,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { col, db, getCompany, requireMember, str } from "./admin";
 import { readReceipt, isMedia } from "./docread";
+import { learnPayer } from "./bank";
 import { invoiceNumber } from "./core/invoice";
 import { matchReceipt, type OpenInstallment } from "./core/paymatch";
 import { sar } from "./core/schedule";
@@ -165,6 +166,8 @@ export const decidePaymentClaim = onCall(async (req) => {
     const instRef = col(me.companyId, "installments").doc(c.installmentId);
     const inst = (await tx.get(instRef)).data() as Installment | undefined;
     if (!inst) throw new HttpsError("not-found", "الدفعة غير موجودة");
+    const contract = await tx.get(col(me.companyId, "contracts").doc(inst.contractId));
+    if (approve) learnPayer(tx, me.companyId, contract, [c.read?.payerName]);
     const amount = Number.isInteger(amountIn) && amountIn > 0 ? (amountIn as number) : c.read?.amount || c.expected;
     tx.update(claimRef, { status: approve ? "approved" : "rejected", decidedAt: Date.now(), decidedBy: me.uid, ...(approve ? { amount } : { reason }) });
     if (approve && inst.status !== "paid") {

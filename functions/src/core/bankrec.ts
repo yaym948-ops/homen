@@ -21,7 +21,24 @@ const HEAD = {
   amount: /المبلغ|مبلغ|amount/i,
   desc: /الوصف|البيان|التفاصيل|تفاصيل|ملاحظ|description|narrative|details|particulars|remarks/i,
   ref: /مرجع|reference|ref\b/i,
+  /** A debit/credit indicator next to a single amount column. */
+  sign: /^(dr\s*\/\s*cr|cr\s*\/\s*dr|d\/c|c\/d|نوع العملية|نوع الحركة|type|indicator)$/i,
 };
+
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+/** Statement dates: everything parseDate reads, plus "03 Dec 2026", "03-DEC-26" and date-times. */
+function statementDate(v: Cell): ISODate | null {
+  const d = parseDate(v);
+  if (d) return d;
+  const t = text(v).toUpperCase();
+  const m = t.match(/^(\d{1,2})[\s\-/]([A-Z]{3})[A-Z]*[\s\-/,]+(\d{2}|\d{4})\b/);
+  if (m && MONTHS.includes(m[2])) {
+    const y = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+    return parseDate(`${y}-${MONTHS.indexOf(m[2]) + 1}-${m[1]}`);
+  }
+  const dt = t.match(/^(\S+)\s+\d{1,2}:\d{2}/);
+  return dt ? parseDate(dt[1]) : null;
+}
 
 /** FNV-1a, enough to tell statement lines apart. */
 function hash(s: string): string {
@@ -37,7 +54,7 @@ function hash(s: string): string {
 export function parseStatement(rows: Cell[][]): { lines: BankLine[]; error?: string } {
   const find = (row: Cell[], re: RegExp, not?: RegExp) => row.findIndex((c) => re.test(text(c)) && !(not && not.test(text(c))));
   let h = -1;
-  let col = { date: -1, credit: -1, debit: -1, amount: -1, desc: -1, ref: -1 };
+  let col = { date: -1, credit: -1, debit: -1, amount: -1, desc: -1, ref: -1, sign: -1 };
   for (let i = 0; i < Math.min(rows.length, 15) && h < 0; i++) {
     const r = rows[i] || [];
     const c = {
@@ -47,6 +64,7 @@ export function parseStatement(rows: Cell[][]): { lines: BankLine[]; error?: str
       amount: find(r, HEAD.amount, /رصيد|balance/i),
       desc: find(r, HEAD.desc),
       ref: find(r, HEAD.ref),
+      sign: find(r, HEAD.sign),
     };
     if (c.date >= 0 && (c.credit >= 0 || c.amount >= 0)) [h, col] = [i, c];
   }
@@ -55,12 +73,13 @@ export function parseStatement(rows: Cell[][]): { lines: BankLine[]; error?: str
   const lines: BankLine[] = [];
   for (const r of rows.slice(h + 1)) {
     if (!r) continue;
-    const date = parseDate(r[col.date]);
+    const date = statementDate(r[col.date]);
     let v: number | null;
     if (col.credit >= 0) v = num(r[col.credit]);
     else {
       v = num(r[col.amount]);
       if (col.debit >= 0 && num(r[col.debit])) v = null;
+      if (col.sign >= 0 && !/^(CR|C|CREDIT|دائن|إيداع|ايداع|وارد)/i.test(text(r[col.sign]))) v = null;
     }
     if (!date || !v || v <= 0) continue;
     const amount = Math.round(v * 100);
@@ -81,6 +100,8 @@ export interface RecInstallment {
   amount: Halalas;
   tenantName: string;
   unitName: string;
+  /** Other names the tenant pays under: English name, names learned from confirmed transfers. */
+  aliases?: string[];
 }
 
 export interface RecClaim {
@@ -114,7 +135,29 @@ export function fold(s: string): string {
     .toUpperCase();
 }
 
-const STOP = new Set(["عبد", "بن", "ابن", "بنت", "ال", "ابو", "ام"]);
+const STOP = new Set(["عبد", "بن", "ابن", "بنت", "ال", "ابو", "ام", "ABD", "ABDUL", "BIN", "BINT", "ABU", "UMM"]);
+
+/** Words banks put in transfer descriptions that are not part of the payer's name. */
+const BANK_WORDS = new Set(
+  ("TRANSFER TRF TRNSFR FROM INWARD INCOMING OUTWARD LOCAL SARIE IPS INSTANT PAYMENT PAYMENTS REF REFERENCE MOBILE ONLINE BANKING INTERNET APP " +
+    "ALRAJHI RAJHI SNB ALAHLI AHLI NCB ALINMA INMA RIYAD RIYADH BANK SAB SABB ANB BSF FRANSI ALBILAD BILAD JAZIRA ALJAZIRA SAIB GIB " +
+    "ACCOUNT IBAN SAR RENT CREDIT DEPOSIT CASH BENEFICIARY REMITTER ORDERING CUSTOMER VIA FOR THE AND MADA STC PAY " +
+    "حواله حوالات وارده محليه من الي تحويل فوري سريع مصرف بنك الراجحي الاهلي الانماء الرياض ايداع نقدي رقم مرجع سداد ايجار دفعه عن حساب عبر بواسطه لصالح")
+    .split(" ")
+    .map(fold),
+);
+
+/**
+ * The payer's name in a transfer description, as far as it can be told: its words without bank
+ * jargon, numbers and codes. Null when fewer than two such words remain.
+ */
+export function payerFromDescription(desc: string): string | null {
+  const words = fold(desc)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length >= 3 && !/\d/.test(w) && !BANK_WORDS.has(w) && !STOP.has(w));
+  const uniq = [...new Set(words)].slice(0, 4);
+  return uniq.length >= 2 ? uniq.join(" ") : null;
+}
 function nameTokens(name: string): string[] {
   return fold(name).split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 3 && !STOP.has(t));
 }
@@ -168,7 +211,7 @@ export function reconcile(lines: BankLine[], open: RecInstallment[], claims: Rec
       const inst = sorted.find((i) => !used.has(i.id) && i.amount === l.amount && desc.replace(/\s/g, "").includes(invoiceNo(i)));
       if (inst) r = take(inst, "رقم الفاتورة في وصف الحوالة");
     }
-    const named = sorted.filter((i) => !used.has(i.id) && nameOn(l.description, i.tenantName));
+    const named = sorted.filter((i) => !used.has(i.id) && [i.tenantName, ...(i.aliases || [])].some((n) => nameOn(l.description, n)));
     if (!r) {
       const inst = named.find((i) => i.amount === l.amount && near(i, l, 60, 20));
       if (inst) r = take(inst, "اسم المستأجر في الحوالة والمبلغ مطابق");

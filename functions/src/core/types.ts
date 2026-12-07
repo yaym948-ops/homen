@@ -117,6 +117,10 @@ export interface Contract {
   tenantName: string;
   tenantPhone: string;
   unitName: string;
+  /** The tenant's name as banks write it in English, for matching statement transfers. */
+  tenantNameEn?: string;
+  /** Payer names learned from transfers and receipts the agent confirmed (server only). */
+  payerNames?: string[];
   ejarNumber?: string;
   startDate: ISODate;
   endDate: ISODate;

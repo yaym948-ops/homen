@@ -67,7 +67,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
   const { cid, user, company } = useSession();
   const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
   const [vat, setVat] = useState(false);
-  const empty = { unitId: "", tenantName: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
+  const empty = { unitId: "", tenantName: "", tenantNameEn: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
   const [f, setF] = useState(empty);
   const [file, setFile] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -106,6 +106,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
         unitName: unit.name,
         tenantId: tenantRef.id,
         tenantName: f.tenantName,
+        ...(f.tenantNameEn.trim() ? { tenantNameEn: f.tenantNameEn.trim().replace(/\s+/g, " ") } : {}),
         tenantPhone: phone,
         ...(f.ejarNumber ? { ejarNumber: f.ejarNumber } : {}),
         startDate: f.startDate,
@@ -165,6 +166,7 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
         </Field>
         <Field label="رقم عقد إيجار" hint="رقم توثيق العقد في منصة إيجار"><input className="input num" value={f.ejarNumber} onChange={set("ejarNumber")} /></Field>
         <Field label="اسم المستأجر"><input className="input" value={f.tenantName} onChange={set("tenantName")} required /></Field>
+        <Field label="الاسم بالإنجليزية (اختياري)" hint="كما يظهر في الحوالات البنكية، لمطابقة كشف البنك"><input className="input" dir="ltr" value={f.tenantNameEn} onChange={set("tenantNameEn")} placeholder="SALEM AHMED ALGHAMDI" /></Field>
         <Field label="جوال المستأجر (واتساب)"><input className="input num text-start" value={f.tenantPhone} onChange={set("tenantPhone")} placeholder="05XXXXXXXX" required /></Field>
         <Field label="رقم الهوية / الإقامة"><input className="input num" value={f.nationalId} onChange={set("nationalId")} /></Field>
         <Field label="دورية الدفع">
@@ -234,6 +236,7 @@ export function ContractDetail() {
         <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>
       </div>
+      <PayerNames cid={cid} id={id} contract={contract} />
       {company?.vatNumber && (
         <label className="mb-4 flex items-center gap-2 text-sm">
           <input type="checkbox" checked={!!contract.vat} onChange={(e) => updateDoc(doc(db, "companies", cid, "contracts", id), { vat: e.target.checked }).catch((er) => alert(errorText(er)))} />
@@ -258,6 +261,24 @@ export function ContractDetail() {
         </table>
       </div>
       <PayModal inst={pay} onClose={() => setPay(null)} />
+    </div>
+  );
+}
+
+/** The names the tenant pays under, used to match bank statement transfers. */
+function PayerNames({ cid, id, contract }: { cid: string; id: string; contract: Contract }) {
+  const learned = contract.payerNames || [];
+  function edit() {
+    const v = prompt("اسم المستأجر بالإنجليزية كما يظهر في الحوالات البنكية:", contract.tenantNameEn || "");
+    if (v === null) return;
+    updateDoc(doc(db, "companies", cid, "contracts", id), { tenantNameEn: v.trim().replace(/\s+/g, " ") }).catch((er) => alert(errorText(er)));
+  }
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+      <span>الاسم في الحوالات:</span>
+      <span dir="ltr" className="font-semibold">{contract.tenantNameEn || "—"}</span>
+      <button className="text-xs font-semibold text-brand-700" onClick={edit}>تعديل</button>
+      {learned.length > 0 && <span className="text-xs text-slate-400">أسماء تعلّمها النظام من الحوالات والإيصالات: {learned.map((n) => <span key={n} dir="auto" className="me-2 inline-block rounded bg-slate-100 px-1.5">{n}</span>)}</span>}
     </div>
   );
 }

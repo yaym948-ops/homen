@@ -1,8 +1,8 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { col, db, requireMember } from "./admin";
-import { reconcile, type BankLine, type LineResult, type RecClaim, type RecInstallment } from "./core/bankrec";
+import { col, db, FieldValue, requireMember } from "./admin";
+import { payerFromDescription, reconcile, type BankLine, type LineResult, type RecClaim, type RecInstallment } from "./core/bankrec";
 import { invoiceNumber } from "./core/invoice";
-import type { Installment, PaymentClaim } from "./core/types";
+import type { Contract, Installment, PaymentClaim } from "./core/types";
 
 /**
  * Bank statement reconciliation. The browser reads the statement; here the credits are matched to
@@ -23,8 +23,20 @@ function lines(v: unknown): BankLine[] {
   });
 }
 
+/**
+ * Remembers the names a tenant pays under (from the transfer and from their WhatsApp receipt), so
+ * the next transfer matches by name. Call after the transaction's reads.
+ */
+export function learnPayer(tx: FirebaseFirestore.Transaction, cid: string, contract: FirebaseFirestore.DocumentSnapshot, names: (string | null | undefined)[]) {
+  if (!contract.exists) return;
+  const known = new Set(((contract.data() as Contract).payerNames || []).map((n) => n.toUpperCase()));
+  const add = [...new Set(names.map((n) => (n || "").trim().replace(/\s+/g, " ").slice(0, 60)).filter((n) => n.split(" ").length >= 2 && !known.has(n.toUpperCase())))];
+  if (add.length && known.size < 8) tx.update(contract.ref, { payerNames: FieldValue.arrayUnion(...add.slice(0, 8 - known.size)) });
+}
+
 /** Marks one installment paid from a statement line, closing its pending WhatsApp receipt. */
-function apply(tx: FirebaseFirestore.Transaction, cid: string, uid: string, l: BankLine, inst: RecInstallment, mode: "auto" | "manual", reason: string, claimIds: string[]) {
+function apply(tx: FirebaseFirestore.Transaction, cid: string, uid: string, l: BankLine, inst: RecInstallment, mode: "auto" | "manual", reason: string, claimIds: string[], contract: FirebaseFirestore.DocumentSnapshot, claimPayers: string[]) {
+  learnPayer(tx, cid, contract, [payerFromDescription(l.description), ...claimPayers]);
   tx.update(col(cid, "installments").doc(inst.id), {
     status: "paid",
     paidAt: Date.parse(`${l.date}T12:00:00+03:00`),
@@ -41,9 +53,18 @@ async function openState(cid: string) {
     col(cid, "installments").where("status", "in", OPEN).get(),
     col(cid, "paymentClaims").where("status", "==", "pending").get(),
   ]);
+  const ids = [...new Set(insts.docs.map((d) => (d.data() as Installment).contractId))];
+  const aliases = new Map<string, string[]>();
+  for (let i = 0; i < ids.length; i += 300) {
+    const refs = ids.slice(i, i + 300).map((id) => col(cid, "contracts").doc(id));
+    if (refs.length) (await db.getAll(...refs)).forEach((c) => {
+      const x = c.data() as Contract | undefined;
+      if (x) aliases.set(c.id, [x.tenantNameEn || "", ...(x.payerNames || [])].filter(Boolean));
+    });
+  }
   const open: RecInstallment[] = insts.docs.map((d) => {
     const i = d.data() as Installment;
-    return { id: d.id, contractId: i.contractId, seq: i.seq, dueDate: i.dueDate, amount: i.amount, tenantName: i.tenantName, unitName: i.unitName };
+    return { id: d.id, contractId: i.contractId, seq: i.seq, dueDate: i.dueDate, amount: i.amount, tenantName: i.tenantName, unitName: i.unitName, aliases: aliases.get(i.contractId) || [] };
   });
   const pending: RecClaim[] = claims.docs.map((d) => {
     const c = d.data() as PaymentClaim;
@@ -72,10 +93,10 @@ export const reconcileBank = onCall({ memory: "512MiB", timeoutSeconds: 120 }, a
     const l = byKey.get(r.key)!;
     const inst = instById.get(r.installmentId!)!;
     const ok = await db.runTransaction(async (tx) => {
-      const [s, line] = await Promise.all([tx.get(col(me.companyId, "installments").doc(inst.id)), tx.get(col(me.companyId, "bankLines").doc(l.key))]);
+      const [s, line, contract] = await Promise.all([tx.get(col(me.companyId, "installments").doc(inst.id)), tx.get(col(me.companyId, "bankLines").doc(l.key)), tx.get(col(me.companyId, "contracts").doc(inst.contractId))]);
       if (line.exists || !s.exists || (s.data() as Installment).status === "paid") return false;
-      const claimIds = pending.filter((c) => c.installmentId === inst.id).map((c) => c.id);
-      apply(tx, me.companyId, me.uid, l, inst, "auto", r.reason || "", claimIds);
+      const claims = pending.filter((c) => c.installmentId === inst.id);
+      apply(tx, me.companyId, me.uid, l, inst, "auto", r.reason || "", claims.map((c) => c.id), contract, claims.map((c) => c.payerName));
       return true;
     });
     if (ok) applied.push(r);
@@ -109,7 +130,9 @@ export const confirmBankLine = onCall(async (req) => {
     if (!s.exists) throw new HttpsError("not-found", "الدفعة غير موجودة");
     const i = s.data() as Installment;
     if (i.status === "paid") throw new HttpsError("failed-precondition", "هذه الدفعة مسددة بالفعل");
-    apply(tx, me.companyId, me.uid, l, { id, contractId: i.contractId, seq: i.seq, dueDate: i.dueDate, amount: i.amount, tenantName: i.tenantName, unitName: i.unitName }, "manual", "اختيار الموظف", claims.docs.map((d) => d.id));
+    const contract = await tx.get(col(me.companyId, "contracts").doc(i.contractId));
+    const payers = claims.docs.map((d) => (d.data() as PaymentClaim).read?.payerName || "");
+    apply(tx, me.companyId, me.uid, l, { id, contractId: i.contractId, seq: i.seq, dueDate: i.dueDate, amount: i.amount, tenantName: i.tenantName, unitName: i.unitName }, "manual", "اختيار الموظف", claims.docs.map((d) => d.id), contract, payers);
   });
   return { ok: true };
 });

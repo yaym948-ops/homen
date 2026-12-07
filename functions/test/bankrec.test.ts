@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fold, parseStatement, reconcile, type RecInstallment } from "../src/core/bankrec";
+import { fold, parseStatement, payerFromDescription, reconcile, type RecInstallment } from "../src/core/bankrec";
 import { invoiceNumber } from "../src/core/invoice";
 
 describe("parseStatement", () => {
@@ -63,5 +63,27 @@ describe("reconcile", () => {
   });
   it("folds Arabic spelling", () => {
     expect(fold("فاطمة أحمد")).toBe(fold("فاطمه احمد"));
+  });
+});
+
+describe("bank formats and learned names", () => {
+  it("reads a debit/credit indicator column and English month dates", () => {
+    const { lines } = parseStatement([
+      ["Posting Date", "Narrative", "Amount", "Dr/Cr", "Balance"],
+      ["03 Dec 2026", "INWARD TRANSFER SALEM AHMED ALGHAMDI", "9,000.00", "CR", "1"],
+      ["04-DEC-26", "POS PURCHASE", "50.00", "DR", "1"],
+      ["2026-12-05 10:31", "CASH DEPOSIT", "100", "Credit", "1"],
+    ]);
+    expect(lines.map((l) => [l.date, l.amount])).toEqual([["2026-12-03", 900000], ["2026-12-05", 10000]]);
+  });
+  it("takes the payer's name out of bank jargon", () => {
+    expect(payerFromDescription("INWARD TRANSFER SARIE FROM SALEM AHMED ALGHAMDI REF FT1234 ALRAJHI")).toBe("SALEM AHMED ALGHAMDI");
+    expect(payerFromDescription("حوالة واردة من سالم أحمد عبر مصرف الراجحي")).toBe("سالم احمد");
+    expect(payerFromDescription("CASH DEPOSIT 12345")).toBeNull();
+  });
+  it("matches by an English or learned name", () => {
+    const inst = { id: "a", contractId: "c1", seq: 1, dueDate: "2026-12-01", amount: 900000, tenantName: "سالم أحمد الغامدي", unitName: "شقة", aliases: ["SALEM AHMED ALGHAMDI"] };
+    const r = reconcile([{ key: "1", date: "2026-12-02", amount: 900000, description: "INWARD TRANSFER SALEM ALGHAMDI" }], [inst, { ...inst, id: "b", tenantName: "آخر", aliases: [] }], [], invoiceNumber);
+    expect(r[0]).toMatchObject({ status: "auto", installmentId: "a" });
   });
 });
