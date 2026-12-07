@@ -46,3 +46,4 @@ export {
 export { companySubCheckout, companySubConfirm, companySubAttach, companySubRefund, adminSetSubscription, onUnitWritten } from "./subscription";
 export { readDocument, adminSaveAiKey } from "./docread";
 export { onReceiptReceived, decidePaymentClaim } from "./receipts";
+export { reconcileBank, confirmBankLine } from "./bank";

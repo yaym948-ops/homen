@@ -25,7 +25,7 @@ function Saved({ ok }: { ok: boolean }) {
 
 function CompanySettings() {
   const { company, cid } = useSession();
-  const [f, setF] = useState({ displayName: company?.displayName || "", phone: company?.phone || "", vatNumber: company?.vatNumber || "", receipts: company?.paymentReceipts !== false });
+  const [f, setF] = useState({ displayName: company?.displayName || "", phone: company?.phone || "", vatNumber: company?.vatNumber || "", iban: company?.iban || "", receipts: company?.paymentReceipts !== false });
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function save(e: React.FormEvent) {
@@ -35,8 +35,10 @@ function CompanySettings() {
     if (p === null) return setErr("رقم التواصل غير صحيح");
     const vatNumber = f.vatNumber.replace(/\s/g, "");
     if (vatNumber && !isVatNumber(vatNumber)) return setErr("الرقم الضريبي 15 رقماً يبدأ وينتهي بالرقم 3");
+    const iban = f.iban.replace(/[\s-]/g, "").toUpperCase();
+    if (iban && !/^SA\d{22}$/.test(iban)) return setErr("الآيبان يبدأ بـ SA ويتكون من 24 خانة");
     try {
-      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "", vatNumber, paymentReceipts: f.receipts });
+      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "", vatNumber, iban, paymentReceipts: f.receipts });
       setOk(true);
       setTimeout(() => setOk(false), 2000);
     } catch (e) {
@@ -51,6 +53,9 @@ function CompanySettings() {
         <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
         <Field label="الرقم الضريبي (اختياري)" hint="للشركات المسجلة في ضريبة القيمة المضافة: تصدر فواتير العقود التجارية ضريبية">
           <input className="input num text-start" value={f.vatNumber} onChange={(e) => setF({ ...f, vatNumber: e.target.value })} placeholder="3XXXXXXXXXXXXX3" inputMode="numeric" />
+        </Field>
+        <Field label="آيبان استلام الإيجارات (اختياري)" hint="يظهر في فواتير المستأجرين غير المسددة ليحوّلوا إليه">
+          <input className="input num text-start" value={f.iban} onChange={(e) => setF({ ...f, iban: e.target.value })} placeholder="SA0000000000000000000000" dir="ltr" />
         </Field>
       </div>
       <label className="flex items-center gap-2 text-sm">

@@ -18,7 +18,7 @@ import { Modal } from "./ui";
 export { invoiceNumber };
 
 export interface InvoiceData {
-  company: { name: string; displayName?: string; phone?: string | null; logoUrl?: string | null; vatNumber?: string | null };
+  company: { name: string; displayName?: string; phone?: string | null; logoUrl?: string | null; vatNumber?: string | null; iban?: string | null };
   contract: { ejarNumber?: string | null; startDate: string; endDate: string; vat?: boolean } | null;
   inst: {
     id: string; contractId: string; seq: number; count: number; dueDate: string; amount: number; status: InstallmentStatus;
@@ -53,6 +53,7 @@ function build(d: InvoiceData) {
     ...(tax
       ? ([["المبلغ قبل الضريبة", sar(split.net)], [`ضريبة القيمة المضافة ${VAT_RATE}%`, sar(split.vat)], ["الإجمالي شامل الضريبة", sar(total)]] as [string, string][])
       : ([["المبلغ", sar(total)]] as [string, string][])),
+    ...(!paid && co.iban ? ([["الآيبان للتحويل", co.iban.replace(/(.{4})/g, "$1 ").trim()]] as [string, string][]) : []),
     ["الحالة", paid ? `مسددة${inst.paidAt ? ` بتاريخ ${ltr(day(inst.paidAt))}` : ""}` : INSTALLMENT_STATUS[inst.status].label],
   ];
   const title = tax ? "فاتورة ضريبية مبسطة" : paid ? "فاتورة إيجار — مسددة" : "فاتورة إيجار";
@@ -96,6 +97,7 @@ function InvoiceBody({ d, share }: { d: InvoiceData; share?: boolean }) {
     `الوحدة: ${d.inst.unitName}`,
     `الدفعة ${ltr(`${d.inst.seq}/${d.inst.count}`)} — تستحق ${ltr(d.inst.dueDate)}`,
     `المبلغ: ${sar(inv.total)}`,
+    ...(!inv.paid && d.company.iban ? [`الآيبان للتحويل: ${d.company.iban}`, "بعد التحويل أرسل صورة الإيصال على واتساب."] : []),
     inv.paid ? "الحالة: مسددة، شكراً لك." : "نأمل السداد في موعده، شكراً لك.",
   ].join("\n");
   return (

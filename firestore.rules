@@ -96,7 +96,7 @@ service cloud.firestore {
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
-      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts'])
+      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts', 'iban'])
         // Terms acceptance: recorded by the admin who accepts, with the current time.
         || (onlyChanges(['termsVersion', 'termsAcceptedAt', 'termsAcceptedBy'])
           && request.resource.data.termsAcceptedBy == request.auth.uid
@@ -165,6 +165,8 @@ service cloud.firestore {
       match /extensions/{id} { allow read: if staff(cid); allow write: if false; }
       // Transfer receipts tenants sent on WhatsApp: written by the server, decided via decidePaymentClaim.
       match /paymentClaims/{id} { allow read: if staff(cid); allow write: if false; }
+      // Bank statement lines already applied (reconcileBank / confirmBankLine).
+      match /bankLines/{id}     { allow read: if staff(cid); allow write: if false; }
       match /messages/{id}   { allow read: if staff(cid); allow write: if false; }
 
       match /orders/{id} {

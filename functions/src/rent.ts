@@ -98,7 +98,7 @@ export const getInvoice = onCall(async (req) => {
   const company = (await db.collection("companies").doc(cid).get()).data() as Company;
   const contract = (await col(cid, "contracts").doc(inst.contractId).get()).data() as Contract | undefined;
   return {
-    company: { name: company.name, displayName: company.displayName, phone: company.phone || null, logoUrl: company.logoUrl || null, vatNumber: company.vatNumber || null },
+    company: { name: company.name, displayName: company.displayName, phone: company.phone || null, logoUrl: company.logoUrl || null, vatNumber: company.vatNumber || null, iban: company.iban || null },
     contract: contract ? { ejarNumber: contract.ejarNumber || null, startDate: contract.startDate, endDate: contract.endDate, vat: !!contract.vat } : null,
     inst: {
       id, contractId: inst.contractId, seq: inst.seq, count: inst.count, dueDate: inst.dueDate, amount: inst.amount, status: inst.status,

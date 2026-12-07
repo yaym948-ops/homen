@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { InvoiceButton } from "../components/Invoice";
 import { PaymentClaims } from "../components/PaymentClaims";
+import { BankReconcileButton } from "../components/BankReconcile";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus } from "../lib/format";
@@ -49,7 +50,7 @@ export function Payments() {
       <PageHeader
         title="الدفعات والتحصيل"
         subtitle="التذكير يُرسل تلقائياً كل يوم الساعة 9 صباحاً"
-        actions={<button className="btn-ghost" onClick={runNow}>تشغيل التذكير الآن</button>}
+        actions={<div className="flex flex-wrap gap-2">{staff && <BankReconcileButton />}<button className="btn-ghost" onClick={runNow}>تشغيل التذكير الآن</button></div>}
       />
       {running && <p className="mb-3 text-sm text-brand-700">{running}</p>}
       {staff && <PaymentClaims />}

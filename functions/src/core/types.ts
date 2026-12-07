@@ -56,6 +56,8 @@ export interface Company {
   subscription?: CompanySubscription;
   /** VAT registration number (15 digits): enables tax invoices for contracts marked as subject to VAT. */
   vatNumber?: string;
+  /** Where tenants transfer rent; shown on their invoices. */
+  iban?: string;
   /** WhatsApp receipt with the invoice link to the tenant when a payment is recorded (on unless false). */
   paymentReceipts?: boolean;
   /** Number of units, kept by the server for the plan limit. */
@@ -293,6 +295,8 @@ export interface PaymentClaim {
   status: "pending" | "approved" | "rejected";
   /** The amount recorded on approval. */
   amount?: Halalas;
+  /** Set when a bank statement line confirmed it. */
+  bankLine?: string;
   reason?: string;
   createdAt: number;
   decidedAt?: number;

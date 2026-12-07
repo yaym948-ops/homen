@@ -31,12 +31,12 @@ export const EXAMPLES: Record<keyof typeof SHEETS, Cell[]> = {
 export const colKey = (c: string) => c.replace(/\*$/, "").trim();
 
 const AR_DIGITS = /[٠-٩۰-۹]/g;
-function text(v: Cell): string {
+export function text(v: Cell): string {
   if (v == null) return "";
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   return String(v).replace(AR_DIGITS, (c) => String((c.charCodeAt(0) - 0x0660) % 0x90)).replace(/\s+/g, " ").trim();
 }
-function num(v: Cell): number | null {
+export function num(v: Cell): number | null {
   if (typeof v === "number") return Number.isFinite(v) ? v : null;
   const t = text(v).replace(/[,\s]|ر\.?س|ريال|SAR|%/gi, "");
   if (!t) return null;
