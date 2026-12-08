@@ -1,11 +1,13 @@
-import { addDoc, arrayUnion, collection, deleteDoc, doc, limit, orderBy, updateDoc } from "firebase/firestore";
+import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, limit, orderBy, updateDoc } from "firebase/firestore";
 import { BarChart3, CheckCircle2, Coins, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
-  DEFAULT_COMMISSION_PCT,
+  COMMISSION_DEFAULTS,
+  commissionByBroker,
+  commissionPctOf,
   LISTING_CATEGORIES,
   commissionOf,
   commissionSummary,
@@ -68,13 +70,17 @@ export function Broker() {
 
 /* ───────── Commissions ───────── */
 function Commissions({ listings }: { listings: Listing[] }) {
-  const s = useMemo(() => commissionSummary(listings, Date.now()), [listings]);
+  const { user, profile } = useSession();
+  const admin = profile?.role === "admin";
+  const mine = useMemo(() => (admin ? listings : listings.filter((l) => l.createdBy === user?.uid)), [admin, listings, user?.uid]);
+  const s = useMemo(() => commissionSummary(mine, Date.now()), [mine]);
+  const brokers = useMemo(() => (admin ? commissionByBroker(listings, Date.now()) : []), [admin, listings]);
   const max = Math.max(1, ...s.byMonth.map(([, v]) => v));
   const monthName = (k: string) => new Date(`${k}-15`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "short" });
-  if (listings.length === 0) return null;
+  if (mine.length === 0) return null;
   return (
     <section className="card mb-6" data-commissions>
-      <div className="flex items-center gap-2 font-bold"><Coins className="h-5 w-5 text-saudi-600" /> عمولاتك</div>
+      <div className="flex items-center gap-2 font-bold"><Coins className="h-5 w-5 text-saudi-600" /> {admin ? "عمولات الوسطاء" : "عمولاتك"}</div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
         <div className="grid grid-cols-3 gap-3 text-center">
           {[["هذا الشهر", s.month], ["هذه السنة", s.year], ["متوقعة من المعروض", s.pipeline]].map(([label, v]) => (
@@ -93,7 +99,25 @@ function Commissions({ listings }: { listings: Listing[] }) {
           ))}
         </div>
       </div>
-      <p className="mt-3 text-xs text-slate-400">تُحسب من سعر الإغلاق ونسبة السعي لكل عرض، وتُنسب للشهر الذي تمت فيه الصفقة.</p>
+      {admin && brokers.length > 1 && (
+        <div className="-mx-1 mt-5 overflow-x-auto" data-brokers>
+          <table className="stack w-full">
+            <thead><tr><th className="th">الوسيط</th><th className="th">صفقات السنة</th><th className="th">هذا الشهر</th><th className="th">هذه السنة</th><th className="th">متوقعة</th></tr></thead>
+            <tbody>
+              {brokers.map((x) => (
+                <tr key={x.uid}>
+                  <td data-label="الوسيط" className="td font-semibold">{x.name || "—"}{x.uid === user?.uid && <span className="text-xs font-normal text-slate-400"> (أنت)</span>}</td>
+                  <td data-label="صفقات السنة" className="td"><span className="num">{x.deals}</span></td>
+                  <td data-label="هذا الشهر" className="td"><Money h={x.month} /></td>
+                  <td data-label="هذه السنة" className="td font-semibold"><Money h={x.year} /></td>
+                  <td data-label="متوقعة" className="td text-slate-500"><Money h={x.pipeline} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-3 text-xs text-slate-400">تُحسب من سعر الإغلاق ونسبة السعي لكل عرض (افتراضياً 2.5% للبيع و5% من الإيجار السنوي)، وتُنسب لمن أضاف العرض وللشهر الذي تمت فيه الصفقة.</p>
     </section>
   );
 }
@@ -140,7 +164,7 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
               <p className="text-sm text-slate-500">{l.city}</p>
               <div className="mt-3 text-xl font-bold"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
-                <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "عمولتك" : "عمولتك المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({l.commissionPct ?? DEFAULT_COMMISSION_PCT}%)</span>
+                <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "العمولة" : "العمولة المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({commissionPctOf(l)}%)</span>
               </div>
               <div className="mt-1 text-xs text-slate-500">{[l.areaSqm && `${l.areaSqm} م²`, l.rooms && `${l.rooms} غرف`, l.baths && `${l.baths} دورات مياه`].filter(Boolean).join(" · ")}</div>
               {(() => { const n = leads.filter((x) => matchesLead(l, x)).length; return n > 0 && (
@@ -166,13 +190,13 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: String(DEFAULT_COMMISSION_PCT) };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "" };
 
 function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; onClose: () => void }) {
   const { cid, user, profile } = useSession();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: String(listing.commissionPct ?? DEFAULT_COMMISSION_PCT) }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "" }
       : { ...emptyForm, contactPhone: "" },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -187,15 +211,16 @@ function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; on
     if (!f.district.trim()) return setErr("أدخل الحي");
     const phone = f.contactPhone.trim() ? normalizePhone(f.contactPhone) : "";
     if (f.contactPhone.trim() && !phone) return setErr("رقم الجوال غير صحيح");
-    const pct = f.commissionPct.trim() === "" ? DEFAULT_COMMISSION_PCT : Number(f.commissionPct);
-    if (!(pct >= 0 && pct <= 10)) return setErr("نسبة العمولة بين 0 و10%");
+    const pct = f.commissionPct.trim() === "" ? null : Number(f.commissionPct);
+    if (pct !== null && !(pct >= 0 && pct <= 10)) return setErr("نسبة العمولة بين 0 و10%");
     const data: Record<string, unknown> = {
-      commissionPct: Math.round(pct * 100) / 100,
+      commissionPct: pct === null ? (listing ? deleteField() : undefined) : Math.round(pct * 100) / 100,
       deal: f.deal, category: f.category, city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), price,
       areaSqm: int(f.areaSqm) ?? null, rooms: int(f.rooms) ?? null, baths: int(f.baths) ?? null,
       features: f.features.trim(), contactPhone: f.contactPhone.trim(), adLicense: f.adLicense.trim(),
     };
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
+    if (data.commissionPct === undefined) delete data.commissionPct;
     setBusy(true);
     setErr(null);
     try {
@@ -235,8 +260,8 @@ function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; on
         </div>
         <Field label="جوال التواصل في الإعلان"><input className="input num" inputMode="tel" placeholder="05XXXXXXXX" value={f.contactPhone} onChange={set("contactPhone")} /></Field>
         <Field label="رقم ترخيص الإعلان (فال)" hint="من الهيئة العامة للعقار، يظهر في كل إعلان"><input className="input num" value={f.adLicense} onChange={set("adLicense")} /></Field>
-        <Field label="عمولتك (السعي) %" hint={(() => { const h = toHalalas(f.price); const p = Number(f.commissionPct || DEFAULT_COMMISSION_PCT); return h > 0 && p >= 0 ? `= ${riyalText(Math.round((h * p) / 100))} ريال — الحد النظامي للبيع 2.5%` : "الحد النظامي للبيع 2.5% من قيمة الصفقة"; })()}>
-          <input className="input num" inputMode="decimal" value={f.commissionPct} onChange={set("commissionPct")} />
+        <Field label="عمولتك (السعي) %" hint={(() => { const h = toHalalas(f.price); const p = f.commissionPct.trim() ? Number(f.commissionPct) : COMMISSION_DEFAULTS[f.deal]; const note = f.deal === "sale" ? "الحد النظامي للبيع 2.5%" : "الافتراضي 5% من الإيجار السنوي"; return h > 0 && p >= 0 ? `= ${riyalText(Math.round((h * p) / 100))} ريال — ${note}` : note; })()}>
+          <input className="input num" inputMode="decimal" placeholder={String(COMMISSION_DEFAULTS[f.deal])} value={f.commissionPct} onChange={set("commissionPct")} />
         </Field>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />

@@ -32,6 +32,7 @@ export interface Listing {
   closedAt?: number;
   createdAt: number;
   createdBy: string;
+  createdByName?: string;
 }
 
 export type AdPlatform = "whatsapp" | "instagram" | "x";
@@ -255,11 +256,14 @@ export function leadWhatsAppUrl(phone: string, text: string): string {
 
 /* ───────── Commission (السعي) ───────── */
 
-export const DEFAULT_COMMISSION_PCT = 2.5;
+/** Default commission percent: 2.5% of a sale (the regulated cap), 5% of a year's rent. */
+export const COMMISSION_DEFAULTS: Record<ListingDeal, number> = { sale: 2.5, rent: 5 };
+
+export const commissionPctOf = (l: Pick<Listing, "deal" | "commissionPct">) => l.commissionPct ?? COMMISSION_DEFAULTS[l.deal];
 
 /** Commission in halalas: on the closed price once closed, else on the asking price. */
-export function commissionOf(l: Pick<Listing, "price" | "closedPrice" | "commissionPct">): number {
-  return Math.round(((l.closedPrice ?? l.price) * (l.commissionPct ?? DEFAULT_COMMISSION_PCT)) / 100);
+export function commissionOf(l: Pick<Listing, "deal" | "price" | "closedPrice" | "commissionPct">): number {
+  return Math.round(((l.closedPrice ?? l.price) * commissionPctOf(l)) / 100);
 }
 
 const riyadhMonth = (ms: number) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
@@ -270,6 +274,8 @@ export interface CommissionSummary {
   year: number;
   /** Expected from listings still on offer, halalas. */
   pipeline: number;
+  /** Deals closed this year. */
+  deals: number;
   /** Last six months, oldest first: [YYYY-MM, halalas]. */
   byMonth: [string, number][];
 }
@@ -279,15 +285,30 @@ export function commissionSummary(listings: Listing[], now: number): CommissionS
   const [y, m] = ym.split("-").map(Number);
   const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(y, m - 1 - (5 - i), 1)).toISOString().slice(0, 7));
   const by = new Map(months.map((k) => [k, 0]));
-  let month = 0, year = 0, pipeline = 0;
+  let month = 0, year = 0, pipeline = 0, deals = 0;
   for (const l of listings) {
     const c = commissionOf(l);
     if (l.status === "active") { pipeline += c; continue; }
     if (!l.closedAt) continue;
     const k = riyadhMonth(l.closedAt);
     if (k === ym) month += c;
-    if (k.slice(0, 4) === ym.slice(0, 4)) year += c;
+    if (k.slice(0, 4) === ym.slice(0, 4)) { year += c; deals++; }
     if (by.has(k)) by.set(k, by.get(k)! + c);
   }
-  return { month, year, pipeline, byMonth: [...by] };
+  return { month, year, pipeline, deals, byMonth: [...by] };
+}
+
+export interface BrokerCommission extends Omit<CommissionSummary, "byMonth"> {
+  uid: string;
+  name: string;
+}
+
+/** Per broker (whoever added the listing), highest earners this year first. */
+export function commissionByBroker(listings: Listing[], now: number): BrokerCommission[] {
+  const groups = new Map<string, Listing[]>();
+  for (const l of listings) groups.set(l.createdBy, [...(groups.get(l.createdBy) ?? []), l]);
+  return [...groups].map(([uid, ls]) => {
+    const { byMonth: _, ...s } = commissionSummary(ls, now);
+    return { uid, name: ls.find((l) => l.createdByName)?.createdByName ?? "", ...s };
+  }).sort((a, b) => b.year - a.year || b.pipeline - a.pipeline);
 }

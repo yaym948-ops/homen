@@ -95,12 +95,13 @@ describe("leads", () => {
   });
 });
 
-import { commissionOf, commissionSummary } from "../src/core/broker";
+import { commissionByBroker, commissionOf, commissionSummary } from "../src/core/broker";
 
 describe("commission", () => {
   it("defaults to 2.5% and uses the closed price", () => {
-    expect(commissionOf({ price: 100_000_000 })).toBe(2_500_000);
-    expect(commissionOf({ price: 100_000_000, closedPrice: 90_000_000, commissionPct: 2 })).toBe(1_800_000);
+    expect(commissionOf({ deal: "sale", price: 100_000_000 })).toBe(2_500_000);
+    expect(commissionOf({ deal: "rent", price: 6_000_000 })).toBe(300_000);
+    expect(commissionOf({ deal: "sale", price: 100_000_000, closedPrice: 90_000_000, commissionPct: 2 })).toBe(1_800_000);
   });
   it("sums month, year, pipeline and six months", () => {
     const now = Date.UTC(2026, 11, 8, 12);
@@ -118,5 +119,16 @@ describe("commission", () => {
     expect(s.byMonth.map(([k]) => k)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
     expect(s.byMonth[0][1]).toBe(2_000_000);
     expect(s.byMonth[5][1]).toBe(5_000_000);
+    expect(s.deals).toBe(3);
+  });
+  it("splits by broker", () => {
+    const now = Date.UTC(2026, 11, 8);
+    const rows: Listing[] = [
+      { ...base, createdBy: "a", createdByName: "أحمد", price: 100_000_000 },
+      { ...base, createdBy: "b", createdByName: "سارة", status: "closed", closedPrice: 100_000_000, closedAt: now },
+      { ...base, createdBy: "a", deal: "rent", status: "closed", closedPrice: 6_000_000, closedAt: now },
+    ];
+    const r = commissionByBroker(rows, now);
+    expect(r.map((x) => [x.name, x.year, x.pipeline, x.deals])).toEqual([["سارة", 2_500_000, 0, 1], ["أحمد", 300_000, 2_500_000, 1]]);
   });
 });
