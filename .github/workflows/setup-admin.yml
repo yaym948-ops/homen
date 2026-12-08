@@ -1,0 +1,40 @@
+name: Create system admin
+
+# One time, by hand: makes the first system admin without Cloud Functions (works on the free plan).
+# The account has no password; its owner sets one with «نسيت كلمة المرور؟» on the login page.
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "System admin email"
+        required: true
+      name:
+        description: "Name shown in the app"
+        required: true
+        default: "مدير النظام"
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Hide the email in the log
+        run: echo "::add-mask::${{ inputs.email }}"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm --prefix functions ci --omit=dev --ignore-scripts
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - name: Create the system admin
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+          ADMIN_EMAIL: ${{ inputs.email }}
+          ADMIN_NAME: ${{ inputs.name }}
+        run: node scripts/setup-admin.mjs "$PROJECT" "$ADMIN_EMAIL" "$ADMIN_NAME"
