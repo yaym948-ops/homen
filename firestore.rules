@@ -131,7 +131,8 @@ service cloud.firestore {
           && request.resource.data.status in ['new', 'contacted', 'closed']
           && request.resource.data.name is string && request.resource.data.phone is string
           && request.resource.data.budgetMin is int && request.resource.data.budgetMax is int
-          && request.resource.data.categories is list && request.resource.data.districts is list;
+          && request.resource.data.categories is list && request.resource.data.districts is list
+          && (!('contactedAt' in request.resource.data) || request.resource.data.contactedAt is int);
       }
       // Market analyses asked by the company: written by the server only.
       match /marketReports/{id} { allow read: if member(cid); allow write: if false; }

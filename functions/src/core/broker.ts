@@ -218,6 +218,8 @@ export interface Lead {
   budgetMax: number;
   notes?: string;
   status: LeadStatus;
+  /** Last time the broker reached the client (a sent offer or a logged call), ms. */
+  contactedAt?: number;
   createdAt: number;
   createdBy: string;
 }
@@ -252,6 +254,27 @@ export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: stri
 /** WhatsApp link to a lead's own number with the message ready. */
 export function leadWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}
+
+/* ───────── Follow-up ───────── */
+
+export const FOLLOW_UP_DAYS = 7;
+const DAY = 86_400_000;
+
+/** Whole days since the client was last contacted (or added, if never). */
+export const daysSinceContact = (lead: Pick<Lead, "contactedAt" | "createdAt">, now: number) =>
+  Math.max(0, Math.floor((now - (lead.contactedAt ?? lead.createdAt)) / DAY));
+
+/** An open client not reached for FOLLOW_UP_DAYS or more. */
+export const needsFollowUp = (lead: Pick<Lead, "status" | "contactedAt" | "createdAt">, now: number) =>
+  lead.status !== "closed" && daysSinceContact(lead, now) >= FOLLOW_UP_DAYS;
+
+/** A short check-in message: is the client still looking? */
+export function followUpMessage(lead: Pick<Lead, "name" | "deal" | "categories" | "districts" | "city">, company?: string): string {
+  const first = lead.name.trim().split(/\s+/)[0] || "";
+  const what = lead.categories.length ? lead.categories.join(" أو ") : "عقار";
+  const where = lead.districts.length ? `في ${lead.districts.join("، ")}` : `في ${lead.city}`;
+  return `السلام عليكم ${first}،${company ? ` معك ${company}.` : ""}\nهل ما زلت تبحث عن ${what} ${dealLabel(lead.deal)} ${where}؟ أخبرنا إن تغيّر شيء في طلبك لنرسل لك الأنسب.`;
 }
 
 /* ───────── Commission (السعي) ───────── */

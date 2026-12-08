@@ -8,6 +8,10 @@ import {
   COMMISSION_DEFAULTS,
   commissionByBroker,
   commissionPctOf,
+  daysSinceContact,
+  followUpMessage,
+  needsFollowUp,
+  FOLLOW_UP_DAYS,
   LISTING_CATEGORIES,
   commissionOf,
   commissionSummary,
@@ -60,7 +64,7 @@ export function Broker() {
         ))}
       </div>
       {tab === "listings" && <Listings listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
-      {tab === "leads" && <Leads leads={leads} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} onAll={() => go("leads")} />}
+      {tab === "leads" && <Leads leads={leads} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices />}
       {tab === "areas" && <Areas listings={listings} />}
@@ -311,17 +315,21 @@ const LEAD_STATUS: Record<LeadStatus, { label: string; tone: string }> = {
 const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 
-function Leads({ leads, listings, loading, listingId, onAll }: { leads: WithId<LeadDoc>[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; onAll: () => void }) {
+function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow"; onAll: () => void }) {
   const { cid, company } = useSession();
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
-  const [show, setShow] = useState<"open" | "closed">("open");
+  const [show, setShow] = useState<"open" | "follow" | "closed">(initialShow);
   const [openId, setOpenId] = useState<string | null>(null);
+  const now = Date.now();
   const focus = listings.find((l) => l.id === listingId);
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : leads.filter((x) => (show === "closed") === (x.status === "closed"));
+  const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === (x.status === "closed"));
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : leads.filter((x) => inTab(x, show));
+  const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
   async function sent(lead: WithId<LeadDoc>, listing: WithId<Listing>) {
-    await updateDoc(doc(db, "companies", cid!, "leads", lead.id), { sentListings: arrayUnion(listing.id), ...(lead.status === "new" ? { status: "contacted" } : {}) });
+    await updateDoc(doc(db, "companies", cid!, "leads", lead.id), { sentListings: arrayUnion(listing.id), ...touched(lead) });
   }
+  const logContact = (lead: WithId<LeadDoc>) => updateDoc(doc(db, "companies", cid!, "leads", lead.id), touched(lead));
   async function remove(lead: WithId<LeadDoc>) {
     if (confirm(`حذف العميل «${lead.name}»؟`)) await deleteDoc(doc(db, "companies", cid!, "leads", lead.id));
   }
@@ -344,9 +352,9 @@ function Leads({ leads, listings, loading, listingId, onAll }: { leads: WithId<L
           </div>
         ) : (
           <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
-            {(["open", "closed"] as const).map((s) => (
-              <button key={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>
-                {s === "open" ? "يبحثون الآن" : "مغلق"} <span className="num">({leads.filter((x) => (s === "closed") === (x.status === "closed")).length})</span>
+            {(["open", "follow", "closed"] as const).map((s) => (
+              <button key={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : s === "follow" && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+                {s === "open" ? "يبحثون الآن" : s === "follow" ? "يحتاج متابعة" : "مغلق"} <span className="num">({leads.filter((x) => inTab(x, s)).length})</span>
               </button>
             ))}
           </div>
@@ -354,7 +362,7 @@ function Leads({ leads, listings, loading, listingId, onAll }: { leads: WithId<L
         <button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> عميل جديد</button>
       </div>
       {!loading && rows.length === 0 ? (
-        <Empty>{focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
+        <Empty>{focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
       ) : (
         <div className="space-y-3">
           {rows.map((lead) => {
@@ -373,6 +381,18 @@ function Leads({ leads, listings, loading, listingId, onAll }: { leads: WithId<L
                       يريد {lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} {dealLabel(lead.deal)} في {lead.districts.length ? lead.districts.join("، ") : "أي حي"} · {lead.city} · <span className="num">{budgetText(lead)}</span>
                     </p>
                     {lead.notes && <p className="mt-1 text-xs text-slate-400">{lead.notes}</p>}
+                    {lead.status !== "closed" && (() => {
+                      const d = daysSinceContact(lead, now);
+                      const late = needsFollowUp(lead, now);
+                      const when = d === 0 ? "اليوم" : d === 1 ? "أمس" : d === 2 ? "قبل يومين" : d <= 10 ? `قبل ${d} أيام` : `قبل ${d} يوماً`;
+                      return (
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-follow={late ? "due" : "ok"}>
+                          <span className={late ? "font-semibold text-amber-700" : "text-slate-400"}>{lead.contactedAt ? `آخر تواصل ${when}` : `أُضيف ${when} ولم يُتواصل معه`}</span>
+                          {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, followUpMessage(lead, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => logContact(lead)}><MessageCircle className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
+                          <button className="font-semibold text-brand-700 hover:underline" onClick={() => logContact(lead)}>تواصلت معه</button>
+                        </div>
+                      );
+                    })()}
                   </div>
                   <div className="flex items-center gap-1">
                     {focus ? <SendLink lead={lead} listing={focus} /> : (

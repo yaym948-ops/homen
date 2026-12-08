@@ -132,3 +132,24 @@ describe("commission", () => {
     expect(r.map((x) => [x.name, x.year, x.pipeline, x.deals])).toEqual([["سارة", 2_500_000, 0, 1], ["أحمد", 300_000, 2_500_000, 1]]);
   });
 });
+
+import { daysSinceContact, followUpMessage, needsFollowUp } from "../src/core/broker";
+
+describe("follow-up", () => {
+  const now = Date.UTC(2026, 11, 8);
+  const d = 86_400_000;
+  const lead = { name: "سعد الحربي", deal: "rent" as const, city: "الرياض", categories: ["شقة"], districts: [], status: "new" as const, createdAt: now - 10 * d };
+  it("counts from the last contact, else creation", () => {
+    expect(daysSinceContact(lead, now)).toBe(10);
+    expect(needsFollowUp(lead, now)).toBe(true);
+    expect(needsFollowUp({ ...lead, contactedAt: now - 3 * d }, now)).toBe(false);
+    expect(needsFollowUp({ ...lead, contactedAt: now - 7 * d }, now)).toBe(true);
+    expect(needsFollowUp({ ...lead, status: "closed" }, now)).toBe(false);
+  });
+  it("writes a check-in", () => {
+    const m = followUpMessage(lead, "مكتب الديار");
+    expect(m).toContain("سعد");
+    expect(m).toContain("مكتب الديار");
+    expect(m).toContain("شقة للإيجار في الرياض");
+  });
+});
