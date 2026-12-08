@@ -6,12 +6,12 @@ export function Badge({ tone, children }: { tone: string; children: ReactNode })
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-6">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:mb-8 sm:pb-6">
       <div>
-        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink-900">{title}</h1>
+        <h1 className="text-[22px] font-bold leading-tight sm:text-[26px] tracking-tight text-ink-900">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:max-sm:flex-1">{actions}</div>}
     </div>
   );
 }

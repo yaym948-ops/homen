@@ -117,7 +117,21 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
         <Logo size="text-xl" />
         <button className="btn-ghost px-2.5" onClick={() => setOpen(!open)} aria-label="القائمة">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
       </header>
-      {open && <div className="space-y-4 border-b border-slate-200 bg-white p-4 lg:hidden">{nav}{footer}</div>}
+      {open && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col justify-between gap-6 overflow-y-auto bg-white p-4 shadow-2xl">
+            <div className="space-y-6">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+                <Logo size="text-xl" />
+                <button className="btn-ghost px-2.5" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
+              </div>
+              {nav}
+            </div>
+            {footer}
+          </div>
+        </div>
+      )}
       <main className="min-w-0 flex-1 bg-[radial-gradient(ellipse_at_top,rgba(25,179,174,0.06),transparent_55%)] px-4 py-6 sm:px-10 sm:py-10">
         <div className="mx-auto max-w-6xl">{banner}<Outlet /></div>
       </main>

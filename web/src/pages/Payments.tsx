@@ -57,7 +57,7 @@ export function Payments() {
       {running && <p className="mb-3 text-sm text-brand-700">{running}</p>}
       {staff && <PaymentClaims />}
       <ErrorNote text={err} />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="chips mb-4">
         {FILTERS.map((x) => (
           <button key={x.key} onClick={() => setFilter(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${filter === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
             {x.label}

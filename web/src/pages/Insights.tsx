@@ -3,7 +3,7 @@ import { Download, Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarList, ColumnChart, Hero, SERIES, SplitBar, riyals } from "../components/charts";
-import { addDays, diffDays, todayRiyadh, type CleaningTask, type Contract, type Installment, type Property, type ServiceOrder, type Unit } from "../lib/format";
+import { addDays, diffDays, todayRiyadh, type Contract, type Installment, type Property, type Unit } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -18,7 +18,6 @@ function lastMonths(today: string, n: number): string[] {
 }
 const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1];
 const monthLabel = (ym: string) => `${monthName(ym)} ${ym.slice(0, 4)}`;
-const riyadhMonth = (ms: number) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
 const effective = (i: Installment) => i.extendedUntil || i.dueDate;
 
 function Section({ title, subtitle, children, action }: { title: string; subtitle?: string; children: React.ReactNode; action?: React.ReactNode }) {
@@ -26,7 +25,7 @@ function Section({ title, subtitle, children, action }: { title: string; subtitl
     <section className="card break-inside-avoid">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-bold">{title}</h2>
+          <h2 className="text-[15px] font-bold">{title}</h2>
           {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
         </div>
         <span className="no-print">{action}</span>
@@ -52,16 +51,14 @@ export function Insights() {
   const { rows: allWindow } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", from), orderBy("dueDate")], [from]);
   const { rows: allOverdue } = useCompanyCollection<Installment>("installments", [where("status", "in", ["late", "warned", "execution"])]);
   const { rows: allContracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
-  const { rows: allTasks } = useCompanyCollection<CleaningTask>("tasks", [where("date", ">=", addDays(today, -30)), orderBy("date")]);
-  const { rows: allOrders } = useCompanyCollection<ServiceOrder>("orders", [where("createdAt", ">=", Date.parse(from + "T00:00:00+03:00")), orderBy("createdAt")], [from]);
 
   // Property filter: everything is narrowed to the chosen property's units.
   const d = useMemo(() => {
     const units = propertyId === "all" ? allUnits : allUnits.filter((u) => u.propertyId === propertyId);
     const ids = new Set(units.map((u) => u.id));
     const keep = <T extends { unitId: string }>(rows: T[]) => (propertyId === "all" ? rows : rows.filter((r) => ids.has(r.unitId)));
-    return { units, window: keep(allWindow), overdue: keep(allOverdue), contracts: keep(allContracts), tasks: keep(allTasks), orders: keep(allOrders) };
-  }, [propertyId, allUnits, allWindow, allOverdue, allContracts, allTasks, allOrders]);
+    return { units, window: keep(allWindow), overdue: keep(allOverdue), contracts: keep(allContracts) };
+  }, [propertyId, allUnits, allWindow, allOverdue, allContracts]);
 
   // Collection figures
   const due = months.map((m) => d.window.filter((i) => i.dueDate.startsWith(m)).reduce((a, i) => a + i.amount, 0));
@@ -73,8 +70,6 @@ export function Insights() {
   const overdueSum = d.overdue.reduce((a, i) => a + i.amount, 0);
   const long = d.units.filter((u) => u.mode !== "short");
   const occupancy = long.length ? Math.round((long.filter((u) => u.status === "rented").length / long.length) * 100) : null;
-  const paidOrders = d.orders.filter((o) => ["paid", "scheduled", "done"].includes(o.status));
-  const revenue = months.map((m) => paidOrders.filter((o) => riyadhMonth(o.paidAt || o.createdAt) === m).reduce((a, o) => a + o.amount, 0));
   const propertyName = propertyId === "all" ? "كل العقارات" : properties.find((p) => p.id === propertyId)?.name || "";
 
   function exportCsv() {
@@ -95,8 +90,8 @@ export function Insights() {
       ["الوحدات", d.units.length],
       ["عقود نشطة", d.contracts.length],
       [],
-      ["الشهر", "المستحق (ر.س)", "المحصّل (ر.س)", "نسبة التحصيل %", "إيراد الخدمات (ر.س)"],
-      ...months.map((m, i) => [monthLabel(m), sarValue(due[i]), sarValue(collected[i]), due[i] ? Math.round((collected[i] / due[i]) * 100) : "", sarValue(revenue[i])]),
+      ["الشهر", "المستحق (ر.س)", "المحصّل (ر.س)", "نسبة التحصيل %"],
+      ...months.map((m, i) => [monthLabel(m), sarValue(due[i]), sarValue(collected[i]), due[i] ? Math.round((collected[i] / due[i]) * 100) : ""]),
       [],
       ["الدفعات المتأخرة"],
       ["المستأجر", "الوحدة", "تاريخ الاستحقاق", "أيام التأخير", "المبلغ (ر.س)"],
@@ -112,15 +107,15 @@ export function Insights() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:pb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">لوحة المؤشرات</h1>
-          <p className="mt-1 text-sm text-slate-500">{company?.displayName} · {propertyName} · آخر {period} أشهر</p>
+          <h1 className="text-[22px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[26px]">لوحة المؤشرات</h1>
+          <p className="mt-1.5 text-sm text-slate-500">{company?.displayName} · {propertyName} · آخر {period} أشهر</p>
         </div>
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
+        <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <div className="flex rounded-xl bg-white p-1 shadow-[0_1px_2px_rgba(10,31,31,0.04)] text-sm font-semibold ring-1 ring-slate-200">
             {PERIODS.map((p) => (
-              <button key={p} onClick={() => setPeriod(p)} className={`rounded-lg px-3 py-1.5 ${period === p ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>
+              <button key={p} onClick={() => setPeriod(p)} className={`rounded-lg px-3 py-1.5 transition ${period === p ? "bg-ink-900 text-white shadow-sm" : "text-slate-500 hover:text-ink-900"}`}>
                 <span className="num">{p}</span> أشهر
               </button>
             ))}
@@ -234,7 +229,7 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
       <Section title="عقود تنتهي قريباً" subtitle="العقود النشطة التي ينتهي أجلها خلال الفترة" action={<Link to="/contracts" className="text-sm font-semibold text-brand-700">العقود ←</Link>}>
         <div className="mb-5 grid grid-cols-3 gap-3">
           {ending.map((e) => (
-            <div key={e.n} className="rounded-xl bg-sand-100 p-3 text-center">
+            <div key={e.n} className="rounded-xl border border-slate-200/70 bg-gradient-to-b from-white to-sand-50 p-3 text-center">
               <div className="num text-2xl font-bold">{e.c}</div>
               <div className="text-xs text-slate-500">خلال <span className="num">{e.n}</span> يوماً</div>
             </div>

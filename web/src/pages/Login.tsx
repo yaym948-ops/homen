@@ -1,5 +1,5 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
-import { Bell, CalendarCheck, ShieldCheck, Sparkles } from "lucide-react";
+import { Bell, CalendarCheck, ReceiptText, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
@@ -52,20 +52,21 @@ function SignIn() {
   return (
     <form onSubmit={submit} className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">تسجيل الدخول</h1>
-        <p className="mt-1 text-sm text-slate-500">أدخل البريد الإلكتروني وكلمة المرور الخاصة بحسابك.</p>
+        <span className="eyebrow">مرحباً بعودتك</span>
+        <h1 className="mt-1.5 text-[28px] font-bold tracking-tight">تسجيل الدخول</h1>
+        <p className="mt-1.5 text-sm text-slate-500">أدخل البريد الإلكتروني وكلمة المرور الخاصة بحسابك.</p>
       </div>
       <Field label="البريد الإلكتروني">
-        <input className="input num text-start" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus />
+        <input className="input num h-12 text-start" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus />
       </Field>
       <Field label="كلمة المرور">
-        <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        <input className="input h-12" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
       </Field>
       <ErrorNote text={err} />
       {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
-      <button className="btn-primary w-full py-3 text-base" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
+      <button className="btn-primary h-12 w-full text-base" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
       <div className="flex items-center justify-between text-sm">
-        <button type="button" className="text-slate-500 hover:text-ink-900" onClick={reset}>نسيت كلمة المرور؟</button>
+        <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={reset}>نسيت كلمة المرور؟</button>
         <span className="text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</span>
       </div>
     </form>
@@ -129,16 +130,19 @@ export function NoAccess({ suspended, owner }: { suspended?: boolean; owner?: bo
 const FEATURES = [
   { icon: Bell, title: "تحصيل يعمل وحده", text: "تذكير المستأجرين على الواتساب، وطلب المهلة، والإنذار النهائي." },
   { icon: CalendarCheck, title: "عقود ودفعات منظّمة", text: "جدول دفعات لكل عقد، ومتابعة المتأخرات والمهل في مكان واحد." },
-  { icon: Sparkles, title: "خدمات بدفع إلكتروني", text: "صفحة خدمات لكل وحدة برمز QR، والدفع عبر مدى وApple Pay." },
+  { icon: ReceiptText, title: "مطابقة تلقائية للدفعات", text: "إيصالات التحويل على الواتساب وكشف البنك تُطابق مع الدفعات تلقائياً." },
   { icon: ShieldCheck, title: "بياناتك في المملكة", text: "الخوادم في الدمام، وكل شركة معزولة عن غيرها." },
 ];
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
-      <main className="flex items-center justify-center bg-white px-4 py-10 sm:px-8">
-        <div className="w-full max-w-sm">
-          <div className="mb-10 lg:hidden"><Logo size="text-3xl" /></div>
+      <main className="flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
+        <div className="najdi relative w-full overflow-hidden rounded-b-[2rem] bg-ink-900 px-6 pb-10 pt-12 lg:hidden">
+          <Logo size="text-3xl" tone="light" />
+          <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>، والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</p>
+        </div>
+        <div className="w-full max-w-sm px-5 py-10 lg:px-0 lg:py-0">
           {children}
           <p className="mt-10 text-center text-xs text-slate-400">
             مضيف إيجار قصير؟ <Link to="/host" className="font-semibold text-brand-700">homeN استضافة</Link>
