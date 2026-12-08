@@ -6,10 +6,10 @@ export function Badge({ tone, children }: { tone: string; children: ReactNode })
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-6">
       <div>
-        <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+        <h1 className="text-[26px] font-bold leading-tight tracking-tight text-ink-900">{title}</h1>
+        {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -17,7 +17,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">{children}</div>;
+  return <div className="rounded-2xl border border-dashed border-slate-300/80 bg-white/60 px-6 py-14 text-center text-sm leading-relaxed text-slate-500">{children}</div>;
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -44,11 +44,11 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/40 p-4 sm:items-center" onMouseDown={onClose}>
-      <div className={`w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-2xl bg-white p-6 shadow-xl`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="mb-4 flex items-center justify-between">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-900/40 p-4 backdrop-blur-[2px] sm:items-center" onMouseDown={onClose}>
+      <div className={`w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-900/5`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="-mx-6 -mt-6 mb-5 flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="text-lg font-bold">{title}</h2>
-          <button className="rounded-lg p-1 text-slate-400 hover:bg-slate-100" onClick={onClose} aria-label="إغلاق">✕</button>
+          <button className="rounded-lg px-2 py-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" onClick={onClose} aria-label="إغلاق">✕</button>
         </div>
         {children}
       </div>
@@ -58,10 +58,11 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
 
 export function Stat({ label, value, tone = "text-slate-900", hint }: { label: string; value: ReactNode; tone?: string; hint?: string }) {
   return (
-    <div className="card">
-      <div className="text-sm text-slate-500">{label}</div>
-      <div className={`mt-1 text-3xl font-bold ${tone}`}>{value}</div>
-      {hint && <div className="mt-1 text-xs text-slate-400">{hint}</div>}
+    <div className="card relative overflow-hidden">
+      <span className="absolute inset-y-5 start-0 w-1 rounded-e-full bg-brand-400/70" aria-hidden="true" />
+      <div className="text-[13px] font-medium text-slate-500">{label}</div>
+      <div className={`mt-2 text-[28px] font-bold leading-none tracking-tight ${tone}`}>{value}</div>
+      {hint && <div className="mt-2 text-xs text-slate-400">{hint}</div>}
     </div>
   );
 }

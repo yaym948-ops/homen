@@ -7,14 +7,12 @@ import {
   Building2,
   FileText,
   Gauge,
-  Hourglass,
   Landmark,
   LogOut,
   Menu,
   MessageCircle,
   MessagesSquare,
   Settings,
-  Sparkles,
   SprayCan,
   Wallet,
   X,
@@ -42,12 +40,8 @@ const COMPANY_NAV: NavItem[] = [
   { to: "/insights", label: "لوحة المؤشرات", icon: BarChart3, roles: ["admin", "agent", "operations", "owner"] },
   { to: "/contracts", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
   { to: "/payments", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
-  { to: "/extensions", label: "طلبات المهلة", icon: Hourglass, roles: ["admin", "agent"] },
   { to: "/units", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
   { to: "/owners", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
-  { to: "/care", label: "عقود النظافة والصيانة", icon: Wrench, roles: ["admin", "agent", "operations"] },
-  { to: "/tasks", label: "مهام التنظيف", icon: SprayCan, roles: ["admin", "agent", "operations"] },
-  { to: "/services", label: "الخدمات والطلبات", icon: Sparkles, roles: ["admin", "agent", "operations"] },
   { to: "/messages", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
   { to: "/data", label: "الاستيراد والتصدير", icon: FileSpreadsheet, roles: ["admin", "agent"] },
   { to: "/subscription", label: "الاشتراك", icon: Crown, roles: ["admin"] },
@@ -79,7 +73,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              isActive ? "bg-ink-900 text-white shadow-soft" : "text-slate-600 hover:bg-slate-100 hover:text-ink-900"
+              isActive ? "bg-ink-900 text-white shadow-[0_6px_16px_-8px_rgba(10,31,31,0.6)]" : "text-slate-600 hover:bg-sand-100 hover:text-ink-900"
             }`
           }
         >
@@ -94,7 +88,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
     </nav>
   );
   const footer = (
-    <div className="rounded-2xl bg-sand-100 p-3 text-sm">
+    <div className="rounded-2xl border border-slate-200/70 bg-gradient-to-b from-sand-50 to-sand-100 p-3 text-sm">
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-900 font-bold text-brand-300">{(who || "؟").trim().charAt(0)}</span>
         <span className="min-w-0">
@@ -109,9 +103,9 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
   );
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="hidden w-[264px] shrink-0 flex-col justify-between border-l border-slate-200/70 bg-white px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className="hidden w-[264px] shrink-0 flex-col justify-between border-l border-slate-200/70 bg-white/80 px-4 py-6 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="space-y-8 overflow-y-auto">
-          <div className="px-2">
+          <div className="border-b border-slate-100 px-2 pb-6">
             <Logo size="text-[28px]" />
             {badge && <span className="mt-2 block w-fit rounded-full bg-saudi-50 px-2.5 py-0.5 text-[11px] font-semibold text-saudi-600">{badge}</span>}
           </div>
@@ -124,7 +118,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
         <button className="btn-ghost px-2.5" onClick={() => setOpen(!open)} aria-label="القائمة">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
       </header>
       {open && <div className="space-y-4 border-b border-slate-200 bg-white p-4 lg:hidden">{nav}{footer}</div>}
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-10">
+      <main className="min-w-0 flex-1 bg-[radial-gradient(ellipse_at_top,rgba(25,179,174,0.06),transparent_55%)] px-4 py-6 sm:px-10 sm:py-10">
         <div className="mx-auto max-w-6xl">{banner}<Outlet /></div>
       </main>
     </div>

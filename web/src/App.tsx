@@ -18,13 +18,11 @@ import { Landing, LandingPaid } from "./pages/Landing";
 import { Login, NoAccess } from "./pages/Login";
 import { Home } from "./pages/Home";
 import { AcceptTerms, LEGAL_VERSION, Privacy, Terms } from "./pages/Legal";
-import { Tasks } from "./pages/Operations";
-import { Extensions, Payments } from "./pages/Payments";
-import { Messages, Services } from "./pages/Services";
+import { Payments } from "./pages/Payments";
+import { Messages } from "./pages/Services";
 import { Settings } from "./pages/Settings";
 import { Units } from "./pages/Units";
 import { OwnerDetail, Owners } from "./pages/Owners";
-import { Care, CareDetail, CarePaid } from "./pages/Care";
 import { AdminCare } from "./pages/AdminCare";
 import { Subscription, SubscriptionPaid } from "./pages/Subscription";
 import { AdminSubscriptions } from "./pages/AdminSubscriptions";
@@ -133,16 +131,11 @@ export function App() {
         <Route path="contracts" element={<Contracts />} />
         <Route path="contracts/:id" element={<ContractDetail />} />
         <Route path="payments" element={<Payments />} />
-        <Route path="extensions" element={<Extensions />} />
+        <Route path="extensions" element={<Navigate to="/payments?tab=extensions" replace />} />
         <Route path="units" element={<Units />} />
-        <Route path="care" element={<Care />} />
-        <Route path="care/paid" element={<CarePaid />} />
-        <Route path="care/:id" element={<CareDetail />} />
         <Route path="owners" element={<Owners />} />
         <Route path="data" element={<DataIO />} />
         <Route path="owners/:id" element={<OwnerDetail />} />
-        <Route path="tasks" element={<Tasks />} />
-        <Route path="services" element={<Services />} />
         <Route path="messages" element={<Messages />} />
         <Route path="subscription" element={<Subscription />} />
         <Route path="subscription/paid" element={<SubscriptionPaid />} />

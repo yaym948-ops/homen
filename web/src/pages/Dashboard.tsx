@@ -1,7 +1,7 @@
 import { limit, orderBy, where } from "firebase/firestore";
 import { Link } from "react-router-dom";
 import { Badge, Money, PageHeader, Stat } from "../components/ui";
-import { INSTALLMENT_STATUS, TASK_STATUS, addDays, todayRiyadh, type CleaningTask, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
+import { INSTALLMENT_STATUS, addDays, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -12,7 +12,6 @@ export function Dashboard() {
     <div>
       <PageHeader title={`أهلاً ${profile?.name ?? ""}`} subtitle={`اليوم ${todayRiyadh()}`} />
       {staff && <RentOverview canSeeExtensions={profile?.role !== "owner"} />}
-      <TodayTasks />
     </div>
   );
 }
@@ -67,7 +66,7 @@ function PendingExtensions() {
   const { rows } = useCompanyCollection<ExtensionRequest>("extensions", [where("status", "==", "pending"), limit(20)]);
   if (!rows.length) return null;
   return (
-    <Link to="/extensions" className="mb-6 flex items-center justify-between rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
+    <Link to="/payments?tab=extensions" className="mb-6 flex items-center justify-between rounded-2xl bg-amber-50 p-4 text-amber-900 ring-1 ring-amber-200">
       <span className="font-semibold">{rows.length} طلب مهلة بانتظار ردك</span>
       <span className="text-sm">مراجعة ←</span>
     </Link>
@@ -85,28 +84,3 @@ function PendingClaims() {
   );
 }
 
-function TodayTasks() {
-  const today = todayRiyadh();
-  const { rows } = useCompanyCollection<CleaningTask>("tasks", [where("status", "in", ["pending", "in_progress"]), where("date", "<=", addDays(today, 1)), orderBy("date")]);
-  return (
-    <section className="card overflow-x-auto p-0">
-      <div className="flex items-center justify-between p-4">
-        <h2 className="font-bold">التنظيف اليوم وغداً</h2>
-        <Link to="/tasks" className="text-sm font-semibold text-brand-700">كل المهام ←</Link>
-      </div>
-      <table className="w-full">
-        <tbody>
-          {rows.map((t) => (
-            <tr key={t.id}>
-              <td className="td font-semibold">{t.unitName}</td>
-              <td className="td text-sm text-slate-500">{t.title}</td>
-              <td className="td num">{t.date}{t.date < today && <span className="ms-2 text-xs text-amber-700">متأخرة</span>}</td>
-              <td className="td"><Badge tone={TASK_STATUS[t.status].tone}>{TASK_STATUS[t.status].label}</Badge></td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td className="td text-center text-slate-400" colSpan={4}>لا توجد مهام</td></tr>}
-        </tbody>
-      </table>
-    </section>
-  );
-}

@@ -118,6 +118,9 @@ export interface Contract {
   tenantPhone: string;
   unitName: string;
   /** The tenant's name as banks write it in English, for matching statement transfers. */
+  /** The owner of the unit's property when the contract was made (the property carries the link). */
+  ownerId?: string;
+  ownerName?: string;
   tenantNameEn?: string;
   /** Payer names learned from transfers and receipts the agent confirmed (server only). */
   payerNames?: string[];

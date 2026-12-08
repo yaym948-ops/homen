@@ -161,7 +161,6 @@ export function Insights() {
 
       {finance && <Collection months={months} due={due} collected={collected} overdue={d.overdue} today={today} />}
       {finance && <Occupancy units={d.units} contracts={d.contracts} today={today} />}
-      <Operations tasks={d.tasks} months={months} revenue={revenue} paidOrders={paidOrders} today={today} showRevenue={finance} />
     </div>
   );
 }
@@ -255,36 +254,3 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
   );
 }
 
-/* ───────── Operations & services ───────── */
-
-function Operations({ tasks, months, revenue, paidOrders, today, showRevenue }: { tasks: CleaningTask[]; months: string[]; revenue: number[]; paidOrders: ServiceOrder[]; today: string; showRevenue: boolean }) {
-  const past = tasks.filter((t) => t.date <= today && t.status !== "cancelled");
-  const done = past.filter((t) => t.status === "done").length;
-  const late = past.filter((t) => t.date < today && (t.status === "pending" || t.status === "in_progress")).length;
-  const upcoming = tasks.filter((t) => t.date > today && t.status !== "cancelled").length;
-  const byService = Object.entries(paidOrders.reduce<Record<string, number>>((a, o) => ({ ...a, [o.serviceName]: (a[o.serviceName] || 0) + o.amount }), {}))
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5);
-  return (
-    <div className={`grid gap-6 ${showRevenue ? "xl:grid-cols-[1fr_1.6fr]" : ""}`}>
-      <Section title="التشغيل والصيانة" subtitle="مهام آخر 30 يوماً" action={<Link to="/tasks" className="text-sm font-semibold text-brand-700">المهام ←</Link>}>
-        <div className="grid grid-cols-3 gap-4">
-          <Hero label="منجزة" value={done} tone="text-saudi-500" sub={past.length ? `${Math.round((done / past.length) * 100)}% من المستحقة` : undefined} />
-          <Hero label="متأخرة" value={late} tone={late ? "text-amber-700" : "text-ink-900"} />
-          <Hero label="قادمة" value={upcoming} />
-        </div>
-      </Section>
-      {showRevenue && (
-        <Section title="إيرادات الخدمات" subtitle={`طلبات الخدمات المدفوعة، آخر ${months.length} أشهر`} action={<Link to="/services" className="text-sm font-semibold text-brand-700">الخدمات ←</Link>}>
-          <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-            <ColumnChart labels={months.map(monthName)} series={[{ name: "الإيراد", values: revenue.map(sarValue) }]} format={sarText} height={160} />
-            <div>
-              <div className="mb-3 text-sm font-semibold text-slate-600">الأكثر طلباً</div>
-              {byService.length ? <BarList rows={byService.map(([name, v]) => ({ key: name, label: name, value: sarValue(v) }))} format={sarText} color={SERIES[1]} /> : <p className="text-sm text-slate-400">لا طلبات مدفوعة بعد</p>}
-            </div>
-          </div>
-        </Section>
-      )}
-    </div>
-  );
-}

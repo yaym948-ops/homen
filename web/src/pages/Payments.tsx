@@ -1,6 +1,6 @@
 import { doc, orderBy, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { InvoiceButton } from "../components/Invoice";
 import { PaymentClaims } from "../components/PaymentClaims";
 import { BankReconcileButton } from "../components/BankReconcile";
@@ -19,8 +19,10 @@ const FILTERS: { key: string; label: string; statuses: InstallmentStatus[] }[] =
 ];
 
 export function Payments() {
-  const [filter, setFilter] = useState("open");
-  const f = FILTERS.find((x) => x.key === filter)!;
+  const [params, setParams] = useSearchParams();
+  const filter = params.get("tab") || "open";
+  const setFilter = (k: string) => setParams(k === "open" ? {} : { tab: k }, { replace: true });
+  const f = FILTERS.find((x) => x.key === filter) || FILTERS[0];
   const horizon = addDays(todayRiyadh(), 45);
   const constraints = filter === "upcoming"
     ? [where("status", "==", "upcoming"), where("dueDate", "<=", horizon), orderBy("dueDate")]
@@ -61,7 +63,13 @@ export function Payments() {
             {x.label}
           </button>
         ))}
+        {staff && (
+          <button onClick={() => setFilter("extensions")} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${filter === "extensions" ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
+            طلبات المهلة <PendingExtCount active={filter === "extensions"} />
+          </button>
+        )}
       </div>
+      {filter === "extensions" && staff ? <ExtensionsPanel /> : <>
       {filter === "execution" && rows.length > 0 && (
         <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           هذه الدفعات انتهت مهلة الإنذار النهائي دون سداد. يمكن رفع طلب التنفيذ عبر منصة ناجز بعقد إيجار الموثّق.
@@ -79,9 +87,16 @@ export function Payments() {
           </table>
         </div>
       )}
+      </>}
       <PayModal inst={pay} onClose={() => setPay(null)} />
     </div>
   );
+}
+
+function PendingExtCount({ active }: { active: boolean }) {
+  const { rows } = useCompanyCollection<ExtensionRequest>("extensions", [where("status", "==", "pending")]);
+  if (!rows.length) return null;
+  return <span className={`num rounded-full px-1.5 text-xs ${active ? "bg-white/25" : "bg-amber-100 text-amber-800"}`}>{rows.length}</span>;
 }
 
 function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
@@ -161,7 +176,8 @@ export function PayModal({ inst, onClose }: { inst: WithId<Installment> | null; 
   );
 }
 
-export function Extensions() {
+/** Extension requests from tenants, shown as a tab of the payments page. */
+function ExtensionsPanel() {
   const { rows, loading } = useCompanyCollection<ExtensionRequest>("extensions", [orderBy("createdAt", "desc")]);
   const pending = rows.filter((r) => r.status === "pending");
   const done = rows.filter((r) => r.status !== "pending").slice(0, 30);
@@ -178,8 +194,8 @@ export function Extensions() {
   }
   return (
     <div>
-      <PageHeader title="طلبات المهلة" subtitle="يطلبها المستأجر بزر في رسالة التذكير على الواتساب، ويصله ردك تلقائياً" />
-      {!loading && pending.length === 0 && <Empty>لا توجد طلبات بانتظار الرد.</Empty>}
+      <p className="mb-4 text-sm text-slate-500">يطلبها المستأجر بزر في رسالة التذكير على الواتساب، ويصله ردك تلقائياً.</p>
+      {!loading && pending.length === 0 && <Empty>لا توجد طلبات مهلة بانتظار الرد.</Empty>}
       <div className="grid gap-4 md:grid-cols-2">
         {pending.map((r) => (
           <div key={r.id} className="card">

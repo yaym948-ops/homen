@@ -2,8 +2,7 @@
  * homen identity.
  * Mark: a rectangular Najdi doorway in Saudi green, crowned with three pointed crenellations
  * (شرفات), under a turquoise double roof line echoing the layered rooflines of Najdi buildings.
- * Wordmark: "home" in turquoise + a drawn capital "N" in Saudi green under a band of pointed
- * crenellations, always LTR. No rounded arch: it is too close to other brands' marks.
+ * Wordmark: "home" in turquoise + a drawn capital "N" in Saudi green, always LTR. No rounded arch: it is too close to other brands' marks.
  * `tone="light"` is for dark backgrounds.
  */
 type Tone = "color" | "light";
@@ -30,16 +29,15 @@ export function Wordmark({ size = "text-2xl", tone = "color" }: { size?: string;
   return (
     <span dir="ltr" className={`font-logo font-semibold leading-none tracking-[-0.03em] ${size}`} aria-label="homeN">
       <span className={c.home}>home</span>
-      <NajdiN className={c.n} />
+      <LetterN className={c.n} />
     </span>
   );
 }
 
-/** The wordmark's "N": cap-height letter under a band of Najdi crenellations, in the text colour. */
-function NajdiN({ className }: { className: string }) {
+/** The wordmark's "N": a drawn cap-height letter in the text colour. */
+function LetterN({ className }: { className: string }) {
   return (
-    <svg viewBox="0 0 36 48" className={`ms-[0.03em] inline-block h-[0.96em] w-[0.72em] align-baseline ${className}`} fill="currentColor" aria-hidden="true">
-      <path d="M0 12V7l4.5-5L9 7l4.5-5L18 7l4.5-5L27 7l4.5-5L36 7v5z" />
+    <svg viewBox="0 15 36 33" className={`ms-[0.03em] inline-block h-[0.7em] w-[0.76em] align-baseline ${className}`} fill="currentColor" aria-hidden="true">
       <path d="M0 48V15h7l22 21V15h7v33h-7L7 27v21z" />
     </svg>
   );

@@ -13,6 +13,8 @@ import {
   type Contract,
   type Frequency,
   type Installment,
+  type OwnerAccount,
+  type Property,
   type Unit,
 } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
@@ -47,7 +49,7 @@ export function Contracts() {
               {list.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
                   <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${c.id}`}>{c.tenantName}</Link><div className="num text-xs text-slate-400">{c.tenantPhone}</div></td>
-                  <td className="td">{c.unitName}</td>
+                  <td className="td">{c.unitName}{c.ownerName && <div className="text-xs text-slate-400">المالك: {c.ownerName}</div>}</td>
                   <td className="td num text-xs">{c.startDate} → {c.endDate}</td>
                   <td className="td"><Money h={c.totalAmount} /></td>
                   <td className="td">{FREQUENCY_LABEL[c.frequency]}</td>
@@ -66,7 +68,12 @@ export function Contracts() {
 function ContractForm({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { cid, user, company } = useSession();
   const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
+  const { rows: properties } = useCompanyCollection<Property>("properties");
+  const { rows: owners } = useCompanyCollection<OwnerAccount>("owners");
   const [vat, setVat] = useState(false);
+  // "" = keep the property's current owner, "new" = add one here, else an owner id.
+  const [ownerPick, setOwnerPick] = useState("");
+  const [newOwner, setNewOwner] = useState({ name: "", phone: "" });
   const empty = { unitId: "", tenantName: "", tenantNameEn: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
   const [f, setF] = useState(empty);
   const [file, setFile] = useState<File | null>(null);
@@ -83,9 +90,22 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
     }
   }, [f.startDate, f.endDate, f.total, f.frequency]);
 
+  const unitSel = units.find((u) => u.id === f.unitId);
+  const propSel = unitSel ? properties.find((p) => p.id === unitSel.propertyId) : undefined;
+  const currentOwner = propSel?.ownerId ? owners.find((o) => o.id === propSel.ownerId) : undefined;
+  const ownerId = ownerPick || currentOwner?.id || "";
+  const moving = !!(currentOwner && ownerPick && ownerPick !== "new" && ownerPick !== currentOwner.id) || !!(currentOwner && ownerPick === "new");
+
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
+    if (!ownerId) return setErr("اختر مالك الوحدة");
+    let ownerPhone = "";
+    if (ownerId === "new") {
+      if (!newOwner.name.trim()) return setErr("أدخل اسم المالك");
+      ownerPhone = normalizePhone(newOwner.phone) || "";
+      if (!ownerPhone) return setErr("رقم جوال المالك غير صحيح");
+    }
     const phone = normalizePhone(f.tenantPhone);
     if (!phone) return setErr("رقم جوال المستأجر غير صحيح");
     if (!preview) return setErr("تحقق من التواريخ وقيمة العقد");
@@ -93,6 +113,15 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
     if (!unit) return setErr("اختر الوحدة");
     setBusy(true);
     try {
+      // The owner is linked to the unit's property, so all its units (and their rent) go to their statement.
+      let oid = ownerId;
+      let oname = owners.find((o) => o.id === ownerId)?.name || "";
+      if (ownerId === "new") {
+        const data: OwnerAccount = { name: newOwner.name.trim(), phone: ownerPhone, iban: "", managementFeePct: 5, createdAt: Date.now() };
+        oid = (await addDoc(collection(db, "companies", cid, "owners"), data)).id;
+        oname = data.name;
+      }
+      if (propSel && propSel.ownerId !== oid) await updateDoc(doc(db, "companies", cid, "properties", propSel.id), { ownerId: oid });
       const tenantRef = await addDoc(collection(db, "companies", cid, "tenants"), { name: f.tenantName, phone, ...(f.nationalId ? { nationalId: f.nationalId } : {}) });
       const contractRef = doc(collection(db, "companies", cid, "contracts"));
       let fileFields = {};
@@ -105,6 +134,8 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
         unitId: unit.id,
         unitName: unit.name,
         tenantId: tenantRef.id,
+        ownerId: oid,
+        ownerName: oname,
         tenantName: f.tenantName,
         ...(f.tenantNameEn.trim() ? { tenantNameEn: f.tenantNameEn.trim().replace(/\s+/g, " ") } : {}),
         tenantPhone: phone,
@@ -123,6 +154,8 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
       setF(empty);
       setFile(null);
       setVat(false);
+      setOwnerPick("");
+      setNewOwner({ name: "", phone: "" });
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -159,11 +192,25 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
           />
         </div>
         <Field label="الوحدة">
-          <select className="input" value={f.unitId} onChange={set("unitId")} required>
+          <select className="input" value={f.unitId} onChange={(e) => { set("unitId")(e); setOwnerPick(""); }} required>
             <option value="">اختر وحدة (إيجار طويل)</option>
             {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.status === "rented" ? " — مؤجرة" : ""}</option>)}
           </select>
         </Field>
+        <Field label="المالك" hint={propSel ? `يُربط بعقار «${propSel.name}» وكل وحداته، وتدخل إيجاراتها في كشفه` : "اختر الوحدة أولاً"}>
+          <select className="input" value={ownerPick || currentOwner?.id || ""} onChange={(e) => setOwnerPick(e.target.value)} required disabled={!propSel}>
+            <option value="">اختر المالك</option>
+            {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            <option value="new">+ مالك جديد</option>
+          </select>
+          {moving && <span className="mt-1 block text-xs text-amber-700">العقار مرتبط حالياً بـ {currentOwner!.name}، وسينتقل مع كل وحداته للمالك الجديد.</span>}
+        </Field>
+        {ownerId === "new" && (
+          <>
+            <Field label="اسم المالك"><input className="input" value={newOwner.name} onChange={(e) => setNewOwner({ ...newOwner, name: e.target.value })} required maxLength={100} /></Field>
+            <Field label="جوال المالك (واتساب)" hint="العمولة 5% افتراضياً، تعدّلها من صفحة الملاك"><input className="input num text-start" value={newOwner.phone} onChange={(e) => setNewOwner({ ...newOwner, phone: e.target.value })} placeholder="05XXXXXXXX" required /></Field>
+          </>
+        )}
         <Field label="رقم عقد إيجار" hint="رقم توثيق العقد في منصة إيجار"><input className="input num" value={f.ejarNumber} onChange={set("ejarNumber")} /></Field>
         <Field label="اسم المستأجر"><input className="input" value={f.tenantName} onChange={set("tenantName")} required /></Field>
         <Field label="الاسم بالإنجليزية (اختياري)" hint="كما يظهر في الحوالات البنكية، لمطابقة كشف البنك"><input className="input" dir="ltr" value={f.tenantNameEn} onChange={set("tenantNameEn")} placeholder="SALEM AHMED ALGHAMDI" /></Field>
@@ -231,10 +278,11 @@ export function ContractDetail() {
           </>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="card"><div className="text-sm text-slate-500">قيمة العقد</div><div className="text-xl font-bold"><Money h={contract.totalAmount} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>
+        <div className="card"><div className="text-sm text-slate-500">المالك</div><div className="truncate text-xl font-bold">{contract.ownerId ? <Link className="hover:text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : "—"}</div></div>
       </div>
       <PayerNames cid={cid} id={id} contract={contract} />
       {company?.vatNumber && (
