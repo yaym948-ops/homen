@@ -109,6 +109,18 @@ service cloud.firestore {
       match /settings/{doc} { allow read: if member(cid); allow write: if false; }
 
       match /properties/{id} { allow read: if member(cid); allow write: if staff(cid) && writable(cid); }
+      // Broker listings (ads). Prices are halalas; the deal type and status are checked.
+      match /listings/{id} {
+        allow read: if member(cid);
+        allow delete: if staff(cid) && writable(cid);
+        allow create, update: if staff(cid) && writable(cid)
+          && request.resource.data.deal in ['sale', 'rent']
+          && request.resource.data.status in ['active', 'closed']
+          && request.resource.data.price is int && request.resource.data.price > 0
+          && request.resource.data.city is string && request.resource.data.district is string;
+      }
+      // Market analyses asked by the company: written by the server only.
+      match /marketReports/{id} { allow read: if member(cid); allow write: if false; }
       match /owners/{id} {
         allow read: if member(cid);
         allow write: if staff(cid) && writable(cid)

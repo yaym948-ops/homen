@@ -1,0 +1,582 @@
+import { addDoc, collection, deleteDoc, doc, limit, orderBy, updateDoc } from "firebase/firestore";
+import { BarChart3, CheckCircle2, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { BarList } from "../components/charts";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import {
+  LISTING_CATEGORIES,
+  SAUDI_CITIES,
+  adText,
+  adTitle,
+  dealLabel,
+  districtTally,
+  riyalText,
+  shareUrl,
+  type AdPlatform,
+  type Listing,
+  type ListingDeal,
+  type MarketReport,
+} from "../../../functions/src/core/broker";
+import { call, db, errorText } from "../lib/firebase";
+import { normalizePhone, toHalalas } from "../lib/format";
+import { useCompanyCollection, type WithId } from "../lib/hooks";
+import { useSession } from "../lib/session";
+
+const TABS = [
+  { key: "listings", label: "العروض", icon: Megaphone },
+  { key: "ads", label: "الإعلانات", icon: Share2 },
+  { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
+  { key: "areas", label: "المناطق الأكثر مبيعاً", icon: MapPin },
+] as const;
+type Tab = (typeof TABS)[number]["key"];
+
+export function Broker() {
+  const [params, setParams] = useSearchParams();
+  const tab = (TABS.find((t) => t.key === params.get("tab"))?.key || "listings") as Tab;
+  const go = (t: Tab, extra: Record<string, string> = {}) => setParams({ ...(t === "listings" ? {} : { tab: t }), ...extra });
+  const { rows: listings, loading } = useCompanyCollection<Listing>("listings", [orderBy("createdAt", "desc")]);
+  return (
+    <div>
+      <PageHeader title="الوسيط العقاري" subtitle="عروضك، وإعلانات جاهزة للنشر، وتحليل أسعار المناطق" />
+      <div className="chips mb-6">
+        {TABS.map(({ key, label, icon: Icon }) => (
+          <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${tab === key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
+            <Icon className="h-4 w-4" /> {label}
+          </button>
+        ))}
+      </div>
+      {tab === "listings" && <Listings listings={listings} loading={loading} startNew={params.get("new") === "1"} onAd={(id) => go("ads", { id })} />}
+      {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
+      {tab === "prices" && <Prices />}
+      {tab === "areas" && <Areas listings={listings} />}
+    </div>
+  );
+}
+
+/* ───────── Listings ───────── */
+
+function Listings({ listings, loading, startNew, onAd }: { listings: WithId<Listing>[]; loading: boolean; startNew: boolean; onAd: (id: string) => void }) {
+  const { cid } = useSession();
+  const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
+  const [closing, setClosing] = useState<WithId<Listing> | null>(null);
+  const [show, setShow] = useState<"active" | "closed">("active");
+  const rows = listings.filter((l) => l.status === show);
+  async function remove(l: WithId<Listing>) {
+    if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
+    await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
+  }
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
+          {(["active", "closed"] as const).map((s) => (
+            <button key={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>
+              {s === "active" ? "معروضة" : "مُباعة / مؤجرة"} <span className="num">({listings.filter((l) => l.status === s).length})</span>
+            </button>
+          ))}
+        </div>
+        <button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> عرض جديد</button>
+      </div>
+      {!loading && rows.length === 0 ? (
+        <Empty>{show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {rows.map((l) => (
+            <article key={l.id} className="card card-hover flex flex-col">
+              <div className="flex items-start justify-between gap-2">
+                <Badge tone={l.deal === "sale" ? "bg-brand-50 text-brand-800" : "bg-saudi-50 text-saudi-700"}>{dealLabel(l.deal)}</Badge>
+                <span className="flex gap-1">
+                  <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
+                  <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
+                </span>
+              </div>
+              <h3 className="mt-3 font-bold">{l.category} في {l.district}</h3>
+              <p className="text-sm text-slate-500">{l.city}</p>
+              <div className="mt-3 text-xl font-bold"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
+              <div className="mt-1 text-xs text-slate-500">{[l.areaSqm && `${l.areaSqm} م²`, l.rooms && `${l.rooms} غرف`, l.baths && `${l.baths} دورات مياه`].filter(Boolean).join(" · ")}</div>
+              <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4 [&>*]:flex-1">
+                <button className="btn-brand px-3 py-2" onClick={() => onAd(l.id)}><Megaphone className="h-4 w-4" /> الإعلان</button>
+                {l.status === "active" ? (
+                  <button className="btn-ghost px-3 py-2" onClick={() => setClosing(l)}><CheckCircle2 className="h-4 w-4" /> تمت الصفقة</button>
+                ) : (
+                  <button className="btn-ghost px-3 py-2" onClick={() => updateDoc(doc(db, "companies", cid!, "listings", l.id), { status: "active" })}>إعادة للعرض</button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+      {edit && <ListingForm listing={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+      {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} />}
+    </>
+  );
+}
+
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "" };
+
+function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; onClose: () => void }) {
+  const { cid, user, profile } = useSession();
+  const [f, setF] = useState(() =>
+    listing
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "" }
+      : { ...emptyForm, contactPhone: "" },
+  );
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+  const int = (v: string) => (v.trim() ? Math.round(Number(v)) : undefined);
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const price = toHalalas(f.price);
+    if (!(price > 0)) return setErr("أدخل السعر");
+    if (!f.district.trim()) return setErr("أدخل الحي");
+    const phone = f.contactPhone.trim() ? normalizePhone(f.contactPhone) : "";
+    if (f.contactPhone.trim() && !phone) return setErr("رقم الجوال غير صحيح");
+    const data: Record<string, unknown> = {
+      deal: f.deal, category: f.category, city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), price,
+      areaSqm: int(f.areaSqm) ?? null, rooms: int(f.rooms) ?? null, baths: int(f.baths) ?? null,
+      features: f.features.trim(), contactPhone: f.contactPhone.trim(), adLicense: f.adLicense.trim(),
+    };
+    for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
+    setBusy(true);
+    setErr(null);
+    try {
+      if (listing) await updateDoc(doc(db, "companies", cid!, "listings", listing.id), data);
+      else await addDoc(collection(db, "companies", cid!, "listings"), { ...data, status: "active", createdAt: Date.now(), createdBy: user!.uid, createdByName: profile?.name ?? "" });
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal open title={listing ? "تعديل العرض" : "عرض جديد"} onClose={onClose} wide>
+      <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <Field label="نوع الصفقة">
+          <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+            {(["sale", "rent"] as const).map((d) => (
+              <button type="button" key={d} onClick={() => setF({ ...f, deal: d })} className={`flex-1 rounded-lg py-2 ${f.deal === d ? "bg-white text-ink-900 shadow-sm" : "text-slate-500"}`}>{dealLabel(d)}</button>
+            ))}
+          </div>
+        </Field>
+        <Field label="نوع العقار">
+          <select className="input" value={f.category} onChange={set("category")}>{LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+        </Field>
+        <Field label="المدينة">
+          <input className="input" list="sa-cities" value={f.city} onChange={set("city")} required />
+        </Field>
+        <Field label="الحي"><input className="input" value={f.district} onChange={set("district")} placeholder="مثل: الملقا" required /></Field>
+        <Field label={f.deal === "sale" ? "السعر (ريال)" : "الإيجار السنوي (ريال)"}><input className="input num" inputMode="decimal" value={f.price} onChange={set("price")} required /></Field>
+        <Field label="المساحة (م²)"><input className="input num" inputMode="numeric" value={f.areaSqm} onChange={set("areaSqm")} /></Field>
+        <Field label="الغرف"><input className="input num" inputMode="numeric" value={f.rooms} onChange={set("rooms")} /></Field>
+        <Field label="دورات المياه"><input className="input num" inputMode="numeric" value={f.baths} onChange={set("baths")} /></Field>
+        <div className="sm:col-span-2">
+          <Field label="المميزات" hint="كل ميزة في سطر أو بفاصلة: مسبح، مدخل خاص، قريبة من المترو">
+            <textarea className="input min-h-[84px]" value={f.features} onChange={set("features")} />
+          </Field>
+        </div>
+        <Field label="جوال التواصل في الإعلان"><input className="input num" inputMode="tel" placeholder="05XXXXXXXX" value={f.contactPhone} onChange={set("contactPhone")} /></Field>
+        <Field label="رقم ترخيص الإعلان (فال)" hint="من الهيئة العامة للعقار، يظهر في كل إعلان"><input className="input num" value={f.adLicense} onChange={set("adLicense")} /></Field>
+        <div className="sm:col-span-2 space-y-3">
+          <ErrorNote text={err} />
+          <button className="btn-primary w-full" disabled={busy}>{busy ? "جارٍ الحفظ…" : "حفظ العرض"}</button>
+        </div>
+      </form>
+      <datalist id="sa-cities">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+    </Modal>
+  );
+}
+
+function CloseDeal({ listing, onClose }: { listing: WithId<Listing>; onClose: () => void }) {
+  const { cid } = useSession();
+  const [price, setPrice] = useState(String(listing.price / 100));
+  const [err, setErr] = useState<string | null>(null);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const h = toHalalas(price);
+    if (!(h > 0)) return setErr("أدخل المبلغ");
+    try {
+      await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { status: "closed", closedPrice: h, closedAt: Date.now() });
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <Modal open title={listing.deal === "sale" ? "تم البيع" : "تم التأجير"} onClose={onClose}>
+      <form onSubmit={save} className="space-y-4">
+        <p className="text-sm text-slate-500">{adTitle(listing)}. يدخل المبلغ في تحليل «المناطق الأكثر مبيعاً».</p>
+        <Field label={listing.deal === "sale" ? "سعر البيع النهائي (ريال)" : "الإيجار السنوي النهائي (ريال)"}><input className="input num" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus /></Field>
+        <ErrorNote text={err} />
+        <button className="btn-primary w-full">حفظ الصفقة</button>
+      </form>
+    </Modal>
+  );
+}
+
+/* ───────── Ads ───────── */
+
+const PLATFORMS: { key: AdPlatform; label: string; color: string }[] = [
+  { key: "whatsapp", label: "واتساب (قروبات وقنوات)", color: "bg-[#25D366]" },
+  { key: "instagram", label: "إنستقرام", color: "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF]" },
+  { key: "x", label: "X (تويتر)", color: "bg-black" },
+];
+
+function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: string; onPick: (id: string) => void }) {
+  const { company } = useSession();
+  const active = listings.filter((l) => l.status === "active");
+  const listing = listings.find((l) => l.id === pick) || active[0] || listings[0];
+  const [texts, setTexts] = useState<Record<AdPlatform, string>>({ whatsapp: "", instagram: "", x: "" });
+  const [copied, setCopied] = useState<string | null>(null);
+  const [image, setImage] = useState<Blob | null>(null);
+  useEffect(() => {
+    if (!listing) return;
+    setTexts({ whatsapp: adText(listing, "whatsapp", company?.displayName), instagram: adText(listing, "instagram", company?.displayName), x: adText(listing, "x", company?.displayName) });
+  }, [listing?.id, listing && JSON.stringify(listing), company?.displayName]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!listing) return <Empty>أضف عرضاً أولاً من تبويب «العروض»، ثم ارجع هنا لتجهيز إعلانه.</Empty>;
+  async function copy(k: string, t: string) {
+    await navigator.clipboard.writeText(t);
+    setCopied(k);
+    setTimeout(() => setCopied(null), 1800);
+  }
+  const file = () => (image ? new File([image], `homen-ad.png`, { type: "image/png" }) : null);
+  const canShareFiles = typeof navigator !== "undefined" && !!navigator.canShare && !!image && navigator.canShare({ files: [file()!] });
+  async function share(t: string) {
+    try {
+      await navigator.share(canShareFiles ? { files: [file()!], text: t } : { text: t });
+    } catch { /* closed by the user */ }
+  }
+  function download() {
+    if (!image) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(image);
+    a.download = `اعلان-${listing!.category}-${listing!.district}.png`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="العرض">
+          <select className="input min-w-[260px]" value={listing.id} onChange={(e) => onPick(e.target.value)}>
+            {listings.map((l) => <option key={l.id} value={l.id}>{adTitle(l)}{l.status === "closed" ? " (مغلق)" : ""}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="space-y-4">
+          {PLATFORMS.map((p) => {
+            const t = texts[p.key];
+            const over = p.key === "x" && [...t].length > 280;
+            return (
+              <section key={p.key} className="card">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 font-bold"><span className={`h-3 w-3 rounded-full ${p.color}`} />{p.label}</h3>
+                  {p.key === "x" && <span className={`num text-xs ${over ? "text-red-600" : "text-slate-400"}`}>{[...t].length}/280</span>}
+                </div>
+                <textarea className="input min-h-[150px] leading-7" value={t} onChange={(e) => setTexts({ ...texts, [p.key]: e.target.value })} aria-label={`نص إعلان ${p.label}`} />
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button className="btn-ghost" onClick={() => copy(p.key, t)}><Copy className="h-4 w-4" /> {copied === p.key ? "تم النسخ" : "نسخ النص"}</button>
+                  {p.key === "whatsapp" && <a className="btn-brand" href={shareUrl("whatsapp", t)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> فتح واتساب واختيار القروب</a>}
+                  {p.key === "x" && <a className={`btn-brand ${over ? "pointer-events-none opacity-50" : ""}`} href={shareUrl("x", t)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> نشر على X</a>}
+                  {p.key === "instagram" && <button className="btn-brand" onClick={download} disabled={!image}><Download className="h-4 w-4" /> تنزيل الصورة</button>}
+                  {typeof navigator !== "undefined" && "share" in navigator && <button className="btn-ghost" onClick={() => share(t)}><Share2 className="h-4 w-4" /> مشاركة{canShareFiles ? " مع الصورة" : ""}</button>}
+                </div>
+              </section>
+            );
+          })}
+          <p className="text-xs leading-6 text-slate-400">
+            واتساب لا يسمح بالنشر الآلي في القروبات والقنوات، فزر واتساب يفتح التطبيق بالنص جاهزاً وتختار القروب أو القناة. في إنستقرام: نزّل الصورة وانسخ النص، أو اضغط «مشاركة» من الجوال لاختيار إنستقرام مباشرة.
+          </p>
+        </div>
+        <AdImage listing={listing} company={company?.displayName || ""} onImage={setImage} onDownload={download} />
+      </div>
+    </div>
+  );
+}
+
+const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
+
+/** A square 1080×1080 ad card drawn in the browser (optionally over a photo from the device; nothing is uploaded). */
+function AdImage({ listing, company, onImage, onDownload }: { listing: Listing; company: string; onImage: (b: Blob | null) => void; onDownload: () => void }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<string | null>(null);
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      const c = canvas.current;
+      if (!c) return;
+      await Promise.all(["700 80px", "600 40px", "500 32px"].map((w) => document.fonts?.load(`${w} "IBM Plex Sans Arabic"`).catch(() => null)));
+      const img = photo ? await loadImage(photo).catch(() => null) : null;
+      if (stop) return;
+      const W = 1080, P = 72, ctx = c.getContext("2d")!;
+      const font = (w: number, s: number) => `${w} ${s}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
+      ctx.clearRect(0, 0, W, W);
+      if (img) {
+        const k = Math.max(W / img.width, W / img.height);
+        ctx.drawImage(img, (W - img.width * k) / 2, (W - img.height * k) / 2, img.width * k, img.height * k);
+        const g = ctx.createLinearGradient(0, W * 0.3, 0, W);
+        g.addColorStop(0, "rgba(10,31,31,0)");
+        g.addColorStop(0.55, "rgba(10,31,31,0.8)");
+        g.addColorStop(1, "rgba(10,31,31,0.97)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, W);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, W, W);
+        g.addColorStop(0, "#0A1F1F");
+        g.addColorStop(1, "#0A615F");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, W);
+        ctx.strokeStyle = "rgba(60,198,193,0.10)";
+        ctx.lineWidth = 2;
+        for (let y = 0; y < W + 60; y += 60) for (let x = 0; x < W + 100; x += 100) { ctx.beginPath(); ctx.moveTo(x, y + 60); ctx.lineTo(x + 50, y); ctx.lineTo(x + 100, y + 60); ctx.stroke(); }
+      }
+      ctx.direction = "rtl";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "alphabetic";
+      // Deal badge
+      const badge = dealLabel(listing.deal);
+      ctx.font = font(700, 40);
+      const bw = ctx.measureText(badge).width + 64;
+      ctx.fillStyle = listing.deal === "sale" ? "#19B3AE" : "#2A9A5E";
+      ctx.beginPath(); ctx.roundRect(W - P - bw, P, bw, 76, 38); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillText(badge, W - P - 32, P + 52);
+      // Title, place, price, specs
+      let y = img ? 640 : 430;
+      ctx.fillStyle = "#fff"; ctx.font = font(700, 84);
+      ctx.fillText(`${listing.category} في ${listing.district}`, W - P, y, W - 2 * P);
+      y += 66; ctx.font = font(500, 40); ctx.fillStyle = "#9FE5E1";
+      ctx.fillText(listing.city, W - P, y);
+      y += 110; ctx.font = font(700, 92); ctx.fillStyle = "#fff";
+      ctx.fillText(`${riyalText(listing.price)} ريال${listing.deal === "rent" ? " / سنوياً" : ""}`, W - P, y, W - 2 * P);
+      const sp = [listing.areaSqm && `${listing.areaSqm} م²`, listing.rooms && `${listing.rooms} غرف`, listing.baths && `${listing.baths} دورات مياه`].filter(Boolean).join("   ·   ");
+      if (sp) { y += 70; ctx.font = font(500, 40); ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillText(sp, W - P, y, W - 2 * P); }
+      // Footer
+      ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.fillRect(P, W - 150, W - 2 * P, 2);
+      ctx.font = font(600, 40); ctx.fillStyle = "#fff";
+      ctx.fillText(company, W - P, W - 82, (W - 2 * P) * 0.55);
+      if (listing.contactPhone) { ctx.textAlign = "left"; ctx.direction = "ltr"; ctx.fillText(listing.contactPhone, P, W - 82); }
+      if (listing.adLicense) { ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.font = font(500, 26); ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.fillText(`ترخيص الإعلان ${listing.adLicense}`, W - P, W - 40); }
+      c.toBlob((b) => !stop && onImage(b), "image/png");
+    })();
+    return () => { stop = true; };
+  }, [listing, company, photo]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="card h-fit lg:sticky lg:top-6">
+      <h3 className="mb-3 font-bold">صورة الإعلان</h3>
+      <canvas ref={canvas} width={1080} height={1080} className="aspect-square w-full rounded-xl ring-1 ring-slate-200" aria-label="معاينة صورة الإعلان" />
+      <div className="mt-3 flex flex-wrap gap-2 [&>*]:flex-1">
+        <button className="btn-ghost" onClick={() => input.current?.click()}><ImagePlus className="h-4 w-4" /> {photo ? "تغيير الصورة" : "إضافة صورة العقار"}</button>
+        <button className="btn-primary" onClick={onDownload}><Download className="h-4 w-4" /> تنزيل</button>
+      </div>
+      {photo && <button className="mt-2 w-full text-xs text-slate-400 hover:text-red-600" onClick={() => setPhoto(null)}>إزالة الصورة</button>}
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); e.target.value = ""; }} />
+      <p className="mt-2 text-[11px] text-slate-400">الصورة تبقى في جهازك ولا تُرفع. مقاس 1080×1080 مناسب لإنستقرام وواتساب وX.</p>
+    </section>
+  );
+}
+
+/* ───────── Prices (AI estimate) ───────── */
+
+const TREND = {
+  up: { label: "صاعد", icon: TrendingUp, tone: "text-saudi-300" },
+  flat: { label: "مستقر", icon: Minus, tone: "text-slate-200" },
+  down: { label: "هابط", icon: TrendingDown, tone: "text-red-300" },
+  unknown: { label: "غير واضح", icon: Minus, tone: "text-slate-300" },
+} as const;
+const CONFIDENCE = { low: { label: "ثقة منخفضة", tone: "bg-amber-100 text-amber-800" }, medium: { label: "ثقة متوسطة", tone: "bg-brand-100 text-brand-800" }, high: { label: "ثقة عالية", tone: "bg-saudi-100 text-saudi-700" } } as const;
+
+function useAnalyze() {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [report, setReport] = useState<MarketReport | null>(null);
+  async function run(q: { city: string; district: string; category: string; deal: ListingDeal; fresh?: boolean }) {
+    setBusy(true);
+    setErr(null);
+    try {
+      setReport(await call<typeof q, MarketReport>("analyzeMarket")(q));
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, err, report, setReport, run };
+}
+
+function QueryForm({ withDistrict, busy, onRun }: { withDistrict: boolean; busy: boolean; onRun: (q: { city: string; district: string; category: string; deal: ListingDeal }) => void }) {
+  const [q, setQ] = useState({ city: "الرياض", district: "", category: "شقة", deal: "sale" as ListingDeal });
+  return (
+    <form className={`card grid gap-3 sm:grid-cols-2 ${withDistrict ? "lg:grid-cols-5" : "lg:grid-cols-4"} lg:items-end`} onSubmit={(e) => { e.preventDefault(); onRun(q); }}>
+      <Field label="الصفقة">
+        <select className="input" value={q.deal} onChange={(e) => setQ({ ...q, deal: e.target.value as ListingDeal })}><option value="sale">بيع</option><option value="rent">إيجار</option></select>
+      </Field>
+      <Field label="نوع العقار"><select className="input" value={q.category} onChange={(e) => setQ({ ...q, category: e.target.value })}>{LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+      <Field label="المدينة"><input className="input" list="sa-cities-q" value={q.city} onChange={(e) => setQ({ ...q, city: e.target.value })} required /></Field>
+      {withDistrict && <Field label="الحي"><input className="input" value={q.district} onChange={(e) => setQ({ ...q, district: e.target.value })} placeholder="مثل: النرجس" required /></Field>}
+      <button className="btn-primary h-[42px]" disabled={busy}>{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> يحلّل…</> : <><Sparkles className="h-4 w-4" /> حلّل</>}</button>
+      <datalist id="sa-cities-q">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+    </form>
+  );
+}
+
+function Prices() {
+  const a = useAnalyze();
+  const { rows: history } = useCompanyCollection<MarketReport & { askedAt: number }>("marketReports", [orderBy("askedAt", "desc"), limit(8)]);
+  return (
+    <div className="space-y-6">
+      <QueryForm withDistrict busy={a.busy} onRun={a.run} />
+      {a.busy && <Researching />}
+      <ErrorNote text={a.err} />
+      {a.report && !a.busy && <ReportView r={a.report} onRefresh={() => a.run({ ...a.report!, fresh: true })} />}
+      {history.length > 0 && (
+        <section className="card">
+          <h3 className="mb-3 font-bold">تحليلات سابقة</h3>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {history.map((h) => (
+              <li key={h.id}>
+                <button className="flex w-full items-center justify-between gap-3 py-2.5 text-start hover:text-brand-700" onClick={() => a.setReport(h)}>
+                  <span>{h.category} {h.deal === "sale" ? "للبيع" : "للإيجار"} · {h.district ? `${h.district}، ` : ""}{h.city}</span>
+                  <span className="num shrink-0 text-xs text-slate-400">{new Date(h.askedAt).toLocaleDateString("en-CA")}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Researching() {
+  return (
+    <div className="card flex items-center gap-4">
+      <Loader2 className="h-6 w-6 shrink-0 animate-spin text-brand-500" />
+      <div>
+        <div className="font-semibold">نبحث في مصادر السوق…</div>
+        <div className="text-sm text-slate-500">مؤشرات الصفقات ومنصات الإعلانات والأخبار العقارية. قد يستغرق دقيقة.</div>
+      </div>
+    </div>
+  );
+}
+
+function ReportView({ r, onRefresh }: { r: MarketReport; onRefresh: () => void }) {
+  const t = TREND[r.trend];
+  const unit = r.priceUnit === "sqm" ? "ريال / م²" : "ريال سنوياً";
+  return (
+    <section className="space-y-4">
+      <div className="najdi rounded-3xl bg-ink-900 p-6 text-white sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="text-sm text-slate-400">{r.category} {r.deal === "sale" ? "للبيع" : "للإيجار"} · {r.district ? `حي ${r.district}، ` : ""}{r.city}</div>
+            <div className="mt-1 text-xs text-slate-500">تقدير بالذكاء الاصطناعي من مصادر الويب · <span className="num">{new Date(r.createdAt).toLocaleDateString("en-CA")}</span></div>
+          </div>
+          <span className="flex items-center gap-2"><Badge tone={CONFIDENCE[r.confidence].tone}>{CONFIDENCE[r.confidence].label}</Badge>
+            <button className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white" onClick={onRefresh} title="تحليل جديد" aria-label="تحليل جديد"><RefreshCw className="h-4 w-4" /></button>
+          </span>
+        </div>
+        {r.range ? (
+          <div className="mt-6 grid grid-cols-3 gap-4 text-center">
+            {([["الأدنى", r.range.low], ["المعتاد", r.range.typical], ["الأعلى", r.range.high]] as const).map(([l, v], i) => (
+              <div key={l} className={i === 1 ? "rounded-2xl bg-white/5 py-3 ring-1 ring-white/10" : "py-3"}>
+                <div className="text-xs text-slate-400">{l}</div>
+                <div className={`num mt-1 font-bold ${i === 1 ? "text-3xl text-brand-300" : "text-xl"}`}>{v.toLocaleString("en-US")}</div>
+                <div className="text-[11px] text-slate-500">{unit}</div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-6 text-sm text-amber-300">لم نجد بيانات كافية لنطاق سعري موثوق لهذا الحي.</p>
+        )}
+        <div className={`mt-5 flex items-center gap-2 text-sm font-semibold ${t.tone}`}><t.icon className="h-4 w-4" /> الاتجاه: {t.label} <span className="font-normal text-slate-400">— {r.trendNote}</span></div>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="card space-y-3">
+          <h3 className="font-bold">الخلاصة</h3>
+          <p className="text-sm leading-7 text-slate-600">{r.summary}</p>
+          {r.tips.length > 0 && <ul className="space-y-1.5 text-sm text-slate-600">{r.tips.map((x) => <li key={x} className="flex gap-2"><CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-brand-500" />{x}</li>)}</ul>}
+        </div>
+        <TopDistricts r={r} />
+      </div>
+      {r.sources.length > 0 && (
+        <div className="card">
+          <h3 className="mb-2 font-bold">المصادر</h3>
+          <ul className="space-y-1 text-sm">{r.sources.map((s) => <li key={s.url}><a className="text-brand-700 hover:underline" href={s.url} target="_blank" rel="noreferrer noopener">{s.title}</a></li>)}</ul>
+        </div>
+      )}
+      <p className="text-xs text-slate-400">الأرقام تقديرية للاسترشاد في التسعير، وليست تقييماً معتمداً.</p>
+    </section>
+  );
+}
+
+function TopDistricts({ r }: { r: MarketReport }) {
+  return (
+    <div className="card">
+      <h3 className="mb-3 font-bold">الأحياء الأكثر نشاطاً في {r.city}</h3>
+      {r.topDistricts.length === 0 ? <p className="text-sm text-slate-400">لا بيانات كافية.</p> : (
+        <ol className="space-y-2.5 text-sm">
+          {r.topDistricts.map((d, i) => (
+            <li key={d.name} className="flex gap-3">
+              <span className="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-50 text-xs font-bold text-brand-800">{i + 1}</span>
+              <span><span className="font-semibold">{d.name}</span> <span className="text-slate-500">— {d.note}</span></span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/* ───────── Areas ───────── */
+
+function Areas({ listings }: { listings: WithId<Listing>[] }) {
+  const a = useAnalyze();
+  const [deal, setDeal] = useState<ListingDeal>("sale");
+  const tally = useMemo(() => districtTally(listings, deal), [listings, deal]);
+  return (
+    <div className="space-y-6">
+      <section className="card">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="font-bold">من صفقاتك</h3>
+            <p className="text-xs text-slate-400">العروض التي ضغطت عليها «تمت الصفقة»، حسب الحي</p>
+          </div>
+          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
+            {(["sale", "rent"] as const).map((d) => <button key={d} onClick={() => setDeal(d)} className={`rounded-lg px-3 py-1.5 ${deal === d ? "bg-ink-900 text-white" : "text-slate-500"}`}>{d === "sale" ? "بيع" : "إيجار"}</button>)}
+          </div>
+        </div>
+        {tally.length === 0 ? <p className="text-sm text-slate-400">لا صفقات مغلقة بعد.</p> : (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <BarList rows={tally.slice(0, 8).map((t) => ({ key: `${t.city}|${t.district}`, label: `${t.district}، ${t.city}`, value: t.deals }))} format={(v) => `${v} صفقة`} />
+            <table className="stack w-full">
+              <thead><tr><th className="th">الحي</th><th className="th">الصفقات</th><th className="th">الإجمالي</th>{deal === "sale" && <th className="th">متوسط المتر</th>}</tr></thead>
+              <tbody>
+                {tally.slice(0, 8).map((t) => (
+                  <tr key={`${t.city}|${t.district}`}>
+                    <td className="td font-semibold">{t.district} <span className="font-normal text-slate-400">· {t.city}</span></td>
+                    <td className="td" data-label="الصفقات"><span className="num">{t.deals}</span></td>
+                    <td className="td" data-label="الإجمالي"><Money h={t.value} /></td>
+                    {deal === "sale" && <td className="td" data-label="متوسط المتر">{t.perSqm ? <Money h={t.perSqm} /> : "—"}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+      <div>
+        <h3 className="mb-1 font-bold">السوق في المدينة</h3>
+        <p className="mb-3 text-xs text-slate-400">أكثر الأحياء نشاطاً في الصفقات حسب مصادر الويب (تقدير بالذكاء الاصطناعي)</p>
+        <QueryForm withDistrict={false} busy={a.busy} onRun={a.run} />
+      </div>
+      {a.busy && <Researching />}
+      <ErrorNote text={a.err} />
+      {a.report && !a.busy && <ReportView r={a.report} onRefresh={() => a.run({ ...a.report!, fresh: true })} />}
+    </div>
+  );
+}

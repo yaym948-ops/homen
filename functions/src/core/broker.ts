@@ -1,0 +1,198 @@
+/**
+ * Real-estate broker tools: listing ads for WhatsApp, Instagram and X, and the district tally of
+ * closed deals. Pure functions shared by the web app and the server.
+ */
+
+export type ListingDeal = "sale" | "rent";
+export type ListingStatus = "active" | "closed";
+
+export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس", "أرض", "عمارة", "محل", "مكتب", "استراحة", "مستودع"] as const;
+export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
+
+export interface Listing {
+  deal: ListingDeal;
+  category: string;
+  city: string;
+  district: string;
+  /** Asking price in halalas: the total for a sale, the yearly rent for a lease. */
+  price: number;
+  areaSqm?: number;
+  rooms?: number;
+  baths?: number;
+  /** Short highlights, one per line or comma separated. */
+  features?: string;
+  contactPhone?: string;
+  /** REGA advertising licence number (رقم ترخيص الإعلان), shown on every ad when set. */
+  adLicense?: string;
+  status: ListingStatus;
+  /** Final price in halalas once sold or rented. */
+  closedPrice?: number;
+  closedAt?: number;
+  createdAt: number;
+  createdBy: string;
+}
+
+export type AdPlatform = "whatsapp" | "instagram" | "x";
+export const X_LIMIT = 280;
+
+const DEAL_LABEL: Record<ListingDeal, string> = { sale: "للبيع", rent: "للإيجار" };
+export const dealLabel = (d: ListingDeal) => DEAL_LABEL[d];
+
+/** "1,250,000" from halalas, whole riyals. */
+export const riyalText = (h: number) => Math.round(h / 100).toLocaleString("en-US");
+
+/** A hashtag from Arabic or Latin words: spaces become underscores, punctuation is dropped. */
+export function hashtag(s: string): string {
+  const t = s.trim().replace(/\s+/g, "_").replace(/[^\p{L}\p{N}_]/gu, "");
+  return t ? `#${t}` : "";
+}
+
+function featureList(f?: string): string[] {
+  return (f || "")
+    .split(/[\n،,]+/)
+    .map((x) => x.trim())
+    .filter(Boolean)
+    .slice(0, 6);
+}
+
+export function adTitle(l: Pick<Listing, "deal" | "category" | "district" | "city">): string {
+  return `${DEAL_LABEL[l.deal]}: ${l.category} في ${l.district}، ${l.city}`;
+}
+
+function priceLine(l: Listing): string {
+  return `${riyalText(l.price)} ريال${l.deal === "rent" ? " سنوياً" : ""}`;
+}
+
+function specs(l: Listing): string[] {
+  const out: string[] = [];
+  if (l.areaSqm) out.push(`${l.areaSqm} م²`);
+  if (l.rooms) out.push(`${l.rooms} غرف`);
+  if (l.baths) out.push(`${l.baths} دورات مياه`);
+  return out;
+}
+
+export function adHashtags(l: Listing): string[] {
+  const tags = [hashtag(`عقارات ${l.city}`), hashtag(`${l.category} ${DEAL_LABEL[l.deal]}`), hashtag(`${l.category} ${l.city}`), hashtag(`حي ${l.district.replace(/^حي\s+/, "")}`), "#عقار", "#السعودية"];
+  return [...new Set(tags.filter(Boolean))];
+}
+
+/** Ready-to-post text for one platform. `company` signs the ad. */
+export function adText(l: Listing, platform: AdPlatform, company?: string): string {
+  const feats = featureList(l.features);
+  const sp = specs(l);
+  const licence = l.adLicense ? `رقم ترخيص الإعلان: ${l.adLicense}` : "";
+  if (platform === "whatsapp") {
+    return [
+      `🏠 *${adTitle(l)}*`,
+      "",
+      `💰 السعر: *${priceLine(l)}*`,
+      l.areaSqm ? `📐 المساحة: ${l.areaSqm} م²` : "",
+      l.rooms || l.baths ? `🛏️ ${[l.rooms ? `${l.rooms} غرف` : "", l.baths ? `${l.baths} دورات مياه` : ""].filter(Boolean).join(" · ")}` : "",
+      ...feats.map((f) => `✅ ${f}`),
+      "",
+      l.contactPhone ? `📞 للتواصل: ${l.contactPhone}` : "",
+      company ? `🏢 ${company}` : "",
+      licence,
+    ]
+      .filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0))
+      .join("\n")
+      .trim();
+  }
+  if (platform === "instagram") {
+    return [
+      `🏠 ${adTitle(l)}`,
+      "",
+      `💰 ${priceLine(l)}`,
+      sp.length ? `📐 ${sp.join(" · ")}` : "",
+      ...feats.map((f) => `▫️ ${f}`),
+      "",
+      l.contactPhone ? `📞 ${l.contactPhone}` : "",
+      company ? `🏢 ${company}` : "",
+      licence,
+      "",
+      adHashtags(l).join(" "),
+    ]
+      .filter((x, i, a) => x !== "" || (a[i - 1] !== "" && i > 0))
+      .join("\n")
+      .trim();
+  }
+  // X: one short post within the character limit; hashtags are dropped first, then features.
+  const head = `🏠 ${adTitle(l)}`;
+  const body = [`💰 ${priceLine(l)}`, sp.length ? sp.join(" | ") : "", l.contactPhone ? `📞 ${l.contactPhone}` : "", licence].filter(Boolean);
+  const tags = adHashtags(l).slice(0, 3).join(" ");
+  const feat = feats.slice(0, 2).join("، ");
+  for (const parts of [[head, ...body, feat, tags], [head, ...body, tags], [head, ...body]]) {
+    const t = parts.filter(Boolean).join("\n");
+    if ([...t].length <= X_LIMIT) return t;
+  }
+  return [...[head, ...body].join("\n")].slice(0, X_LIMIT).join("");
+}
+
+/** Share links that open each app with the text filled in (the user picks the group or channel). */
+export function shareUrl(platform: "whatsapp" | "x", text: string): string {
+  return platform === "whatsapp" ? `https://wa.me/?text=${encodeURIComponent(text)}` : `https://x.com/intent/post?text=${encodeURIComponent(text)}`;
+}
+
+export interface DistrictTally {
+  district: string;
+  city: string;
+  deals: number;
+  /** Sum of closed prices, halalas. */
+  value: number;
+  /** Average price per m² for sales with an area, halalas; null when none. */
+  perSqm: number | null;
+}
+
+/** Closed deals grouped by district, most deals first (ties: higher value first). */
+export function districtTally(listings: Listing[], deal?: ListingDeal): DistrictTally[] {
+  const map = new Map<string, DistrictTally & { sqmSum: number; sqmPrice: number }>();
+  for (const l of listings) {
+    if (l.status !== "closed" || (deal && l.deal !== deal)) continue;
+    const key = `${l.city}|${l.district}`;
+    const t = map.get(key) || { district: l.district, city: l.city, deals: 0, value: 0, perSqm: null, sqmSum: 0, sqmPrice: 0 };
+    const price = l.closedPrice ?? l.price;
+    t.deals += 1;
+    t.value += price;
+    if (l.deal === "sale" && l.areaSqm) {
+      t.sqmSum += l.areaSqm;
+      t.sqmPrice += price;
+    }
+    map.set(key, t);
+  }
+  return [...map.values()]
+    .map(({ sqmSum, sqmPrice, ...t }) => ({ ...t, perSqm: sqmSum ? Math.round(sqmPrice / sqmSum) : null }))
+    .sort((a, b) => b.deals - a.deals || b.value - a.value);
+}
+
+/* ───────── Market analysis (AI estimate) ───────── */
+
+export interface MarketRange {
+  low: number;
+  typical: number;
+  high: number;
+}
+
+/** What the analysis returns; amounts in whole riyals. */
+export interface MarketReport {
+  city: string;
+  district: string;
+  category: string;
+  deal: ListingDeal;
+  summary: string;
+  /** Sale: riyals per m². Rent: yearly rent in riyals for a typical unit. */
+  priceUnit: "sqm" | "annual";
+  range: MarketRange | null;
+  trend: "up" | "flat" | "down" | "unknown";
+  trendNote: string;
+  topDistricts: { name: string; note: string }[];
+  tips: string[];
+  confidence: "low" | "medium" | "high";
+  sources: { title: string; url: string }[];
+  createdAt: number;
+}
+
+/** Cache key for one question, so the same area is not researched twice in a week. */
+export function marketKey(q: { city: string; district: string; category: string; deal: ListingDeal }): string {
+  const n = (s: string) => s.trim().replace(/\s+/g, " ").replace(/^حي\s+/, "");
+  return [q.deal, n(q.city), n(q.district) || "*", n(q.category)].join("|");
+}

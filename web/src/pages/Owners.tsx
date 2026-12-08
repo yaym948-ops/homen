@@ -4,7 +4,7 @@ import { ReadDocButton, readFile } from "../components/ReadDoc";
 import type { InvoiceDraft } from "../../../functions/src/core/docread";
 import { ArrowLeft, Banknote, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, ScanText, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { call, db, errorText, storage } from "../lib/firebase";
 import {
@@ -32,7 +32,9 @@ const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.s
 export function Owners() {
   const { rows: owners, loading } = useCompanyCollection<OwnerAccount>("owners");
   const { rows: properties } = useCompanyCollection<Property>("properties");
-  const [edit, setEdit] = useState<WithId<OwnerAccount> | "new" | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [edit, setEditState] = useState<WithId<OwnerAccount> | "new" | null>(params.get("new") === "1" ? "new" : null);
+  const setEdit = (v: WithId<OwnerAccount> | "new" | null) => { setEditState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
   const unassigned = properties.filter((p) => !p.ownerId || !owners.some((o) => o.id === p.ownerId));
   return (
     <div>

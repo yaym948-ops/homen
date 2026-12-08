@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { adHashtags, adText, districtTally, hashtag, marketKey, shareUrl, X_LIMIT, type Listing } from "../src/core/broker";
+
+const base: Listing = {
+  deal: "sale", category: "فيلا", city: "الرياض", district: "الملقا", price: 250_000_000, areaSqm: 400, rooms: 5, baths: 6,
+  features: "مسبح، مجلس رجال\nقريبة من الخدمات", contactPhone: "0551234567", adLicense: "7200123456", status: "active", createdAt: 1, createdBy: "u",
+};
+
+describe("broker ads", () => {
+  it("hashtags drop punctuation and join words", () => {
+    expect(hashtag("عقارات الرياض")).toBe("#عقارات_الرياض");
+    expect(hashtag(" حي النرجس! ")).toBe("#حي_النرجس");
+    expect(hashtag("  ")).toBe("");
+  });
+  it("whatsapp ad has bold title, price, features, contact and licence", () => {
+    const t = adText(base, "whatsapp", "شركة الديار");
+    expect(t.startsWith("🏠 *للبيع: فيلا في الملقا، الرياض*")).toBe(true);
+    expect(t).toContain("*2,500,000 ريال*");
+    expect(t).toContain("✅ مسبح");
+    expect(t).toContain("✅ قريبة من الخدمات");
+    expect(t).toContain("📞 للتواصل: 0551234567");
+    expect(t).toContain("رقم ترخيص الإعلان: 7200123456");
+    expect(t).not.toMatch(/\n\n\n/);
+  });
+  it("rent shows yearly price; instagram carries hashtags", () => {
+    const t = adText({ ...base, deal: "rent", price: 6_000_000 }, "instagram");
+    expect(t).toContain("60,000 ريال سنوياً");
+    expect(t).toContain("#عقارات_الرياض");
+    expect(t).toContain("#فيلا_للإيجار");
+    expect(adHashtags(base)).toContain("#حي_الملقا");
+  });
+  it("x post stays within the limit", () => {
+    const long = { ...base, features: "ميزة طويلة جداً ".repeat(40) };
+    for (const l of [base, long]) expect([...adText(l, "x", "شركة")].length).toBeLessThanOrEqual(X_LIMIT);
+    expect(adText(base, "x")).toContain("2,500,000 ريال");
+  });
+  it("optional fields are left out cleanly", () => {
+    const t = adText({ ...base, areaSqm: undefined, rooms: undefined, baths: undefined, features: "", contactPhone: undefined, adLicense: undefined }, "whatsapp");
+    expect(t).not.toContain("📐");
+    expect(t).not.toContain("📞");
+    expect(t).not.toContain("ترخيص");
+  });
+  it("share urls encode the text", () => {
+    expect(shareUrl("whatsapp", "أ ب")).toBe("https://wa.me/?text=%D8%A3%20%D8%A8");
+    expect(shareUrl("x", "a&b")).toBe("https://x.com/intent/post?text=a%26b");
+  });
+});
+
+describe("district tally", () => {
+  it("counts closed deals per district with price per m²", () => {
+    const rows: Listing[] = [
+      { ...base, status: "closed", closedPrice: 200_000_000, areaSqm: 400 },
+      { ...base, status: "closed", price: 100_000_000, areaSqm: 200 },
+      { ...base, status: "closed", district: "النرجس", areaSqm: undefined },
+      { ...base, status: "active", district: "العليا" },
+      { ...base, status: "closed", deal: "rent", district: "العليا", price: 5_000_000 },
+    ];
+    const t = districtTally(rows, "sale");
+    expect(t.map((x) => x.district)).toEqual(["الملقا", "النرجس"]);
+    expect(t[0]).toMatchObject({ deals: 2, value: 300_000_000, perSqm: 500_000 });
+    expect(t[1].perSqm).toBeNull();
+    expect(districtTally(rows).length).toBe(3);
+  });
+  it("market key normalises the district", () => {
+    expect(marketKey({ deal: "sale", city: " الرياض", district: "حي  الملقا", category: "فيلا" })).toBe("sale|الرياض|الملقا|فيلا");
+    expect(marketKey({ deal: "rent", city: "جدة", district: "", category: "شقة" })).toBe("rent|جدة|*|شقة");
+  });
+});

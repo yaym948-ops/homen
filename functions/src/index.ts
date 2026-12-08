@@ -47,3 +47,4 @@ export { companySubCheckout, companySubConfirm, companySubAttach, companySubRefu
 export { readDocument, adminSaveAiKey } from "./docread";
 export { onReceiptReceived, decidePaymentClaim } from "./receipts";
 export { reconcileBank, confirmBankLine } from "./bank";
+export { analyzeMarket } from "./market";

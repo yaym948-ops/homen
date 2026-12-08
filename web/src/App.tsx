@@ -23,6 +23,7 @@ import { Messages } from "./pages/Services";
 import { Settings } from "./pages/Settings";
 import { Units } from "./pages/Units";
 import { OwnerDetail, Owners } from "./pages/Owners";
+import { Broker } from "./pages/Broker";
 import { AdminCare } from "./pages/AdminCare";
 import { Subscription, SubscriptionPaid } from "./pages/Subscription";
 import { AdminSubscriptions } from "./pages/AdminSubscriptions";
@@ -134,6 +135,7 @@ export function App() {
         <Route path="extensions" element={<Navigate to="/payments?tab=extensions" replace />} />
         <Route path="units" element={<Units />} />
         <Route path="owners" element={<Owners />} />
+        <Route path="broker" element={<Broker />} />
         <Route path="data" element={<DataIO />} />
         <Route path="owners/:id" element={<OwnerDetail />} />
         <Route path="messages" element={<Messages />} />

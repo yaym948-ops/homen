@@ -1,7 +1,7 @@
 import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { db, errorText, storage } from "../lib/firebase";
 import {
@@ -28,7 +28,10 @@ const CONTRACT_STATUS = { active: "ساري", ended: "منتهٍ", terminated: "
 
 export function Contracts() {
   const { rows, loading } = useCompanyCollection<Contract>("contracts", [orderBy("createdAt", "desc")]);
-  const [open, setOpen] = useState(false);
+  // ?new=1 (the dashboard shortcut) opens the form straight away.
+  const [params, setParams] = useSearchParams();
+  const [open, setOpenState] = useState(params.get("new") === "1");
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
   const [q, setQ] = useState("");
   const list = rows.filter((c) => !q || `${c.tenantName} ${c.unitName} ${c.tenantPhone} ${c.ejarNumber ?? ""}`.includes(q));
   return (

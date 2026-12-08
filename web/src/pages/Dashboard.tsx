@@ -1,4 +1,5 @@
 import { limit, orderBy, where } from "firebase/firestore";
+import { FilePlus2, Megaphone, UserPlus } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge, Money, PageHeader, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, addDays, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
@@ -8,9 +9,20 @@ import { useSession } from "../lib/session";
 export function Dashboard() {
   const { profile } = useSession();
   const staff = profile?.role === "admin" || profile?.role === "agent" || profile?.role === "owner";
+  const agent = profile?.role === "admin" || profile?.role === "agent";
   return (
     <div>
-      <PageHeader title={`أهلاً ${profile?.name ?? ""}`} subtitle={`اليوم ${todayRiyadh()}`} />
+      <PageHeader
+        title={`أهلاً ${profile?.name ?? ""}`}
+        subtitle={`اليوم ${todayRiyadh()}`}
+        actions={agent && (
+          <>
+            <Link to="/contracts?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> عقد جديد</Link>
+            <Link to="/owners?new=1" className="btn-ghost"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
+            <Link to="/broker?new=1" className="btn-ghost"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
+          </>
+        )}
+      />
       {staff && <RentOverview canSeeExtensions={profile?.role !== "owner"} />}
     </div>
   );
