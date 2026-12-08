@@ -196,3 +196,57 @@ export function marketKey(q: { city: string; district: string; category: string;
   const n = (s: string) => s.trim().replace(/\s+/g, " ").replace(/^حي\s+/, "");
   return [q.deal, n(q.city), n(q.district) || "*", n(q.category)].join("|");
 }
+
+/* ───────── Leads (interested buyers and tenants) ───────── */
+
+export type LeadStatus = "new" | "contacted" | "closed";
+
+export interface Lead {
+  name: string;
+  phone: string;
+  deal: ListingDeal;
+  city: string;
+  /** Empty = any type. */
+  categories: string[];
+  /** Wanted districts; empty = anywhere in the city. */
+  districts: string[];
+  /** Budget in halalas (sale: total, rent: yearly); 0 = no bound. */
+  budgetMin: number;
+  budgetMax: number;
+  notes?: string;
+  status: LeadStatus;
+  createdAt: number;
+  createdBy: string;
+}
+
+/** How far above the budget a listing may be priced and still be suggested (negotiation room). */
+export const BUDGET_STRETCH = 0.1;
+
+const norm = (s: string) => s.trim().replace(/^حي\s+/, "").replace(/\s+/g, " ");
+
+/** Splits "النرجس، الملقا, حي العارض" into clean district names. */
+export function parseDistricts(s: string): string[] {
+  return [...new Set(s.split(/[\n،,]+/).map(norm).filter(Boolean))];
+}
+
+/** Whether an active listing fits what a lead is looking for. */
+export function matchesLead(l: Listing, lead: Lead): boolean {
+  if (l.status !== "active" || lead.status === "closed") return false;
+  if (l.deal !== lead.deal || norm(l.city) !== norm(lead.city)) return false;
+  if (lead.categories.length && !lead.categories.includes(l.category)) return false;
+  if (lead.districts.length && !lead.districts.map(norm).includes(norm(l.district))) return false;
+  if (lead.budgetMax > 0 && l.price > lead.budgetMax * (1 + BUDGET_STRETCH)) return false;
+  if (lead.budgetMin > 0 && l.price < lead.budgetMin) return false;
+  return true;
+}
+
+/** A short personal message to send one listing to one lead, followed by the WhatsApp ad. */
+export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: string): string {
+  const first = lead.name.trim().split(/\s+/)[0] || "";
+  return `السلام عليكم ${first}،\nعندنا عرض يناسب طلبك:\n\n${adText(l, "whatsapp", company)}`;
+}
+
+/** WhatsApp link to a lead's own number with the message ready. */
+export function leadWhatsAppUrl(phone: string, text: string): string {
+  return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}

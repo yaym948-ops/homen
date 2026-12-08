@@ -1,5 +1,5 @@
-import { addDoc, collection, deleteDoc, doc, limit, orderBy, updateDoc } from "firebase/firestore";
-import { BarChart3, CheckCircle2, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { addDoc, arrayUnion, collection, deleteDoc, doc, limit, orderBy, updateDoc } from "firebase/firestore";
+import { BarChart3, CheckCircle2, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
@@ -7,6 +7,12 @@ import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../com
 import {
   LISTING_CATEGORIES,
   SAUDI_CITIES,
+  leadMessage,
+  leadWhatsAppUrl,
+  matchesLead,
+  parseDistricts,
+  type Lead,
+  type LeadStatus,
   adText,
   adTitle,
   dealLabel,
@@ -25,6 +31,7 @@ import { useSession } from "../lib/session";
 
 const TABS = [
   { key: "listings", label: "العروض", icon: Megaphone },
+  { key: "leads", label: "العملاء المهتمون", icon: Users },
   { key: "ads", label: "الإعلانات", icon: Share2 },
   { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
   { key: "areas", label: "المناطق الأكثر مبيعاً", icon: MapPin },
@@ -36,6 +43,7 @@ export function Broker() {
   const tab = (TABS.find((t) => t.key === params.get("tab"))?.key || "listings") as Tab;
   const go = (t: Tab, extra: Record<string, string> = {}) => setParams({ ...(t === "listings" ? {} : { tab: t }), ...extra });
   const { rows: listings, loading } = useCompanyCollection<Listing>("listings", [orderBy("createdAt", "desc")]);
+  const { rows: leads, loading: leadsLoading } = useCompanyCollection<LeadDoc>("leads", [orderBy("createdAt", "desc")]);
   return (
     <div>
       <PageHeader title="الوسيط العقاري" subtitle="عروضك، وإعلانات جاهزة للنشر، وتحليل أسعار المناطق" />
@@ -46,7 +54,8 @@ export function Broker() {
           </button>
         ))}
       </div>
-      {tab === "listings" && <Listings listings={listings} loading={loading} startNew={params.get("new") === "1"} onAd={(id) => go("ads", { id })} />}
+      {tab === "listings" && <Listings listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
+      {tab === "leads" && <Leads leads={leads} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices />}
       {tab === "areas" && <Areas listings={listings} />}
@@ -56,7 +65,7 @@ export function Broker() {
 
 /* ───────── Listings ───────── */
 
-function Listings({ listings, loading, startNew, onAd }: { listings: WithId<Listing>[]; loading: boolean; startNew: boolean; onAd: (id: string) => void }) {
+function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
@@ -95,6 +104,11 @@ function Listings({ listings, loading, startNew, onAd }: { listings: WithId<List
               <p className="text-sm text-slate-500">{l.city}</p>
               <div className="mt-3 text-xl font-bold"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               <div className="mt-1 text-xs text-slate-500">{[l.areaSqm && `${l.areaSqm} م²`, l.rooms && `${l.rooms} غرف`, l.baths && `${l.baths} دورات مياه`].filter(Boolean).join(" · ")}</div>
+              {(() => { const n = leads.filter((x) => matchesLead(l, x)).length; return n > 0 && (
+                <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>
+                  <Users className="h-3.5 w-3.5" /> <span className="num">{n}</span> {n === 1 ? "عميل يناسبه هذا العرض" : "عملاء يناسبهم هذا العرض"}
+                </button>
+              ); })()}
               <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4 [&>*]:flex-1">
                 <button className="btn-brand px-3 py-2" onClick={() => onAd(l.id)}><Megaphone className="h-4 w-4" /> الإعلان</button>
                 {l.status === "active" ? (
@@ -212,6 +226,178 @@ function CloseDeal({ listing, onClose }: { listing: WithId<Listing>; onClose: ()
         <ErrorNote text={err} />
         <button className="btn-primary w-full">حفظ الصفقة</button>
       </form>
+    </Modal>
+  );
+}
+
+/* ───────── Leads ───────── */
+
+type LeadDoc = Lead & { sentListings?: string[] };
+const LEAD_STATUS: Record<LeadStatus, { label: string; tone: string }> = {
+  new: { label: "جديد", tone: "bg-brand-50 text-brand-800" },
+  contacted: { label: "تم التواصل", tone: "bg-saudi-50 text-saudi-700" },
+  closed: { label: "مغلق", tone: "bg-slate-100 text-slate-500" },
+};
+const budgetText = (l: Lead) =>
+  l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
+
+function Leads({ leads, listings, loading, listingId, onAll }: { leads: WithId<LeadDoc>[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; onAll: () => void }) {
+  const { cid, company } = useSession();
+  const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
+  const [show, setShow] = useState<"open" | "closed">("open");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const focus = listings.find((l) => l.id === listingId);
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : leads.filter((x) => (show === "closed") === (x.status === "closed"));
+
+  async function sent(lead: WithId<LeadDoc>, listing: WithId<Listing>) {
+    await updateDoc(doc(db, "companies", cid!, "leads", lead.id), { sentListings: arrayUnion(listing.id), ...(lead.status === "new" ? { status: "contacted" } : {}) });
+  }
+  async function remove(lead: WithId<LeadDoc>) {
+    if (confirm(`حذف العميل «${lead.name}»؟`)) await deleteDoc(doc(db, "companies", cid!, "leads", lead.id));
+  }
+  const SendLink = ({ lead, listing }: { lead: WithId<LeadDoc>; listing: WithId<Listing> }) => {
+    const done = lead.sentListings?.includes(listing.id);
+    return (
+      <a className={done ? "btn-ghost px-3 py-1.5 text-xs" : "btn-saudi px-3 py-1.5 text-xs"} href={leadWhatsAppUrl(lead.phone, leadMessage(listing, lead, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => sent(lead, listing)}>
+        <MessageCircle className="h-3.5 w-3.5" /> {done ? "أُرسل · إرسال مجدداً" : "إرسال على واتساب"}
+      </a>
+    );
+  };
+
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        {focus ? (
+          <div className="text-sm">
+            <span className="text-slate-500">عملاء يناسبهم: </span><span className="font-bold">{adTitle(focus)}</span>
+            <button className="ms-3 font-semibold text-brand-700" onClick={onAll}>كل العملاء</button>
+          </div>
+        ) : (
+          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
+            {(["open", "closed"] as const).map((s) => (
+              <button key={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>
+                {s === "open" ? "يبحثون الآن" : "مغلق"} <span className="num">({leads.filter((x) => (s === "closed") === (x.status === "closed")).length})</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> عميل جديد</button>
+      </div>
+      {!loading && rows.length === 0 ? (
+        <Empty>{focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
+      ) : (
+        <div className="space-y-3">
+          {rows.map((lead) => {
+            const matches = listings.filter((l) => matchesLead(l, lead));
+            const expanded = openId === lead.id || !!focus;
+            return (
+              <article key={lead.id} className="card">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-bold">{lead.name}</h3>
+                      <Badge tone={LEAD_STATUS[lead.status].tone}>{LEAD_STATUS[lead.status].label}</Badge>
+                    </div>
+                    <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />+{lead.phone}</a>
+                    <p className="mt-2 text-sm text-slate-600">
+                      يريد {lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} {dealLabel(lead.deal)} في {lead.districts.length ? lead.districts.join("، ") : "أي حي"} · {lead.city} · <span className="num">{budgetText(lead)}</span>
+                    </p>
+                    {lead.notes && <p className="mt-1 text-xs text-slate-400">{lead.notes}</p>}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {focus ? <SendLink lead={lead} listing={focus} /> : (
+                      <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? null : lead.id)} disabled={!matches.length}>
+                        <span className="num">{matches.length}</span> عرض مناسب
+                      </button>
+                    )}
+                    <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(lead)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
+                    <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" onClick={() => remove(lead)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
+                  </div>
+                </div>
+                {!focus && expanded && matches.length > 0 && (
+                  <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                    {matches.map((l) => (
+                      <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+                        <span>{l.category} في {l.district} · <Money h={l.price} />{l.deal === "rent" && <span className="text-slate-400"> سنوياً</span>}</span>
+                        <SendLink lead={lead} listing={l} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {edit && <LeadForm lead={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+    </>
+  );
+}
+
+function LeadForm({ lead, onClose }: { lead: WithId<LeadDoc> | null; onClose: () => void }) {
+  const { cid, user } = useSession();
+  const [f, setF] = useState(() => ({
+    name: lead?.name ?? "", phone: lead ? `+${lead.phone}` : "", deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
+    categories: lead?.categories ?? ([] as string[]), districts: lead?.districts.join("، ") ?? "",
+    budgetMin: lead?.budgetMin ? String(lead.budgetMin / 100) : "", budgetMax: lead?.budgetMax ? String(lead.budgetMax / 100) : "",
+    notes: lead?.notes ?? "", status: lead?.status ?? ("new" as LeadStatus),
+  }));
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const toggle = (c: string) => setF({ ...f, categories: f.categories.includes(c) ? f.categories.filter((x) => x !== c) : [...f.categories, c] });
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const phone = normalizePhone(f.phone);
+    if (!phone) return setErr("رقم الجوال غير صحيح");
+    const budgetMin = f.budgetMin.trim() ? toHalalas(f.budgetMin) : 0;
+    const budgetMax = f.budgetMax.trim() ? toHalalas(f.budgetMax) : 0;
+    if (budgetMin < 0 || budgetMax < 0 || (budgetMax && budgetMin > budgetMax)) return setErr("الميزانية غير صحيحة");
+    const data = { name: f.name.trim(), phone, deal: f.deal, city: f.city.trim(), categories: f.categories, districts: parseDistricts(f.districts), budgetMin, budgetMax, notes: f.notes.trim(), status: f.status };
+    setBusy(true);
+    setErr(null);
+    try {
+      if (lead) await updateDoc(doc(db, "companies", cid!, "leads", lead.id), data);
+      else await addDoc(collection(db, "companies", cid!, "leads"), { ...data, createdAt: Date.now(), createdBy: user!.uid });
+      onClose();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal open title={lead ? "تعديل العميل" : "عميل جديد"} onClose={onClose} wide>
+      <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={80} /></Field>
+        <Field label="الجوال"><input className="input num" inputMode="tel" placeholder="05XXXXXXXX" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required /></Field>
+        <Field label="يبحث عن">
+          <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+            {(["sale", "rent"] as const).map((d) => <button type="button" key={d} onClick={() => setF({ ...f, deal: d })} className={`flex-1 rounded-lg py-2 ${f.deal === d ? "bg-white text-ink-900 shadow-sm" : "text-slate-500"}`}>{d === "sale" ? "شراء" : "استئجار"}</button>)}
+          </div>
+        </Field>
+        <Field label="المدينة"><input className="input" list="sa-cities-l" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} required /></Field>
+        <div className="sm:col-span-2">
+          <span className="label">نوع العقار <span className="font-normal text-slate-400">(بدون اختيار = أي نوع)</span></span>
+          <div className="flex flex-wrap gap-2">
+            {LISTING_CATEGORIES.map((c) => <button type="button" key={c} onClick={() => toggle(c)} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.categories.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>)}
+          </div>
+        </div>
+        <div className="sm:col-span-2">
+          <Field label="الأحياء المطلوبة" hint="افصل بينها بفاصلة. فارغ = أي حي في المدينة"><input className="input" value={f.districts} onChange={(e) => setF({ ...f, districts: e.target.value })} placeholder="النرجس، الملقا" /></Field>
+        </div>
+        <Field label={f.deal === "sale" ? "الميزانية من (ريال)" : "الإيجار السنوي من (ريال)"}><input className="input num" inputMode="decimal" value={f.budgetMin} onChange={(e) => setF({ ...f, budgetMin: e.target.value })} /></Field>
+        <Field label="إلى (ريال)" hint="نقترح ما يزيد عليها حتى 10% للتفاوض"><input className="input num" inputMode="decimal" value={f.budgetMax} onChange={(e) => setF({ ...f, budgetMax: e.target.value })} /></Field>
+        <div className="sm:col-span-2"><Field label="ملاحظات"><textarea className="input min-h-[70px]" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field></div>
+        {lead && (
+          <Field label="الحالة">
+            <select className="input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as LeadStatus })}>{(Object.keys(LEAD_STATUS) as LeadStatus[]).map((k) => <option key={k} value={k}>{LEAD_STATUS[k].label}</option>)}</select>
+          </Field>
+        )}
+        <div className="space-y-3 sm:col-span-2">
+          <ErrorNote text={err} />
+          <button className="btn-primary w-full" disabled={busy}>{busy ? "جارٍ الحفظ…" : "حفظ العميل"}</button>
+        </div>
+      </form>
+      <datalist id="sa-cities-l">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
     </Modal>
   );
 }

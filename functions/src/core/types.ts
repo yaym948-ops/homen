@@ -310,4 +310,4 @@ export interface PaymentClaim {
   decidedBy?: string;
 }
 
-export type { Listing, ListingDeal, ListingStatus, MarketReport, MarketRange, DistrictTally, AdPlatform } from "./broker";
+export type { Listing, ListingDeal, ListingStatus, MarketReport, MarketRange, DistrictTally, AdPlatform, Lead, LeadStatus } from "./broker";

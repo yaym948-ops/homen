@@ -66,3 +66,31 @@ describe("district tally", () => {
     expect(marketKey({ deal: "rent", city: "جدة", district: "", category: "شقة" })).toBe("rent|جدة|*|شقة");
   });
 });
+
+import { leadMessage, leadWhatsAppUrl, matchesLead, parseDistricts, type Lead } from "../src/core/broker";
+
+describe("leads", () => {
+  const lead: Lead = { name: "فهد العتيبي", phone: "966551112222", deal: "sale", city: "الرياض", categories: ["فيلا"], districts: ["الملقا", "النرجس"], budgetMin: 0, budgetMax: 240_000_000, status: "new", createdAt: 1, createdBy: "u" };
+  it("parses districts", () => {
+    expect(parseDistricts("حي النرجس، الملقا ,  الملقا\nالعارض")).toEqual(["النرجس", "الملقا", "العارض"]);
+  });
+  it("matches on deal, city, type, district and budget with 10% room", () => {
+    expect(matchesLead(base, lead)).toBe(true); // 2.5M vs 2.4M budget: within 10%
+    expect(matchesLead({ ...base, price: 270_000_000 }, lead)).toBe(false);
+    expect(matchesLead({ ...base, district: "حي العليا" }, lead)).toBe(false);
+    expect(matchesLead({ ...base, district: "حي الملقا" }, lead)).toBe(true);
+    expect(matchesLead({ ...base, category: "شقة" }, lead)).toBe(false);
+    expect(matchesLead(base, { ...lead, categories: [], districts: [] })).toBe(true);
+    expect(matchesLead({ ...base, deal: "rent" }, lead)).toBe(false);
+    expect(matchesLead({ ...base, status: "closed" }, lead)).toBe(false);
+    expect(matchesLead(base, { ...lead, status: "closed" })).toBe(false);
+    expect(matchesLead(base, { ...lead, budgetMin: 300_000_000, budgetMax: 0 })).toBe(false);
+    expect(matchesLead(base, { ...lead, budgetMax: 0 })).toBe(true);
+  });
+  it("message greets by first name and carries the ad", () => {
+    const m = leadMessage(base, lead, "الديار");
+    expect(m.startsWith("السلام عليكم فهد،")).toBe(true);
+    expect(m).toContain("*للبيع: فيلا في الملقا، الرياض*");
+    expect(leadWhatsAppUrl("+966 55 111 2222", "مرحبا")).toBe("https://wa.me/966551112222?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7");
+  });
+});

@@ -119,6 +119,17 @@ service cloud.firestore {
           && request.resource.data.price is int && request.resource.data.price > 0
           && request.resource.data.city is string && request.resource.data.district is string;
       }
+      // Interested buyers and tenants (broker leads); budgets in halalas.
+      match /leads/{id} {
+        allow read: if staff(cid);
+        allow delete: if staff(cid) && writable(cid);
+        allow create, update: if staff(cid) && writable(cid)
+          && request.resource.data.deal in ['sale', 'rent']
+          && request.resource.data.status in ['new', 'contacted', 'closed']
+          && request.resource.data.name is string && request.resource.data.phone is string
+          && request.resource.data.budgetMin is int && request.resource.data.budgetMax is int
+          && request.resource.data.categories is list && request.resource.data.districts is list;
+      }
       // Market analyses asked by the company: written by the server only.
       match /marketReports/{id} { allow read: if member(cid); allow write: if false; }
       match /owners/{id} {
