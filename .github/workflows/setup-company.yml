@@ -1,6 +1,7 @@
 name: Create company
 
 # By hand: adds a property company and its admin without Cloud Functions (works on the free plan).
+# If a company with this exact name exists, the account joins it as an admin.
 # The admin has no password; they set one with «نسيت كلمة المرور؟» on the login page.
 
 on:
@@ -10,7 +11,7 @@ on:
         description: "Company admin email"
         required: true
       company:
-        description: "Company name"
+        description: "Company name (an existing name joins that company)"
         required: true
       name:
         description: "Admin name"

@@ -1,5 +1,6 @@
-// Creates a property company and its admin without the adminCreateCompany function (which needs
-// the Blaze plan). Run by .github/workflows/setup-company.yml with the deploy key. The admin gets
+// Creates a property company and its admin without Cloud Functions (adminCreateCompany / addMember
+// need the Blaze plan). If exactly one company already has this name, the account joins it as an
+// admin instead. Run by .github/workflows/setup-company.yml with the deploy key. The admin gets
 // no password: they set one with «نسيت كلمة المرور؟» on the login page.
 // Usage: node scripts/setup-company.mjs <project> <adminEmail> <companyName> [adminName]
 
@@ -39,6 +40,16 @@ if (user) {
   }
 } else user = await auth.createUser({ email, displayName: adminName });
 
+const same = await db.collection("companies").where("name", "==", companyName).get();
+if (same.size > 1) {
+  console.log("::error::Several companies have this name. Rename one first.");
+  process.exit(1);
+}
+if (same.size === 1) {
+  await db.collection("users").doc(user.uid).set({ companyId: same.docs[0].id, role: "admin", name: adminName, email });
+  console.log("Joined the existing company as its admin. Next: open the login page, choose «نسيت كلمة المرور؟», and set a password from the email.");
+  process.exit(0);
+}
 const ref = db.collection("companies").doc();
 await ref.set({
   name: companyName,

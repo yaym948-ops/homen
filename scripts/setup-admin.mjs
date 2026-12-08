@@ -1,4 +1,5 @@
-// Creates the first system admin without the setupPlatform function (which needs the Blaze plan).
+// Creates a system admin without Cloud Functions (setupPlatform / addPlatformAdmin need the Blaze
+// plan): the first one, or another one once the platform is set up.
 // Run by .github/workflows/setup-admin.yml with the deploy key. The account gets no password: its
 // owner sets one with "نسيت كلمة المرور؟" on the login page, so no password passes through here.
 // Usage: node scripts/setup-admin.mjs <project> <email> <name>
@@ -44,15 +45,13 @@ else {
 }
 
 const setup = db.collection("platform").doc("setup");
-const result = await db.runTransaction(async (tx) => {
-  const s = await tx.get(setup);
-  if (s.exists && s.data().ownerUid !== user.uid) return "other";
-  tx.set(db.collection("platformAdmins").doc(user.uid), { name, email, createdAt: Date.now() }, { merge: true });
-  if (!s.exists) tx.set(setup, { ownerUid: user.uid, createdAt: Date.now() });
-  return "ok";
-});
-if (result === "other") {
-  console.log("::error::The platform already has a first system admin with another account. Ask that admin to add you from System admin → Admins.");
+if ((await db.collection("users").doc(user.uid).get()).exists) {
+  console.log("::error::This email belongs to a company account. Use another email for the system admin.");
   process.exit(1);
 }
+await db.runTransaction(async (tx) => {
+  const s = await tx.get(setup);
+  tx.set(db.collection("platformAdmins").doc(user.uid), { name, email, createdAt: Date.now() }, { merge: true });
+  if (!s.exists) tx.set(setup, { ownerUid: user.uid, createdAt: Date.now() });
+});
 console.log("System admin ready. Next: open the login page, choose «نسيت كلمة المرور؟», and set a password from the email.");
