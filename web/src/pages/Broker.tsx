@@ -307,7 +307,7 @@ function Leads({ leads, listings, loading, listingId, onAll }: { leads: WithId<L
                   <div className="flex items-center gap-1">
                     {focus ? <SendLink lead={lead} listing={focus} /> : (
                       <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? null : lead.id)} disabled={!matches.length}>
-                        <span className="num">{matches.length}</span> عرض مناسب
+                        <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
                     <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(lead)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>

@@ -1,5 +1,5 @@
 import { collection, doc, getDocs, writeBatch, type DocumentReference } from "firebase/firestore";
-import { CheckCircle2, Download, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { CheckCircle2, Download, FileSpreadsheet, Loader2, Megaphone, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import type ExcelJS from "exceljs";
 import { ErrorNote, PageHeader } from "../components/ui";
@@ -8,6 +8,8 @@ import { FREQUENCY_LABEL, INSTALLMENT_STATUS, canAddUnits, todayRiyadh, type Con
 import { useSession } from "../lib/session";
 import { EXAMPLES, SHEETS, colKey, planImport, type Cell, type ImportPlan, type Row } from "../../../functions/src/core/dataimport";
 import type { Expense, OwnerAccount, Payout } from "../../../functions/src/core/statement";
+import { BROKER_EXAMPLES, BROKER_SHEETS, planBrokerImport, type BrokerPlan } from "../../../functions/src/core/brokerimport";
+import type { Lead, Listing } from "../../../functions/src/core/broker";
 
 /**
  * Excel import and export. Import fills an empty or partly filled account from the template
@@ -245,6 +247,8 @@ export function DataIO() {
         </div>
       </div>
 
+      <BrokerIO />
+
       {p && (
         <div className="card space-y-4">
           <h2 className="font-bold">مراجعة الملف <span className="text-sm font-normal text-slate-500">{plan!.file}</span></h2>
@@ -288,4 +292,101 @@ function newCode(): string {
   const a = "abcdefghjkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   return Array.from(bytes, (b) => a[b % a.length]).join("");
+}
+
+/* ───────── Broker: listings and interested clients ───────── */
+
+const brokerRows = (rows: Row[], k: keyof typeof BROKER_SHEETS) => {
+  const first = rows[0];
+  const example = !!first && BROKER_SHEETS[k].cols.every((c, i) => String(first[colKey(c)] ?? "") === String(BROKER_EXAMPLES[k][i] ?? ""));
+  return example ? [{}, ...rows.slice(1)] : rows;
+};
+
+function BrokerIO() {
+  const { cid, user } = useSession();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [plan, setPlan] = useState<{ plan: BrokerPlan; file: string } | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const run = async (label: string, fn: () => Promise<void>) => {
+    setBusy(label);
+    setErr(null);
+    try { await fn(); } catch (e) { console.error(e); setErr(errorText(e)); } finally { setBusy(null); }
+  };
+  const load = async () => {
+    const get = async <T,>(name: string) => (await getDocs(collection(db, "companies", cid, name))).docs.map((d) => d.data() as T);
+    return { listings: await get<Listing>("listings"), leads: await get<Lead>("leads") };
+  };
+  const book = async (data?: Awaited<ReturnType<typeof load>>) => {
+    const E = await excel();
+    const wb = new E.Workbook();
+    wb.creator = "homeN";
+    const add = (k: keyof typeof BROKER_SHEETS, rows: Cell[][]) => {
+      const ws = wb.addWorksheet(BROKER_SHEETS[k].name);
+      ws.addRow(BROKER_SHEETS[k].cols.map((c) => (data ? colKey(c) : c)));
+      rows.forEach((r) => ws.addRow(r));
+      styleSheet(ws, BROKER_SHEETS[k].cols.map((c) => Math.max(14, c.length + 6)));
+    };
+    const deal = (d: string, lead = false) => (d === "sale" ? (lead ? "شراء" : "بيع") : lead ? "استئجار" : "إيجار");
+    add("listings", data ? data.listings.map((l) => [deal(l.deal), l.category, l.city, l.district, sarN(l.closedPrice ?? l.price), l.areaSqm ?? "", l.rooms ?? "", l.baths ?? "", l.features || "", l.contactPhone || "", l.adLicense || "", l.status === "closed" ? (l.deal === "sale" ? "مباع" : "مؤجر") : "معروض"]) : [BROKER_EXAMPLES.listings]);
+    add("leads", data ? data.leads.map((x) => [x.name, phone0(x.phone), deal(x.deal, true), x.city, x.categories.join("، "), x.districts.join("، "), sarN(x.budgetMin) || "", sarN(x.budgetMax) || "", x.notes || ""]) : [BROKER_EXAMPLES.leads]);
+    return wb;
+  };
+  const pick = (file: File | undefined) => file && run("read", async () => {
+    setDone(null);
+    setPlan(null);
+    const E = await excel();
+    const wb = new E.Workbook();
+    await wb.xlsx.load(await file.arrayBuffer());
+    const sheets = { listings: brokerRows(readSheet(wb.getWorksheet(BROKER_SHEETS.listings.name)), "listings"), leads: brokerRows(readSheet(wb.getWorksheet(BROKER_SHEETS.leads.name)), "leads") };
+    if (!sheets.listings.length && !sheets.leads.length) throw new Error("لم نجد ورقتي «العروض» و«العملاء المهتمون». نزّل قالب الوسيط واملأه.");
+    setPlan({ plan: planBrokerImport(sheets, await load()), file: file.name });
+    if (input.current) input.current.value = "";
+  });
+  const commit = () => plan && run("import", async () => {
+    const now = Date.now();
+    const writes: [DocumentReference, object][] = [
+      ...plan.plan.listings.map((l): [DocumentReference, object] => [doc(collection(db, "companies", cid, "listings")), { ...l, ...(l.status === "closed" ? { closedAt: now } : {}), createdAt: now, createdBy: user!.uid }]),
+      ...plan.plan.leads.map((l): [DocumentReference, object] => [doc(collection(db, "companies", cid, "leads")), { ...l, createdAt: now, createdBy: user!.uid }]),
+    ];
+    for (let i = 0; i < writes.length; i += 100) {
+      const b = writeBatch(db);
+      writes.slice(i, i + 100).forEach(([r, d]) => b.set(r, d));
+      await b.commit();
+    }
+    setDone(`تم الاستيراد: ${plan.plan.listings.length} عرض، ${plan.plan.leads.length} عميل.`);
+    setPlan(null);
+  });
+  const p = plan?.plan;
+  const total = p ? p.listings.length + p.leads.length : 0;
+  return (
+    <div className="card space-y-3">
+      <h2 className="flex items-center gap-2 font-bold"><Megaphone className="h-4 w-4" /> الوسيط العقاري: العروض والعملاء المهتمون</h2>
+      <p className="text-sm text-slate-500">ملف بورقتين: «العروض» و«العملاء المهتمون». العروض والعملاء الموجودون مسبقاً لا يتكررون.</p>
+      <ErrorNote text={err} />
+      <div className="flex flex-wrap gap-2">
+        <button className="btn-ghost" disabled={!!busy} onClick={() => run("tpl", async () => download(await book(), "homeN-قالب-الوسيط.xlsx"))}><FileSpreadsheet className="h-4 w-4" /> تنزيل قالب الوسيط</button>
+        <button className="btn-primary" disabled={!!busy} onClick={() => input.current?.click()}>{busy === "read" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} رفع ملف الوسيط</button>
+        <button className="btn-ghost" disabled={!!busy} onClick={() => run("export", async () => download(await book(await load()), `homeN-الوسيط-${todayRiyadh()}.xlsx`))}>{busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} تصدير العروض والعملاء</button>
+      </div>
+      <input ref={input} type="file" accept=".xlsx" className="hidden" aria-label="ملف الوسيط" onChange={(e) => pick(e.target.files?.[0])} />
+      {done && <p className="flex items-start gap-2 rounded-xl bg-saudi-50 p-3 text-sm text-saudi-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{done}</p>}
+      {p && (
+        <div className="space-y-3 border-t border-slate-100 pt-4">
+          <div className="text-sm font-semibold">مراجعة <span className="font-normal text-slate-500">{plan!.file}</span>: <span className="num">{p.listings.length}</span> عرض و<span className="num">{p.leads.length}</span> عميل جديد</div>
+          {p.errors.length > 0 && (
+            <ul className="max-h-48 space-y-1 overflow-y-auto text-sm">
+              {p.errors.map((e, i) => <li key={i} className="rounded-lg bg-red-50 px-3 py-1.5 text-red-800">{e.sheet} · صف <span className="num">{e.row}</span>: {e.message}</li>)}
+            </ul>
+          )}
+          {p.skipped.length > 0 && <p className="text-sm text-slate-500">{p.skipped.length} صف موجود مسبقاً وسيُتخطّى.</p>}
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary" disabled={!!busy || total === 0} onClick={commit}>{busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} استيراد <span className="num">{total}</span></button>
+            <button className="btn-ghost" disabled={!!busy} onClick={() => setPlan(null)}>إلغاء</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

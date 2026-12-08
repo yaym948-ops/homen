@@ -1,10 +1,11 @@
 import { limit, orderBy, where } from "firebase/firestore";
-import { FilePlus2, Megaphone, UserPlus } from "lucide-react";
+import { FilePlus2, Megaphone, UserPlus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge, Money, PageHeader, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, addDays, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
+import { matchesLead, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 export function Dashboard() {
   const { profile } = useSession();
@@ -23,8 +24,23 @@ export function Dashboard() {
           </>
         )}
       />
+      {agent && <LeadMatches />}
       {staff && <RentOverview canSeeExtensions={profile?.role !== "owner"} />}
     </div>
+  );
+}
+
+/** Clients with a matching listing they have not been sent yet. */
+function LeadMatches() {
+  const { rows: listings } = useCompanyCollection<Listing>("listings", [where("status", "==", "active")]);
+  const { rows: leads } = useCompanyCollection<Lead & { sentListings?: string[] }>("leads", [where("status", "in", ["new", "contacted"])]);
+  const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x) && !x.sentListings?.includes(l.id)));
+  if (!waiting.length) return null;
+  return (
+    <Link to="/broker?tab=leads" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-brand-900 transition hover:bg-brand-100">
+      <span className="flex items-center gap-3 font-semibold"><Users className="h-5 w-5 text-brand-600" /><span><span className="num">{waiting.length}</span> {waiting.length === 1 ? "عميل يناسبه عرض" : "عملاء يناسبهم عروض"} لم تُرسل لهم بعد</span></span>
+      <span className="text-sm font-semibold">إرسال ←</span>
+    </Link>
   );
 }
 
