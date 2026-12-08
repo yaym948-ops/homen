@@ -329,7 +329,7 @@ function BrokerIO() {
       styleSheet(ws, BROKER_SHEETS[k].cols.map((c) => Math.max(14, c.length + 6)));
     };
     const deal = (d: string, lead = false) => (d === "sale" ? (lead ? "شراء" : "بيع") : lead ? "استئجار" : "إيجار");
-    add("listings", data ? data.listings.map((l) => [deal(l.deal), l.category, l.city, l.district, sarN(l.closedPrice ?? l.price), l.areaSqm ?? "", l.rooms ?? "", l.baths ?? "", l.features || "", l.contactPhone || "", l.adLicense || "", l.status === "closed" ? (l.deal === "sale" ? "مباع" : "مؤجر") : "معروض"]) : [BROKER_EXAMPLES.listings]);
+    add("listings", data ? data.listings.map((l) => [deal(l.deal), l.category, l.city, l.district, sarN(l.closedPrice ?? l.price), l.areaSqm ?? "", l.rooms ?? "", l.baths ?? "", l.features || "", l.contactPhone || "", l.adLicense || "", l.status === "closed" ? (l.deal === "sale" ? "مباع" : "مؤجر") : "معروض", l.commissionPct ?? 2.5]) : [BROKER_EXAMPLES.listings]);
     add("leads", data ? data.leads.map((x) => [x.name, phone0(x.phone), deal(x.deal, true), x.city, x.categories.join("، "), x.districts.join("، "), sarN(x.budgetMin) || "", sarN(x.budgetMax) || "", x.notes || ""]) : [BROKER_EXAMPLES.leads]);
     return wb;
   };

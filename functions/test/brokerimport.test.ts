@@ -8,7 +8,7 @@ describe("broker import", () => {
   it("plans the example rows", () => {
     const p = planBrokerImport({ listings: [row("listings", BROKER_EXAMPLES.listings)], leads: [row("leads", BROKER_EXAMPLES.leads)] }, { listings: [], leads: [] });
     expect(p.errors).toEqual([]);
-    expect(p.listings[0]).toMatchObject({ deal: "sale", category: "فيلا", district: "الملقا", price: 250_000_000, areaSqm: 400, rooms: 5, baths: 6, status: "active" });
+    expect(p.listings[0]).toMatchObject({ deal: "sale", category: "فيلا", district: "الملقا", price: 250_000_000, areaSqm: 400, rooms: 5, baths: 6, status: "active", commissionPct: 2.5 });
     expect(p.leads[0]).toMatchObject({ phone: "966551112222", deal: "sale", categories: ["فيلا", "دوبلكس"], districts: ["الملقا", "النرجس"], budgetMin: 180_000_000, budgetMax: 260_000_000, status: "new" });
   });
   it("reports errors with row numbers and skips duplicates", () => {

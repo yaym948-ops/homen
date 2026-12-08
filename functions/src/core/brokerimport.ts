@@ -8,12 +8,12 @@ import { colKey, num, text, type Cell, type ImportIssue, type Row } from "./data
 import { normalizePhone } from "./messages";
 
 export const BROKER_SHEETS = {
-  listings: { name: "العروض", cols: ["الصفقة*", "نوع العقار*", "المدينة*", "الحي*", "السعر*", "المساحة م²", "الغرف", "دورات المياه", "المميزات", "جوال التواصل", "رقم ترخيص الإعلان", "الحالة"] },
+  listings: { name: "العروض", cols: ["الصفقة*", "نوع العقار*", "المدينة*", "الحي*", "السعر*", "المساحة م²", "الغرف", "دورات المياه", "المميزات", "جوال التواصل", "رقم ترخيص الإعلان", "الحالة", "نسبة السعي %"] },
   leads: { name: "العملاء المهتمون", cols: ["الاسم*", "الجوال*", "يبحث عن*", "المدينة*", "نوع العقار", "الأحياء", "الميزانية من", "الميزانية إلى", "ملاحظات"] },
 } as const;
 
 export const BROKER_EXAMPLES: Record<keyof typeof BROKER_SHEETS, Cell[]> = {
-  listings: ["بيع", "فيلا", "الرياض", "الملقا", 2500000, 400, 5, 6, "مسبح، مجلس رجال", "0551234567", "7200123456", "معروض"],
+  listings: ["بيع", "فيلا", "الرياض", "الملقا", 2500000, 400, 5, 6, "مسبح، مجلس رجال", "0551234567", "7200123456", "معروض", 2.5],
   leads: ["فهد العتيبي", "0551112222", "شراء", "الرياض", "فيلا، دوبلكس", "الملقا، النرجس", 1800000, 2600000, "يفضّل الواجهة الشمالية"],
 };
 
@@ -57,6 +57,8 @@ export function planBrokerImport(
     if (!price || price <= 0) return err("السعر مطلوب");
     const phoneRaw = text(g(r, "جوال التواصل"));
     if (phoneRaw && !normalizePhone(phoneRaw)) return err("جوال التواصل غير صحيح");
+    const pct = num(g(r, "نسبة السعي %"));
+    if (pct != null && (pct < 0 || pct > 10)) return err("نسبة السعي بين 0 و10");
     const st = text(g(r, "الحالة"));
     const closed = /مباع|مؤجر|مغلق|تم/.test(st);
     const l: ImportedListing = {
@@ -65,6 +67,7 @@ export function planBrokerImport(
       ...(pos(g(r, "الغرف")) ? { rooms: Math.round(pos(g(r, "الغرف"))!) } : {}),
       ...(pos(g(r, "دورات المياه")) ? { baths: Math.round(pos(g(r, "دورات المياه"))!) } : {}),
       features: text(g(r, "المميزات")), contactPhone: phoneRaw, adLicense: text(g(r, "رقم ترخيص الإعلان")),
+      ...(pct != null ? { commissionPct: pct } : {}),
       status: closed ? "closed" : "active",
       ...(closed ? { closedPrice: halalas(price) } : {}),
     };

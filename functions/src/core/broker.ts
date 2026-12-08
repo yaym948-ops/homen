@@ -24,6 +24,8 @@ export interface Listing {
   contactPhone?: string;
   /** REGA advertising licence number (رقم ترخيص الإعلان), shown on every ad when set. */
   adLicense?: string;
+  /** Brokerage commission (السعي) in percent of the price; DEFAULT_COMMISSION_PCT when unset. */
+  commissionPct?: number;
   status: ListingStatus;
   /** Final price in halalas once sold or rented. */
   closedPrice?: number;
@@ -249,4 +251,43 @@ export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: stri
 /** WhatsApp link to a lead's own number with the message ready. */
 export function leadWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+}
+
+/* ───────── Commission (السعي) ───────── */
+
+export const DEFAULT_COMMISSION_PCT = 2.5;
+
+/** Commission in halalas: on the closed price once closed, else on the asking price. */
+export function commissionOf(l: Pick<Listing, "price" | "closedPrice" | "commissionPct">): number {
+  return Math.round(((l.closedPrice ?? l.price) * (l.commissionPct ?? DEFAULT_COMMISSION_PCT)) / 100);
+}
+
+const riyadhMonth = (ms: number) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 7);
+
+export interface CommissionSummary {
+  /** Earned this month / this year (closed deals), halalas. */
+  month: number;
+  year: number;
+  /** Expected from listings still on offer, halalas. */
+  pipeline: number;
+  /** Last six months, oldest first: [YYYY-MM, halalas]. */
+  byMonth: [string, number][];
+}
+
+export function commissionSummary(listings: Listing[], now: number): CommissionSummary {
+  const ym = riyadhMonth(now);
+  const [y, m] = ym.split("-").map(Number);
+  const months = Array.from({ length: 6 }, (_, i) => new Date(Date.UTC(y, m - 1 - (5 - i), 1)).toISOString().slice(0, 7));
+  const by = new Map(months.map((k) => [k, 0]));
+  let month = 0, year = 0, pipeline = 0;
+  for (const l of listings) {
+    const c = commissionOf(l);
+    if (l.status === "active") { pipeline += c; continue; }
+    if (!l.closedAt) continue;
+    const k = riyadhMonth(l.closedAt);
+    if (k === ym) month += c;
+    if (k.slice(0, 4) === ym.slice(0, 4)) year += c;
+    if (by.has(k)) by.set(k, by.get(k)! + c);
+  }
+  return { month, year, pipeline, byMonth: [...by] };
 }

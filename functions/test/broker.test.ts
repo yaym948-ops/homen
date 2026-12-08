@@ -94,3 +94,29 @@ describe("leads", () => {
     expect(leadWhatsAppUrl("+966 55 111 2222", "مرحبا")).toBe("https://wa.me/966551112222?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7");
   });
 });
+
+import { commissionOf, commissionSummary } from "../src/core/broker";
+
+describe("commission", () => {
+  it("defaults to 2.5% and uses the closed price", () => {
+    expect(commissionOf({ price: 100_000_000 })).toBe(2_500_000);
+    expect(commissionOf({ price: 100_000_000, closedPrice: 90_000_000, commissionPct: 2 })).toBe(1_800_000);
+  });
+  it("sums month, year, pipeline and six months", () => {
+    const now = Date.UTC(2026, 11, 8, 12);
+    const rows: Listing[] = [
+      { ...base, price: 100_000_000 }, // active → pipeline 2.5M h
+      { ...base, status: "closed", closedPrice: 200_000_000, closedAt: Date.UTC(2026, 11, 2) },
+      { ...base, status: "closed", closedPrice: 40_000_000, commissionPct: 5, closedAt: Date.UTC(2026, 6, 10) },
+      { ...base, status: "closed", closedPrice: 40_000_000, closedAt: Date.UTC(2025, 11, 31, 22) }, // 1 Jan 2026 Riyadh
+      { ...base, status: "closed", closedPrice: 40_000_000, closedAt: Date.UTC(2025, 11, 20) },
+    ];
+    const s = commissionSummary(rows, now);
+    expect(s.pipeline).toBe(2_500_000);
+    expect(s.month).toBe(5_000_000);
+    expect(s.year).toBe(5_000_000 + 2_000_000 + 1_000_000);
+    expect(s.byMonth.map(([k]) => k)).toEqual(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"]);
+    expect(s.byMonth[0][1]).toBe(2_000_000);
+    expect(s.byMonth[5][1]).toBe(5_000_000);
+  });
+});

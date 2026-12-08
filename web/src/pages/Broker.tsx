@@ -1,11 +1,14 @@
 import { addDoc, arrayUnion, collection, deleteDoc, doc, limit, orderBy, updateDoc } from "firebase/firestore";
-import { BarChart3, CheckCircle2, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
+import { BarChart3, CheckCircle2, Coins, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
+  DEFAULT_COMMISSION_PCT,
   LISTING_CATEGORIES,
+  commissionOf,
+  commissionSummary,
   SAUDI_CITIES,
   leadMessage,
   leadWhatsAppUrl,
@@ -63,6 +66,38 @@ export function Broker() {
   );
 }
 
+/* ───────── Commissions ───────── */
+function Commissions({ listings }: { listings: Listing[] }) {
+  const s = useMemo(() => commissionSummary(listings, Date.now()), [listings]);
+  const max = Math.max(1, ...s.byMonth.map(([, v]) => v));
+  const monthName = (k: string) => new Date(`${k}-15`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "short" });
+  if (listings.length === 0) return null;
+  return (
+    <section className="card mb-6" data-commissions>
+      <div className="flex items-center gap-2 font-bold"><Coins className="h-5 w-5 text-saudi-600" /> عمولاتك</div>
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+        <div className="grid grid-cols-3 gap-3 text-center">
+          {[["هذا الشهر", s.month], ["هذه السنة", s.year], ["متوقعة من المعروض", s.pipeline]].map(([label, v]) => (
+            <div key={label as string} className="rounded-xl bg-slate-50 p-3">
+              <div className="text-xs text-slate-500">{label}</div>
+              <div className="mt-1 text-lg font-bold"><Money h={v as number} /></div>
+            </div>
+          ))}
+        </div>
+        <div className="flex h-28 items-end gap-2" aria-label="العمولة آخر ستة أشهر">
+          {s.byMonth.map(([k, v]) => (
+            <div key={k} className="group flex flex-1 flex-col items-center gap-1" title={`${monthName(k)}: ${riyalText(v)} ريال`}>
+              <div className="w-full max-w-[36px] rounded-t bg-[var(--series-2)] transition group-hover:opacity-80" style={{ height: `${Math.max(v ? 6 : 2, (v / max) * 80)}px`, opacity: v ? 1 : 0.25 }} />
+              <span className="text-[11px] text-slate-500">{monthName(k)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-400">تُحسب من سعر الإغلاق ونسبة السعي لكل عرض، وتُنسب للشهر الذي تمت فيه الصفقة.</p>
+    </section>
+  );
+}
+
 /* ───────── Listings ───────── */
 
 function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; onAd: (id: string) => void; onLeads: (id: string) => void }) {
@@ -77,6 +112,7 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
   }
   return (
     <>
+      <Commissions listings={listings} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
           {(["active", "closed"] as const).map((s) => (
@@ -103,6 +139,9 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
               <h3 className="mt-3 font-bold">{l.category} في {l.district}</h3>
               <p className="text-sm text-slate-500">{l.city}</p>
               <div className="mt-3 text-xl font-bold"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
+              <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
+                <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "عمولتك" : "عمولتك المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({l.commissionPct ?? DEFAULT_COMMISSION_PCT}%)</span>
+              </div>
               <div className="mt-1 text-xs text-slate-500">{[l.areaSqm && `${l.areaSqm} م²`, l.rooms && `${l.rooms} غرف`, l.baths && `${l.baths} دورات مياه`].filter(Boolean).join(" · ")}</div>
               {(() => { const n = leads.filter((x) => matchesLead(l, x)).length; return n > 0 && (
                 <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>
@@ -127,13 +166,13 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "" };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: String(DEFAULT_COMMISSION_PCT) };
 
 function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; onClose: () => void }) {
   const { cid, user, profile } = useSession();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "" }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: String(listing.commissionPct ?? DEFAULT_COMMISSION_PCT) }
       : { ...emptyForm, contactPhone: "" },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -148,7 +187,10 @@ function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; on
     if (!f.district.trim()) return setErr("أدخل الحي");
     const phone = f.contactPhone.trim() ? normalizePhone(f.contactPhone) : "";
     if (f.contactPhone.trim() && !phone) return setErr("رقم الجوال غير صحيح");
+    const pct = f.commissionPct.trim() === "" ? DEFAULT_COMMISSION_PCT : Number(f.commissionPct);
+    if (!(pct >= 0 && pct <= 10)) return setErr("نسبة العمولة بين 0 و10%");
     const data: Record<string, unknown> = {
+      commissionPct: Math.round(pct * 100) / 100,
       deal: f.deal, category: f.category, city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), price,
       areaSqm: int(f.areaSqm) ?? null, rooms: int(f.rooms) ?? null, baths: int(f.baths) ?? null,
       features: f.features.trim(), contactPhone: f.contactPhone.trim(), adLicense: f.adLicense.trim(),
@@ -193,6 +235,9 @@ function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; on
         </div>
         <Field label="جوال التواصل في الإعلان"><input className="input num" inputMode="tel" placeholder="05XXXXXXXX" value={f.contactPhone} onChange={set("contactPhone")} /></Field>
         <Field label="رقم ترخيص الإعلان (فال)" hint="من الهيئة العامة للعقار، يظهر في كل إعلان"><input className="input num" value={f.adLicense} onChange={set("adLicense")} /></Field>
+        <Field label="عمولتك (السعي) %" hint={(() => { const h = toHalalas(f.price); const p = Number(f.commissionPct || DEFAULT_COMMISSION_PCT); return h > 0 && p >= 0 ? `= ${riyalText(Math.round((h * p) / 100))} ريال — الحد النظامي للبيع 2.5%` : "الحد النظامي للبيع 2.5% من قيمة الصفقة"; })()}>
+          <input className="input num" inputMode="decimal" value={f.commissionPct} onChange={set("commissionPct")} />
+        </Field>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />
           <button className="btn-primary w-full" disabled={busy}>{busy ? "جارٍ الحفظ…" : "حفظ العرض"}</button>
