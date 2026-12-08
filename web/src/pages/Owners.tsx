@@ -301,9 +301,9 @@ function Lines({ title, rows, empty }: { title: string; empty: string; rows: { k
           <tbody className="divide-y divide-slate-100">
             {rows.map((r) => (
               <tr key={r.key}>
-                <td className="num w-24 py-2 text-slate-500">{r.date}</td>
-                <td className="py-2">{r.label}</td>
-                <td className="w-32 py-2 text-end font-semibold"><Money h={r.amount} /></td>
+                <td className="num w-24 py-2 text-slate-500 max-sm:hidden">{r.date}</td>
+                <td className="py-2">{r.label}<div className="num text-xs text-slate-400 sm:hidden">{r.date}</div></td>
+                <td className="w-32 whitespace-nowrap py-2 text-end font-semibold max-sm:w-auto max-sm:ps-3"><Money h={r.amount} /></td>
                 <td className="no-print w-8 py-2 text-end">{r.onDelete && <button onClick={r.onDelete} className="text-slate-300 hover:text-red-600" aria-label="حذف"><Trash2 className="h-4 w-4" /></button>}</td>
               </tr>
             ))}

@@ -58,13 +58,13 @@ export function Units() {
                 <p className="text-sm text-slate-400">لا توجد وحدات بعد.</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full">
+                  <table className="stack w-full">
                     <thead><tr><th className="th">الوحدة</th><th className="th">الحالة</th><th className="th">المساحة</th><th className="th"></th></tr></thead>
                     <tbody>
                       {list.map((u) => (
                         <tr key={u.id}>
                           <td className="td font-semibold">{u.name}</td>
-                          <td className="td">
+                          <td className="td" data-label="الحالة">
                             <select
                               className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
                               value={u.status}
@@ -74,7 +74,7 @@ export function Units() {
                               {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
                             </select>
                           </td>
-                          <td className="td num">{u.areaSqm ? `${u.areaSqm} m²` : "—"}</td>
+                          <td className="td" data-label="المساحة"><span className="num">{u.areaSqm ? `${u.areaSqm} m²` : "—"}</span></td>
                           <td className="td text-end">
                             <button className="text-sm font-semibold text-brand-700" onClick={() => setQrUnit(u)}>رمز QR</button>
                           </td>

@@ -43,15 +43,15 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
           <h2 className="font-bold">يحتاج متابعة</h2>
           <Link to="/payments" className="text-sm font-semibold text-brand-700">كل الدفعات ←</Link>
         </div>
-        <table className="w-full">
+        <table className="stack w-full">
           <tbody>
             {[...execution, ...late, ...dueSoon].slice(0, 10).map((i) => (
               <tr key={i.id}>
                 <td className="td"><Link to={`/contracts/${i.contractId}`} className="font-semibold">{i.tenantName}</Link></td>
-                <td className="td">{i.unitName}</td>
-                <td className="td num">{i.extendedUntil || i.dueDate}</td>
-                <td className="td"><Money h={i.amount} /></td>
-                <td className="td"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
+                <td className="td" data-label="الوحدة">{i.unitName}</td>
+                <td className="td" data-label="الاستحقاق"><span className="num">{i.extendedUntil || i.dueDate}</span></td>
+                <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
+                <td className="td" data-label="الحالة"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
               </tr>
             ))}
             {open.length === 0 && <tr><td className="td text-center text-slate-400" colSpan={5}>لا شيء مستحق هذا الأسبوع</td></tr>}

@@ -10,8 +10,6 @@ import {
   Landmark,
   LogOut,
   Menu,
-  Moon,
-  Sun,
   MessageCircle,
   MessagesSquare,
   Settings,
@@ -28,7 +26,7 @@ import { setReadOnlyHint } from "../lib/firebase";
 import { SubscriptionBanner } from "../pages/Subscription";
 import { useSession } from "../lib/session";
 import { Logo } from "./Logo";
-import { useTheme } from "../lib/theme";
+import { ThemeToggle } from "./ui";
 import type { Role } from "../lib/format";
 
 export interface NavItem {
@@ -66,12 +64,7 @@ export const ADMIN_NAV: NavItem[] = [
 export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode }) {
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
-  const { theme, toggle } = useTheme();
-  const themeButton = (
-    <button className="btn-ghost px-2.5" onClick={toggle} aria-label={theme === "dark" ? "الوضع الفاتح" : "الوضع الليلي"} title={theme === "dark" ? "الوضع الفاتح" : "الوضع الليلي"}>
-      {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-    </button>
-  );
+  const themeButton = <ThemeToggle />;
   const nav = (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, label, icon: Icon }) => (

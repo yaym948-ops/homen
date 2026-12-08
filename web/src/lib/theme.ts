@@ -1,6 +1,9 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-/** Dashboard colour theme: follows the device unless the user picked one (kept in this browser). */
+/**
+ * Site colour theme. The first visit follows the device; once the user presses the toggle the
+ * choice is kept in this browser. One shared store, so every toggle on the page stays in step.
+ */
 export type Theme = "light" | "dark";
 const KEY = "homen-theme";
 
@@ -13,28 +16,31 @@ function saved(): Theme | null {
   }
 }
 
-const systemDark = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: dark)").matches;
+const media = typeof window !== "undefined" ? window.matchMedia?.("(prefers-color-scheme: dark)") : undefined;
+let current: Theme = saved() ?? (media?.matches ? "dark" : "light");
+const listeners = new Set<() => void>();
 
-/** Applies the theme to <html> while the dashboard is mounted; public pages stay light. */
+function apply() {
+  if (typeof document === "undefined") return;
+  document.documentElement.classList.toggle("dark", current === "dark");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", current === "dark" ? "#081414" : "#0A1F1F");
+}
+function set(t: Theme) {
+  current = t;
+  apply();
+  listeners.forEach((l) => l());
+}
+
+apply();
+media?.addEventListener?.("change", (e) => { if (!saved()) set(e.matches ? "dark" : "light"); });
+
+export function toggleTheme() {
+  const next: Theme = current === "dark" ? "light" : "dark";
+  try { localStorage.setItem(KEY, next); } catch { /* private mode: still switches for this visit */ }
+  set(next);
+}
+
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => saved() ?? (systemDark() ? "dark" : "light"));
-  useEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("dark", theme === "dark");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#081414" : "#0A1F1F");
-    return () => root.classList.remove("dark");
-  }, [theme]);
-  useEffect(() => {
-    if (saved()) return;
-    const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
-    const on = (e: MediaQueryListEvent) => setTheme(e.matches ? "dark" : "light");
-    mq?.addEventListener("change", on);
-    return () => mq?.removeEventListener("change", on);
-  }, []);
-  function toggle() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    try { localStorage.setItem(KEY, next); } catch { /* private mode: still switches for this visit */ }
-    setTheme(next);
-  }
-  return { theme, toggle };
+  const theme = useSyncExternalStore((l) => { listeners.add(l); return () => listeners.delete(l); }, () => current, () => current);
+  return { theme, toggle: toggleTheme };
 }

@@ -3,6 +3,7 @@ import { BarChart3, Bell, Camera, CalendarClock, FileText, Hourglass, Landmark, 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
+import { ThemeToggle } from "../components/ui";
 import { db } from "../lib/firebase";
 import { LegalLinks } from "./Legal";
 import { PeriodToggle, PlanCard, useCompanyPlans, useSubPricing } from "./Subscription";
@@ -42,6 +43,7 @@ export function Home() {
             <a href="#pm" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">إدارة الأملاك</a>
             <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">الأسعار</a>
             <a href="#hosting" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">الاستضافة</a>
+            <ThemeToggle className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-ink-900" />
             <Link to="/login" className="btn-primary">تسجيل الدخول</Link>
           </nav>
         </div>

@@ -3,7 +3,7 @@ import { Bell, CalendarCheck, ReceiptText, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
-import { ErrorNote, Field } from "../components/ui";
+import { ErrorNote, Field, ThemeToggle } from "../components/ui";
 import { auth, call, errorText } from "../lib/firebase";
 import { useSession } from "../lib/session";
 import { LegalLinks } from "./Legal";
@@ -137,7 +137,8 @@ const FEATURES = [
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
-      <main className="flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
+      <main className="relative flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
+        <ThemeToggle className="absolute end-4 top-4 z-10 rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 max-lg:text-white/80 max-lg:hover:bg-white/10" />
         <div className="najdi relative w-full overflow-hidden rounded-b-[2rem] bg-ink-900 px-6 pb-10 pt-12 lg:hidden">
           <Logo size="text-3xl" tone="light" />
           <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>، والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</p>

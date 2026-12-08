@@ -1,4 +1,6 @@
+import { Moon, Sun } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { useTheme } from "../lib/theme";
 
 export function Badge({ tone, children }: { tone: string; children: ReactNode }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{children}</span>;
@@ -70,4 +72,15 @@ export function Stat({ label, value, tone = "text-slate-900", hint }: { label: s
 export function Money({ h }: { h: number }) {
   const v = h / 100;
   return <span className="num">{v.toLocaleString("en-US", { maximumFractionDigits: 2 })} ر.س</span>;
+}
+
+/** Light / dark switch. Kept in this browser; the first visit follows the device. */
+export function ThemeToggle({ className = "btn-ghost px-2.5" }: { className?: string }) {
+  const { theme, toggle } = useTheme();
+  const label = theme === "dark" ? "الوضع الفاتح" : "الوضع الليلي";
+  return (
+    <button type="button" className={className} onClick={toggle} aria-label={label} title={label}>
+      {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+    </button>
+  );
 }
