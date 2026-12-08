@@ -43,17 +43,17 @@ export function Contracts() {
         <Empty>لا توجد عقود بعد. أضف الوحدات أولاً ثم ارفع العقود.</Empty>
       ) : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full">
+          <table className="stack w-full">
             <thead><tr><th className="th">المستأجر</th><th className="th">الوحدة</th><th className="th">المدة</th><th className="th">القيمة</th><th className="th">الدفع</th><th className="th">الحالة</th></tr></thead>
             <tbody>
               {list.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
                   <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${c.id}`}>{c.tenantName}</Link><div className="num text-xs text-slate-400">{c.tenantPhone}</div></td>
-                  <td className="td">{c.unitName}{c.ownerName && <div className="text-xs text-slate-400">المالك: {c.ownerName}</div>}</td>
-                  <td className="td num text-xs">{c.startDate} → {c.endDate}</td>
-                  <td className="td"><Money h={c.totalAmount} /></td>
-                  <td className="td">{FREQUENCY_LABEL[c.frequency]}</td>
-                  <td className="td">{CONTRACT_STATUS[c.status]}</td>
+                  <td className="td" data-label="الوحدة">{c.unitName}{c.ownerName && <div className="text-xs text-slate-400">المالك: {c.ownerName}</div>}</td>
+                  <td className="td text-xs" data-label="المدة"><span className="num">{c.startDate} → {c.endDate}</span></td>
+                  <td className="td" data-label="القيمة"><Money h={c.totalAmount} /></td>
+                  <td className="td" data-label="الدفع">{FREQUENCY_LABEL[c.frequency]}</td>
+                  <td className="td" data-label="الحالة">{CONTRACT_STATUS[c.status]}</td>
                 </tr>
               ))}
             </tbody>

@@ -10,6 +10,8 @@ import {
   Landmark,
   LogOut,
   Menu,
+  Moon,
+  Sun,
   MessageCircle,
   MessagesSquare,
   Settings,
@@ -26,6 +28,7 @@ import { setReadOnlyHint } from "../lib/firebase";
 import { SubscriptionBanner } from "../pages/Subscription";
 import { useSession } from "../lib/session";
 import { Logo } from "./Logo";
+import { useTheme } from "../lib/theme";
 import type { Role } from "../lib/format";
 
 export interface NavItem {
@@ -63,6 +66,12 @@ export const ADMIN_NAV: NavItem[] = [
 export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode }) {
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
+  const { theme, toggle } = useTheme();
+  const themeButton = (
+    <button className="btn-ghost px-2.5" onClick={toggle} aria-label={theme === "dark" ? "الوضع الفاتح" : "الوضع الليلي"} title={theme === "dark" ? "الوضع الفاتح" : "الوضع الليلي"}>
+      {theme === "dark" ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+    </button>
+  );
   const nav = (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, label, icon: Icon }) => (
@@ -106,7 +115,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
       <aside className="hidden w-[264px] shrink-0 flex-col justify-between border-l border-slate-200/70 bg-white/80 px-4 py-6 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen">
         <div className="space-y-8 overflow-y-auto">
           <div className="border-b border-slate-100 px-2 pb-6">
-            <Logo size="text-[28px]" />
+            <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" />{themeButton}</div>
             {badge && <span className="mt-2 block w-fit rounded-full bg-saudi-50 px-2.5 py-0.5 text-[11px] font-semibold text-saudi-600">{badge}</span>}
           </div>
           {nav}
@@ -115,7 +124,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
       </aside>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/70 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo size="text-xl" />
-        <button className="btn-ghost px-2.5" onClick={() => setOpen(!open)} aria-label="القائمة">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+        <span className="flex gap-2">{themeButton}<button className="btn-ghost px-2.5" onClick={() => setOpen(!open)} aria-label="القائمة">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button></span>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">

@@ -2,11 +2,11 @@ import { useState, type ReactNode } from "react";
 
 /**
  * Small, dependency-free charts in the homen palette.
- * Series colors (validated for colour-blind separation): turquoise #19B3AE, Saudi green #006C35,
- * gold #C9A227 — always in that order. Text stays in text colours; values are labelled or in the
+ * Series colors (validated for colour-blind separation): turquoise, Saudi green, gold — always in
+ * that order. They are CSS variables (index.css) so dark mode gets its own validated steps. Text stays in text colours; values are labelled or in the
  * table view, since the lighter series are below 3:1 contrast on white.
  */
-export const SERIES = ["#19B3AE", "#006C35", "#C9A227"] as const;
+export const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"] as const;
 
 export interface Series {
   name: string;

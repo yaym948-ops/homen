@@ -185,7 +185,7 @@ function Collection({ months, due, collected, overdue, today }: { months: string
         />
       </Section>
       <Section title="المتأخرات حسب المدة" subtitle="مبالغ الدفعات المتأخرة بحسب أيام التأخير">
-        <BarList rows={buckets} format={sarText} color="#C9A227" />
+        <BarList rows={buckets} format={sarText} color={SERIES[2]} />
         {top.length > 0 && (
           <>
             <div className="mb-2 mt-6 text-sm font-semibold text-slate-600">الأعلى مبلغاً</div>
@@ -229,7 +229,7 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
       <Section title="عقود تنتهي قريباً" subtitle="العقود النشطة التي ينتهي أجلها خلال الفترة" action={<Link to="/contracts" className="text-sm font-semibold text-brand-700">العقود ←</Link>}>
         <div className="mb-5 grid grid-cols-3 gap-3">
           {ending.map((e) => (
-            <div key={e.n} className="rounded-xl border border-slate-200/70 bg-gradient-to-b from-white to-sand-50 p-3 text-center">
+            <div key={e.n} className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3 text-center">
               <div className="num text-2xl font-bold">{e.c}</div>
               <div className="text-xs text-slate-500">خلال <span className="num">{e.n}</span> يوماً</div>
             </div>

@@ -79,7 +79,7 @@ export function Payments() {
         <Empty>لا توجد دفعات هنا.</Empty>
       ) : (
         <div className="card overflow-x-auto p-0">
-          <table className="w-full">
+          <table className="stack w-full">
             <thead><tr><th className="th">المستأجر</th><th className="th">الوحدة</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th"></th></tr></thead>
             <tbody>
               {rows.map((i) => <Row key={i.id} i={i} onPay={() => setPay(i)} />)}
@@ -116,10 +116,10 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
   return (
     <tr className="hover:bg-slate-50">
       <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link><a href={wa} target="_blank" rel="noreferrer" className="num block text-xs text-slate-400 hover:text-brand-700">{i.tenantPhone}</a></td>
-      <td className="td">{i.unitName}<div className="num text-xs text-slate-400">{i.seq}/{i.count}</div></td>
-      <td className="td num">{i.dueDate}{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى {i.extendedUntil}</div>}</td>
-      <td className="td"><Money h={i.amount} /></td>
-      <td className="td">
+      <td className="td" data-label="الوحدة">{i.unitName}<div className="num text-xs text-slate-400">{i.seq}/{i.count}</div></td>
+      <td className="td" data-label="الاستحقاق"><span className="num">{i.dueDate}</span>{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى <span className="num">{i.extendedUntil}</span></div>}</td>
+      <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
+      <td className="td" data-label="الحالة">
         <Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>
         {i.extensionPending && <div className="mt-1 text-xs text-amber-700">طلب مهلة بانتظار ردك</div>}
         {i.claimPending && i.status !== "paid" && <div className="mt-1 text-xs text-brand-700">إيصال تحويل بانتظار التأكيد</div>}
