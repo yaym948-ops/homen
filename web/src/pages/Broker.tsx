@@ -231,8 +231,23 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
   const [texts, setTexts] = useState<Record<AdPlatform, string>>({ whatsapp: "", instagram: "", x: "" });
   const [copied, setCopied] = useState<string | null>(null);
   const [image, setImage] = useState<Blob | null>(null);
+  const [ai, setAi] = useState<"busy" | "done" | null>(null);
+  const [aiErr, setAiErr] = useState<string | null>(null);
+  const templates = () => listing && setTexts({ whatsapp: adText(listing, "whatsapp", company?.displayName), instagram: adText(listing, "instagram", company?.displayName), x: adText(listing, "x", company?.displayName) });
+  async function improve() {
+    setAi("busy");
+    setAiErr(null);
+    try {
+      setTexts(await call<{ listingId: string }, Record<AdPlatform, string>>("improveAd")({ listingId: listing!.id }));
+      setAi("done");
+    } catch (e) {
+      setAiErr(errorText(e));
+      setAi(null);
+    }
+  }
   useEffect(() => {
     if (!listing) return;
+    setAi(null);
     setTexts({ whatsapp: adText(listing, "whatsapp", company?.displayName), instagram: adText(listing, "instagram", company?.displayName), x: adText(listing, "x", company?.displayName) });
   }, [listing?.id, listing && JSON.stringify(listing), company?.displayName]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -265,7 +280,12 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
             {listings.map((l) => <option key={l.id} value={l.id}>{adTitle(l)}{l.status === "closed" ? " (مغلق)" : ""}</option>)}
           </select>
         </Field>
+        <button className="btn-brand" onClick={improve} disabled={ai === "busy"}>
+          {ai === "busy" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} حسّن بالذكاء الاصطناعي
+        </button>
+        {ai === "done" && <button className="btn-ghost" onClick={() => { templates(); setAi(null); }}>استعادة القالب</button>}
       </div>
+      <ErrorNote text={aiErr} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           {PLATFORMS.map((p) => {
