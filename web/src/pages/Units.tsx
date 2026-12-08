@@ -1,6 +1,5 @@
 import { addDoc, collection, doc, updateDoc } from "firebase/firestore";
-import QRCode from "qrcode";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
 import { canAddUnits, type Property, type Unit, type UnitStatus } from "../lib/format";
@@ -32,13 +31,12 @@ export function Units() {
   const { rows: units, loading } = useCompanyCollection<Unit>("units");
   const [propOpen, setPropOpen] = useState(false);
   const [unitFor, setUnitFor] = useState<string | null>(null);
-  const [qrUnit, setQrUnit] = useState<(Unit & { id: string }) | null>(null);
 
   return (
     <div>
       <PageHeader
         title="العقارات والوحدات"
-        subtitle="كل وحدة لها رمز QR يفتح صفحة الخدمات الخاصة بها"
+        subtitle="العقارات ووحداتها، وحالة كل وحدة"
         actions={<button className="btn-primary" onClick={() => setPropOpen(true)}>+ عقار جديد</button>}
       />
       {!loading && properties.length === 0 && <Empty>ابدأ بإضافة أول عقار، ثم أضف وحداته.</Empty>}
@@ -59,7 +57,7 @@ export function Units() {
               ) : (
                 <div className="overflow-x-auto">
                   <table className="stack w-full">
-                    <thead><tr><th className="th">الوحدة</th><th className="th">الحالة</th><th className="th">المساحة</th><th className="th"></th></tr></thead>
+                    <thead><tr><th className="th">الوحدة</th><th className="th">الحالة</th><th className="th">المساحة</th></tr></thead>
                     <tbody>
                       {list.map((u) => (
                         <tr key={u.id}>
@@ -75,9 +73,6 @@ export function Units() {
                             </select>
                           </td>
                           <td className="td" data-label="المساحة"><span className="num">{u.areaSqm ? `${u.areaSqm} m²` : "—"}</span></td>
-                          <td className="td text-end">
-                            <button className="text-sm font-semibold text-brand-700" onClick={() => setQrUnit(u)}>رمز QR</button>
-                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -90,7 +85,6 @@ export function Units() {
       </div>
       <PropertyForm open={propOpen} onClose={() => setPropOpen(false)} />
       <UnitForm propertyId={unitFor} count={units.length} onClose={() => setUnitFor(null)} />
-      <QrModal unit={qrUnit} onClose={() => setQrUnit(null)} />
     </div>
   );
 }
@@ -171,31 +165,4 @@ function UnitForm({ propertyId, count, onClose }: { propertyId: string | null; c
   );
 }
 
-function QrModal({ unit, onClose }: { unit: (Unit & { id: string }) | null; onClose: () => void }) {
-  const { cid, company } = useSession();
-  const [src, setSrc] = useState("");
-  const url = unit ? landingUrl(cid, unit.code) : "";
-  useEffect(() => {
-    if (!url) return;
-    QRCode.toDataURL(url, { width: 640, margin: 1, color: { dark: "#0A615F", light: "#ffffff" } }).then(setSrc);
-  }, [url]);
-  return (
-    <Modal open={!!unit} title={`رمز QR — ${unit?.name ?? ""}`} onClose={onClose}>
-      <div className="space-y-4 text-center">
-        <div id="qr-print" className="mx-auto max-w-xs rounded-2xl border-4 border-brand-500 p-5">
-          <p className="text-lg font-bold">خدمات الوحدة</p>
-          <p className="text-sm text-slate-500">امسح الرمز لطلب التنظيف والخدمات</p>
-          {src && <img src={src} alt="QR" className="mx-auto my-3 w-56" />}
-          <p className="text-sm font-semibold">{company?.displayName} · {unit?.name}</p>
-        </div>
-        <p className="num break-all text-xs text-slate-400">{url}</p>
-        <div className="flex justify-center gap-2">
-          <a className="btn-primary" href={src} download={`qr-${unit?.name}.png`}>تحميل الصورة</a>
-          <button className="btn-ghost" onClick={() => navigator.clipboard.writeText(url)}>نسخ الرابط</button>
-          <a className="btn-ghost" href={url} target="_blank" rel="noreferrer">فتح الصفحة</a>
-        </div>
-      </div>
-    </Modal>
-  );
-}
 

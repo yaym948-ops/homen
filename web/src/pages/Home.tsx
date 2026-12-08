@@ -1,5 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
-import { BarChart3, Bell, Camera, CalendarClock, FileText, Hourglass, Landmark, Mail, MessageCircle, QrCode, ShieldCheck, Sparkles } from "lucide-react";
+import { BarChart3, Bell, Camera, CalendarClock, FileText, Hourglass, Landmark, Mail, MessageCircle, ReceiptText, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
@@ -19,7 +19,7 @@ const PM = [
   { icon: FileText, title: "إنذار نهائي منظّم", text: "إنذار يُعتمد من الوكيل قبل إرساله، مع موعد واضح قبل التنفيذ." },
   { icon: Landmark, title: "كشف حساب المالك", text: "المحصّل والعمولة والمصاريف بفواتيرها والتحويلات، مع رصيد يُرحّل كل شهر." },
   { icon: BarChart3, title: "لوحة مؤشرات تنفيذية", text: "نسبة التحصيل والمتأخرات والإشغال، بفلتر للعقار والفترة وتصدير Excel وPDF." },
-  { icon: QrCode, title: "خدمات بدفع إلكتروني", text: "رمز QR في كل وحدة يطلب منه المستأجر التنظيف والخدمات ويدفع بمدى وApple Pay." },
+  { icon: ReceiptText, title: "مطابقة تلقائية للدفعات", text: "يرسل المستأجر إيصال التحويل على الواتساب، ويُطابَق كشف البنك مع الدفعات تلقائياً." },
 ];
 
 const HOST = [
