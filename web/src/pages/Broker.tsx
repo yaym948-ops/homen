@@ -3,7 +3,7 @@ import { BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy,
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
-import { PARSED_LABELS, findAds, parseAdText, type FoundAd, type ParsedAd } from "../../../functions/src/core/adparse";
+import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
 import { listingKey } from "../../../functions/src/core/brokerimport";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
@@ -216,22 +216,11 @@ function parsedToForm(p: ParsedAd): Partial<ListingFormState> {
   return out;
 }
 
-function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void }) {
-  const [text, setText] = useState("");
-  const many = useMemo(() => findAds(text), [text]);
+/** Paste, upload a .txt file, or drop one onto the box. */
+function TextSource({ text, setText, placeholder }: { text: string; setText: (t: string) => void; placeholder: string }) {
   const [note, setNote] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const parsed = useMemo(() => parseAdText(text), [text]);
-  const found = (Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).filter((k) => parsed[k] != null);
-  const show = (k: keyof ParsedAd) => {
-    const v = parsed[k]!;
-    if (k === "deal") return dealLabel(v as ListingDeal);
-    if (k === "price") return `${riyalText(v as number)} ريال`;
-    if (k === "areaSqm") return `${v} م²`;
-    if (k === "features") return `${String(v).split("\n").length} ميزة`;
-    return String(v);
-  };
   async function readFile(file?: File | null) {
     if (!file) return;
     if (file.size > 200_000 || !(/^text\//.test(file.type) || /\.txt$/i.test(file.name))) return setNote("ارفع ملفاً نصياً (.txt) صغيراً");
@@ -242,8 +231,7 @@ function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClo
     try { setText(await navigator.clipboard.readText()); setNote(null); } catch { setNote("لم يسمح المتصفح بالقراءة من الحافظة؛ الصق النص بنفسك (Ctrl+V)."); }
   }
   return (
-    <Modal open title="عرض من نص إعلان" onClose={onClose} wide>
-      <p className="text-sm text-slate-500">الصق نص إعلان من واتساب أو X أو حراج، أو ارفع ملف نص (ولو كان محادثة قروب مصدّرة فيها عدة إعلانات)، ونستخرج منه الصفقة والنوع والحي والسعر والمساحة والجوال والترخيص. تراجع الحقول قبل الحفظ.</p>
+    <>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={paste}><ClipboardPaste className="h-4 w-4" /> لصق من الحافظة</button>
         <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> رفع ملف نص</button>
@@ -251,7 +239,7 @@ function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClo
       </div>
       <textarea
         className={`input mt-3 min-h-[200px] leading-7 ${drag ? "ring-2 ring-brand-400" : ""}`}
-        placeholder={"مثال:\nفيلا للبيع في حي الملقا بالرياض\nالمساحة 400 م² · 5 غرف · 6 دورات مياه\nالسعر 2,500,000 ريال\nللتواصل 0551234567"}
+        placeholder={placeholder}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -260,6 +248,29 @@ function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClo
         data-ad-text
       />
       {note && <p className="mt-2 text-xs text-amber-700">{note}</p>}
+    </>
+  );
+}
+
+function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void }) {
+  const [text, setText] = useState("");
+  const many = useMemo(() => findAds(text), [text]);
+  const requests = useMemo(() => findRequests(text).length, [text]);
+  const parsed = useMemo(() => parseAdText(text), [text]);
+  const found = (Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).filter((k) => parsed[k] != null);
+  const show = (k: keyof ParsedAd) => {
+    const v = parsed[k]!;
+    if (k === "deal") return dealLabel(v as ListingDeal);
+    if (k === "price") return `${riyalText(v as number)} ريال`;
+    if (k === "areaSqm") return `${v} م²`;
+    if (k === "features") return `${String(v).split("\n").length} ميزة`;
+    return String(v);
+  };
+  return (
+    <Modal open title="عرض من نص إعلان" onClose={onClose} wide>
+      <p className="text-sm text-slate-500">الصق نص إعلان من واتساب أو X أو حراج، أو ارفع ملف نص (ولو كان محادثة قروب مصدّرة فيها عدة إعلانات)، ونستخرج منه الصفقة والنوع والحي والسعر والمساحة والجوال والترخيص. تراجع الحقول قبل الحفظ.</p>
+      <TextSource text={text} setText={setText} placeholder={"مثال:\nفيلا للبيع في حي الملقا بالرياض\nالمساحة 400 م² · 5 غرف · 6 دورات مياه\nالسعر 2,500,000 ريال\nللتواصل 0551234567"} />
+      {requests > 0 && <p className="mt-2 text-xs text-brand-700" data-has-requests>وفي النص <span className="num">{requests}</span> {requests === 1 ? "طلب عميل" : "طلبات عملاء"} («مطلوب…»، «أبغى…»): أضفها من تبويب «العملاء المهتمون» ← «من نص طلب».</p>}
       {many.length >= 2 ? <BulkAds ads={many} listings={listings} onDone={onClose} /> : <>
       {text.trim() && (
         <div className="mt-4" data-ad-found>
@@ -482,6 +493,8 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
   const [show, setShow] = useState<"open" | "follow" | "closed">(initialShow);
   const [openId, setOpenId] = useState<string | null>(null);
+  const [fromText, setFromText] = useState(false);
+  const [prefill, setPrefill] = useState<Partial<LeadFormState> | undefined>(undefined);
   const now = Date.now();
   const focus = listings.find((l) => l.id === listingId);
   const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === (x.status === "closed"));
@@ -521,7 +534,10 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
             ))}
           </div>
         )}
-        <button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> عميل جديد</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-ghost" onClick={() => setFromText(true)}><FileText className="h-4 w-4" /> من نص طلب</button>
+          <button className="btn-primary" onClick={() => { setPrefill(undefined); setEdit("new"); }}><Plus className="h-4 w-4" /> عميل جديد</button>
+        </div>
       </div>
       {!loading && rows.length === 0 ? (
         <Empty>{focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
@@ -581,18 +597,135 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
           })}
         </div>
       )}
-      {edit && <LeadForm lead={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+      {edit && <LeadForm lead={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
+      {fromText && <LeadTextImport leads={leads} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
     </>
   );
 }
 
-function LeadForm({ lead, onClose }: { lead: WithId<LeadDoc> | null; onClose: () => void }) {
+type LeadFormState = { name: string; phone: string; deal: ListingDeal; city: string; categories: string[]; districts: string; budgetMin: string; budgetMax: string; notes: string; status: LeadStatus };
+
+function leadToForm(l: ParsedLead, text: string): Partial<LeadFormState> {
+  return {
+    deal: l.deal, categories: l.categories, districts: l.districts.join("، "), ...(l.city ? { city: l.city } : {}),
+    ...(l.name ? { name: l.name } : {}), ...(l.phone ? { phone: l.phone } : {}),
+    budgetMin: l.budgetMin ? String(l.budgetMin / 100) : "", budgetMax: l.budgetMax ? String(l.budgetMax / 100) : "",
+    notes: text.trim().replace(/\s+/g, " ").slice(0, 300),
+  };
+}
+const budgetLabel = (l: Pick<ParsedLead, "budgetMin" | "budgetMax">) =>
+  l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : "";
+
+function LeadTextImport({ leads, onClose, onUse }: { leads: Lead[]; onClose: () => void; onUse: (p: Partial<LeadFormState>) => void }) {
+  const [text, setText] = useState("");
+  const many = useMemo(() => findRequests(text), [text]);
+  const l = useMemo(() => parseLeadText(text), [text]);
+  const chips: [string, string | undefined][] = [
+    ["يبحث عن", dealLabel(l.deal)], ["النوع", l.categories.join(" أو ") || undefined], ["الأحياء", l.districts.join("، ") || undefined],
+    ["المدينة", l.city], ["الميزانية", budgetLabel(l) || undefined], ["الجوال", l.phone],
+  ];
+  const useful = l.categories.length || l.districts.length || l.budgetMax;
+  return (
+    <Modal open title="عميل من نص طلب" onClose={onClose} wide>
+      <p className="text-sm text-slate-500">الصق رسالة طلب مثل «أبغى شقة للإيجار في النرجس حدود 50 ألف»، أو ارفع محادثة قروب مصدّرة، ونستخرج نوع العقار والأحياء والميزانية والجوال. العروض في المحادثة تُتجاهل هنا.</p>
+      <TextSource text={text} setText={setText} placeholder={"مثال:\nأبغى شقة للإيجار في النرجس أو الياسمين بالرياض\nحدود 50 ألف، جوالي 0551234567"} />
+      {many.length >= 2 ? <BulkLeads found={many} leads={leads} onDone={onClose} /> : <>
+        {text.trim() && (
+          <div className="mt-4 flex flex-wrap gap-1.5" data-lead-found>
+            {chips.map(([k, v]) => (
+              <span key={k} className={`rounded-full px-2.5 py-1 text-xs ${v ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>{k}{v && <>: {k === "الجوال" ? <span className="num">{v}</span> : v}</>}</span>
+            ))}
+          </div>
+        )}
+        <button className="btn-primary mt-5 w-full" disabled={!useful} onClick={() => onUse(leadToForm(l, text))}>متابعة لتعبئة العميل</button>
+      </>}
+    </Modal>
+  );
+}
+
+function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]; onDone: () => void }) {
+  const { cid, user } = useSession();
+  const [city, setCity] = useState("");
+  const [off, setOff] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const rows = useMemo(() => {
+    const seen = new Set(leads.map((x) => `${x.phone}|${x.deal}`));
+    return found.map((r) => {
+      const lead = { ...r.lead, city: r.lead.city ?? (city.trim() || undefined) };
+      const phone = lead.phone ? normalizePhone(lead.phone) : null;
+      const missing = [...(phone ? [] : ["الجوال"]), ...(lead.city ? [] : ["المدينة"])];
+      const key = phone ? `${phone}|${lead.deal}` : "";
+      const dup = !!key && seen.has(key);
+      if (key) seen.add(key);
+      return { lead, phone, missing, dup, text: r.text };
+    });
+  }, [found, leads, city]);
+  const chosen = rows.filter((r, i) => !r.missing.length && !r.dup && !off.has(i));
+  async function add() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const b = writeBatch(db);
+      const now = Date.now();
+      for (const r of chosen.slice(0, 400)) {
+        const l = r.lead;
+        b.set(doc(collection(db, "companies", cid!, "leads")), {
+          name: l.name || "عميل من واتساب", phone: r.phone, deal: l.deal, city: l.city, categories: l.categories, districts: l.districts,
+          budgetMin: l.budgetMin, budgetMax: l.budgetMax, notes: r.text.replace(/\s+/g, " ").slice(0, 300), status: "new", createdAt: now, createdBy: user!.uid,
+        });
+      }
+      await b.commit();
+      onDone();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-4" data-bulk>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="text-sm font-semibold">وجدنا <span className="num">{found.length}</span> طلبات عملاء</div>
+        {found.some((r) => !r.lead.city) && (
+          <label className="text-xs text-slate-500">
+            مدينة الطلبات التي لا تذكرها
+            <input className="input mt-1 w-44 py-1.5" list="sa-cities-bulk" value={city} onChange={(e) => setCity(e.target.value)} placeholder="مثل: الرياض" data-bulk-city />
+            <datalist id="sa-cities-bulk">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+          </label>
+        )}
+      </div>
+      <ul className="mt-3 max-h-[320px] divide-y divide-slate-100 overflow-y-auto rounded-xl ring-1 ring-slate-200">
+        {rows.map((r, i) => {
+          const ready = !r.missing.length && !r.dup;
+          return (
+            <li key={i} className={`flex items-start gap-3 p-3 text-sm ${ready ? "" : "bg-slate-50"}`} data-bulk-row={ready ? "ready" : r.dup ? "dup" : "missing"}>
+              <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-600" disabled={!ready} checked={ready && !off.has(i)} onChange={(e) => { const n = new Set(off); e.target.checked ? n.delete(i) : n.add(i); setOff(n); }} aria-label="إضافة هذا العميل" />
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold">{r.lead.name || "عميل"} · {r.lead.categories.join(" أو ") || "عقار"} {dealLabel(r.lead.deal)}{r.lead.districts.length ? ` في ${r.lead.districts.join("، ")}` : ""}{r.lead.city ? ` · ${r.lead.city}` : ""}</div>
+                <div className="mt-0.5 text-xs text-slate-500">{budgetLabel(r.lead)}{budgetLabel(r.lead) && r.phone && " · "}{r.phone && <span className="num">+{r.phone}</span>}</div>
+                <div className="mt-0.5 truncate text-xs text-slate-400">{r.text.replace(/\s+/g, " ").slice(0, 110)}</div>
+                {r.dup && <div className="mt-1 text-xs font-semibold text-slate-500">موجود مسبقاً</div>}
+                {!r.dup && r.missing.length > 0 && <div className="mt-1 text-xs font-semibold text-amber-700">ناقص: {r.missing.join("، ")}</div>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-slate-400">الطلب بلا جوال لا يُضاف دفعة؛ الصق نصه وحده وأكمل الجوال في النموذج.</p>
+      <ErrorNote text={err} />
+      <button className="btn-primary mt-4 w-full" disabled={busy || !chosen.length} onClick={add} data-bulk-add>{busy ? "جارٍ الإضافة…" : `إضافة ${chosen.length} ${chosen.length === 1 ? "عميل" : "عملاء"}`}</button>
+    </div>
+  );
+}
+
+function LeadForm({ lead, prefill, onClose }: { lead: WithId<LeadDoc> | null; prefill?: Partial<LeadFormState>; onClose: () => void }) {
   const { cid, user } = useSession();
   const [f, setF] = useState(() => ({
     name: lead?.name ?? "", phone: lead ? `+${lead.phone}` : "", deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
     categories: lead?.categories ?? ([] as string[]), districts: lead?.districts.join("، ") ?? "",
     budgetMin: lead?.budgetMin ? String(lead.budgetMin / 100) : "", budgetMax: lead?.budgetMax ? String(lead.budgetMax / 100) : "",
     notes: lead?.notes ?? "", status: lead?.status ?? ("new" as LeadStatus),
+    ...(lead ? {} : prefill),
   }));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

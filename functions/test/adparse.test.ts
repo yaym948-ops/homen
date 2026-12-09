@@ -54,3 +54,32 @@ describe("findAds", () => {
     expect(a.missing).toEqual(["city", "district"]);
   });
 });
+
+import { findRequests, isRequest, parseLeadText } from "../src/core/adparse";
+
+describe("client requests", () => {
+  it("parses a short WhatsApp request", () => {
+    const l = parseLeadText("أبغى شقة للإيجار في النرجس أو الياسمين بالرياض حدود 50 ألف، جوالي 0551234567");
+    expect(l).toMatchObject({ deal: "rent", city: "الرياض", categories: ["شقة"], districts: ["النرجس", "الياسمين"], budgetMin: 0, budgetMax: 5_000_000, phone: "0551234567" });
+  });
+  it("reads ranges, millions, several types and حي lists", () => {
+    const l = parseLeadText("مطلوب فيلا او دوبلكس للشراء أحياء: الملقا، حطين - الرياض الميزانية من 2 مليون الى 3 مليون");
+    expect(l).toMatchObject({ deal: "sale", categories: ["فيلا", "دوبلكس"], districts: ["الملقا", "حطين"], budgetMin: 200_000_000, budgetMax: 300_000_000 });
+  });
+  it("tells requests from offers", () => {
+    expect(isRequest("مطلوب شقة للإيجار")).toBe(true);
+    expect(isRequest("شقة للإيجار في حي النرجس بسعر 45 ألف")).toBe(false);
+  });
+  it("finds requests in a chat and keeps them out of the offers", () => {
+    const chat = `12/05/2026, 10:15 - مكتب الديار: شقة للإيجار حي النرجس الرياض الإيجار 45 ألف
+12/05/2026, 10:16 - أبو فهد: ابغى شقة للإيجار في العارض حدود 40 ألف بالرياض
+12/05/2026, 10:17 - +966 55 222 3333: مطلوب ارض للبيع حي الياقوت جده بحدود 1.5 مليون
+12/05/2026, 10:18 - سعد: السلام عليكم`;
+    const r = findRequests(chat);
+    expect(r.map((x) => [x.lead.name, x.lead.phone, x.lead.districts, x.lead.budgetMax, x.missing])).toEqual([
+      ["أبو فهد", undefined, ["العارض"], 4_000_000, ["phone"]],
+      [undefined, "0552223333", ["الياقوت"], 150_000_000, []],
+    ]);
+    expect(findAds(chat)).toHaveLength(1);
+  });
+});

@@ -134,21 +134,29 @@ export function parseAdText(input: string): ParsedAd {
 const WA_HEADER = /^‎?\[?[\d٠-٩]{1,4}[/.\-][\d٠-٩]{1,2}[/.\-][\d٠-٩]{2,4}[،,]?\s+[\d٠-٩]{1,2}:[\d٠-٩]{2}(?::[\d٠-٩]{2})?(?:\s?[APap]\.?[Mm]\.?|\s?[صم])?\]?\s*(?:-\s*)?([^:]{1,60}?):\s?/u;
 const NOISE = /<[^>]*(?:omitted|مستبعد|محذوف|attached)[^>]*>|‎?<?(?:image|video|document) omitted>?|تم حذف هذه الرسالة|This message was deleted|Messages and calls are end-to-end encrypted[^\n]*|الرسائل والمكالمات مشفرة[^\n]*/giu;
 
-/** Split text into separate ad texts. */
-export function splitAds(input: string): string[] {
+/** Split text into messages; for an exported chat each keeps its sender. */
+export function splitMessages(input: string): { text: string; sender?: string }[] {
   const lines = input.replace(/\r\n?/g, "\n").split("\n");
-  let parts: string[];
+  let parts: { text: string; sender?: string }[];
   if (lines.filter((l) => WA_HEADER.test(l)).length >= 2) {
     parts = [];
     for (const l of lines) {
-      if (WA_HEADER.test(l)) parts.push(l.replace(WA_HEADER, ""));
-      else if (parts.length) parts[parts.length - 1] += "\n" + l;
+      const m = l.match(WA_HEADER);
+      if (m) parts.push({ text: l.replace(WA_HEADER, ""), sender: m[1].replace(/[\u200e\u202a-\u202e~]/g, "").trim() });
+      else if (parts.length) parts[parts.length - 1].text += "\n" + l;
     }
   } else {
-    parts = input.replace(/\r\n?/g, "\n").split(/\n\s*(?:[-=_*~•ـ]{3,}|#{3,})\s*\n|\n\s*\n\s*\n+/);
+    parts = input.replace(/\r\n?/g, "\n").split(/\n\s*(?:[-=_*~•ـ]{3,}|#{3,})\s*\n|\n\s*\n\s*\n+/).map((text) => ({ text }));
   }
-  return parts.map((p) => p.replace(NOISE, "").replace(/‎/g, "").trim()).filter((p) => p.length >= 15);
+  return parts.map((p) => ({ ...p, text: p.text.replace(NOISE, "").replace(/\u200e/g, "").trim() })).filter((p) => p.text.length >= 15);
 }
+
+/** Split text into separate ad texts. */
+export const splitAds = (input: string) => splitMessages(input).map((m) => m.text);
+
+/** "مطلوب / أبغى / أبحث عن…": a client asking, not an offer. */
+export const isRequest = (text: string) =>
+  /(?<!\p{L})(?:مطلوب|مطلوبه|ابغى|ابغي|ابغا|ابي|ابى|نبي|نبغى|نبغي|ابحث|نبحث|احتاج|نحتاج|ودي|يبحث|ادور|ندور|اريد|نريد)(?!\p{L})/u.test(fold(text));
 
 /** The fields a listing cannot be saved without. */
 export const REQUIRED_FIELDS = ["deal", "category", "city", "district", "price"] as const;
@@ -159,5 +167,85 @@ export interface FoundAd { text: string; parsed: ParsedAd; missing: (typeof REQU
 export function findAds(input: string): FoundAd[] {
   return splitAds(input)
     .map((text) => { const parsed = parseAdText(text); return { text, parsed, missing: REQUIRED_FIELDS.filter((k) => parsed[k] == null) }; })
-    .filter((a) => a.parsed.deal && (a.parsed.category || a.parsed.price));
+    .filter((a) => a.parsed.deal && (a.parsed.category || a.parsed.price) && !isRequest(a.text));
+}
+
+/* ───────── Client requests → interested clients (leads) ───────── */
+
+export interface ParsedLead {
+  deal: ListingDeal;
+  city?: string;
+  categories: string[];
+  districts: string[];
+  /** Halalas; 0 = no bound. */
+  budgetMin: number;
+  budgetMax: number;
+  phone?: string;
+  name?: string;
+}
+
+const AMOUNT = "(\\d[\\d,،٬.]*)\\s*(مليون|الف|ك(?!\\p{L}))?";
+const toHalalasAmount = (num: string, mult?: string) => {
+  let v = toNumber(num);
+  if (mult === "مليون") v *= 1_000_000;
+  else if (mult) v *= 1_000;
+  else if (v < 1_000) v *= 1_000; // "حدود 50" means 50 thousand
+  return Math.round(v * 100);
+};
+
+export function parseLeadText(input: string, sender?: string): ParsedLead {
+  const text = input.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
+  const f = fold(text);
+  const ad = parseAdText(input);
+  const deal: ListingDeal = ad.deal ?? (/(?<!\p{L})(?:شراء|للشراء|تمليك|اشتري|نشتري)(?!\p{L})/u.test(f) ? "sale" : /سنوي|شهري|ايجار|استئجار|استاجر/.test(f) ? "rent" : "sale");
+
+  const categories: string[] = [];
+  for (const [cat, words] of CATEGORY_WORDS) {
+    const m = f.match(word(`(?:${words})`));
+    if (m && !(cat === "دور" && /^دور(?:ات|ه)? (?:مياه|المياه)/.test(f.slice(m.index!)))) categories.push(cat);
+  }
+
+  // Districts: "حي X", "أحياء: X، Y", or "في الX أو الY" (not a city).
+  const districts: string[] = [];
+  const add = (d: string) => {
+    const w = d.replace(/[^\p{L}\s]/gu, "").trim().split(/\s+/).slice(0, 2);
+    const cut = w.findIndex((x, i) => i > 0 && (CITY_FIRST_WORDS.has(fold(x).replace(/^ب/, "")) || /^(?:او|أو|حدود|بحدود|ميزانيه|ميزانية|بسعر|السعر|للايجار|للإيجار|للبيع)$/.test(x)));
+    const name = (cut > 0 ? w.slice(0, cut) : w).join(" ");
+    if (name.length >= 2 && !CITY_FIRST_WORDS.has(fold(name).replace(/^ب/, "")) && !districts.includes(name)) districts.push(name);
+  };
+  const listRe = /(?<!\p{L})(?:حي|احياء|الاحياء|أحياء|الأحياء)\s*[:：]?\s*([^\n.\d]{2,80})/gu;
+  for (const m of text.matchAll(listRe)) {
+    m[1].split(/\s*(?:،|,|\/|(?<!\p{L})(?:او|أو)(?!\p{L})|(?<!\p{L})و(?=ال))\s*/u).map((x) => x.replace(/^حي\s+/, "")).forEach(add);
+  }
+  if (!districts.length) {
+    for (const m of text.matchAll(/(?<!\p{L})في\s+(ال\p{L}{2,})((?:\s*(?:،|,|او|أو)\s*ال\p{L}{2,})*)/gu)) {
+      [m[1], ...m[2].split(/\s*(?:،|,|او|أو)\s*/).filter(Boolean)].forEach((x) => { if (!CITY_FIRST_WORDS.has(fold(x)) && !CATEGORY_WORDS.some(([, w]) => word(`(?:${w})`).test(fold(x)))) add(x); });
+    }
+  }
+
+  // Budget: "من X إلى Y", else "حدود / ميزانية / لا تتجاوز X", else any amount with a currency or a thousand word.
+  let budgetMin = 0, budgetMax = 0;
+  const range = f.match(new RegExp(`من\\s*${AMOUNT}\\s*(?:ريال)?\\s*(?:الي|حتي|-)\\s*${AMOUNT}`, "u"));
+  if (range) { budgetMin = toHalalasAmount(range[1], range[2] ?? range[4]); budgetMax = toHalalasAmount(range[3], range[4]); }
+  else {
+    const cap = f.match(new RegExp(`(?:حدود|بحدود|ميزانيه|الميزانيه|ميزانيتي|لا تتجاوز|لا يتجاوز|ما يتجاوز|اقل من|الي|سقف|ماكس)\\s*[:：]?\\s*${AMOUNT}`, "u"));
+    if (cap) budgetMax = toHalalasAmount(cap[1], cap[2]);
+    else if (ad.price) budgetMax = ad.price;
+  }
+  if (budgetMax < 100_000 || budgetMax > 100_000_000_000) budgetMax = 0;
+  if (budgetMin > budgetMax && budgetMax) budgetMin = 0;
+
+  const senderPhone = sender && /^[+\d\s-]{9,}$/.test(sender) ? sender.replace(/\D/g, "").replace(/^966/, "0") : undefined;
+  const name = sender && !senderPhone ? sender : undefined;
+  return { deal, ...(ad.city ? { city: ad.city } : {}), categories, districts, budgetMin, budgetMax, ...(ad.contactPhone || senderPhone ? { phone: ad.contactPhone ?? senderPhone } : {}), ...(name ? { name } : {}) };
+}
+
+export interface FoundLead { text: string; lead: ParsedLead; missing: ("phone" | "city")[] }
+
+/** Client requests in a text or an exported chat. */
+export function findRequests(input: string): FoundLead[] {
+  return splitMessages(input)
+    .filter((m) => isRequest(m.text))
+    .map(({ text, sender }) => { const lead = parseLeadText(text, sender); return { text, lead, missing: (["phone", "city"] as const).filter((k) => !lead[k]) }; })
+    .filter((r) => r.lead.categories.length || r.lead.districts.length || r.lead.budgetMax);
 }

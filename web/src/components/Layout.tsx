@@ -26,7 +26,7 @@ import { ROLE_LABEL, isReadOnly } from "../lib/format";
 import { setReadOnlyHint } from "../lib/firebase";
 import { SubscriptionBanner } from "../pages/Subscription";
 import { useSession } from "../lib/session";
-import { Logo } from "./Logo";
+import { Logo, Mark } from "./Logo";
 import { ThemeToggle } from "./ui";
 import type { Role } from "../lib/format";
 
@@ -84,7 +84,11 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
         >
           {({ isActive }) => (
             <>
-              <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-600 dark:text-brand-200" : "text-white/80 group-hover:text-white"}`} strokeWidth={1.8} />
+              {to === "/" ? (
+                <Mark className="h-5 w-5 -translate-y-px" tone={isActive ? "color" : "onBrand"} />
+              ) : (
+                <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-600 dark:text-brand-200" : "text-white/80 group-hover:text-white"}`} strokeWidth={1.8} />
+              )}
               {label}
             </>
           )}
@@ -93,7 +97,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
     </nav>
   );
   const footer = (
-    <div className="rounded-2xl border border-white/15 bg-white/10 p-3 text-sm">
+    <div className="glass-card rounded-2xl p-3 text-sm">
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-bold text-brand-700 dark:text-white">{(who || "؟").trim().charAt(0)}</span>
         <span className="min-w-0">
