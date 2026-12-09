@@ -195,8 +195,8 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
           ))}
         </div>
       )}
-      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
-      {fromText && <AdTextImport listings={listings} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
+      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
+      {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} />}
     </>
   );
@@ -252,7 +252,7 @@ function TextSource({ text, setText, placeholder }: { text: string; setText: (t:
   );
 }
 
-function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void }) {
+function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void; onAdded?: (added: [string, Listing][]) => void }) {
   const [text, setText] = useState("");
   const many = useMemo(() => findAds(text), [text]);
   const requests = useMemo(() => findRequests(text).length, [text]);
@@ -271,7 +271,7 @@ function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClo
       <p className="text-sm text-slate-500">الصق نص إعلان من واتساب أو X أو حراج، أو ارفع ملف نص (ولو كان محادثة قروب مصدّرة فيها عدة إعلانات)، ونستخرج منه الصفقة والنوع والحي والسعر والمساحة والجوال والترخيص. تراجع الحقول قبل الحفظ.</p>
       <TextSource text={text} setText={setText} placeholder={"مثال:\nفيلا للبيع في حي الملقا بالرياض\nالمساحة 400 م² · 5 غرف · 6 دورات مياه\nالسعر 2,500,000 ريال\nللتواصل 0551234567"} />
       {requests > 0 && <p className="mt-2 text-xs text-brand-700" data-has-requests>وفي النص <span className="num">{requests}</span> {requests === 1 ? "طلب عميل" : "طلبات عملاء"} («مطلوب…»، «أبغى…»): أضفها من تبويب «العملاء المهتمون» ← «من نص طلب».</p>}
-      {many.length >= 2 ? <BulkAds ads={many} listings={listings} onDone={onClose} /> : <>
+      {many.length >= 2 ? <BulkAds ads={many} listings={listings} onDone={(added) => { onClose(); onAdded?.(added); }} /> : <>
       {text.trim() && (
         <div className="mt-4" data-ad-found>
           <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.length} من ${Object.keys(PARSED_LABELS).length} حقول` : "لم نجد بيانات عقار في النص"}</div>
@@ -292,7 +292,7 @@ function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClo
 
 const REQ_LABEL: Record<FoundAd["missing"][number], string> = { deal: "الصفقة", category: "النوع", city: "المدينة", district: "الحي", price: "السعر" };
 
-function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[]; onDone: () => void }) {
+function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[]; onDone: (added: [string, Listing][]) => void }) {
   const { cid, user, profile } = useSession();
   const [city, setCity] = useState("");
   const [off, setOff] = useState<Set<number>>(new Set());
@@ -318,17 +318,20 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
     setErr(null);
     try {
       const now = Date.now();
+      const added: [string, Listing][] = [];
       for (let i = 0; i < chosen.length; i += 400) {
         const b = writeBatch(db);
         for (const { r } of chosen.slice(i, i + 400)) {
           const p = r.p;
           const data: Record<string, unknown> = { deal: p.deal, category: p.category, city: p.city, district: p.district, price: p.price, status: "active", createdAt: now, createdBy: user!.uid, createdByName: profile?.name ?? "" };
           for (const k of ["areaSqm", "rooms", "baths", "features", "contactPhone", "adLicense"] as const) if (p[k] != null) data[k] = p[k];
-          b.set(doc(collection(db, "companies", cid!, "listings")), data);
+          const ref = doc(collection(db, "companies", cid!, "listings"));
+          b.set(ref, data);
+          added.push([ref.id, data as unknown as Listing]);
         }
         await b.commit();
       }
-      onDone();
+      onDone(added);
     } catch (e) {
       setErr(errorText(e));
       setBusy(false);
@@ -369,7 +372,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
   );
 }
 
-function ListingForm({ listing, prefill, onClose }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void }) {
+function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void; onSaved?: (id: string, l: Listing) => void }) {
   const { cid, user, profile } = useSession();
   const [f, setF] = useState(() =>
     listing
@@ -402,7 +405,11 @@ function ListingForm({ listing, prefill, onClose }: { listing: WithId<Listing> |
     setErr(null);
     try {
       if (listing) await updateDoc(doc(db, "companies", cid!, "listings", listing.id), data);
-      else await addDoc(collection(db, "companies", cid!, "listings"), { ...data, status: "active", createdAt: Date.now(), createdBy: user!.uid, createdByName: profile?.name ?? "" });
+      else {
+        const full = { ...data, status: "active", createdAt: Date.now(), createdBy: user!.uid, createdByName: profile?.name ?? "" };
+        const ref = await addDoc(collection(db, "companies", cid!, "listings"), full);
+        onSaved?.(ref.id, full as unknown as Listing);
+      }
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -498,9 +505,11 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   /** Clients just added from text: shown alone, with their matching offers open. */
   const [added, setAdded] = useState<string[] | null>(null);
   const now = Date.now();
-  const focus = listings.find((l) => l.id === listingId);
+  const focusList = listingId ? listingId.split(",").map((id) => listings.find((l) => l.id === id)).filter((l): l is WithId<Listing> => !!l) : [];
+  const focus = focusList.length === 1 ? focusList[0] : undefined;
+  const multi = focusList.length > 1;
   const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === (x.status === "closed"));
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : added ? leads.filter((x) => added.includes(x.id)) : leads.filter((x) => inTab(x, show));
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x))) : added ? leads.filter((x) => added.includes(x.id)) : leads.filter((x) => inTab(x, show));
   const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x))).length : 0;
   const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
@@ -523,7 +532,12 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {added && !focus ? (
+        {multi ? (
+          <div className="text-sm" data-multi-focus>
+            <span className="text-slate-500">عملاء يناسبهم </span><span className="font-bold"><span className="num">{focusList.length}</span> عروض أضفتها</span>
+            <button className="ms-3 font-semibold text-brand-700" onClick={onAll}>كل العملاء</button>
+          </div>
+        ) : added && !focus ? (
           <div className="text-sm" data-added>
             <span className="font-bold">أُضيف <span className="num">{added.length}</span> {added.length === 1 ? "عميل" : "عملاء"}</span>
             <span className="text-slate-500"> · {addedWithMatches ? <><span className="num">{addedWithMatches}</span> منهم تناسبهم عروض لديك، أرسلها الآن</> : "لا عروض مناسبة لهم حالياً، وسننبهك عند إضافة عرض يناسبهم"}</span>
@@ -553,8 +567,8 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
       ) : (
         <div className="space-y-3">
           {rows.map((lead) => {
-            const matches = listings.filter((l) => matchesLead(l, lead));
-            const expanded = openId === lead.id || !!focus || (!!added && openId !== `-${lead.id}`);
+            const matches = (multi ? focusList : listings).filter((l) => matchesLead(l, lead));
+            const expanded = openId === lead.id || !!focus || ((!!added || multi) && openId !== `-${lead.id}`);
             return (
               <article key={lead.id} className="card">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -583,7 +597,7 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                   </div>
                   <div className="flex items-center gap-1">
                     {focus ? <SendLink lead={lead} listing={focus} /> : (
-                      <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
+                      <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added || multi ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
                         <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
