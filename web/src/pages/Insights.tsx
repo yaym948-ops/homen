@@ -1,5 +1,6 @@
 import { orderBy, where } from "firebase/firestore";
-import { Download, Printer } from "lucide-react";
+import { AlertTriangle, Building2, CalendarClock, Clock, Download, Handshake, MapPin, Megaphone, Printer, TrendingUp, Users, Wallet, type LucideIcon } from "lucide-react";
+import { PageHeader, Ring } from "../components/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarList, ColumnChart, Hero, SERIES, SplitBar, riyals } from "../components/charts";
@@ -21,13 +22,16 @@ const monthName = (ym: string) => MONTHS[Number(ym.slice(5, 7)) - 1];
 const monthLabel = (ym: string) => `${monthName(ym)} ${ym.slice(0, 4)}`;
 const effective = (i: Installment) => i.extendedUntil || i.dueDate;
 
-function Section({ title, subtitle, children, action }: { title: string; subtitle?: string; children: React.ReactNode; action?: React.ReactNode }) {
+function Section({ title, subtitle, children, action, icon: Icon }: { title: string; subtitle?: string; children: React.ReactNode; action?: React.ReactNode; icon?: LucideIcon }) {
   return (
     <section className="card break-inside-avoid">
       <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-[15px] font-bold">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+        <div className="flex min-w-0 items-start gap-3">
+          {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100" aria-hidden="true"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>}
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold">{title}</h2>
+            {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
+          </div>
         </div>
         <span className="no-print">{action}</span>
       </div>
@@ -136,12 +140,11 @@ export function Insights() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:pb-6">
-        <div>
-          <h1 className="text-[22px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[26px]">لوحة المؤشرات</h1>
-          <p className="mt-1.5 text-sm text-slate-500">{company?.displayName} · {propertyName} · آخر {period} أشهر</p>
-        </div>
-        <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <PageHeader
+        title="لوحة المؤشرات"
+        subtitle={<>{company?.displayName} · {propertyName} · آخر <span className="num">{period}</span> أشهر</>}
+        actions={
+        <div className="no-print flex flex-wrap items-center gap-2 !whitespace-normal">
           <div className="flex rounded-xl bg-white p-1 shadow-[0_1px_2px_rgba(10,31,31,0.04)] text-sm font-semibold ring-1 ring-slate-200">
             {PERIODS.map((p) => (
               <button key={p} onClick={() => setPeriod(p)} className={`rounded-lg px-3 py-1.5 transition ${period === p ? "bg-ink-900 text-white shadow-sm" : "text-slate-500 hover:text-ink-900"}`}>
@@ -156,29 +159,37 @@ export function Insights() {
           {finance && <button className="btn-ghost" onClick={exportCsv}><Download className="h-4 w-4" /> Excel</button>}
           <button className="btn-ghost" onClick={() => window.print()}><Printer className="h-4 w-4" /> PDF</button>
         </div>
-      </div>
+        }
+      />
 
       {finance && (
-        <div className="najdi relative overflow-hidden rounded-3xl bg-ink-900 p-6 text-white shadow-soft sm:p-8 print:bg-ink-900">
-          <div className="relative grid grid-cols-2 gap-6 lg:grid-cols-[1.3fr_repeat(4,1fr)]">
-            <div className="col-span-2 lg:col-span-1">
-              <div className="text-xs font-medium text-slate-400">نسبة التحصيل</div>
-              <div className="mt-1 text-5xl font-bold text-brand-300"><span className="num">{rate === null ? "—" : `${rate}%`}</span></div>
-              <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-brand-400" style={{ width: `${rate ?? 0}%` }} /></div>
-              <div className="mt-1.5 text-xs text-slate-400">مما استحق حتى اليوم خلال الفترة</div>
-            </div>
-            {[
-              { label: "المحصّل", value: riyals(paidSum), tone: "text-white" },
-              { label: "المتبقي", value: riyals(dueSum - paidSum), tone: dueSum - paidSum > 0 ? "text-amber-300" : "text-white" },
-              { label: "المتأخرات", value: riyals(overdueSum), tone: overdueSum ? "text-amber-300" : "text-white", sub: `${d.overdue.length} دفعة` },
-              { label: "الإشغال", value: occupancy === null ? "—" : `${occupancy}%`, tone: "text-saudi-300", sub: `${d.contracts.length} عقد نشط` },
-            ].map((k) => (
-              <div key={k.label} className="min-w-0 lg:border-s lg:border-white/10 lg:ps-6">
-                <div className="text-xs font-medium text-slate-400">{k.label}</div>
-                <div className={`mt-1.5 truncate text-2xl font-bold ${k.tone}`}><span className="num">{k.value}</span></div>
-                {k.sub && <div className="mt-1 text-xs text-slate-400">{k.sub}</div>}
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-8" data-hero data-kpi-panel>
+          <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-8">
+            <div className="flex items-center gap-4">
+              <div className="relative">
+                <Ring pct={rate ?? 0} className="h-24 w-24 sm:h-28 sm:w-28" track="rgba(255,255,255,0.2)" color="#fff" width={9} label={`نسبة التحصيل ${rate ?? 0}%`} />
+                <span className="absolute inset-0 flex items-center justify-center text-2xl font-bold sm:text-[26px]"><span className="num">{rate === null ? "—" : `${rate}%`}</span></span>
               </div>
-            ))}
+              <div>
+                <div className="text-sm font-semibold">نسبة التحصيل</div>
+                <div className="mt-1 max-w-[12rem] text-xs leading-relaxed text-white/70">مما استحق حتى اليوم خلال الفترة</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
+              {[
+                { label: "المحصّل", value: riyals(paidSum), icon: Wallet },
+                { label: "المتبقي", value: riyals(dueSum - paidSum), icon: Clock, warn: dueSum - paidSum > 0 },
+                { label: "المتأخرات", value: riyals(overdueSum), icon: AlertTriangle, warn: overdueSum > 0, sub: `${d.overdue.length} دفعة` },
+                { label: "الإشغال", value: occupancy === null ? "—" : `${occupancy}%`, icon: Building2, sub: `${d.contracts.length} عقد نشط` },
+              ].map((k) => (
+                <div key={k.label} className="min-w-0 rounded-2xl bg-white/10 p-3.5 ring-1 ring-white/15 backdrop-blur sm:p-4">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-white/75"><k.icon className="h-3.5 w-3.5" /> {k.label}</div>
+                  <div className={`mt-1.5 truncate text-xl font-bold sm:text-2xl ${k.warn ? "text-amber-200" : "text-white"}`}><span className="num">{k.value}</span></div>
+                  {k.sub && <div className="mt-0.5 text-xs text-white/65">{k.sub}</div>}
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -206,7 +217,7 @@ function Collection({ months, due, collected, overdue, today }: { months: string
   const top = [...overdue].sort((a, b) => b.amount - a.amount).slice(0, 5);
   return (
     <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-      <Section title="التحصيل الشهري" subtitle={`المستحق مقابل المحصّل لدفعات كل شهر، آخر ${months.length} أشهر`} action={<Link to="/payments" className="text-sm font-semibold text-brand-700">الدفعات ←</Link>}>
+      <Section icon={TrendingUp} title="التحصيل الشهري" subtitle={`المستحق مقابل المحصّل لدفعات كل شهر، آخر ${months.length} أشهر`} action={<Link to="/payments" className="text-sm font-semibold text-brand-700">الدفعات ←</Link>}>
         <ColumnChart
           labels={months.map(monthName)}
           series={[{ name: "المستحق", values: due.map(sarValue) }, { name: "المحصّل", values: collected.map(sarValue) }]}
@@ -214,7 +225,7 @@ function Collection({ months, due, collected, overdue, today }: { months: string
           height={220}
         />
       </Section>
-      <Section title="المتأخرات حسب المدة" subtitle="مبالغ الدفعات المتأخرة بحسب أيام التأخير">
+      <Section icon={AlertTriangle} title="المتأخرات حسب المدة" subtitle="مبالغ الدفعات المتأخرة بحسب أيام التأخير">
         <BarList rows={buckets} format={sarText} color={SERIES[2]} />
         {top.length > 0 && (
           <>
@@ -242,7 +253,7 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
   const soon = contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, 60)).sort((a, b) => a.endDate.localeCompare(b.endDate)).slice(0, 5);
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-      <Section title="الوحدات حسب الحالة" action={<Link to="/units" className="text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
+      <Section icon={Building2} title="الوحدات حسب الحالة" action={<Link to="/units" className="text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
         <div className="mb-6 grid grid-cols-3 gap-4">
           <Hero label="كل الوحدات" value={units.length} />
           <Hero label="مؤجرة" value={count("rented")} tone="text-saudi-500" />
@@ -256,7 +267,7 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
           ]}
         />
       </Section>
-      <Section title="عقود تنتهي قريباً" subtitle="العقود النشطة التي ينتهي أجلها خلال الفترة" action={<Link to="/contracts" className="text-sm font-semibold text-brand-700">العقود ←</Link>}>
+      <Section icon={CalendarClock} title="عقود تنتهي قريباً" subtitle="العقود النشطة التي ينتهي أجلها خلال الفترة" action={<Link to="/contracts" className="text-sm font-semibold text-brand-700">العقود ←</Link>}>
         <div className="mb-5 grid grid-cols-3 gap-3">
           {ending.map((e) => (
             <div key={e.n} className="rounded-xl border border-slate-200/70 bg-slate-50/70 p-3 text-center">
@@ -304,34 +315,38 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
   if (!has) return null;
   const totalLeads = s.leads.new + s.leads.contacted + s.leads.closed;
   const kpis = [
-    { label: "عروض معروضة", value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار${s.stale ? ` · ${s.stale} قديمة` : ""}` },
-    { label: "صفقات الفترة", value: s.deals, sub: riyals(s.dealsValue) },
-    { label: "متوسط مدة الإغلاق", value: s.avgDaysToClose === null ? "—" : daysText(s.avgDaysToClose), text: true, sub: "من الإضافة إلى الإغلاق" },
-    { label: "سعي هذا الشهر", value: riyals(c.month), sub: `متوقع ${riyals(c.pipeline)}` },
+    { label: "عروض معروضة", icon: Megaphone, value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار${s.stale ? ` · ${s.stale} قديمة` : ""}` },
+    { label: "صفقات الفترة", icon: Handshake, value: s.deals, sub: riyals(s.dealsValue) },
+    { label: "متوسط مدة الإغلاق", icon: Clock, value: s.avgDaysToClose === null ? "—" : daysText(s.avgDaysToClose), text: true, sub: "من الإضافة إلى الإغلاق" },
+    { label: "سعي هذا الشهر", icon: Wallet, value: riyals(c.month), sub: `متوقع ${riyals(c.pipeline)}` },
   ];
   return (
     <div className="space-y-6" data-broker-insights>
       <div className="flex items-end justify-between gap-3 pt-2">
-        <div>
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(15,154,150,0.7)]" aria-hidden="true"><Megaphone className="h-5 w-5" strokeWidth={1.9} /></span>
+          <div>
           <h2 className="text-lg font-bold">الوسيط العقاري</h2>
           <p className="mt-0.5 text-xs text-slate-400">{admin ? "كل وسطاء الشركة" : "عروضك وعملاؤك"} · آخر {months.length} أشهر</p>
+          </div>
         </div>
         <Link to="/broker" className="no-print text-sm font-semibold text-brand-700">العروض ←</Link>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
-          <div key={k.label} className="card" data-kpi={k.label}>
-            <div className="text-xs font-medium text-slate-500">{k.label}</div>
+          <div key={k.label} className="card relative max-sm:p-4" data-kpi={k.label}>
+            <span className="absolute end-4 top-4 hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 sm:flex sm:end-5 sm:top-5" aria-hidden="true"><k.icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
+            <div className="text-xs font-medium text-slate-500 sm:pe-10">{k.label}</div>
             <div className="mt-1.5 truncate text-2xl font-bold">{k.text ? k.value : <span className="num">{k.value}</span>}</div>
             <div className="mt-1 truncate text-xs text-slate-400">{k.sub}</div>
           </div>
         ))}
       </div>
       <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <Section title="الصفقات المغلقة شهرياً" subtitle="عدد العروض التي بيعت أو أُجّرت في كل شهر">
+        <Section icon={Handshake} title="الصفقات المغلقة شهرياً" subtitle="عدد العروض التي بيعت أو أُجّرت في كل شهر">
           <ColumnChart labels={months.map(monthName)} series={[{ name: "الصفقات", values: s.dealsByMonth }]} format={(v) => String(v)} height={200} />
         </Section>
-        <Section title="العملاء" subtitle="طلبات العملاء حسب الحالة" action={<Link to="/broker?tab=leads" className="text-sm font-semibold text-brand-700">العملاء ←</Link>}>
+        <Section icon={Users} title="العملاء" subtitle="طلبات العملاء حسب الحالة" action={<Link to="/broker?tab=leads" className="text-sm font-semibold text-brand-700">العملاء ←</Link>}>
           <div className="mb-5 grid grid-cols-3 gap-3">
             <Hero label="كل الطلبات" value={totalLeads} />
             <Hero label="أُغلقت" value={s.leads.closed} tone="text-saudi-500" />
@@ -352,7 +367,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
         </Section>
       </div>
       {s.topDistricts.length > 0 && (
-        <Section title="أنشط الأحياء" subtitle="الأحياء الأكثر صفقات في الفترة، ثم الأكثر عروضاً معروضة">
+        <Section icon={MapPin} title="أنشط الأحياء" subtitle="الأحياء الأكثر صفقات في الفترة، ثم الأكثر عروضاً معروضة">
           <BarList rows={s.topDistricts.map((d) => ({ key: d.district, label: `${d.district} · ${d.active} معروض`, value: d.deals }))} format={(v) => `${v} صفقة`} color={SERIES[0]} />
         </Section>
       )}

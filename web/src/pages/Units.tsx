@@ -1,8 +1,9 @@
 import { addDoc, collection, doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
-import { Empty, ErrorNote, Field, Modal, PageHeader, Ring } from "../components/ui";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
+import { RemindButton } from "../components/RemindButton";
 import { db, errorText } from "../lib/firebase";
-import { canAddUnits, todayRiyadh, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
+import { INSTALLMENT_STATUS, canAddUnits, todayRiyadh, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -14,20 +15,54 @@ const STATUS: Record<UnitStatus, { label: string; tone: string }> = {
   cleaning: { label: "تنظيف", tone: "bg-brand-100 text-brand-800" },
 };
 
-/** This month's collection for one property: paid / due so far. Hidden when nothing is due yet. */
-function PropertyCollection({ due }: { due: Installment[] }) {
+/** This month's collection for one property: paid / due so far; opens who paid and who has not. */
+function PropertyCollection({ name, due }: { name: string; due: Installment[] }) {
+  const [open, setOpen] = useState(false);
   if (due.length === 0) return null;
-  const paid = due.filter((i) => i.status === "paid").length;
-  const pct = Math.round((paid / due.length) * 100);
+  const paid = due.filter((i) => i.status === "paid");
+  const pct = Math.round((paid.length / due.length) * 100);
   const tone = pct === 100 ? "text-saudi-600" : pct >= 50 ? "text-brand-600" : "text-amber-600";
+  const unpaid = due.filter((i) => i.status !== "paid").sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  const rows = [...unpaid, ...paid.sort((a, b) => a.unitName.localeCompare(b.unitName, "ar", { numeric: true }))];
+  const sum = (l: Installment[]) => l.reduce((a, i) => a + (i.status === "paid" ? i.paidAmount ?? i.amount : i.amount), 0);
   return (
-    <div className="flex items-center gap-2 rounded-xl bg-slate-50 py-1.5 pe-3 ps-1.5 ring-1 ring-slate-200/70" data-property-collection title={`${paid} من ${due.length} دفعة مسددة هذا الشهر`}>
-      <Ring pct={pct} className={`h-9 w-9 ${tone}`} width={10} label={`تحصيل الشهر ${pct}%`} />
-      <div className="leading-tight">
-        <div className={`text-sm font-bold ${tone}`}><span className="num">{pct}%</span></div>
-        <div className="text-[11px] text-slate-500">تحصيل الشهر</div>
-      </div>
-    </div>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="flex items-center gap-2 rounded-xl bg-slate-50 py-1.5 pe-3 ps-1.5 text-start ring-1 ring-slate-200/70 transition hover:bg-white hover:ring-brand-200" data-property-collection title="من دفع ومن لم يدفع هذا الشهر">
+        <Ring pct={pct} className={`h-9 w-9 ${tone}`} width={10} label={`تحصيل الشهر ${pct}%`} />
+        <div className="leading-tight">
+          <div className={`text-sm font-bold ${tone}`}><span className="num">{pct}%</span></div>
+          <div className="text-[11px] text-slate-500">تحصيل الشهر</div>
+        </div>
+      </button>
+      {open && (
+        <Modal open title={`تحصيل ${name} هذا الشهر`} onClose={() => setOpen(false)} wide>
+          <div className="mb-4 grid grid-cols-2 gap-3" data-collection-summary>
+            <div className="rounded-xl bg-saudi-50 p-3 ring-1 ring-saudi-100">
+              <div className="text-xs text-saudi-700">مسدد · <span className="num">{paid.length}</span> {paid.length === 1 ? "دفعة" : "دفعات"}</div>
+              <div className="mt-1 text-lg font-bold text-saudi-700"><Money h={sum(paid)} /></div>
+            </div>
+            <div className={`rounded-xl p-3 ring-1 ${unpaid.length ? "bg-amber-50 ring-amber-100" : "bg-slate-50 ring-slate-200"}`}>
+              <div className={`text-xs ${unpaid.length ? "text-amber-700" : "text-slate-500"}`}>لم يُسدَّد · <span className="num">{unpaid.length}</span> {unpaid.length === 1 ? "دفعة" : "دفعات"}</div>
+              <div className={`mt-1 text-lg font-bold ${unpaid.length ? "text-amber-700" : "text-slate-500"}`}><Money h={sum(unpaid)} /></div>
+            </div>
+          </div>
+          <ul className="divide-y divide-slate-100" data-collection-list>
+            {rows.map((i) => (
+              <li key={`${i.contractId}-${i.seq}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+                <div className="min-w-0 flex-1 max-sm:basis-full">
+                  <div className="font-semibold">{i.tenantName}</div>
+                  <div className="text-xs text-slate-500">{i.unitName} · استحقاق <span className="num whitespace-nowrap">{i.dueDate}</span></div>
+                </div>
+                <div className="font-semibold"><Money h={i.status === "paid" ? i.paidAmount ?? i.amount : i.amount} /></div>
+                <Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>
+                <RemindButton inst={i} />
+              </li>
+            ))}
+          </ul>
+          {unpaid.length > 0 && <Link to="/payments" className="mt-4 inline-block text-sm font-semibold text-brand-700 hover:underline">تسجيل دفعة من صفحة الدفعات ←</Link>}
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -78,7 +113,7 @@ export function Units() {
                   )}
                 </div>
                 <div className="flex items-center gap-3">
-                  <PropertyCollection due={monthDue.filter((i) => list.some((u) => u.id === i.unitId))} />
+                  <PropertyCollection name={p.name} due={monthDue.filter((i) => list.some((u) => u.id === i.unitId))} />
                   <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
                 </div>
               </div>

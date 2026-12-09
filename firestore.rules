@@ -125,7 +125,20 @@ service cloud.firestore {
               || (request.resource.data.commissionPct is number
                   && request.resource.data.commissionPct >= 0 && request.resource.data.commissionPct <= 10))
           && (!('previousPrice' in request.resource.data) || request.resource.data.previousPrice is int)
-          && (!('repricedAt' in request.resource.data) || request.resource.data.repricedAt is int);
+          && (!('repricedAt' in request.resource.data) || request.resource.data.repricedAt is int)
+          && (!('thumb' in request.resource.data)
+              || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 90000
+                  && request.resource.data.thumb.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));
+      }
+      // A listing's full photo (JPEG data URL) for its ad image; one doc per listing, same id.
+      match /listingPhotos/{id} {
+        allow read: if member(cid);
+        allow delete: if staff(cid) && writable(cid);
+        allow create, update: if staff(cid) && writable(cid)
+          && request.resource.data.keys().hasOnly(['data', 'updatedAt'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+          && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
+          && request.resource.data.updatedAt is int;
       }
       // Interested buyers and tenants (broker leads); budgets in halalas.
       match /leads/{id} {

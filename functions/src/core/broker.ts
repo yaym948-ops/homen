@@ -34,6 +34,8 @@ export interface Listing {
   /** Final price in halalas once sold or rented. */
   closedPrice?: number;
   closedAt?: number;
+  /** Small JPEG data URL of the property photo for the card; the full photo is in listingPhotos/{id}. */
+  thumb?: string;
   createdAt: number;
   createdBy: string;
   createdByName?: string;

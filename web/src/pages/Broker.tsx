@@ -1,4 +1,5 @@
-import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
+import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
+import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
 import { Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -154,6 +155,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
+    if (l.thumb) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", l.id)).catch(() => null);
   }
   return (
     <>
@@ -178,9 +180,18 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
           {rows.map((l) => (
             <article key={l.id} className="card card-hover group flex flex-col overflow-hidden p-0" data-listing>
               {(() => { const Icon = CATEGORY_ICON[l.category] ?? Building; return (
-              <div className={`relative h-24 overflow-hidden bg-gradient-to-br ${l.status === "closed" ? "from-slate-400 to-slate-600" : l.deal === "sale" ? "from-brand-400 to-brand-700" : "from-saudi-300 to-saudi-500"}`} data-cover>
-                <div className="najdi-light absolute inset-0" aria-hidden="true" />
-                <Icon className="absolute -bottom-4 end-4 h-24 w-24 text-white/15 transition duration-300 group-hover:scale-105" strokeWidth={1.3} aria-hidden="true" />
+              <div className={`relative overflow-hidden bg-gradient-to-br ${l.thumb ? "h-40" : "h-24"} ${l.status === "closed" ? "from-slate-400 to-slate-600" : l.deal === "sale" ? "from-brand-400 to-brand-700" : "from-saudi-300 to-saudi-500"}`} data-cover>
+                {l.thumb ? (
+                  <>
+                    <img src={l.thumb} alt="" className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 ${l.status === "closed" ? "grayscale" : ""}`} data-thumb />
+                    <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/25" aria-hidden="true" />
+                  </>
+                ) : (
+                  <>
+                    <div className="najdi-light absolute inset-0" aria-hidden="true" />
+                    <Icon className="absolute -bottom-4 end-4 h-24 w-24 text-white/15 transition duration-300 group-hover:scale-105" strokeWidth={1.3} aria-hidden="true" />
+                  </>
+                )}
                 <div className="relative flex items-start justify-between gap-2 p-4">
                   <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                   <span className="flex gap-1">
@@ -421,6 +432,17 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   );
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Photo: undefined = unchanged, null = removed, else the new thumb + full photo.
+  const [photo, setPhoto] = useState<{ thumb: string; full: string } | null | undefined>(undefined);
+  const [reading, setReading] = useState(false);
+  const preview = photo === undefined ? listing?.thumb : photo?.thumb;
+  async function pickPhoto(file?: File | null) {
+    if (!file) return;
+    setReading(true); setErr(null);
+    try { setPhoto({ thumb: await jpegDataUrl(file, THUMB.side, THUMB.chars), full: await jpegDataUrl(file, PHOTO.side, PHOTO.chars) }); }
+    catch (e) { setErr(errorText(e)); }
+    finally { setReading(false); }
+  }
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const int = (v: string) => (v.trim() ? Math.round(Number(v)) : undefined);
 
@@ -441,15 +463,22 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
     };
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
     if (data.commissionPct === undefined) delete data.commissionPct;
+    if (photo) data.thumb = photo.thumb;
+    else if (photo === null && listing?.thumb) data.thumb = deleteField();
     setBusy(true);
     setErr(null);
     try {
+      let id = listing?.id;
       if (listing) await updateDoc(doc(db, "companies", cid!, "listings", listing.id), data);
       else {
         const full = { ...data, status: "active", createdAt: Date.now(), createdBy: user!.uid, createdByName: profile?.name ?? "" };
         const ref = await addDoc(collection(db, "companies", cid!, "listings"), full);
+        id = ref.id;
         onSaved?.(ref.id, full as unknown as Listing);
       }
+      const photoRef = doc(db, "companies", cid!, "listingPhotos", id!);
+      if (photo) await setDoc(photoRef, { data: photo.full, updatedAt: Date.now() });
+      else if (photo === null && listing?.thumb) await deleteDoc(photoRef);
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -459,6 +488,24 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   return (
     <Modal open title={listing ? "تعديل العرض" : "عرض جديد"} onClose={onClose} wide>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2" data-photo-field>
+          <label className="group relative flex h-36 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500 transition hover:border-brand-300 hover:bg-brand-50/40">
+            {preview ? (
+              <>
+                <img src={preview} alt="صورة العقار" className="absolute inset-0 h-full w-full object-cover" />
+                <span className="relative rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white opacity-0 backdrop-blur transition group-hover:opacity-100">تغيير الصورة</span>
+              </>
+            ) : (
+              <span className="flex flex-col items-center gap-1.5">
+                {reading ? <Loader2 className="h-6 w-6 animate-spin text-brand-500" /> : <ImagePlus className="h-7 w-7 text-brand-500" />}
+                <span className="font-semibold text-ink-900">{reading ? "جارٍ تجهيز الصورة…" : "أضف صورة العقار"}</span>
+                <span className="text-xs text-slate-400">تظهر على بطاقة العرض وفي صورة الإعلان</span>
+              </span>
+            )}
+            <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} data-photo-input />
+          </label>
+          {preview && <button type="button" className="mt-1.5 text-xs text-slate-400 hover:text-red-600" onClick={() => setPhoto(null)}>إزالة الصورة</button>}
+        </div>
         <Field label="نوع الصفقة">
           <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
             {(["sale", "rent"] as const).map((d) => (
@@ -493,7 +540,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         </Field>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />
-          <button className="btn-primary w-full" disabled={busy}>{busy ? "جارٍ الحفظ…" : "حفظ العرض"}</button>
+          <button className="btn-primary w-full" disabled={busy || reading}>{busy ? "جارٍ الحفظ…" : "حفظ العرض"}</button>
         </div>
       </form>
       <datalist id="sa-cities">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
@@ -986,7 +1033,7 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
             واتساب لا يسمح بالنشر الآلي في القروبات والقنوات، فزر واتساب يفتح التطبيق بالنص جاهزاً وتختار القروب أو القناة. في إنستقرام: نزّل الصورة وانسخ النص، أو اضغط «مشاركة» من الجوال لاختيار إنستقرام مباشرة.
           </p>
         </div>
-        <AdImage listing={listing} company={company?.displayName || ""} onImage={setImage} onDownload={download} />
+        <AdImage listing={listing} listingId={listing.id} company={company?.displayName || ""} onImage={setImage} onDownload={download} />
       </div>
     </div>
   );
@@ -995,11 +1042,24 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
 const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 
 /** A square 1080×1080 ad card drawn in the browser (optionally over a photo from the device; nothing is uploaded). */
-function AdImage({ listing, company, onImage, onDownload }: { listing: Listing; company: string; onImage: (b: Blob | null) => void; onDownload: () => void }) {
+function AdImage({ listing, listingId, company, onImage, onDownload }: { listing: Listing; listingId: string; company: string; onImage: (b: Blob | null) => void; onDownload: () => void }) {
+  const { cid } = useSession();
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [photo, setPhoto] = useState<string | null>(null);
-  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo); }, [photo]);
+  const [local, setLocal] = useState<string | null>(null);
+  // The listing's saved photo, used until another one is picked on this device.
+  const [saved, setSaved] = useState<string | null>(null);
+  const [useSaved, setUseSaved] = useState(true);
+  useEffect(() => {
+    setSaved(null); setUseSaved(true);
+    if (!listing.thumb || !cid) return;
+    let stop = false;
+    getDoc(doc(db, "companies", cid, "listingPhotos", listingId)).then((d) => { if (!stop) setSaved((d.data()?.data as string) || listing.thumb || null); }).catch(() => !stop && setSaved(listing.thumb || null));
+    return () => { stop = true; };
+  }, [cid, listingId, listing.thumb]);
+  const photo = local ?? (useSaved ? saved : null);
+  const setPhoto = (v: string | null) => { if (v === null) { setLocal(null); setUseSaved(false); } else setLocal(v); };
+  useEffect(() => () => { if (local) URL.revokeObjectURL(local); }, [local]);
   useEffect(() => {
     let stop = false;
     (async () => {
@@ -1082,7 +1142,7 @@ function AdImage({ listing, company, onImage, onDownload }: { listing: Listing; 
       </div>
       {photo && <button className="mt-2 w-full text-xs text-slate-400 hover:text-red-600" onClick={() => setPhoto(null)}>إزالة الصورة</button>}
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) setPhoto(URL.createObjectURL(f)); e.target.value = ""; }} />
-      <p className="mt-2 text-[11px] text-slate-400">الصورة تبقى في جهازك ولا تُرفع. مقاس 1080×1080 مناسب لإنستقرام وواتساب وX.</p>
+      <p className="mt-2 text-[11px] text-slate-400">{local ? "هذه الصورة من جهازك لهذا الإعلان فقط؛ لحفظها مع العرض أضفها من «تعديل العرض»." : saved && useSaved ? "صورة العرض المحفوظة. " : "أضف صورة للعرض من «تعديل العرض» لتظهر هنا دائماً. "}مقاس 1080×1080 مناسب لإنستقرام وواتساب وX.</p>
     </section>
   );
 }
