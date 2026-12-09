@@ -343,6 +343,8 @@ export interface BrokerStats {
   active: number;
   activeValue: number;
   activeByDeal: Record<ListingDeal, number>;
+  /** Active listings on offer for STALE_DAYS or more. */
+  stale: number;
   /** Per month of `months` (YYYY-MM, Riyadh): deals closed and their value (halalas). */
   dealsByMonth: number[];
   valueByMonth: number[];
@@ -364,12 +366,13 @@ export function brokerStats(listings: Listing[], leads: Lead[], months: string[]
   const activeByDeal: Record<ListingDeal, number> = { sale: 0, rent: 0 };
   const districts = new Map<string, { deals: number; active: number }>();
   const tally = (d: string) => { const k = d.trim() || "—"; if (!districts.has(k)) districts.set(k, { deals: 0, active: 0 }); return districts.get(k)!; };
-  let active = 0, activeValue = 0, days = 0, timed = 0;
+  let active = 0, activeValue = 0, days = 0, timed = 0, stale = 0;
   for (const l of listings) {
     if (l.status === "active") {
       active++;
       activeValue += l.price;
       activeByDeal[l.deal]++;
+      if (isStale(l, now)) stale++;
       tally(l.district).active++;
       continue;
     }
@@ -391,6 +394,7 @@ export function brokerStats(listings: Listing[], leads: Lead[], months: string[]
     active,
     activeValue,
     activeByDeal,
+    stale,
     dealsByMonth,
     valueByMonth,
     deals: dealsByMonth.reduce((a, b) => a + b, 0),
@@ -404,3 +408,18 @@ export function brokerStats(listings: Listing[], leads: Lead[], months: string[]
     followUp,
   };
 }
+
+/* ───────── Days on market ───────── */
+
+/** An active listing older than this is flagged so the broker reviews its price or withdraws it. */
+export const STALE_DAYS = 60;
+
+/** Whole days a listing has been (or was, until closing) on offer. */
+export const daysOnMarket = (l: Pick<Listing, "status" | "createdAt" | "closedAt">, now: number) =>
+  Math.max(0, Math.floor(((l.status === "closed" && l.closedAt ? l.closedAt : now) - l.createdAt) / DAY));
+
+export const isStale = (l: Pick<Listing, "status" | "createdAt" | "closedAt">, now: number) =>
+  l.status === "active" && daysOnMarket(l, now) >= STALE_DAYS;
+
+/** Arabic day count: «يوم»، «يومان»، «3 أيام»، «15 يوماً». */
+export const daysText = (n: number) => (n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`);

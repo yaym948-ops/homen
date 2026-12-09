@@ -175,6 +175,7 @@ describe("brokerStats", () => {
     expect(s.active).toBe(2);
     expect(s.activeValue).toBe(150_000_00);
     expect(s.activeByDeal).toEqual({ sale: 1, rent: 1 });
+    expect(s.stale).toBe(0);
     expect(s.dealsByMonth).toEqual([1, 0, 1]);
     expect(s.valueByMonth).toEqual([100_000_00, 0, 90_000_00]);
     expect(s.deals).toBe(2);
@@ -189,5 +190,23 @@ describe("brokerStats", () => {
     expect(s.followUp).toBe(1);
     expect(s.avgDaysToClose).toBeNull();
     expect(s.deals).toBe(0);
+  });
+});
+
+import { daysOnMarket, daysText, isStale } from "../src/core/broker";
+
+describe("days on market", () => {
+  const D = 86_400_000, now = Date.UTC(2026, 11, 9);
+  it("counts from creation to now, or to closing", () => {
+    expect(daysOnMarket({ status: "active", createdAt: now - 5.5 * D }, now)).toBe(5);
+    expect(daysOnMarket({ status: "closed", createdAt: now - 90 * D, closedAt: now - 70 * D }, now)).toBe(20);
+  });
+  it("flags only active listings past 60 days", () => {
+    expect(isStale({ status: "active", createdAt: now - 60 * D }, now)).toBe(true);
+    expect(isStale({ status: "active", createdAt: now - 59 * D }, now)).toBe(false);
+    expect(isStale({ status: "closed", createdAt: now - 200 * D, closedAt: now }, now)).toBe(false);
+  });
+  it("words the count", () => {
+    expect([1, 2, 3, 10, 11, 0].map(daysText)).toEqual(["يوم واحد", "يومان", "3 أيام", "10 أيام", "11 يوماً", "0 يوماً"]);
   });
 });

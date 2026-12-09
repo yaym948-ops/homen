@@ -16,6 +16,10 @@ import {
   FOLLOW_UP_DAYS,
   LISTING_CATEGORIES,
   commissionOf,
+  daysOnMarket,
+  daysText,
+  isStale,
+  STALE_DAYS,
   commissionSummary,
   SAUDI_CITIES,
   leadMessage,
@@ -136,8 +140,11 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<ListingFormState> | undefined>(undefined);
-  const [show, setShow] = useState<"active" | "closed">("active");
-  const rows = listings.filter((l) => l.status === show);
+  const [show, setShow] = useState<"active" | "stale" | "closed">("active");
+  const now = Date.now();
+  const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now) : l.status === t);
+  const staleCount = listings.filter((l) => isStale(l, now)).length;
+  const rows = listings.filter((l) => inTab(l, show));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
@@ -147,9 +154,9 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
       <Commissions listings={listings} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
-          {(["active", "closed"] as const).map((s) => (
-            <button key={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>
-              {s === "active" ? "معروضة" : "مُباعة / مؤجرة"} <span className="num">({listings.filter((l) => l.status === s).length})</span>
+          {(["active", "stale", "closed"] as const).filter((s) => s !== "stale" || staleCount > 0 || show === "stale").map((s) => (
+            <button key={s} data-tab={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : s === "stale" ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+              {s === "active" ? "معروضة" : s === "stale" ? "قديمة" : "مُباعة / مؤجرة"} <span className="num">({listings.filter((l) => inTab(l, s)).length})</span>
             </button>
           ))}
         </div>
@@ -159,7 +166,7 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
         </div>
       </div>
       {!loading && rows.length === 0 ? (
-        <Empty>{show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
+        <Empty>{show === "stale" ? "لا عروض قديمة. كل العروض المعروضة أحدث من " + STALE_DAYS + " يوماً." : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((l) => (
@@ -177,6 +184,15 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
               <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
                 <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "العمولة" : "العمولة المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({commissionPctOf(l)}%)</span>
               </div>
+              {(() => {
+                const n = daysOnMarket(l, now);
+                if (l.status === "closed") return l.closedAt ? <div className="mt-1 text-xs text-slate-500" data-dom>أُغلق بعد {n === 0 ? "أقل من يوم" : daysText(n)} من عرضه</div> : null;
+                return isStale(l, now) ? (
+                  <div className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200" data-dom data-stale>
+                    معروض منذ {daysText(n)} · راجع السعر أو أغلق العرض إن لم يعد متاحاً
+                  </div>
+                ) : <div className="mt-1 text-xs text-slate-500" data-dom>{n === 0 ? "أُضيف اليوم" : `معروض منذ ${daysText(n)}`}</div>;
+              })()}
               <div className="mt-1 text-xs text-slate-500">{[l.areaSqm && `${l.areaSqm} م²`, l.rooms && `${l.rooms} غرف`, l.baths && `${l.baths} دورات مياه`].filter(Boolean).join(" · ")}</div>
               {(() => { const n = leads.filter((x) => matchesLead(l, x)).length; return n > 0 && (
                 <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>

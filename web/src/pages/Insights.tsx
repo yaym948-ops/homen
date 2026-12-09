@@ -6,7 +6,7 @@ import { BarList, ColumnChart, Hero, SERIES, SplitBar, riyals } from "../compone
 import { addDays, diffDays, todayRiyadh, type Contract, type Installment, type Property, type Unit } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { brokerStats, commissionSummary, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { brokerStats, commissionSummary, daysText, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const sarValue = (h: number) => Math.round(h / 100);
@@ -282,8 +282,6 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
 
 /* ───────── Broker ───────── */
 
-const dayWord = (n: number) => (n === 1 ? "يوم" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`);
-
 /** Broker figures for the chosen window: everything for admins, own listings and leads for agents. */
 function useBrokerStats(months: string[]) {
   const { user, profile } = useSession();
@@ -305,9 +303,9 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
   if (!has) return null;
   const totalLeads = s.leads.new + s.leads.contacted + s.leads.closed;
   const kpis = [
-    { label: "عروض معروضة", value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار` },
+    { label: "عروض معروضة", value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار${s.stale ? ` · ${s.stale} قديمة` : ""}` },
     { label: "صفقات الفترة", value: s.deals, sub: riyals(s.dealsValue) },
-    { label: "متوسط مدة الإغلاق", value: s.avgDaysToClose === null ? "—" : dayWord(s.avgDaysToClose), text: true, sub: "من الإضافة إلى الإغلاق" },
+    { label: "متوسط مدة الإغلاق", value: s.avgDaysToClose === null ? "—" : daysText(s.avgDaysToClose), text: true, sub: "من الإضافة إلى الإغلاق" },
     { label: "سعي هذا الشهر", value: riyals(c.month), sub: `متوقع ${riyals(c.pipeline)}` },
   ];
   return (
