@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
 import { canAddUnits, type Property, type Unit, type UnitStatus } from "../lib/format";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -29,7 +29,9 @@ export function Units() {
   const { cid } = useSession();
   const { rows: properties } = useCompanyCollection<Property>("properties");
   const { rows: units, loading } = useCompanyCollection<Unit>("units");
-  const [propOpen, setPropOpen] = useState(false);
+  // ?new=1 (from «ابدأ هنا») opens the new-property form straight away.
+  const [params] = useSearchParams();
+  const [propOpen, setPropOpen] = useState(params.get("new") === "1");
   const [unitFor, setUnitFor] = useState<string | null>(null);
 
   return (

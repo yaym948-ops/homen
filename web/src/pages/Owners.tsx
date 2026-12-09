@@ -226,15 +226,17 @@ export function OwnerDetail() {
   const neg = (h: number) => (h ? <span className="text-red-700"><Money h={-h} /></span> : <Money h={0} />);
   return (
     <div className="space-y-6">
-      <div className="no-print flex flex-wrap items-center justify-between gap-3">
-        <Link to="/owners" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-900"><ArrowLeft className="h-4 w-4 rotate-180" /> الملاك</Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="month" className="input num w-auto py-2" value={month} max={todayRiyadh().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} aria-label="الشهر" />
-          <button className="btn-ghost" onClick={() => setModal("expense")}><Receipt className="h-4 w-4" /> مصروف</button>
-          <button className="btn-ghost" onClick={() => setModal("bulk")}><ScanText className="h-4 w-4" /> عدة فواتير</button>
+      <div className="no-print space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/owners" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-ink-900"><ArrowLeft className="h-4 w-4 rotate-180" /> الملاك</Link>
+          <MonthStepper month={month} max={todayRiyadh().slice(0, 7)} onChange={setMonth} />
+        </div>
+        <div className="flex flex-wrap gap-2 [&>*]:max-sm:flex-1 [&>*]:whitespace-nowrap">
+          <button className="btn-saudi" onClick={send} disabled={sending}><MessageCircle className="h-4 w-4" /> إرسال الكشف للمالك</button>
+          <button className="btn-ghost" onClick={() => setModal("expense")}><Receipt className="h-4 w-4" /> تسجيل مصروف</button>
+          <button className="btn-ghost" onClick={() => setModal("bulk")}><ScanText className="h-4 w-4" /> مصاريف من صور فواتير</button>
           <button className="btn-ghost" onClick={() => setModal("payout")}><Banknote className="h-4 w-4" /> تحويل للمالك</button>
-          <button className="btn-ghost" onClick={() => window.print()}><Printer className="h-4 w-4" /> PDF</button>
-          <button className="btn-saudi" onClick={send} disabled={sending}><MessageCircle className="h-4 w-4" /> واتساب</button>
+          <button className="btn-ghost" onClick={() => window.print()}><Printer className="h-4 w-4" /> طباعة PDF</button>
         </div>
       </div>
       {msg && <p className="no-print rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{msg}</p>}
@@ -558,5 +560,20 @@ function PayoutForm({ ownerId, suggested, onClose }: { ownerId: string; suggeste
         <button className="btn-primary w-full" disabled={busy}>حفظ التحويل</button>
       </form>
     </Modal>
+  );
+}
+
+const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const shiftMonth = (ym: string, n: number) => { const [y, m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+
+/** ‹ ديسمبر 2026 › — previous/next month, never past `max`. */
+function MonthStepper({ month, max, onChange }: { month: string; max: string; onChange: (m: string) => void }) {
+  const next = shiftMonth(month, 1);
+  return (
+    <div className="flex items-center gap-1 rounded-xl bg-white p-1 ring-1 ring-slate-200" data-month>
+      <button className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100" onClick={() => onChange(shiftMonth(month, -1))} aria-label="الشهر السابق">›</button>
+      <span className="min-w-28 text-center text-sm font-semibold">{AR_MONTHS[Number(month.slice(5, 7)) - 1]} <span className="num">{month.slice(0, 4)}</span></span>
+      <button className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-30" disabled={next > max} onClick={() => onChange(next)} aria-label="الشهر التالي">‹</button>
+    </div>
   );
 }

@@ -144,36 +144,65 @@ const KIND_LABEL: Record<string, string> = {
   other: "أخرى",
 };
 
+const MSG_FILTERS = [
+  { key: "all", label: "الكل" },
+  { key: "in", label: "رسائل المستأجرين" },
+  { key: "failed", label: "لم تصل" },
+] as const;
+
+/** «اليوم 5:03 م» / «أمس 9:00 ص» / «7 ديسمبر 9:00 ص». */
+function whenText(ms: number): string {
+  const tz = { timeZone: "Asia/Riyadh" } as const;
+  const day = (t: number) => new Date(t).toLocaleDateString("en-CA", tz);
+  const time = new Date(ms).toLocaleTimeString("ar-SA-u-nu-latn", { ...tz, hour: "numeric", minute: "2-digit" });
+  const d = day(ms), today = day(Date.now()), yesterday = day(Date.now() - 864e5);
+  const date = d === today ? "اليوم" : d === yesterday ? "أمس" : new Date(ms).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { ...tz, day: "numeric", month: "long" });
+  return `${date} ${time}`;
+}
+
 export function Messages() {
   const { rows, loading } = useCompanyCollection<MessageLog>("messages", [orderBy("createdAt", "desc"), limit(200)]);
+  const { rows: contracts } = useCompanyCollection<{ tenantPhone: string; tenantName: string; unitName: string }>("contracts");
+  const [show, setShow] = useState<(typeof MSG_FILTERS)[number]["key"]>("all");
+  const who = new Map(contracts.map((c) => [c.tenantPhone, `${c.tenantName} · ${c.unitName}`]));
+  const keep = (m: MessageLog) => (show === "in" ? m.direction === "in" : show === "failed" ? m.status === "failed" || m.status === "skipped" : true);
+  const list = rows.filter(keep);
+  const count = (k: string) => rows.filter((m) => (k === "in" ? m.direction === "in" : m.status === "failed" || m.status === "skipped")).length;
   return (
     <div>
       <PageHeader title="سجل الرسائل" subtitle="رسائل واتساب التي أرسلها النظام ونتيجتها، ورسائل المستأجرين الواردة" />
-      {!loading && rows.length === 0 ? (
-        <Empty>لم تُرسل رسائل بعد.</Empty>
-      ) : (
-        <div className="card overflow-x-auto p-0">
-          <table className="w-full">
-            <thead><tr><th className="th">الوقت</th><th className="th">النوع</th><th className="th">الرقم</th><th className="th">النص</th><th className="th">الحالة</th></tr></thead>
-            <tbody>
-              {rows.map((m) => (
-                <tr key={m.id} className={m.direction === "in" ? "bg-brand-50/50" : ""}>
-                  <td className="td num whitespace-nowrap text-xs">{new Date(m.createdAt).toLocaleString("en-GB")}</td>
-                  <td className="td whitespace-nowrap">{m.direction === "in" ? "رسالة من المستأجر" : m.auto && m.kind === "other" ? "رد آلي" : KIND_LABEL[m.kind] ?? m.kind}</td>
-                  <td className="td num text-xs">{m.direction === "in" ? <a className="text-brand-700" href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer">{m.to}</a> : m.to}</td>
-                  <td className={`td max-w-md text-xs ${m.direction === "in" ? "font-semibold text-slate-800" : "text-slate-600"}`}>{m.body}</td>
-                  <td className="td">
-                    {m.status === "sent" && <Badge tone="bg-saudi-100 text-saudi-700">أُرسلت</Badge>}
-                    {m.status === "failed" && <Badge tone="bg-red-100 text-red-700">فشلت</Badge>}
-                    {m.status === "skipped" && <Badge tone="bg-slate-100 text-slate-500">لم تُرسل</Badge>}
-                    {m.status === "received" && <Badge tone="bg-brand-100 text-brand-700">واردة</Badge>}
-                    {m.error && <div className="mt-1 text-xs text-red-600">{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      {rows.length > 0 && (
+        <div className="chips mb-4">
+          {MSG_FILTERS.map((x) => (
+            <button key={x.key} onClick={() => setShow(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
+              {x.label}{x.key !== "all" && count(x.key) > 0 && <span className="num ms-1.5 opacity-80">({count(x.key)})</span>}
+            </button>
+          ))}
         </div>
+      )}
+      {!loading && list.length === 0 ? (
+        <Empty>{rows.length === 0 ? "لم تُرسل رسائل بعد." : "لا رسائل هنا."}</Empty>
+      ) : (
+        <ul className="card divide-y divide-slate-100 p-0" data-messages>
+          {list.map((m) => (
+            <li key={m.id} className={`px-4 py-3 sm:px-5 ${m.direction === "in" ? "bg-brand-50/50" : ""}`}>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-sm font-semibold">{m.direction === "in" ? "رسالة من المستأجر" : m.auto && m.kind === "other" ? "رد آلي" : KIND_LABEL[m.kind] ?? m.kind}</span>
+                {m.status === "sent" && <Badge tone="bg-saudi-100 text-saudi-700">أُرسلت</Badge>}
+                {m.status === "failed" && <Badge tone="bg-red-100 text-red-700">لم تصل</Badge>}
+                {m.status === "skipped" && <Badge tone="bg-slate-100 text-slate-500">لم تُرسل</Badge>}
+                {m.status === "received" && <Badge tone="bg-brand-100 text-brand-700">واردة</Badge>}
+                <span className="ms-auto text-xs text-slate-400">{whenText(m.createdAt)}</span>
+              </div>
+              <div className="mt-0.5 text-xs text-slate-500">
+                {who.get(m.to) && <>{who.get(m.to)} · </>}
+                <a className="num text-brand-700" href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer">{phoneText(m.to)}</a>
+              </div>
+              <p className={`mt-1.5 whitespace-pre-line text-sm leading-6 ${m.direction === "in" ? "font-semibold text-slate-800" : "text-slate-600"} line-clamp-3`}>{m.body}</p>
+              {m.error && <div className="mt-1 text-xs text-red-600">{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

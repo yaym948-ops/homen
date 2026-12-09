@@ -1,9 +1,9 @@
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { FilePlus2, Megaphone, UserPlus, Users } from "lucide-react";
+import { CheckCircle2, Circle, FilePlus2, Megaphone, UserPlus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge, Money, PageHeader, Stat } from "../components/ui";
-import { INSTALLMENT_STATUS, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
+import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
@@ -25,9 +25,54 @@ export function Dashboard() {
           </>
         )}
       />
+      {agent && <GettingStarted />}
       {agent && <LeadMatches />}
       {staff && <RentOverview canSeeExtensions={profile?.role !== "owner"} />}
     </div>
+  );
+}
+
+/** «ابدأ هنا»: the first steps in order, ticked as they get done; gone once all are. */
+function GettingStarted() {
+  const { company, profile } = useSession();
+  const { rows: properties, loading: l1 } = useCompanyCollection<Property>("properties", [limit(1)]);
+  const { rows: units, loading: l2 } = useCompanyCollection<Unit>("units", [limit(1)]);
+  const { rows: owners, loading: l3 } = useCompanyCollection<OwnerAccount>("owners", [limit(1)]);
+  const { rows: contracts, loading: l4 } = useCompanyCollection<Contract>("contracts", [limit(1)]);
+  if (l1 || l2 || l3 || l4) return null;
+  const steps = [
+    ...(profile?.role === "admin" ? [{ done: !!company?.phone, title: "أكمل بيانات الشركة", hint: "الاسم ورقم التواصل يظهران في رسائل المستأجرين", to: "/settings", cta: "الإعدادات" }] : []),
+    { done: properties.length > 0, title: "أضف أول عقار", hint: "العمارة أو المجمّع ومدينته وحيّه", to: "/units?new=1", cta: "إضافة عقار" },
+    { done: units.length > 0, title: "أضف وحدات العقار", hint: "الشقق أو المحلات داخل العقار", to: "/units", cta: "إضافة وحدات" },
+    { done: owners.length > 0, title: "أضف المالك", hint: "ليصله كشف حساب شهري بإيجاراته", to: "/owners?new=1", cta: "إضافة مالك" },
+    { done: contracts.length > 0, title: "ارفع أول عقد", hint: "يُنشأ جدول الدفعات ويبدأ التذكير التلقائي", to: "/contracts?new=1", cta: "رفع عقد" },
+  ];
+  const done = steps.filter((x) => x.done).length;
+  if (done === steps.length) return null;
+  const next = steps.findIndex((x) => !x.done);
+  return (
+    <section className="card mb-6" data-getting-started>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-bold">ابدأ هنا</h2>
+          <p className="text-sm text-slate-500">خطوات قليلة ويبدأ النظام بالتذكير والتحصيل عنك</p>
+        </div>
+        <span className="text-sm font-semibold text-brand-700"><span className="num">{done}</span> من <span className="num">{steps.length}</span></span>
+      </div>
+      <div className="mb-4 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-500" style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      <ol className="space-y-2">
+        {steps.map((x, i) => (
+          <li key={x.title} className={`flex items-center gap-3 rounded-xl px-3 py-2.5 ${i === next ? "bg-brand-50 ring-1 ring-brand-200" : ""}`} data-step={x.done ? "done" : "todo"}>
+            {x.done ? <CheckCircle2 className="h-5 w-5 shrink-0 text-saudi-600" /> : <Circle className="h-5 w-5 shrink-0 text-slate-300" />}
+            <div className="min-w-0 flex-1">
+              <div className={`text-sm font-semibold ${x.done ? "text-slate-400 line-through" : ""}`}>{x.title}</div>
+              {!x.done && <div className="text-xs text-slate-500">{x.hint}</div>}
+            </div>
+            {!x.done && <Link to={x.to} className={i === next ? "btn-primary px-3 py-1.5 text-sm" : "text-sm font-semibold text-brand-700"}>{x.cta}</Link>}
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
