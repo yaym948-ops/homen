@@ -123,3 +123,14 @@ export function ThemeToggle({ className = "btn-ghost px-2.5" }: { className?: st
     </button>
   );
 }
+
+/** A progress ring (0–100). Colors are SVG strokes, so pass CSS colors or currentColor. */
+export function Ring({ pct, className = "h-12 w-12", track = "rgb(var(--slate-200))", color = "currentColor", width = 8, label }: { pct: number; className?: string; track?: string; color?: string; width?: number; label: string }) {
+  const r = 40 - width / 2 - 2, c = 2 * Math.PI * r;
+  return (
+    <svg viewBox="0 0 80 80" className={`${className} -rotate-90`} role="img" aria-label={label}>
+      <circle cx="40" cy="40" r={r} fill="none" stroke={track} strokeWidth={width} />
+      {pct > 0 && <circle cx="40" cy="40" r={r} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - Math.min(pct, 100) / 100)} style={{ transition: "stroke-dashoffset .8s ease" }} />}
+    </svg>
+  );
+}

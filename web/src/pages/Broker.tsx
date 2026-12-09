@@ -1,5 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
-import { BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
+import { Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
@@ -54,6 +54,8 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
+const CATEGORY_ICON: Record<string, typeof Home> = { "شقة": Building, "فيلا": Home, "دور": Home, "دوبلكس": Home, "أرض": LandPlot, "عمارة": Building2, "محل": Store, "مكتب": Building2, "استراحة": Tent, "مستودع": Warehouse };
+
 export function Broker() {
   const [params, setParams] = useSearchParams();
   const tab = (TABS.find((t) => t.key === params.get("tab"))?.key || "listings") as Tab;
@@ -93,11 +95,11 @@ function Commissions({ listings }: { listings: Listing[] }) {
     <section className="card mb-6" data-commissions>
       <div className="flex items-center gap-2 font-bold"><Coins className="h-5 w-5 text-saudi-600" /> {admin ? "عمولات الوسطاء" : "عمولاتك"}</div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <div className="grid grid-cols-3 gap-3 text-center">
-          {[["هذا الشهر", s.month], ["هذه السنة", s.year], ["متوقعة من المعروض", s.pipeline]].map(([label, v]) => (
-            <div key={label as string} className="rounded-xl bg-slate-50 p-3">
-              <div className="text-xs text-slate-500">{label}</div>
-              <div className="mt-1 text-lg font-bold"><Money h={v as number} /></div>
+        <div className="grid grid-cols-3 gap-2 text-center sm:gap-3">
+          {[["هذا الشهر", s.month], ["هذه السنة", s.year], ["متوقعة", s.pipeline]].map(([label, v]) => (
+            <div key={label as string} className="min-w-0 rounded-xl bg-slate-50 px-1.5 py-3 sm:p-3">
+              <div className="truncate text-[11px] text-slate-500 sm:text-xs">{label}</div>
+              <div className="mt-1 whitespace-nowrap text-sm font-bold sm:text-lg"><Money h={v as number} /></div>
             </div>
           ))}
         </div>
@@ -174,17 +176,25 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((l) => (
-            <article key={l.id} className="card card-hover flex flex-col">
-              <div className="flex items-start justify-between gap-2">
-                <Badge tone={l.deal === "sale" ? "bg-brand-50 text-brand-800" : "bg-saudi-50 text-saudi-700"}>{dealLabel(l.deal)}</Badge>
-                <span className="flex gap-1">
-                  <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
-                  <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
-                </span>
+            <article key={l.id} className="card card-hover group flex flex-col overflow-hidden p-0" data-listing>
+              {(() => { const Icon = CATEGORY_ICON[l.category] ?? Building; return (
+              <div className={`relative h-24 overflow-hidden bg-gradient-to-br ${l.status === "closed" ? "from-slate-400 to-slate-600" : l.deal === "sale" ? "from-brand-400 to-brand-700" : "from-saudi-300 to-saudi-500"}`} data-cover>
+                <div className="najdi-light absolute inset-0" aria-hidden="true" />
+                <Icon className="absolute -bottom-4 end-4 h-24 w-24 text-white/15 transition duration-300 group-hover:scale-105" strokeWidth={1.3} aria-hidden="true" />
+                <div className="relative flex items-start justify-between gap-2 p-4">
+                  <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                  <span className="flex gap-1">
+                    <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-white/30" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
+                    <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-red-500/80" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
+                  </span>
+                </div>
+                {l.status === "active" && isReduced(l) && <span className="absolute bottom-3 start-4 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow">سعر مخفّض</span>}
               </div>
-              <h3 className="mt-3 font-bold">{l.category} في {l.district}</h3>
-              <p className="text-sm text-slate-500">{l.city}</p>
-              <div className="mt-3 text-xl font-bold"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
+              ); })()}
+              <div className="flex flex-1 flex-col p-5">
+              <h3 className="font-bold">{l.category} في {l.district}</h3>
+              <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}</p>
+              <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               {l.status === "active" && isReduced(l) && <div className="text-xs font-semibold text-red-700" data-reduced><TrendingDown className="inline h-3.5 w-3.5" /> سعر مخفّض، كان <span className="line-through"><Money h={l.previousPrice!} /></span></div>}
               <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
                 <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "العمولة" : "العمولة المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({commissionPctOf(l)}%)</span>
@@ -199,7 +209,13 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
                   </div>
                 ) : <div className="mt-1 text-xs text-slate-500" data-dom>{n === 0 ? "أُضيف اليوم" : `معروض منذ ${daysText(n)}`}</div>;
               })()}
-              <div className="mt-1 text-xs text-slate-500">{[l.areaSqm && `${l.areaSqm} م²`, l.rooms && `${l.rooms} غرف`, l.baths && `${l.baths} دورات مياه`].filter(Boolean).join(" · ")}</div>
+              {(l.areaSqm || l.rooms || l.baths) && (
+                <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-slate-600" data-specs>
+                  {l.areaSqm ? <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1"><Ruler className="h-3.5 w-3.5 text-slate-400" /><span className="num">{l.areaSqm}</span> م²</span> : null}
+                  {l.rooms ? <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1"><BedDouble className="h-3.5 w-3.5 text-slate-400" /><span className="num">{l.rooms}</span> غرف</span> : null}
+                  {l.baths ? <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1"><Bath className="h-3.5 w-3.5 text-slate-400" /><span className="num">{l.baths}</span> دورات مياه</span> : null}
+                </div>
+              )}
               {(() => { const n = leads.filter((x) => matchesLead(l, x)).length; return n > 0 && (
                 <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>
                   <Users className="h-3.5 w-3.5" /> <span className="num">{n}</span> {n === 1 ? "عميل يناسبه هذا العرض" : "عملاء يناسبهم هذا العرض"}
@@ -212,6 +228,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
                 ) : (
                   <button className="btn-ghost px-3 py-2" onClick={() => updateDoc(doc(db, "companies", cid!, "listings", l.id), { status: "active" })}>إعادة للعرض</button>
                 )}
+              </div>
               </div>
             </article>
           ))}

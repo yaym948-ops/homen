@@ -1,8 +1,8 @@
-import { addDoc, collection, doc, updateDoc } from "firebase/firestore";
+import { addDoc, collection, doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
-import { Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
+import { Empty, ErrorNote, Field, Modal, PageHeader, Ring } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
-import { canAddUnits, type Property, type Unit, type UnitStatus } from "../lib/format";
+import { canAddUnits, todayRiyadh, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -13,6 +13,23 @@ const STATUS: Record<UnitStatus, { label: string; tone: string }> = {
   maintenance: { label: "صيانة", tone: "bg-amber-100 text-amber-800" },
   cleaning: { label: "تنظيف", tone: "bg-brand-100 text-brand-800" },
 };
+
+/** This month's collection for one property: paid / due so far. Hidden when nothing is due yet. */
+function PropertyCollection({ due }: { due: Installment[] }) {
+  if (due.length === 0) return null;
+  const paid = due.filter((i) => i.status === "paid").length;
+  const pct = Math.round((paid / due.length) * 100);
+  const tone = pct === 100 ? "text-saudi-600" : pct >= 50 ? "text-brand-600" : "text-amber-600";
+  return (
+    <div className="flex items-center gap-2 rounded-xl bg-slate-50 py-1.5 pe-3 ps-1.5 ring-1 ring-slate-200/70" data-property-collection title={`${paid} من ${due.length} دفعة مسددة هذا الشهر`}>
+      <Ring pct={pct} className={`h-9 w-9 ${tone}`} width={10} label={`تحصيل الشهر ${pct}%`} />
+      <div className="leading-tight">
+        <div className={`text-sm font-bold ${tone}`}><span className="num">{pct}%</span></div>
+        <div className="text-[11px] text-slate-500">تحصيل الشهر</div>
+      </div>
+    </div>
+  );
+}
 
 /** Short code for the landing page URL: easy to type, no look-alike letters. */
 function newCode(): string {
@@ -33,6 +50,9 @@ export function Units() {
   const [params] = useSearchParams();
   const [propOpen, setPropOpen] = useState(params.get("new") === "1");
   const [unitFor, setUnitFor] = useState<string | null>(null);
+  // This month's installments due so far, for each property's collection ring.
+  const today = todayRiyadh();
+  const { rows: monthDue } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", today.slice(0, 8) + "01"), where("dueDate", "<=", today)], [today]);
 
   return (
     <div>
@@ -57,7 +77,10 @@ export function Units() {
                     </p>
                   )}
                 </div>
-                <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
+                <div className="flex items-center gap-3">
+                  <PropertyCollection due={monthDue.filter((i) => list.some((u) => u.id === i.unitId))} />
+                  <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
+                </div>
               </div>
               {list.length === 0 ? (
                 <p className="text-sm text-slate-400">لا توجد وحدات بعد.</p>

@@ -3,7 +3,7 @@ import { limit, orderBy, where } from "firebase/firestore";
 import { AlertTriangle, CalendarClock, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, UserPlus, Users, Wallet } from "lucide-react";
 import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
-import { Badge, Money, Stat } from "../components/ui";
+import { Badge, Money, Ring, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -61,13 +61,9 @@ function CollectionRing() {
   if (loading || due.length === 0) return null;
   const paid = due.filter((i) => i.status === "paid").length;
   const pct = Math.round((paid / due.length) * 100);
-  const r = 34, c = 2 * Math.PI * r;
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-3 pe-5 max-sm:w-full max-sm:py-2.5 ring-1 ring-white/20 backdrop-blur" data-collection-ring>
-      <svg viewBox="0 0 80 80" className="h-14 w-14 -rotate-90 sm:h-20 sm:w-20" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
-        <circle cx="40" cy="40" r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="8" />
-        <circle cx="40" cy="40" r={r} fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .8s ease" }} />
-      </svg>
+      <Ring pct={pct} className="h-14 w-14 sm:h-20 sm:w-20" track="rgba(255,255,255,0.2)" color="#fff" label={`نسبة التحصيل ${pct}%`} />
       <div>
         <div className="text-2xl font-bold leading-none"><span className="num">{pct}%</span></div>
         <div className="mt-1.5 text-sm text-white/80">تحصيل هذا الشهر</div>
