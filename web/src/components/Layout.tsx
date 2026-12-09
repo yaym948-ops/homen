@@ -67,8 +67,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
   const themeButton = <ThemeToggle />;
-  const sideTheme = <ThemeToggle className="rounded-xl bg-white/10 p-2.5 text-white ring-1 ring-white/20 transition hover:bg-white/20" />;
-  const SIDE = "sidebar bg-gradient-to-b from-brand-600 to-brand-700 text-white dark:from-[#0A3F3E] dark:to-[#072D2C]";
+  const SIDE = "sidebar bg-gradient-to-b from-brand-500 to-brand-600 text-white dark:from-[#0A3F3E] dark:to-[#072D2C]";
   const nav = (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, label, icon: Icon }) => (
@@ -85,7 +84,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
         >
           {({ isActive }) => (
             <>
-              <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-600 dark:text-brand-200" : "text-white/70 group-hover:text-white"}`} strokeWidth={1.8} />
+              <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-600 dark:text-brand-200" : "text-white/80 group-hover:text-white"}`} strokeWidth={1.8} />
               {label}
             </>
           )}
@@ -109,15 +108,15 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
   );
   return (
     <div className="min-h-screen lg:flex">
-      <aside className={`hidden w-[264px] shrink-0 flex-col justify-between px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
-        <div className="space-y-8 overflow-y-auto">
-          <div className="border-b border-white/15 px-2 pb-6">
-            <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="onBrand" />{sideTheme}</div>
-            {badge && <span className="mt-2 block w-fit rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white">{badge}</span>}
-          </div>
-          {nav}
+      <aside className={`hidden w-[264px] shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
+        <div className="logo-panel bg-white px-6 pb-5 pt-6 shadow-[0_6px_18px_-12px_rgba(4,40,39,0.45)]">
+          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" />{themeButton}</div>
+          {badge && <span className="mt-2 block w-fit rounded-full bg-saudi-50 px-2.5 py-0.5 text-[11px] font-semibold text-saudi-600">{badge}</span>}
         </div>
-        {footer}
+        <div className="flex min-h-0 flex-1 flex-col justify-between gap-6 px-4 py-6">
+          <div className="min-h-0 overflow-y-auto">{nav}</div>
+          {footer}
+        </div>
       </aside>
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/70 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
         <Logo size="text-xl" />
@@ -126,15 +125,15 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <div className={`absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col justify-between gap-6 overflow-y-auto p-4 shadow-2xl ${SIDE}`}>
-            <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-white/15 pb-4">
-                <Logo size="text-xl" tone="onBrand" />
-                <button className="rounded-xl bg-white/10 p-2.5 text-white ring-1 ring-white/20 hover:bg-white/20" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
-              </div>
-              {nav}
+          <div className={`absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col overflow-y-auto shadow-2xl ${SIDE}`}>
+            <div className="logo-panel flex items-center justify-between bg-white px-4 py-4">
+              <Logo size="text-xl" />
+              <button className="btn-ghost px-2.5" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
             </div>
-            {footer}
+            <div className="flex flex-1 flex-col justify-between gap-6 p-4">
+              {nav}
+              {footer}
+            </div>
           </div>
         </div>
       )}

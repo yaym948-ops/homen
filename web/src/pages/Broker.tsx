@@ -1,9 +1,10 @@
-import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, limit, orderBy, updateDoc } from "firebase/firestore";
+import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
-import { PARSED_LABELS, parseAdText, type ParsedAd } from "../../../functions/src/core/adparse";
+import { PARSED_LABELS, findAds, parseAdText, type FoundAd, type ParsedAd } from "../../../functions/src/core/adparse";
+import { listingKey } from "../../../functions/src/core/brokerimport";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
   COMMISSION_DEFAULTS,
@@ -195,7 +196,7 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
         </div>
       )}
       {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
-      {fromText && <AdTextImport onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
+      {fromText && <AdTextImport listings={listings} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} />}
     </>
   );
@@ -215,8 +216,9 @@ function parsedToForm(p: ParsedAd): Partial<ListingFormState> {
   return out;
 }
 
-function AdTextImport({ onClose, onUse }: { onClose: () => void; onUse: (p: Partial<ListingFormState>) => void }) {
+function AdTextImport({ listings, onClose, onUse }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void }) {
   const [text, setText] = useState("");
+  const many = useMemo(() => findAds(text), [text]);
   const [note, setNote] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -241,7 +243,7 @@ function AdTextImport({ onClose, onUse }: { onClose: () => void; onUse: (p: Part
   }
   return (
     <Modal open title="عرض من نص إعلان" onClose={onClose} wide>
-      <p className="text-sm text-slate-500">الصق نص إعلان من واتساب أو X أو حراج، أو ارفع ملف نص، ونستخرج منه الصفقة والنوع والحي والسعر والمساحة والجوال والترخيص. تراجع الحقول قبل الحفظ.</p>
+      <p className="text-sm text-slate-500">الصق نص إعلان من واتساب أو X أو حراج، أو ارفع ملف نص (ولو كان محادثة قروب مصدّرة فيها عدة إعلانات)، ونستخرج منه الصفقة والنوع والحي والسعر والمساحة والجوال والترخيص. تراجع الحقول قبل الحفظ.</p>
       <div className="mt-4 flex flex-wrap gap-2">
         <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={paste}><ClipboardPaste className="h-4 w-4" /> لصق من الحافظة</button>
         <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> رفع ملف نص</button>
@@ -258,6 +260,7 @@ function AdTextImport({ onClose, onUse }: { onClose: () => void; onUse: (p: Part
         data-ad-text
       />
       {note && <p className="mt-2 text-xs text-amber-700">{note}</p>}
+      {many.length >= 2 ? <BulkAds ads={many} listings={listings} onDone={onClose} /> : <>
       {text.trim() && (
         <div className="mt-4" data-ad-found>
           <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.length} من ${Object.keys(PARSED_LABELS).length} حقول` : "لم نجد بيانات عقار في النص"}</div>
@@ -271,7 +274,87 @@ function AdTextImport({ onClose, onUse }: { onClose: () => void; onUse: (p: Part
         </div>
       )}
       <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse(parsedToForm(parsed))}>متابعة لتعبئة العرض</button>
+      </>}
     </Modal>
+  );
+}
+
+const REQ_LABEL: Record<FoundAd["missing"][number], string> = { deal: "الصفقة", category: "النوع", city: "المدينة", district: "الحي", price: "السعر" };
+
+function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[]; onDone: () => void }) {
+  const { cid, user, profile } = useSession();
+  const [city, setCity] = useState("");
+  const [off, setOff] = useState<Set<number>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const existing = useMemo(() => new Set(listings.map(listingKey)), [listings]);
+  const rows = useMemo(() => {
+    const seen = new Set<string>();
+    return ads.map((a) => {
+      const p = { ...a.parsed, city: a.parsed.city ?? (city.trim() || undefined) };
+      const missing = a.missing.filter((k) => p[k] == null);
+      const key = missing.length ? "" : listingKey(p as Listing);
+      const dup = !!key && (existing.has(key) || seen.has(key));
+      if (key) seen.add(key);
+      return { p, missing, dup, text: a.text };
+    });
+  }, [ads, city, existing]);
+  const chosen = rows.map((r, i) => ({ r, i })).filter(({ r, i }) => !r.missing.length && !r.dup && !off.has(i));
+  const needCity = ads.some((a) => a.missing.includes("city"));
+
+  async function add() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const now = Date.now();
+      for (let i = 0; i < chosen.length; i += 400) {
+        const b = writeBatch(db);
+        for (const { r } of chosen.slice(i, i + 400)) {
+          const p = r.p;
+          const data: Record<string, unknown> = { deal: p.deal, category: p.category, city: p.city, district: p.district, price: p.price, status: "active", createdAt: now, createdBy: user!.uid, createdByName: profile?.name ?? "" };
+          for (const k of ["areaSqm", "rooms", "baths", "features", "contactPhone", "adLicense"] as const) if (p[k] != null) data[k] = p[k];
+          b.set(doc(collection(db, "companies", cid!, "listings")), data);
+        }
+        await b.commit();
+      }
+      onDone();
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-4" data-bulk>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="text-sm font-semibold">وجدنا <span className="num">{ads.length}</span> إعلانات في النص</div>
+        {needCity && (
+          <label className="text-xs text-slate-500">
+            مدينة الإعلانات التي لا تذكرها
+            <input className="input mt-1 w-44 py-1.5" list="sa-cities-bulk" value={city} onChange={(e) => setCity(e.target.value)} placeholder="مثل: الرياض" data-bulk-city />
+            <datalist id="sa-cities-bulk">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+          </label>
+        )}
+      </div>
+      <ul className="mt-3 max-h-[320px] divide-y divide-slate-100 overflow-y-auto rounded-xl ring-1 ring-slate-200">
+        {rows.map((r, i) => {
+          const ready = !r.missing.length && !r.dup;
+          return (
+            <li key={i} className={`flex items-start gap-3 p-3 text-sm ${ready ? "" : "bg-slate-50"}`} data-bulk-row={ready ? "ready" : r.dup ? "dup" : "missing"}>
+              <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-600" disabled={!ready} checked={ready && !off.has(i)} onChange={(e) => { const n = new Set(off); e.target.checked ? n.delete(i) : n.add(i); setOff(n); }} aria-label="إضافة هذا الإعلان" />
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold">{[r.p.category, r.p.deal && dealLabel(r.p.deal), r.p.district && `في ${r.p.district}`, r.p.city].filter(Boolean).join(" ") || "إعلان"}{r.p.price ? <> · <Money h={r.p.price} /></> : null}</div>
+                <div className="mt-0.5 truncate text-xs text-slate-400">{r.text.replace(/\s+/g, " ").slice(0, 110)}</div>
+                {r.dup && <div className="mt-1 text-xs font-semibold text-slate-500">موجود مسبقاً</div>}
+                {!r.dup && r.missing.length > 0 && <div className="mt-1 text-xs font-semibold text-amber-700">ناقص: {r.missing.map((k) => REQ_LABEL[k]).join("، ")}</div>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-xs text-slate-400">الإعلانات الناقصة لا تُضاف؛ انسخ نصها والصقه وحده لتكملها في النموذج.</p>
+      <ErrorNote text={err} />
+      <button className="btn-primary mt-4 w-full" disabled={busy || !chosen.length} onClick={add} data-bulk-add>{busy ? "جارٍ الإضافة…" : `إضافة ${chosen.length} ${chosen.length === 1 ? "عرض" : "عروض"}`}</button>
+    </div>
   );
 }
 

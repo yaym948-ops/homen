@@ -28,6 +28,7 @@ export const PARSED_LABELS: Record<keyof ParsedAd, string> = {
 const L = "\\p{L}";
 /** Arabic letter-insensitive form: unify alef, teh marbuta, yeh; drop tatweel and harakat. */
 const fold = (s: string) => s.replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+const CITY_FIRST_WORDS = new Set(SAUDI_CITIES.map((c) => fold(c.split(" ")[0])));
 const word = (w: string) => new RegExp(`(?<!${L})${w}(?!${L})`, "u");
 
 const CATEGORY_WORDS: [string, string][] = [
@@ -68,8 +69,9 @@ export function parseAdText(input: string): ParsedAd {
   const dm = text.match(/(?<!\p{L})حي\s+(?:ال)?([^\n،,.\-–|()\d]{2,40})/u);
   if (dm) {
     let d = dm[0].replace(/^حي\s+/, "").split(/\s+(?:في|ب|بمدينة|مدينة|شمال|جنوب|شرق|غرب|قريب|بالقرب|على|مساحة|المساحة|السعر|بسعر)(?!\p{L})/u)[0];
-    for (const c of SAUDI_CITIES) d = d.replace(new RegExp(`\\s*(?:ب)?${c}.*$`), "");
-    d = d.trim().split(/\s+/).slice(0, 3).join(" ").replace(/[^\p{L}\s]/gu, "").trim();
+    const words = d.trim().split(/\s+/);
+    const cityAt = words.findIndex((w, i) => i > 0 && CITY_FIRST_WORDS.has(fold(w).replace(/^ب/, "")));
+    d = words.slice(0, cityAt > 0 ? Math.min(cityAt, 3) : 3).join(" ").replace(/[^\p{L}\s]/gu, "").trim();
     if (d.length >= 2) out.district = d;
   }
 
@@ -124,4 +126,38 @@ export function parseAdText(input: string): ParsedAd {
   if (features.length) out.features = features.slice(0, 12).join("\n");
 
   return out;
+}
+
+/* ───────── Many ads in one file (an exported WhatsApp chat, or ads separated by lines) ───────── */
+
+/** "[12/05/2025, 10:15:32] Name: msg" (iOS) or "12/05/2025, 10:15 - Name: msg" (Android), Arabic digits allowed. */
+const WA_HEADER = /^‎?\[?[\d٠-٩]{1,4}[/.\-][\d٠-٩]{1,2}[/.\-][\d٠-٩]{2,4}[،,]?\s+[\d٠-٩]{1,2}:[\d٠-٩]{2}(?::[\d٠-٩]{2})?(?:\s?[APap]\.?[Mm]\.?|\s?[صم])?\]?\s*(?:-\s*)?([^:]{1,60}?):\s?/u;
+const NOISE = /<[^>]*(?:omitted|مستبعد|محذوف|attached)[^>]*>|‎?<?(?:image|video|document) omitted>?|تم حذف هذه الرسالة|This message was deleted|Messages and calls are end-to-end encrypted[^\n]*|الرسائل والمكالمات مشفرة[^\n]*/giu;
+
+/** Split text into separate ad texts. */
+export function splitAds(input: string): string[] {
+  const lines = input.replace(/\r\n?/g, "\n").split("\n");
+  let parts: string[];
+  if (lines.filter((l) => WA_HEADER.test(l)).length >= 2) {
+    parts = [];
+    for (const l of lines) {
+      if (WA_HEADER.test(l)) parts.push(l.replace(WA_HEADER, ""));
+      else if (parts.length) parts[parts.length - 1] += "\n" + l;
+    }
+  } else {
+    parts = input.replace(/\r\n?/g, "\n").split(/\n\s*(?:[-=_*~•ـ]{3,}|#{3,})\s*\n|\n\s*\n\s*\n+/);
+  }
+  return parts.map((p) => p.replace(NOISE, "").replace(/‎/g, "").trim()).filter((p) => p.length >= 15);
+}
+
+/** The fields a listing cannot be saved without. */
+export const REQUIRED_FIELDS = ["deal", "category", "city", "district", "price"] as const;
+
+export interface FoundAd { text: string; parsed: ParsedAd; missing: (typeof REQUIRED_FIELDS)[number][] }
+
+/** Ads in a file that look like property offers (a deal word plus a type or a price); chit-chat is dropped. */
+export function findAds(input: string): FoundAd[] {
+  return splitAds(input)
+    .map((text) => { const parsed = parseAdText(text); return { text, parsed, missing: REQUIRED_FIELDS.filter((k) => parsed[k] == null) }; })
+    .filter((a) => a.parsed.deal && (a.parsed.category || a.parsed.price));
 }

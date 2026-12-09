@@ -33,7 +33,7 @@ const CATS = LISTING_CATEGORIES as readonly string[];
 const g = (r: Row, c: string) => r[colKey(c)];
 const blank = (r: Row) => Object.values(r).every((v) => text(v) === "");
 const n = (s: string) => s.trim().replace(/^حي\s+/, "").replace(/\s+/g, " ");
-const listingKey = (l: Pick<Listing, "deal" | "city" | "district" | "category" | "price">) => [l.deal, n(l.city), n(l.district), l.category, l.price].join("|");
+export const listingKey = (l: Pick<Listing, "deal" | "city" | "district" | "category" | "price">) => [l.deal, n(l.city), n(l.district), l.category, l.price].join("|");
 const halalas = (v: number) => Math.round(v * 100);
 const pos = (v: Cell) => { const x = num(v); return x != null && x > 0 ? x : undefined; };
 

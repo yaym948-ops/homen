@@ -81,3 +81,5 @@
 .sidebar { --logo-door: #00391C; }
 .dark .sidebar { --logo-door: #5DBB87; }
 .dark .sidebar .bg-white { background-color: rgb(255 255 255 / 0.14); }
+.sidebar .logo-panel { background-color: #fff; }
+.dark .sidebar .logo-panel { background-color: #0d1b1b; }
