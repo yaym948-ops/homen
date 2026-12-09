@@ -309,7 +309,7 @@ export function ContractDetail() {
       </div>
       <dl className="card mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2" data-contract-info>
         <div className="flex gap-2"><dt className="text-slate-500">المستأجر:</dt><dd className="font-semibold">{contract.tenantName} · <a className="num text-brand-700" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></dd></div>
-        <div className="flex gap-2"><dt className="text-slate-500">المالك:</dt><dd className="font-semibold">{contract.ownerId ? <Link className="text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : <span className="text-amber-700">غير محدد</span>}</dd></div>
+        <div className="flex gap-2"><dt className="text-slate-500">المالك:</dt><dd className="font-semibold">{contract.ownerId ? <Link className="text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : <ContractOwnerPicker cid={cid} contract={contract} id={id} />}</dd></div>
         {contract.ejarNumber && <div className="flex gap-2"><dt className="text-slate-500">رقم إيجار:</dt><dd className="num font-semibold">{contract.ejarNumber}</dd></div>}
       </dl>
       <PayerNames cid={cid} id={id} contract={contract} />
@@ -355,5 +355,29 @@ function PayerNames({ cid, id, contract }: { cid: string; id: string; contract: 
       <button className="text-xs font-semibold text-brand-700" onClick={edit}>تعديل</button>
       {learned.length > 0 && <span className="text-xs text-slate-400">أسماء تعلّمها النظام من الحوالات والإيصالات: {learned.map((n) => <span key={n} dir="auto" className="me-2 inline-block rounded bg-slate-100 px-1.5">{n}</span>)}</span>}
     </div>
+  );
+}
+
+/** Link an owner from the contract page: the contract's property moves to them (with all its units), so the rent enters their statement. */
+function ContractOwnerPicker({ cid, contract, id }: { cid: string; contract: Contract; id: string }) {
+  const { rows: owners } = useCompanyCollection<OwnerAccount>("owners");
+  const { rows: units } = useCompanyCollection<Unit>("units");
+  async function pick(oid: string) {
+    if (!oid) return;
+    const o = owners.find((x) => x.id === oid);
+    const unit = units.find((u) => u.id === contract.unitId);
+    try {
+      if (unit?.propertyId) await updateDoc(doc(db, "companies", cid, "properties", unit.propertyId), { ownerId: oid });
+      await updateDoc(doc(db, "companies", cid, "contracts", id), { ownerId: oid, ownerName: o?.name || "" });
+    } catch (e) {
+      alert(errorText(e));
+    }
+  }
+  if (owners.length === 0) return <Link className="text-amber-700 underline" to="/owners?new=1">أضف المالك</Link>;
+  return (
+    <select className="input w-auto py-1 text-sm" defaultValue="" onChange={(e) => pick(e.target.value)} aria-label="اختيار المالك" data-pick-owner>
+      <option value="">اختر المالك…</option>
+      {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+    </select>
   );
 }
