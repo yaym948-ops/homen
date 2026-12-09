@@ -142,3 +142,19 @@ export function normalizePhone(raw: string): string | null {
   if (/^\d{10,15}$/.test(d) && !d.startsWith("0")) return d; // other countries, already international
   return null;
 }
+
+/** A friendly reminder the staff send by hand from WhatsApp (wa.me link): due or overdue, with the amount and date. */
+export function manualReminderText(p: { tenantName: string; unitName: string; amount: number; dueDate: string; company?: string }, today: string): string {
+  const late = p.dueDate < today;
+  const amount = `${Math.round(p.amount / 100).toLocaleString("en-US")} ريال`;
+  return [
+    `السلام عليكم ${p.tenantName}،`,
+    late
+      ? `نذكّركم بأن دفعة الإيجار للوحدة ${p.unitName} بمبلغ ${amount} كانت مستحقة بتاريخ ${p.dueDate} ولم تُسدد بعد.`
+      : `نذكّركم بدفعة الإيجار للوحدة ${p.unitName} بمبلغ ${amount} المستحقة بتاريخ ${p.dueDate}.`,
+    "إذا سددتم فنرجو إرسال إيصال التحويل، وشكراً لكم.",
+    p.company ?? "",
+  ].filter(Boolean).join("\n");
+}
+
+export const waUrl = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;

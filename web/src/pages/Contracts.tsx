@@ -69,6 +69,12 @@ export function Contracts() {
   );
 }
 
+/** 2026-08-01 → 2027-07-31 */
+function oneYearEnd(start: string): string {
+  const [y, m, d] = start.split("-").map(Number);
+  return new Date(Date.UTC(y + 1, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
 function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: string; onClose: () => void }) {
   const { cid, user, company } = useSession();
   const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
@@ -216,23 +222,32 @@ function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: 
             <Field label="جوال المالك (واتساب)" hint="العمولة 5% افتراضياً، تعدّلها من صفحة الملاك"><input className="input num text-start" value={newOwner.phone} onChange={(e) => setNewOwner({ ...newOwner, phone: e.target.value })} placeholder="05XXXXXXXX" required /></Field>
           </>
         )}
-        <Field label="رقم عقد إيجار" hint="رقم توثيق العقد في منصة إيجار"><input className="input num" value={f.ejarNumber} onChange={set("ejarNumber")} /></Field>
         <Field label="اسم المستأجر"><input className="input" value={f.tenantName} onChange={set("tenantName")} required /></Field>
-        <Field label="الاسم بالإنجليزية (اختياري)" hint="كما يظهر في الحوالات البنكية، لمطابقة كشف البنك"><input className="input" dir="ltr" value={f.tenantNameEn} onChange={set("tenantNameEn")} placeholder="SALEM AHMED ALGHAMDI" /></Field>
         <Field label="جوال المستأجر (واتساب)"><input className="input num text-start" value={f.tenantPhone} onChange={set("tenantPhone")} placeholder="05XXXXXXXX" required /></Field>
-        <Field label="رقم الهوية / الإقامة"><input className="input num" value={f.nationalId} onChange={set("nationalId")} /></Field>
         <Field label="دورية الدفع">
           <select className="input" value={f.frequency} onChange={set("frequency")}>
             {[1, 3, 6, 12].map((n) => <option key={n} value={n}>{FREQUENCY_LABEL[n]}</option>)}
           </select>
         </Field>
-        <Field label="بداية العقد"><input className="input num" type="date" value={f.startDate} onChange={set("startDate")} required /></Field>
+        <Field label="بداية العقد"><input className="input num" type="date" value={f.startDate} onChange={(e) => {
+          // A new start date suggests a one-year term when the end is still empty.
+          const v = e.target.value;
+          setF((cur) => ({ ...cur, startDate: v, endDate: cur.endDate || (v ? oneYearEnd(v) : "") }));
+        }} required /></Field>
         <Field label="نهاية العقد"><input className="input num" type="date" value={f.endDate} onChange={set("endDate")} required /></Field>
         <Field label="قيمة العقد كاملة (ريال)"><input className="input num" type="number" min={1} step="0.01" value={f.total} onChange={set("total")} required /></Field>
+        <details className="md:col-span-2 rounded-xl border border-slate-200 px-4 py-3" open={!!(f.ejarNumber || f.tenantNameEn || f.nationalId || file)} data-optional>
+          <summary className="cursor-pointer text-sm font-semibold text-slate-600">تفاصيل اختيارية: رقم إيجار، الهوية، الاسم بالإنجليزية، ملف العقد</summary>
+          <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <Field label="رقم عقد إيجار" hint="رقم توثيق العقد في منصة إيجار"><input className="input num" value={f.ejarNumber} onChange={set("ejarNumber")} /></Field>
+        <Field label="رقم الهوية / الإقامة"><input className="input num" value={f.nationalId} onChange={set("nationalId")} /></Field>
+        <Field label="الاسم بالإنجليزية (اختياري)" hint="كما يظهر في الحوالات البنكية، لمطابقة كشف البنك"><input className="input" dir="ltr" value={f.tenantNameEn} onChange={set("tenantNameEn")} placeholder="SALEM AHMED ALGHAMDI" /></Field>
         <Field label="ملف العقد (PDF أو صورة)">
           <input className="input" type="file" accept="application/pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
           {file && <span className="mt-1 block truncate text-xs text-slate-500">مرفق: {file.name}</span>}
         </Field>
+          </div>
+        </details>
         {company?.vatNumber && (
           <label className="md:col-span-2 flex items-center gap-2 text-sm">
             <input type="checkbox" checked={vat} onChange={(e) => setVat(e.target.checked)} />

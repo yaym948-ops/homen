@@ -1,3 +1,4 @@
+import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
 import { FilePlus2, Megaphone, UserPlus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -100,9 +101,10 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
                 <td className="td" data-label="الاستحقاق"><span className="num">{i.extendedUntil || i.dueDate}</span></td>
                 <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
                 <td className="td" data-label="الحالة"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
+                <td className="td text-end"><RemindButton inst={i} /></td>
               </tr>
             ))}
-            {open.length === 0 && <tr><td className="td text-center text-slate-400" colSpan={5}>لا شيء مستحق هذا الأسبوع</td></tr>}
+            {open.length === 0 && <tr><td className="td text-center text-slate-400" colSpan={6}>لا شيء مستحق هذا الأسبوع</td></tr>}
           </tbody>
         </table>
       </section>

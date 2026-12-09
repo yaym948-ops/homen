@@ -20,7 +20,7 @@ import {
   type LucideIcon,
   Wrench,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ROLE_LABEL, isReadOnly } from "../lib/format";
 import { setReadOnlyHint } from "../lib/firebase";
@@ -35,20 +35,22 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   roles?: Role[];
+  /** Section heading shown above the first item of each group. */
+  group?: string;
 }
 
 const COMPANY_NAV: NavItem[] = [
   { to: "/", label: "الرئيسية", icon: Gauge, roles: ["admin", "agent", "operations", "owner"] },
   { to: "/insights", label: "لوحة المؤشرات", icon: BarChart3, roles: ["admin", "agent", "operations", "owner"] },
-  { to: "/contracts", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
-  { to: "/payments", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
-  { to: "/units", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
-  { to: "/owners", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
-  { to: "/broker", label: "الوسيط العقاري", icon: Megaphone, roles: ["admin", "agent"] },
-  { to: "/messages", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
-  { to: "/data", label: "الاستيراد والتصدير", icon: FileSpreadsheet, roles: ["admin", "agent"] },
-  { to: "/subscription", label: "الاشتراك", icon: Crown, roles: ["admin"] },
-  { to: "/settings", label: "الإعدادات", icon: Settings, roles: ["admin"] },
+  { to: "/contracts", group: "الإيجارات", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
+  { to: "/payments", group: "الإيجارات", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
+  { to: "/units", group: "الإيجارات", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
+  { to: "/owners", group: "الإيجارات", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
+  { to: "/broker", group: "الوساطة", label: "الوسيط العقاري", icon: Megaphone, roles: ["admin", "agent"] },
+  { to: "/messages", group: "الإدارة", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
+  { to: "/data", group: "الإدارة", label: "الاستيراد والتصدير", icon: FileSpreadsheet, roles: ["admin", "agent"] },
+  { to: "/subscription", group: "الإدارة", label: "الاشتراك", icon: Crown, roles: ["admin"] },
+  { to: "/settings", group: "الإدارة", label: "الإعدادات", icon: Settings, roles: ["admin"] },
 ];
 
 export const ADMIN_NAV: NavItem[] = [
@@ -70,7 +72,9 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
   const SIDE = "sidebar bg-gradient-to-b from-brand-500 to-brand-600 text-white dark:from-[#0A3F3E] dark:to-[#072D2C]";
   const nav = (
     <nav className="flex flex-col gap-0.5">
-      {items.map(({ to, label, icon: Icon }) => (
+      {items.map(({ to, label, icon: Icon, group }, i) => (
+        <Fragment key={to}>
+        {group && group !== items[i - 1]?.group && <div className="mt-3 px-3 pb-1 text-[11px] font-semibold tracking-wide text-white/55" data-nav-group>{group}</div>}
         <NavLink
           key={to}
           to={to}
@@ -93,6 +97,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
             </>
           )}
         </NavLink>
+        </Fragment>
       ))}
     </nav>
   );

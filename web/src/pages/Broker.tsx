@@ -452,14 +452,18 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         <Field label="نوع العقار">
           <select className="input" value={f.category} onChange={set("category")}>{LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
         </Field>
+        <div className="grid grid-cols-2 gap-3 sm:contents">
         <Field label="المدينة">
           <input className="input" list="sa-cities" value={f.city} onChange={set("city")} required />
         </Field>
         <Field label="الحي"><input className="input" value={f.district} onChange={set("district")} placeholder="مثل: الملقا" required /></Field>
+        </div>
         <Field label={f.deal === "sale" ? "السعر (ريال)" : "الإيجار السنوي (ريال)"}><input className="input num" inputMode="decimal" value={f.price} onChange={set("price")} required /></Field>
+        <div className="grid grid-cols-3 gap-3 sm:col-span-2">
         <Field label="المساحة (م²)"><input className="input num" inputMode="numeric" value={f.areaSqm} onChange={set("areaSqm")} /></Field>
         <Field label="الغرف"><input className="input num" inputMode="numeric" value={f.rooms} onChange={set("rooms")} /></Field>
         <Field label="دورات المياه"><input className="input num" inputMode="numeric" value={f.baths} onChange={set("baths")} /></Field>
+        </div>
         <div className="sm:col-span-2">
           <Field label="المميزات" hint="كل ميزة في سطر أو بفاصلة: مسبح، مدخل خاص، قريبة من المترو">
             <textarea className="input min-h-[84px]" value={f.features} onChange={set("features")} />

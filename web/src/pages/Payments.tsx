@@ -1,3 +1,4 @@
+import { RemindButton } from "../components/RemindButton";
 import { doc, orderBy, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -129,6 +130,7 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
       </td>
       <td className="td whitespace-nowrap text-end">
         {i.warningPending && <button className="me-3 text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}
+        {i.status !== "paid" && <span className="me-3"><RemindButton inst={i} /></span>}
         <span className="me-3"><InvoiceButton inst={i} /></span>
         {i.status !== "paid" ? (
           <button className="text-sm font-semibold text-saudi-600" onClick={onPay}>تسجيل سداد</button>
