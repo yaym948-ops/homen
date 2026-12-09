@@ -807,7 +807,7 @@ function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]
 function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> | null; prefill?: Partial<LeadFormState>; onClose: () => void; onSaved?: (id: string) => void }) {
   const { cid, user } = useSession();
   const [f, setF] = useState(() => ({
-    name: lead?.name ?? "", phone: lead ? `+${lead.phone}` : "", deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
+    name: lead?.name ?? "", phone: phoneText(lead?.phone), deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
     categories: lead?.categories ?? ([] as string[]), districts: lead?.districts.join("، ") ?? "",
     budgetMin: lead?.budgetMin ? String(lead.budgetMin / 100) : "", budgetMax: lead?.budgetMax ? String(lead.budgetMax / 100) : "",
     notes: lead?.notes ?? "", status: lead?.status ?? ("new" as LeadStatus),

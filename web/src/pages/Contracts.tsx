@@ -1,3 +1,4 @@
+import { RemindButton } from "../components/RemindButton";
 import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useMemo, useState } from "react";
@@ -17,6 +18,8 @@ import {
   type Property,
   type Unit,
   phoneText,
+  addDays,
+  todayRiyadh,
 } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -286,7 +289,7 @@ export function ContractDetail() {
     <div>
       <PageHeader
         title={`عقد ${contract.tenantName}`}
-        subtitle={`${contract.unitName} · من ${contract.startDate} إلى ${contract.endDate}`}
+        subtitle={<>{contract.unitName} · من <span className="num">{contract.startDate}</span> إلى <span className="num">{contract.endDate}</span></>}
         actions={
           <>
             {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer">ملف العقد</a>}
@@ -301,9 +304,14 @@ export function ContractDetail() {
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="card"><div className="text-sm text-slate-500">قيمة العقد</div><div className="text-xl font-bold"><Money h={contract.totalAmount} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
-        <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>
-        <div className="card"><div className="text-sm text-slate-500">المالك</div><div className="truncate text-xl font-bold">{contract.ownerId ? <Link className="hover:text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : "—"}</div></div>
+        <div className="card"><div className="text-sm text-slate-500">المتبقي</div><div className="text-xl font-bold"><Money h={Math.max(0, contract.totalAmount - paid)} /></div></div>
+        <div className="card"><div className="text-sm text-slate-500">الدفعات المسددة</div><div className="text-xl font-bold"><span className="num">{insts.filter((i) => i.status === "paid").length}</span> من <span className="num">{insts.length}</span></div></div>
       </div>
+      <dl className="card mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2" data-contract-info>
+        <div className="flex gap-2"><dt className="text-slate-500">المستأجر:</dt><dd className="font-semibold">{contract.tenantName} · <a className="num text-brand-700" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></dd></div>
+        <div className="flex gap-2"><dt className="text-slate-500">المالك:</dt><dd className="font-semibold">{contract.ownerId ? <Link className="text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : <span className="text-amber-700">غير محدد</span>}</dd></div>
+        {contract.ejarNumber && <div className="flex gap-2"><dt className="text-slate-500">رقم إيجار:</dt><dd className="num font-semibold">{contract.ejarNumber}</dd></div>}
+      </dl>
       <PayerNames cid={cid} id={id} contract={contract} />
       {company?.vatNumber && (
         <label className="mb-4 flex items-center gap-2 text-sm">
@@ -312,17 +320,16 @@ export function ContractDetail() {
         </label>
       )}
       <div className="card overflow-x-auto p-0">
-        <table className="w-full">
-          <thead><tr><th className="th">#</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th">الرسائل المرسلة</th><th className="th"></th></tr></thead>
+        <table className="stack w-full">
+          <thead><tr><th className="th">الدفعة</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th"></th></tr></thead>
           <tbody>
             {insts.map((i) => (
               <tr key={i.id}>
-                <td className="td num">{i.seq}/{i.count}</td>
-                <td className="td num">{i.dueDate}{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى {i.extendedUntil}</div>}</td>
-                <td className="td"><Money h={i.amount} /></td>
-                <td className="td"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></td>
-                <td className="td text-xs text-slate-500">{i.sent.length}</td>
-                <td className="td whitespace-nowrap text-end"><span className="me-3"><InvoiceButton inst={i} contract={contract} /></span>{i.status !== "paid" && <button className="text-sm font-semibold text-saudi-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
+                <td className="td font-semibold">الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></td>
+                <td className="td" data-label="الاستحقاق"><span className="num">{i.dueDate}</span>{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى <span className="num">{i.extendedUntil}</span></div>}</td>
+                <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
+                <td className="td" data-label="الحالة"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>{i.sent.length > 0 && <div className="mt-1 text-xs text-slate-400">أُرسلت <span className="num">{i.sent.length}</span> {i.sent.length === 1 ? "رسالة" : "رسائل"}</div>}</td>
+                <td className="td whitespace-nowrap text-end">{i.status !== "paid" && i.dueDate <= addDays(todayRiyadh(), 7) && <span className="me-3"><RemindButton inst={i} /></span>}<span className="me-3"><InvoiceButton inst={i} contract={contract} /></span>{i.status !== "paid" && <button className="text-sm font-semibold text-saudi-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
               </tr>
             ))}
           </tbody>

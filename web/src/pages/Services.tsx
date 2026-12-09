@@ -1,3 +1,4 @@
+import { MessageCircle } from "lucide-react";
 import { addDoc, collection, doc, limit, orderBy, updateDoc } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
@@ -200,6 +201,11 @@ export function Messages() {
               </div>
               <p className={`mt-1.5 whitespace-pre-line text-sm leading-6 ${m.direction === "in" ? "font-semibold text-slate-800" : "text-slate-600"} line-clamp-3`}>{m.body}</p>
               {m.error && <div className="mt-1 text-xs text-red-600">{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}
+              {m.direction === "in" && (
+                <a href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer" className="btn-saudi mt-2 inline-flex px-3 py-1.5 text-sm" data-reply>
+                  <MessageCircle className="h-4 w-4" /> ردّ على واتساب
+                </a>
+              )}
             </li>
           ))}
         </ul>

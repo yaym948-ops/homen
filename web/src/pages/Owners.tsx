@@ -89,7 +89,7 @@ export function Owners() {
 
 function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount> | null; properties: WithId<Property>[]; onClose: () => void }) {
   const { cid } = useSession();
-  const [f, setF] = useState({ name: owner?.name || "", phone: owner?.phone ? `+${owner.phone}` : "", iban: owner?.iban || "", fee: String(owner?.managementFeePct ?? 5) });
+  const [f, setF] = useState({ name: owner?.name || "", phone: phoneText(owner?.phone), iban: owner?.iban || "", fee: String(owner?.managementFeePct ?? 5) });
   const [picked, setPicked] = useState<Set<string>>(new Set(properties.filter((p) => owner && p.ownerId === owner.id).map((p) => p.id)));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

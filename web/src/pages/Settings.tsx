@@ -4,19 +4,26 @@ import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/f
 import { useEffect, useState } from "react";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
-import { ROLE_LABEL, normalizePhone, type ReminderSettings, type Role, type UserProfile } from "../lib/format";
+import { ROLE_LABEL, normalizePhone, phoneText, type ReminderSettings, type Role, type UserProfile } from "../lib/format";
 import { useSession } from "../lib/session";
 import { MemberRow } from "./Admin";
+
+const SECTIONS = [["company", "بيانات الشركة"], ["reminders", "التذكير والإنذار"], ["broker", "الوسيط"], ["payments", "الدفع الإلكتروني"], ["team", "فريق العمل"]] as const;
 
 export function Settings() {
   return (
     <div className="space-y-6">
       <PageHeader title="الإعدادات" />
-      <CompanySettings />
-      <ReminderSettingsCard />
-      <BrokerSettings />
-      <PaymentSettings />
-      <Team />
+      <nav className="chips -mt-2" aria-label="أقسام الإعدادات" data-settings-nav>
+        {SECTIONS.map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-brand-700">{label}</a>
+        ))}
+      </nav>
+      <div id="company" className="scroll-mt-24"><CompanySettings /></div>
+      <div id="reminders" className="scroll-mt-24"><ReminderSettingsCard /></div>
+      <div id="broker" className="scroll-mt-24"><BrokerSettings /></div>
+      <div id="payments" className="scroll-mt-24"><PaymentSettings /></div>
+      <div id="team" className="scroll-mt-24"><Team /></div>
     </div>
   );
 }
@@ -27,7 +34,7 @@ function Saved({ ok }: { ok: boolean }) {
 
 function CompanySettings() {
   const { company, cid } = useSession();
-  const [f, setF] = useState({ displayName: company?.displayName || "", phone: company?.phone || "", vatNumber: company?.vatNumber || "", iban: company?.iban || "", receipts: company?.paymentReceipts !== false });
+  const [f, setF] = useState({ displayName: company?.displayName || "", phone: phoneText(company?.phone?.replace(/^\+/, "")), vatNumber: company?.vatNumber || "", iban: company?.iban || "", receipts: company?.paymentReceipts !== false });
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function save(e: React.FormEvent) {
