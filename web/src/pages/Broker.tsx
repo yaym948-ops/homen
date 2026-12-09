@@ -18,8 +18,9 @@ import {
   commissionOf,
   daysOnMarket,
   daysText,
+  isReduced,
   isStale,
-  STALE_DAYS,
+  staleDaysOf,
   commissionSummary,
   SAUDI_CITIES,
   leadMessage,
@@ -141,9 +142,12 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<ListingFormState> | undefined>(undefined);
   const [show, setShow] = useState<"active" | "stale" | "closed">(initialShow);
+  const [reducing, setReducing] = useState<WithId<Listing> | null>(null);
+  const { company } = useSession();
+  const staleDays = staleDaysOf(company);
   const now = Date.now();
-  const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now) : l.status === t);
-  const staleCount = listings.filter((l) => isStale(l, now)).length;
+  const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now, staleDays) : l.status === t);
+  const staleCount = listings.filter((l) => isStale(l, now, staleDays)).length;
   const rows = listings.filter((l) => inTab(l, show));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
@@ -166,7 +170,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
         </div>
       </div>
       {!loading && rows.length === 0 ? (
-        <Empty>{show === "stale" ? `لا عروض قديمة. كل عروض البيع أحدث من ${STALE_DAYS.sale} يوماً وعروض الإيجار أحدث من ${STALE_DAYS.rent} يوماً.` : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
+        <Empty>{show === "stale" ? `لا عروض قديمة. كل عروض البيع أحدث من ${staleDays.sale} يوماً وعروض الإيجار أحدث من ${staleDays.rent} يوماً.` : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((l) => (
@@ -181,15 +185,17 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
               <h3 className="mt-3 font-bold">{l.category} في {l.district}</h3>
               <p className="text-sm text-slate-500">{l.city}</p>
               <div className="mt-3 text-xl font-bold"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
+              {l.status === "active" && isReduced(l) && <div className="text-xs font-semibold text-red-700" data-reduced><TrendingDown className="inline h-3.5 w-3.5" /> سعر مخفّض، كان <span className="line-through"><Money h={l.previousPrice!} /></span></div>}
               <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
                 <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "العمولة" : "العمولة المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({commissionPctOf(l)}%)</span>
               </div>
               {(() => {
                 const n = daysOnMarket(l, now);
                 if (l.status === "closed") return l.closedAt ? <div className="mt-1 text-xs text-slate-500" data-dom>أُغلق بعد {n === 0 ? "أقل من يوم" : daysText(n)} من عرضه</div> : null;
-                return isStale(l, now) ? (
-                  <div className="mt-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200" data-dom data-stale>
-                    معروض منذ {daysText(n)} · راجع السعر أو أغلق العرض إن لم يعد متاحاً
+                return isStale(l, now, staleDays) ? (
+                  <div className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200" data-dom data-stale>
+                    <span>معروض منذ {daysText(n)} · خفّض السعر أو أغلق العرض إن لم يعد متاحاً</span>
+                    <button className="shrink-0 rounded-md bg-white px-2 py-1 text-amber-800 ring-1 ring-amber-300 hover:bg-amber-100" onClick={() => setReducing(l)} data-reduce>تخفيض السعر</button>
                   </div>
                 ) : <div className="mt-1 text-xs text-slate-500" data-dom>{n === 0 ? "أُضيف اليوم" : `معروض منذ ${daysText(n)}`}</div>;
               })()}
@@ -214,6 +220,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
       {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
       {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} />}
+      {reducing && <ReducePrice listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
     </>
   );
 }
@@ -469,6 +476,39 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         </div>
       </form>
       <datalist id="sa-cities">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+    </Modal>
+  );
+}
+
+/** Lower the asking price: the old one is kept for the ad («سعر مخفّض، بدلاً من …») and the stale clock restarts. */
+function ReducePrice({ listing, onClose, onDone }: { listing: WithId<Listing>; onClose: () => void; onDone: () => void }) {
+  const { cid } = useSession();
+  const [price, setPrice] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const cut = (pct: number) => setPrice(String(Math.round((listing.price * (100 - pct)) / 100 / 1000) * 10));
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    const h = toHalalas(price);
+    if (!(h > 0)) return setErr("أدخل السعر الجديد");
+    if (h >= listing.price) return setErr("السعر الجديد يجب أن يكون أقل من الحالي");
+    try {
+      await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { price: h, previousPrice: Math.max(listing.previousPrice ?? 0, listing.price), repricedAt: Date.now() });
+      onDone();
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <Modal open title="تخفيض السعر" onClose={onClose}>
+      <form onSubmit={save} className="space-y-4">
+        <p className="text-sm text-slate-500">{adTitle(listing)} · السعر الحالي <Money h={listing.price} />. يظهر السعر القديم في الإعلان بعبارة «سعر مخفّض».</p>
+        <div className="flex gap-2">
+          {[3, 5, 10].map((p) => <button key={p} type="button" className="btn-ghost flex-1 py-2" onClick={() => cut(p)}>-<span className="num">{p}</span>%</button>)}
+        </div>
+        <Field label={listing.deal === "sale" ? "السعر الجديد (ريال)" : "الإيجار السنوي الجديد (ريال)"}><input className="input num" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus data-new-price /></Field>
+        <ErrorNote text={err} />
+        <button className="btn-primary w-full">حفظ وتجهيز الإعلان</button>
+      </form>
     </Modal>
   );
 }
@@ -987,6 +1027,18 @@ function AdImage({ listing, company, onImage, onDownload }: { listing: Listing; 
       ctx.fillText(listing.city, W - P, y);
       y += 110; ctx.font = font(700, 92); ctx.fillStyle = "#fff";
       ctx.fillText(`${riyalText(listing.price)} ريال${listing.deal === "rent" ? " / سنوياً" : ""}`, W - P, y, W - 2 * P);
+      if (isReduced(listing)) {
+        // «سعر مخفّض» tag and the old price struck through, under the new price.
+        y += 62; ctx.font = font(700, 38);
+        const tag = "سعر مخفّض", tw = ctx.measureText(tag).width + 40;
+        ctx.fillStyle = "#E5484D"; ctx.beginPath(); ctx.roundRect(W - P - tw, y - 44, tw, 60, 30); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillText(tag, W - P - 20, y - 2);
+        const old = `${riyalText(listing.previousPrice!)} ريال`;
+        ctx.font = font(500, 40); ctx.fillStyle = "rgba(255,255,255,0.7)";
+        const ox = W - P - tw - 24, ow = ctx.measureText(old).width;
+        ctx.fillText(old, ox, y - 2);
+        ctx.fillRect(ox - ow, y - 16, ow, 3);
+      }
       const sp = [listing.areaSqm && `${listing.areaSqm} م²`, listing.rooms && `${listing.rooms} غرف`, listing.baths && `${listing.baths} دورات مياه`].filter(Boolean).join("   ·   ");
       if (sp) { y += 70; ctx.font = font(500, 40); ctx.fillStyle = "rgba(255,255,255,0.85)"; ctx.fillText(sp, W - P, y, W - 2 * P); }
       // Footer

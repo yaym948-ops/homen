@@ -27,6 +27,10 @@ export interface Listing {
   /** Brokerage commission (السعي) in percent of the price; DEFAULT_COMMISSION_PCT when unset. */
   commissionPct?: number;
   status: ListingStatus;
+  /** Price before the last reduction (halalas); ads show it struck through while it is above `price`. */
+  previousPrice?: number;
+  /** When the price was last reduced (ms); restarts the stale clock. */
+  repricedAt?: number;
   /** Final price in halalas once sold or rented. */
   closedPrice?: number;
   closedAt?: number;
@@ -66,6 +70,16 @@ function priceLine(l: Listing): string {
   return `${riyalText(l.price)} ريال${l.deal === "rent" ? " سنوياً" : ""}`;
 }
 
+/** True while the listing carries a price reduction worth announcing. */
+export const isReduced = (l: Pick<Listing, "price" | "previousPrice">) => !!l.previousPrice && l.previousPrice > l.price;
+
+/** «بدلاً من 1,200,000» for a reduced price; WhatsApp strikes the old price through. */
+function wasLine(l: Listing, strike: boolean): string {
+  if (!isReduced(l)) return "";
+  const old = riyalText(l.previousPrice!);
+  return `🔻 سعر مخفّض، بدلاً من ${strike ? `~${old}~` : old} ريال`;
+}
+
 function specs(l: Listing): string[] {
   const out: string[] = [];
   if (l.areaSqm) out.push(`${l.areaSqm} م²`);
@@ -89,6 +103,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string): stri
       `🏠 *${adTitle(l)}*`,
       "",
       `💰 السعر: *${priceLine(l)}*`,
+      wasLine(l, true),
       l.areaSqm ? `📐 المساحة: ${l.areaSqm} م²` : "",
       l.rooms || l.baths ? `🛏️ ${[l.rooms ? `${l.rooms} غرف` : "", l.baths ? `${l.baths} دورات مياه` : ""].filter(Boolean).join(" · ")}` : "",
       ...feats.map((f) => `✅ ${f}`),
@@ -106,6 +121,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string): stri
       `🏠 ${adTitle(l)}`,
       "",
       `💰 ${priceLine(l)}`,
+      wasLine(l, false),
       sp.length ? `📐 ${sp.join(" · ")}` : "",
       ...feats.map((f) => `▫️ ${f}`),
       "",
@@ -121,7 +137,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string): stri
   }
   // X: one short post within the character limit; hashtags are dropped first, then features.
   const head = `🏠 ${adTitle(l)}`;
-  const body = [`💰 ${priceLine(l)}`, sp.length ? sp.join(" | ") : "", l.contactPhone ? `📞 ${l.contactPhone}` : "", licence].filter(Boolean);
+  const body = [`💰 ${priceLine(l)}`, wasLine(l, false), sp.length ? sp.join(" | ") : "", l.contactPhone ? `📞 ${l.contactPhone}` : "", licence].filter(Boolean);
   const tags = adHashtags(l).slice(0, 3).join(" ");
   const feat = feats.slice(0, 2).join("، ");
   for (const parts of [[head, ...body, feat, tags], [head, ...body, tags], [head, ...body]]) {
@@ -359,7 +375,7 @@ export interface BrokerStats {
   followUp: number;
 }
 
-export function brokerStats(listings: Listing[], leads: Lead[], months: string[], now: number): BrokerStats {
+export function brokerStats(listings: Listing[], leads: Lead[], months: string[], now: number, staleDays: Record<ListingDeal, number> = STALE_DAYS): BrokerStats {
   const idx = new Map(months.map((m, i) => [m, i]));
   const dealsByMonth = months.map(() => 0);
   const valueByMonth = months.map(() => 0);
@@ -372,7 +388,7 @@ export function brokerStats(listings: Listing[], leads: Lead[], months: string[]
       active++;
       activeValue += l.price;
       activeByDeal[l.deal]++;
-      if (isStale(l, now)) stale++;
+      if (isStale(l, now, staleDays)) stale++;
       tally(l.district).active++;
       continue;
     }
@@ -418,8 +434,16 @@ export const STALE_DAYS: Record<ListingDeal, number> = { sale: 60, rent: 30 };
 export const daysOnMarket = (l: Pick<Listing, "status" | "createdAt" | "closedAt">, now: number) =>
   Math.max(0, Math.floor(((l.status === "closed" && l.closedAt ? l.closedAt : now) - l.createdAt) / DAY));
 
-export const isStale = (l: Pick<Listing, "deal" | "status" | "createdAt" | "closedAt">, now: number) =>
-  l.status === "active" && daysOnMarket(l, now) >= STALE_DAYS[l.deal];
+/** The company's thresholds when set and sensible, else the defaults. */
+export function staleDaysOf(company?: { brokerStaleDays?: { sale: number; rent: number } } | null): Record<ListingDeal, number> {
+  const c = company?.brokerStaleDays;
+  const ok = (n: unknown): n is number => Number.isInteger(n) && (n as number) >= 7 && (n as number) <= 365;
+  return { sale: ok(c?.sale) ? c!.sale : STALE_DAYS.sale, rent: ok(c?.rent) ? c!.rent : STALE_DAYS.rent };
+}
+
+/** Active and untouched for the deal's threshold; a price reduction restarts the count. */
+export const isStale = (l: Pick<Listing, "deal" | "status" | "createdAt" | "closedAt" | "repricedAt">, now: number, days: Record<ListingDeal, number> = STALE_DAYS) =>
+  l.status === "active" && Math.floor((now - (l.repricedAt ?? l.createdAt)) / DAY) >= days[l.deal];
 
 /** Arabic day count: «يوم»، «يومان»، «3 أيام»، «15 يوماً». */
 export const daysText = (n: number) => (n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`);

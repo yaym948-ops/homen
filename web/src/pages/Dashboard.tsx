@@ -5,7 +5,7 @@ import { Badge, Money, PageHeader, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, addDays, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { matchesLead, needsFollowUp, isStale, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 export function Dashboard() {
   const { profile } = useSession();
@@ -37,7 +37,9 @@ function LeadMatches() {
   const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x) && !x.sentListings?.includes(l.id)));
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
-  const stale = listings.filter((l) => isStale(l, now));
+  const { company } = useSession();
+  const staleDays = staleDaysOf(company);
+  const stale = listings.filter((l) => isStale(l, now, staleDays));
   return (
     <>
     {stale.length > 0 && (

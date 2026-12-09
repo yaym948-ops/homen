@@ -96,7 +96,10 @@ service cloud.firestore {
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
-      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts', 'iban'])
+      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts', 'iban', 'brokerStaleDays'])
+        && (!('brokerStaleDays' in request.resource.data)
+            || (request.resource.data.brokerStaleDays.sale is int && request.resource.data.brokerStaleDays.sale >= 7 && request.resource.data.brokerStaleDays.sale <= 365
+                && request.resource.data.brokerStaleDays.rent is int && request.resource.data.brokerStaleDays.rent >= 7 && request.resource.data.brokerStaleDays.rent <= 365))
         // Terms acceptance: recorded by the admin who accepts, with the current time.
         || (onlyChanges(['termsVersion', 'termsAcceptedAt', 'termsAcceptedBy'])
           && request.resource.data.termsAcceptedBy == request.auth.uid
@@ -120,7 +123,9 @@ service cloud.firestore {
           && request.resource.data.city is string && request.resource.data.district is string
           && (!('commissionPct' in request.resource.data)
               || (request.resource.data.commissionPct is number
-                  && request.resource.data.commissionPct >= 0 && request.resource.data.commissionPct <= 10));
+                  && request.resource.data.commissionPct >= 0 && request.resource.data.commissionPct <= 10))
+          && (!('previousPrice' in request.resource.data) || request.resource.data.previousPrice is int)
+          && (!('repricedAt' in request.resource.data) || request.resource.data.repricedAt is int);
       }
       // Interested buyers and tenants (broker leads); budgets in halalas.
       match /leads/{id} {

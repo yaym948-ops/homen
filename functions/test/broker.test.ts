@@ -212,3 +212,26 @@ describe("days on market", () => {
     expect([1, 2, 3, 10, 11, 0].map(daysText)).toEqual(["يوم واحد", "يومان", "3 أيام", "10 أيام", "11 يوماً", "0 يوماً"]);
   });
 });
+
+import { isReduced, staleDaysOf } from "../src/core/broker";
+
+describe("stale settings and price reductions", () => {
+  const D = 86_400_000, now = Date.UTC(2026, 11, 9);
+  it("uses the company's thresholds when valid", () => {
+    expect(staleDaysOf(undefined)).toEqual({ sale: 60, rent: 30 });
+    expect(staleDaysOf({ brokerStaleDays: { sale: 90, rent: 14 } })).toEqual({ sale: 90, rent: 14 });
+    expect(staleDaysOf({ brokerStaleDays: { sale: 2, rent: 1000 } })).toEqual({ sale: 60, rent: 30 });
+    expect(isStale({ deal: "sale", status: "active", createdAt: now - 70 * D }, now, { sale: 90, rent: 30 })).toBe(false);
+  });
+  it("a price reduction restarts the stale clock", () => {
+    expect(isStale({ deal: "sale", status: "active", createdAt: now - 100 * D, repricedAt: now - 5 * D }, now)).toBe(false);
+  });
+  it("ads announce a reduced price with the old one", () => {
+    const l = { deal: "sale", category: "فيلا", city: "الرياض", district: "النرجس", price: 1_100_000_00, previousPrice: 1_250_000_00, status: "active", createdAt: now, createdBy: "u" } as Listing;
+    expect(isReduced(l)).toBe(true);
+    expect(adText(l, "whatsapp")).toContain("🔻 سعر مخفّض، بدلاً من ~1,250,000~ ريال");
+    expect(adText(l, "instagram")).toContain("بدلاً من 1,250,000 ريال");
+    expect(adText(l, "x")).toContain("سعر مخفّض");
+    expect(adText({ ...l, previousPrice: 1_000_000_00 }, "whatsapp")).not.toContain("مخفّض");
+  });
+});

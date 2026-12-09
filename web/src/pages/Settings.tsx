@@ -1,4 +1,5 @@
 import { isVatNumber } from "../../../functions/src/core/invoice";
+import { staleDaysOf } from "../../../functions/src/core/broker";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
@@ -13,6 +14,7 @@ export function Settings() {
       <PageHeader title="الإعدادات" />
       <CompanySettings />
       <ReminderSettingsCard />
+      <BrokerSettings />
       <PaymentSettings />
       <Team />
     </div>
@@ -110,6 +112,41 @@ function ReminderSettingsCard() {
         نص الإنذار: «في حال عدم السداد قبل [التاريخ] سيتم رفع طلب تنفيذ عبر منصة ناجز استناداً إلى عقد الإيجار الموثّق في منصة إيجار بصفته سنداً تنفيذياً.»
         بعد انتهاء مهلة الإنذار دون سداد، تظهر الدفعة في تبويب «طلب تنفيذ».
       </p>
+      <ErrorNote text={err} />
+      <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
+    </form>
+  );
+}
+
+function BrokerSettings() {
+  const { company, cid } = useSession();
+  const d = staleDaysOf(company);
+  const [f, setF] = useState({ sale: String(d.sale), rent: String(d.rent) });
+  const [ok, setOk] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    const sale = Number(f.sale), rent = Number(f.rent);
+    if (![sale, rent].every((n) => Number.isInteger(n) && n >= 7 && n <= 365)) return setErr("أدخل عدد أيام بين 7 و365");
+    try {
+      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent } });
+      setOk(true);
+      setTimeout(() => setOk(false), 2000);
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  }
+  return (
+    <form onSubmit={save} className="card space-y-3" data-broker-settings>
+      <div>
+        <h2 className="font-bold">الوسيط العقاري</h2>
+        <p className="text-sm text-slate-500">متى يُعدّ العرض «قديماً» فيظهر له تنبيه لتخفيض السعر أو إغلاقه.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="عروض البيع بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.sale} onChange={(e) => setF({ ...f, sale: e.target.value })} /></Field>
+        <Field label="عروض الإيجار بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.rent} onChange={(e) => setF({ ...f, rent: e.target.value })} /></Field>
+      </div>
       <ErrorNote text={err} />
       <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
     </form>

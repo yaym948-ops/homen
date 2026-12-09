@@ -58,6 +58,8 @@ export interface Company {
   vatNumber?: string;
   /** Where tenants transfer rent; shown on their invoices. */
   iban?: string;
+  /** Days before an active broker listing counts as stale, by deal (defaults: STALE_DAYS in core/broker.ts). */
+  brokerStaleDays?: { sale: number; rent: number };
   /** WhatsApp receipt with the invoice link to the tenant when a payment is recorded (on unless false). */
   paymentReceipts?: boolean;
   /** Number of units, kept by the server for the plan limit. */

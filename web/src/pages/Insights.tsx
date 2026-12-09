@@ -6,7 +6,7 @@ import { BarList, ColumnChart, Hero, SERIES, SplitBar, riyals } from "../compone
 import { addDays, diffDays, todayRiyadh, type Contract, type Installment, type Property, type Unit } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { brokerStats, commissionSummary, daysText, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { brokerStats, commissionSummary, daysText, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const sarValue = (h: number) => Math.round(h / 100);
@@ -284,8 +284,9 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
 
 /** Broker figures for the chosen window: everything for admins, own listings and leads for agents. */
 function useBrokerStats(months: string[]) {
-  const { user, profile } = useSession();
+  const { user, profile, company } = useSession();
   const admin = profile?.role === "admin";
+  const staleDays = staleDaysOf(company);
   const { rows: allListings } = useCompanyCollection<Listing>("listings");
   const { rows: allLeads } = useCompanyCollection<Lead>("leads");
   const mine = <T extends { createdBy: string }>(rows: T[]) => (admin ? rows : rows.filter((r) => r.createdBy === user?.uid));
@@ -294,8 +295,8 @@ function useBrokerStats(months: string[]) {
   const key = months.join();
   return useMemo(() => {
     const now = Date.now();
-    return { admin, has: listings.length > 0 || leads.length > 0, s: brokerStats(listings, leads, months, now), c: commissionSummary(listings, now) };
-  }, [listings, leads, key, admin]);
+    return { admin, has: listings.length > 0 || leads.length > 0, s: brokerStats(listings, leads, months, now, staleDays), c: commissionSummary(listings, now) };
+  }, [listings, leads, key, admin, staleDays.sale, staleDays.rent]);
 }
 type BrokerData = ReturnType<typeof useBrokerStats>;
 
