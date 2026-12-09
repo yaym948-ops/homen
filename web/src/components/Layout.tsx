@@ -1,25 +1,4 @@
-import {
-  FileSpreadsheet,
-  BarChart3,
-  BedDouble,
-  CreditCard,
-  Crown,
-  Building2,
-  FileText,
-  Gauge,
-  Landmark,
-  LogOut,
-  Megaphone,
-  Menu,
-  MessageCircle,
-  MessagesSquare,
-  Settings,
-  SprayCan,
-  Wallet,
-  X,
-  type LucideIcon,
-  Wrench,
-} from "lucide-react";
+import { LogOut, Menu, X } from "lucide-react";
 import { useState, Fragment } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { ROLE_LABEL, isReadOnly } from "../lib/format";
@@ -28,42 +7,8 @@ import { SubscriptionBanner } from "../pages/Subscription";
 import { useSession } from "../lib/session";
 import { Logo, Mark } from "./Logo";
 import { ThemeToggle } from "./ui";
-import type { Role } from "../lib/format";
-
-export interface NavItem {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-  roles?: Role[];
-  /** Section heading shown above the first item of each group. */
-  group?: string;
-}
-
-const COMPANY_NAV: NavItem[] = [
-  { to: "/", label: "الرئيسية", icon: Gauge, roles: ["admin", "agent", "operations", "owner"] },
-  { to: "/insights", label: "لوحة المؤشرات", icon: BarChart3, roles: ["admin", "agent", "operations", "owner"] },
-  { to: "/contracts", group: "الإيجارات", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
-  { to: "/payments", group: "الإيجارات", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
-  { to: "/units", group: "الإيجارات", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
-  { to: "/owners", group: "الإيجارات", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
-  { to: "/broker", group: "الوساطة", label: "الوسيط العقاري", icon: Megaphone, roles: ["admin", "agent"] },
-  { to: "/messages", group: "الإدارة", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
-  { to: "/data", group: "الإدارة", label: "الاستيراد والتصدير", icon: FileSpreadsheet, roles: ["admin", "agent"] },
-  { to: "/subscription", group: "الإدارة", label: "الاشتراك", icon: Crown, roles: ["admin"] },
-  { to: "/settings", group: "الإدارة", label: "الإعدادات", icon: Settings, roles: ["admin"] },
-];
-
-export const ADMIN_NAV: NavItem[] = [
-  { to: "/admin", label: "لوحة المؤشرات", icon: BarChart3 },
-  { to: "/admin/companies", label: "الشركات", icon: Building2 },
-  { to: "/admin/hosts", label: "الاستضافة", icon: BedDouble },
-  { to: "/admin/subscriptions", label: "اشتراكات الشركات", icon: Crown },
-  { to: "/admin/care", label: "عقود الشركات", icon: Wrench },
-  { to: "/admin/operators", label: "فرق التشغيل", icon: SprayCan },
-  { to: "/admin/plans", label: "الباقات والدفع", icon: CreditCard },
-  { to: "/admin/whatsapp", label: "ربط الواتساب", icon: MessageCircle },
-  { to: "/admin/team", label: "مدراء النظام", icon: Settings },
-];
+import { ADMIN_NAV, COMPANY_NAV, type NavItem } from "./nav";
+export { ADMIN_NAV, type NavItem };
 
 export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode }) {
   const { logout } = useSession();

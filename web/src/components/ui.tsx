@@ -1,17 +1,37 @@
-import { Moon, Sun } from "lucide-react";
+import { Moon, Sun, type LucideIcon } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { useLocation } from "react-router-dom";
+import { Mark } from "./Logo";
+import { ADMIN_NAV, COMPANY_NAV } from "./nav";
 import { useTheme } from "../lib/theme";
 
 export function Badge({ tone, children }: { tone: string; children: ReactNode }) {
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{children}</span>;
 }
 
+/** The section icon for the current page, from the sidebar (longest matching path). */
+function usePageIcon(): LucideIcon | null {
+  const { pathname } = useLocation();
+  const hit = [...COMPANY_NAV, ...ADMIN_NAV]
+    .filter((n) => n.to !== "/" && n.to !== "/admin" && (pathname === n.to || pathname.startsWith(n.to + "/")))
+    .sort((a, b) => b.to.length - a.to.length)[0];
+  return hit?.icon ?? null;
+}
+
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  const Icon = usePageIcon();
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:mb-8 sm:pb-6">
-      <div>
-        <h1 className="text-[22px] font-bold leading-tight sm:text-[26px] tracking-tight text-ink-900">{title}</h1>
-        {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
+      <div className="flex min-w-0 items-center gap-3.5">
+        {Icon && (
+          <span className="page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(15,154,150,0.7)] sm:h-12 sm:w-12" aria-hidden="true">
+            <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" strokeWidth={1.9} />
+          </span>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[22px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[26px]">{title}</h1>
+          {subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
+        </div>
       </div>
       {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:whitespace-nowrap [&>*]:max-sm:flex-1 [&>*]:max-sm:px-3">{actions}</div>}
     </div>
@@ -19,7 +39,14 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-2xl border border-dashed border-slate-300/80 bg-white/60 px-6 py-14 text-center text-sm leading-relaxed text-slate-500">{children}</div>;
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-dashed border-slate-300/80 bg-white/60 px-6 py-12 text-center text-sm leading-relaxed text-slate-500">
+      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 ring-1 ring-brand-100" aria-hidden="true">
+        <Mark variant="line" tone="color" className="h-8 w-8" />
+      </span>
+      <div className="mx-auto max-w-md">{children}</div>
+    </div>
+  );
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
@@ -58,12 +85,24 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
   );
 }
 
-export function Stat({ label, value, tone = "text-slate-900", hint }: { label: string; value: ReactNode; tone?: string; hint?: string }) {
+const ACCENT = {
+  brand: "bg-brand-50 text-brand-600 ring-brand-100",
+  saudi: "bg-saudi-50 text-saudi-600 ring-saudi-100",
+  amber: "bg-amber-50 text-amber-600 ring-amber-100",
+  red: "bg-red-50 text-red-600 ring-red-100",
+  slate: "bg-slate-100 text-slate-500 ring-slate-200",
+} as const;
+
+export function Stat({ label, value, tone = "text-slate-900", hint, icon: Icon, accent = "brand" }: { label: string; value: ReactNode; tone?: string; hint?: string; icon?: LucideIcon; accent?: keyof typeof ACCENT }) {
   return (
     <div className="card relative min-w-0 overflow-hidden max-sm:p-4">
-      <span className="absolute inset-y-5 start-0 w-1 rounded-e-full bg-brand-400/70" aria-hidden="true" />
-      <div className="text-xs font-medium text-slate-500 sm:text-[13px]">{label}</div>
-      <div className={`mt-2 truncate text-[22px] font-bold leading-none tracking-tight sm:text-[28px] ${tone}`}>{value}</div>
+      {Icon ? (
+        <span className={`absolute end-4 top-4 hidden h-9 w-9 sm:flex items-center justify-center rounded-xl ring-1 sm:end-5 sm:top-5 ${ACCENT[accent]}`} aria-hidden="true"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
+      ) : (
+        <span className="absolute inset-y-5 start-0 w-1 rounded-e-full bg-brand-400/70" aria-hidden="true" />
+      )}
+      <div className={`text-xs font-medium text-slate-500 sm:text-[13px] ${Icon ? "sm:pe-10" : ""}`}>{label}</div>
+      <div className={`mt-2.5 truncate text-[22px] font-bold leading-none tracking-tight sm:text-[28px] ${tone}`}>{value}</div>
       {hint && <div className="mt-2 text-xs text-slate-400">{hint}</div>}
     </div>
   );

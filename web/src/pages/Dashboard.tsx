@@ -1,8 +1,9 @@
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { CheckCircle2, Circle, FilePlus2, Megaphone, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, UserPlus, Users, Wallet } from "lucide-react";
+import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
-import { Badge, Money, PageHeader, Stat } from "../components/ui";
+import { Badge, Money, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -14,20 +15,64 @@ export function Dashboard() {
   const agent = profile?.role === "admin" || profile?.role === "agent";
   return (
     <div>
-      <PageHeader
-        title={`أهلاً ${profile?.name ?? ""}`}
-        subtitle={dateLong(todayRiyadh())}
-        actions={agent && (
-          <>
-            <Link to="/contracts?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> عقد جديد</Link>
-            <Link to="/owners?new=1" className="btn-ghost"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
-            <Link to="/broker?new=1" className="btn-ghost"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
-          </>
-        )}
-      />
+      <Hero name={profile?.name ?? ""} agent={agent} staff={staff} />
       {agent && <GettingStarted />}
       {agent && <LeadMatches />}
       {staff && <RentOverview canSeeExtensions={profile?.role !== "owner"} />}
+    </div>
+  );
+}
+
+const greeting = () => {
+  const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Riyadh" }).format(new Date()));
+  return h < 12 ? "صباح الخير" : "مساء الخير";
+};
+
+/** The home banner: greeting, today, this month's collection ring and the quick actions. */
+function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boolean }) {
+  return (
+    <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:mb-8 sm:p-8" data-hero>
+      <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
+      <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-10 -start-8 max-sm:hidden h-56 w-56 opacity-[0.12] sm:h-72 sm:w-72" />
+      <div className="relative flex flex-wrap items-center justify-between gap-6">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-white/75">{dateLong(todayRiyadh())}</p>
+          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-[32px]">{greeting()}{name ? `، ${name}` : ""}</h1>
+          {agent && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              <Link to="/contracts?new=1" className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-brand-800 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><FilePlus2 className="h-4 w-4" /> عقد جديد</Link>
+              <Link to="/owners?new=1" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
+              <Link to="/broker?new=1" className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/25 backdrop-blur transition hover:bg-white/25"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
+            </div>
+          )}
+        </div>
+        {staff && <CollectionRing />}
+      </div>
+    </section>
+  );
+}
+
+/** Share of this month's installments due so far that are paid. */
+function CollectionRing() {
+  const today = todayRiyadh();
+  const monthStart = today.slice(0, 8) + "01";
+  const { rows, loading } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", monthStart), where("dueDate", "<=", today)], [today]);
+  const due = rows;
+  if (loading || due.length === 0) return null;
+  const paid = due.filter((i) => i.status === "paid").length;
+  const pct = Math.round((paid / due.length) * 100);
+  const r = 34, c = 2 * Math.PI * r;
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-3 pe-5 max-sm:w-full max-sm:py-2.5 ring-1 ring-white/20 backdrop-blur" data-collection-ring>
+      <svg viewBox="0 0 80 80" className="h-14 w-14 -rotate-90 sm:h-20 sm:w-20" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
+        <circle cx="40" cy="40" r={r} fill="none" stroke="rgba(255,255,255,0.2)" strokeWidth="8" />
+        <circle cx="40" cy="40" r={r} fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .8s ease" }} />
+      </svg>
+      <div>
+        <div className="text-2xl font-bold leading-none"><span className="num">{pct}%</span></div>
+        <div className="mt-1.5 text-sm text-white/80">تحصيل هذا الشهر</div>
+        <div className="mt-0.5 text-xs text-white/60"><span className="num">{paid}</span> من <span className="num">{due.length}</span> دفعة</div>
+      </div>
     </div>
   );
 }
@@ -125,10 +170,10 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
   return (
     <>
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <Stat label="مستحق خلال 7 أيام" value={<Money h={sum(dueSoon)} />} hint={`${dueSoon.length} دفعة`} />
-        <Stat label="متأخر" value={<Money h={sum(late)} />} tone="text-amber-700" hint={`${late.length} دفعة`} />
-        <Stat label="جاهز لطلب التنفيذ" value={execution.length} tone={execution.length ? "text-red-700" : "text-slate-900"} hint="انتهت مهلة الإنذار" />
-        <Stat label="محصّل هذا الشهر" value={<Money h={collected} />} tone="text-saudi-600" />
+        <Stat label="مستحق خلال 7 أيام" icon={CalendarClock} value={<Money h={sum(dueSoon)} />} hint={`${dueSoon.length} دفعة`} />
+        <Stat label="متأخر" icon={AlertTriangle} accent="amber" value={<Money h={sum(late)} />} tone="text-amber-700" hint={`${late.length} دفعة`} />
+        <Stat label="جاهز لطلب التنفيذ" icon={Gavel} accent={execution.length ? "red" : "slate"} value={execution.length} tone={execution.length ? "text-red-700" : "text-slate-900"} hint="انتهت مهلة الإنذار" />
+        <Stat label="محصّل هذا الشهر" icon={Wallet} accent="saudi" value={<Money h={collected} />} tone="text-saudi-600" />
       </div>
       {canSeeExtensions && <PendingExtensions />}
       {canSeeExtensions && <PendingClaims />}
