@@ -36,6 +36,8 @@ export const DEFAULT_REMINDERS: ReminderSettings = {
 
 export interface Company {
   name: string;
+  /** Created by the company itself from the sign-up page (free trial), not by a system admin. */
+  selfSignup?: boolean;
   /** Short public name shown in WhatsApp messages and the landing page. */
   displayName: string;
   phone?: string;

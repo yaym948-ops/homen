@@ -25,6 +25,7 @@ export {
   setupPlatform,
   addPlatformAdmin,
   adminCreateCompany,
+  signUpCompany,
   adminUpdateCompany,
   adminAddMember,
   saveWhatsApp,

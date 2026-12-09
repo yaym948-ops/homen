@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { AggregateField } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { auth, companyRef, db, requirePlatformAdmin, str } from "./admin";
@@ -89,6 +89,65 @@ export const adminCreateCompany = onCall(async (req) => {
     await createMember(ref.id, { ...admin, role: "admin" });
   } catch (e) {
     await ref.delete();
+    throw e;
+  }
+  return { companyId: ref.id };
+});
+
+/** Self sign-up limits: per network address per day, and for the whole platform per day. */
+export const SIGNUP_PER_IP_DAY = 3;
+export const SIGNUP_PER_DAY = 100;
+
+/**
+ * Public: a property company signs itself up and starts the free trial. Only brand-new emails
+ * are accepted (an existing account is never touched), sign-ups are rate limited, and the system
+ * admin can switch this off (platform/signup.enabled = false).
+ */
+export const signUpCompany = onCall(async (req) => {
+  const d = (req.data || {}) as Record<string, unknown>;
+  if (d.agree !== true) throw new HttpsError("invalid-argument", "وافق على الشروط وسياسة الخصوصية أولاً");
+  const name = str(d.companyName, "companyName", 120);
+  const adminName = str(d.adminName, "adminName", 80);
+  const mail = email(d.email);
+  const pw = password(d.password);
+  const phone = normalizePhone(typeof d.phone === "string" ? d.phone : "");
+  if (!phone) throw new HttpsError("invalid-argument", "رقم الجوال غير صحيح");
+  if ((await db.collection("platform").doc("signup").get()).data()?.enabled === false) {
+    throw new HttpsError("failed-precondition", "التسجيل متوقف حالياً؛ تواصل معنا لفتح حساب");
+  }
+  const today = todayRiyadh();
+  const ip = req.rawRequest?.ip || "unknown";
+  const ipRef = db.collection("signupLimits").doc(createHash("sha256").update(`${today}|${ip}`).digest("hex").slice(0, 40));
+  const dayRef = db.collection("signupLimits").doc(`day-${today}`);
+  await db.runTransaction(async (tx) => {
+    const [a, b] = await Promise.all([tx.get(ipRef), tx.get(dayRef)]);
+    if ((a.data()?.count ?? 0) >= SIGNUP_PER_IP_DAY || (b.data()?.count ?? 0) >= SIGNUP_PER_DAY) {
+      throw new HttpsError("resource-exhausted", "عدد التسجيلات اليوم تجاوز الحد؛ حاول غداً أو تواصل معنا");
+    }
+    const expires = Date.now() + 2 * 864e5;
+    tx.set(ipRef, { count: (a.data()?.count ?? 0) + 1, expires });
+    tx.set(dayRef, { count: (b.data()?.count ?? 0) + 1, expires });
+  });
+  const user = await auth.createUser({ email: mail, password: pw, displayName: adminName }).catch(() => {
+    throw new HttpsError("already-exists", "هذا البريد مسجّل مسبقاً؛ سجّل الدخول أو استعد كلمة المرور");
+  });
+  const company: Company = {
+    name,
+    displayName: name.slice(0, 60),
+    phone,
+    selfSignup: true,
+    // The terms were accepted on the sign-up form, so the admin is not asked again.
+    ...(typeof d.termsVersion === "string" && d.termsVersion.length <= 20 ? { termsVersion: d.termsVersion, termsAcceptedAt: Date.now(), termsAcceptedBy: user.uid } : {}),
+    reminders: DEFAULT_REMINDERS,
+    createdAt: Date.now(),
+    subscription: trialFor(today),
+  };
+  const ref = db.collection("companies").doc();
+  try {
+    await ref.set(JSON.parse(JSON.stringify(company)));
+    await db.collection("users").doc(user.uid).set({ companyId: ref.id, role: "admin", name: adminName, email: mail });
+  } catch (e) {
+    await Promise.all([ref.delete().catch(() => undefined), auth.deleteUser(user.uid).catch(() => undefined)]);
     throw e;
   }
   return { companyId: ref.id };

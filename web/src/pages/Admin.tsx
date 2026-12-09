@@ -51,6 +51,7 @@ export function AdminCompanies() {
         <Stat label="فعّالة" value={<span className="num">{rows ? active : "…"}</span>} tone="text-saudi-500" />
         <Stat label="موقوفة" value={<span className="num">{rows ? rows.length - active : "…"}</span>} tone="text-slate-400" />
       </div>
+      <SignupSwitch />
       <div className="card p-0">
         <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
           <Search className="h-4 w-4 text-slate-400" />
@@ -68,7 +69,7 @@ export function AdminCompanies() {
                     <td className="td">
                       <div className="flex items-center gap-3">
                         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Building2 className="h-4 w-4" /></span>
-                        <span><span className="block font-semibold">{c.name}</span>{c.displayName !== c.name && <span className="block text-xs text-slate-400">{c.displayName}</span>}</span>
+                        <span><span className="block font-semibold">{c.name}{c.selfSignup && <span className="ms-2 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700" data-self-signup>تسجيل ذاتي</span>}</span>{c.displayName !== c.name && <span className="block text-xs text-slate-400">{c.displayName}</span>}</span>
                       </div>
                     </td>
                     <td className="td"><span className="num">{c.phone || "—"}</span></td>
@@ -89,6 +90,30 @@ export function AdminCompanies() {
       <Modal open={!!editing} title={editing?.name || ""} onClose={() => setEditing(null)} wide>
         {editing && <EditCompany company={editing} onDone={() => setEditing(null)} />}
       </Modal>
+    </div>
+  );
+}
+
+/** Whether companies may open their own trial account from the sign-in page. */
+function SignupSwitch() {
+  const [on, setOn] = useState<boolean | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => onSnapshot(doc(db, "platform", "signup"), (d) => setOn(d.data()?.enabled !== false)), []);
+  async function toggle() {
+    setErr(null);
+    try { await setDoc(doc(db, "platform", "signup"), { enabled: !on, updatedAt: Date.now() }); }
+    catch (e) { setErr(errorText(e)); }
+  }
+  return (
+    <div className="card mb-6 flex flex-wrap items-center justify-between gap-3" data-signup-switch>
+      <div>
+        <div className="font-bold">التسجيل الذاتي للشركات</div>
+        <p className="mt-0.5 text-sm text-slate-500">{on === false ? "متوقف: الشركات الجديدة تُضاف من هنا فقط." : "مفتوح: أي شركة تفتح حسابها من صفحة الدخول بتجربة مجانية، بحد 3 تسجيلات يومياً لكل شبكة."}</p>
+        <ErrorNote text={err} />
+      </div>
+      <button type="button" role="switch" aria-checked={!!on} disabled={on === null} onClick={toggle} className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-brand-500" : "bg-slate-300"}`}>
+        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "start-6" : "start-1"}`} />
+      </button>
     </div>
   );
 }

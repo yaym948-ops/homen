@@ -1,25 +1,97 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
 import { Bell, CheckCircle2, Eye, EyeOff, Lock, Mail, Megaphone, ReceiptText, ShieldCheck } from "lucide-react";
+import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
 import { ErrorNote, Field, Ring, ThemeToggle } from "../components/ui";
-import { auth, call, errorText } from "../lib/firebase";
+import { auth, call, db, errorText } from "../lib/firebase";
+import { TRIAL_DAYS, normalizePhone } from "../lib/format";
 import { useSession } from "../lib/session";
-import { LegalLinks } from "./Legal";
+import { LEGAL_VERSION, LegalLinks } from "./Legal";
 
 /** Sign-in is email + password only. Accounts are created by the system admin or a company admin. */
 export function Login() {
   const [initialized, setInitialized] = useState<boolean | null>(null);
+  // Sign-up runs on the server; until the server functions are deployed it stays hidden.
+  const [serverUp, setServerUp] = useState(false);
   useEffect(() => {
     call<unknown, { initialized: boolean }>("platformStatus")({})
-      .then((r) => setInitialized(r.initialized))
+      .then((r) => { setInitialized(r.initialized); setServerUp(true); })
       .catch(() => setInitialized(true)); // if the check fails, show the normal sign-in
   }, []);
-  return <Shell>{initialized === false ? <Setup onDone={() => setInitialized(true)} /> : <SignIn />}</Shell>;
+  // Self sign-up is on unless the system admin switched it off (platform/signup.enabled = false).
+  const [open, setOpen] = useState(true);
+  useEffect(() => { getDoc(doc(db, "platform", "signup")).then((d) => setOpen(d.data()?.enabled !== false)).catch(() => null); }, []);
+  const [params, setParams] = useSearchParams();
+  const can = open && serverUp;
+  const signup = can && params.get("signup") === "1";
+  const go = (v: boolean) => setParams(v ? { signup: "1" } : {}, { replace: true });
+  return <Shell>{initialized === false ? <Setup onDone={() => setInitialized(true)} /> : signup ? <SignUp onSignIn={() => go(false)} /> : <SignIn onSignUp={can ? () => go(true) : undefined} />}</Shell>;
 }
 
-function SignIn() {
+/** A property company opens its own account and starts the free trial. */
+function SignUp({ onSignIn }: { onSignIn: () => void }) {
+  const [f, setF] = useState({ companyName: "", adminName: "", phone: "", email: "", password: "" });
+  const [agree, setAgree] = useState(false);
+  const [show, setShow] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setErr(null);
+    if (!normalizePhone(f.phone)) return setErr("رقم الجوال غير صحيح");
+    if (f.password.length < 8) return setErr("كلمة المرور 8 أحرف على الأقل");
+    if (!agree) return setErr("وافق على الشروط وسياسة الخصوصية أولاً");
+    setBusy(true);
+    try {
+      await call("signUpCompany")({ ...f, email: f.email.trim(), companyName: f.companyName.trim(), adminName: f.adminName.trim(), agree, termsVersion: LEGAL_VERSION });
+      await signInWithEmailAndPassword(auth, f.email.trim(), f.password);
+    } catch (e) {
+      setErr(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={submit} className="space-y-4" data-signup>
+      <div>
+        <span className="eyebrow">تجربة مجانية <span className="num">{TRIAL_DAYS}</span> يوماً · بلا بطاقة</span>
+        <h1 className="mt-1.5 text-[28px] font-bold tracking-tight">افتح حساب شركتك</h1>
+        <p className="mt-1.5 text-sm text-slate-500">كل المزايا مفتوحة خلال التجربة، وتختار باقتك بعدها.</p>
+      </div>
+      <Field label="اسم الشركة أو المكتب"><input className="input h-11" value={f.companyName} onChange={set("companyName")} required maxLength={120} autoFocus autoComplete="organization" /></Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="اسمك"><input className="input h-11" value={f.adminName} onChange={set("adminName")} required maxLength={80} autoComplete="name" /></Field>
+        <Field label="الجوال"><input className="input num h-11" inputMode="tel" placeholder="05XXXXXXXX" value={f.phone} onChange={set("phone")} required autoComplete="tel" /></Field>
+      </div>
+      <Field label="البريد الإلكتروني">
+        <span className="relative block">
+          <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+          <input className="input num h-11 ps-10 text-start" type="email" value={f.email} onChange={set("email")} required autoComplete="email" />
+        </span>
+      </Field>
+      <Field label="كلمة المرور" hint="8 أحرف على الأقل">
+        <span className="relative block">
+          <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+          <input className="input h-11 pe-11 ps-10" type={show ? "text" : "password"} value={f.password} onChange={set("password")} required minLength={8} autoComplete="new-password" />
+          <button type="button" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink-900" onClick={() => setShow(!show)} aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}>
+            {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+          </button>
+        </span>
+      </Field>
+      <label className="flex items-start gap-2.5 text-sm text-slate-600">
+        <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-agree />
+        <span>أوافق على <Link to="/terms" target="_blank" className="font-semibold text-brand-700">الشروط والأحكام</Link> و<Link to="/privacy" target="_blank" className="font-semibold text-brand-700">سياسة الخصوصية</Link></span>
+      </label>
+      <ErrorNote text={err} />
+      <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ إنشاء الحساب…" : "ابدأ التجربة المجانية"}</button>
+      <p className="text-center text-sm text-slate-500">لديك حساب؟ <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={onSignIn}>تسجيل الدخول</button></p>
+    </form>
+  );
+}
+
+function SignIn({ onSignUp }: { onSignUp?: () => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -77,8 +149,17 @@ function SignIn() {
       <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
       <div className="flex items-center justify-between text-sm">
         <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={reset}>نسيت كلمة المرور؟</button>
-        <span className="text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</span>
+        {!onSignUp && <span className="text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</span>}
       </div>
+      {onSignUp && (
+        <button type="button" onClick={onSignUp} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-brand-50 p-4 text-start ring-1 ring-brand-100 transition hover:bg-brand-100" data-to-signup>
+          <span>
+            <span className="block text-sm font-bold text-ink-900">شركة جديدة؟</span>
+            <span className="block text-xs text-slate-500">افتح حسابك الآن وجرّب كل المزايا <span className="num">{TRIAL_DAYS}</span> يوماً مجاناً</span>
+          </span>
+          <span className="shrink-0 text-sm font-semibold text-brand-700">ابدأ ←</span>
+        </button>
+      )}
     </form>
   );
 }

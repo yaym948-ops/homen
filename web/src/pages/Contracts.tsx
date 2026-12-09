@@ -3,9 +3,11 @@ import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "fire
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
+import { Archive, CalendarClock, FilePlus2, FileText, Search, Wallet } from "lucide-react";
 import { db, errorText, storage } from "../lib/firebase";
 import {
+  diffDays,
   FREQUENCY_LABEL,
   INSTALLMENT_STATUS,
   generateSchedule,
@@ -37,35 +39,88 @@ export function Contracts() {
   const [open, setOpenState] = useState(params.get("new") === "1");
   const setOpen = (v: boolean) => { setOpenState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
   const [q, setQ] = useState("");
-  const list = rows.filter((c) => !q || `${c.tenantName} ${c.unitName} ${c.tenantPhone} ${c.ejarNumber ?? ""}`.includes(q));
+  const [show, setShow] = useState<"active" | "soon" | "done" | "all">("active");
+  const today = todayRiyadh();
+  const soonEnd = addDays(today, 60);
+  const isSoon = (c: Contract) => c.status === "active" && c.endDate <= soonEnd;
+  const inTab = (c: Contract) => (show === "all" ? true : show === "active" ? c.status === "active" : show === "soon" ? isSoon(c) : c.status !== "active");
+  const term = q.trim();
+  const list = rows.filter((c) => (term ? `${c.tenantName} ${c.unitName} ${c.tenantPhone} ${phoneText(c.tenantPhone)} ${c.ejarNumber ?? ""} ${c.ownerName ?? ""}`.includes(term) : inTab(c)));
+  const active = rows.filter((c) => c.status === "active");
+  const yearly = active.reduce((a, c) => a + Math.round(c.totalAmount * 365 / Math.max(1, diffDays(c.startDate, c.endDate) + 1)), 0);
+  const tabs = [
+    { key: "active", label: "سارية", n: active.length },
+    { key: "soon", label: "تنتهي خلال 60 يوماً", n: rows.filter(isSoon).length },
+    { key: "done", label: "منتهية ومفسوخة", n: rows.length - active.length },
+    { key: "all", label: "الكل", n: rows.length },
+  ] as const;
   return (
     <div>
       <PageHeader
         title="العقود"
         subtitle="ارفع العقد، ويُنشئ النظام جدول الدفعات ويذكّر المستأجر تلقائياً"
-        actions={<button className="btn-primary" onClick={() => setOpen(true)}>+ رفع عقد</button>}
+        actions={<button className="btn-primary" onClick={() => setOpen(true)}><FilePlus2 className="h-4 w-4" /> رفع عقد</button>}
       />
-      <input className="input mb-4 max-w-sm" placeholder="بحث بالاسم أو الوحدة أو رقم إيجار" value={q} onChange={(e) => setQ(e.target.value)} />
+      {rows.length > 0 && (
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-contract-stats>
+          <Stat label="عقود سارية" icon={FileText} value={<span className="num">{active.length}</span>} />
+          <Stat label="قيمتها السنوية" icon={Wallet} accent="saudi" value={<Money h={yearly} />} tone="text-saudi-600" />
+          <Stat label="تنتهي خلال 60 يوماً" icon={CalendarClock} accent={rows.some(isSoon) ? "amber" : "slate"} value={<span className="num">{rows.filter(isSoon).length}</span>} tone={rows.some(isSoon) ? "text-amber-700" : "text-slate-900"} hint="جهّز التجديد أو الإخلاء" />
+          <Stat label="منتهية ومفسوخة" icon={Archive} accent="slate" value={<span className="num">{rows.length - active.length}</span>} />
+        </div>
+      )}
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="chips flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-contract-tabs>
+          {tabs.map((t) => (
+            <button key={t.key} onClick={() => { setShow(t.key); setQ(""); }} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${show === t.key && !term ? "bg-ink-900 text-white" : t.key === "soon" && t.n ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+              {t.label} <span className="num">({t.n})</span>
+            </button>
+          ))}
+        </div>
+        <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input className="input ps-9" type="search" placeholder="بحث بالاسم أو الوحدة أو الجوال أو رقم إيجار" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+      </div>
       {!loading && rows.length === 0 ? (
         <Empty>لا توجد عقود بعد. أضف الوحدات أولاً ثم ارفع العقود.</Empty>
+      ) : !loading && list.length === 0 ? (
+        <Empty>{term ? `لا عقد يطابق «${term}».` : show === "soon" ? "لا عقود تنتهي خلال 60 يوماً." : "لا عقود هنا."}</Empty>
       ) : (
-        <div className="card overflow-x-auto p-0">
-          <table className="stack w-full">
-            <thead><tr><th className="th">المستأجر</th><th className="th">الوحدة</th><th className="th">المدة</th><th className="th">القيمة</th><th className="th">الدفع</th><th className="th">الحالة</th></tr></thead>
-            <tbody>
-              {list.map((c) => (
-                <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${c.id}`}>{c.tenantName}</Link><div className="num text-xs text-slate-400">{phoneText(c.tenantPhone)}</div></td>
-                  <td className="td" data-label="الوحدة">{c.unitName}{c.ownerName && <div className="text-xs text-slate-400">المالك: {c.ownerName}</div>}</td>
-                  <td className="td text-xs" data-label="المدة">من <span className="num">{c.startDate}</span><br />إلى <span className="num">{c.endDate}</span></td>
-                  <td className="td" data-label="القيمة"><Money h={c.totalAmount} /></td>
-                  <td className="td" data-label="الدفع">{FREQUENCY_LABEL[c.frequency]}</td>
-                  <td className="td" data-label="الحالة">{CONTRACT_STATUS[c.status]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="space-y-3" data-contracts>
+          {list.map((c) => {
+            const days = Math.max(1, diffDays(c.startDate, c.endDate) + 1);
+            const gone = Math.min(days, Math.max(0, diffDays(c.startDate, today) + 1));
+            const pct = Math.round((gone / days) * 100);
+            const left = diffDays(today, c.endDate);
+            const soon = isSoon(c);
+            return (
+              <li key={c.id}>
+                <Link to={`/contracts/${c.id}`} className={`card card-hover group flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-5 ${c.status !== "active" ? "opacity-75" : ""}`} data-contract>
+                  <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${c.status !== "active" ? "from-slate-300 to-slate-400" : soon ? "from-amber-400 to-amber-500" : "from-brand-400 to-brand-600"}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
+                    <div className="min-w-0">
+                      <div className="truncate font-bold text-ink-900 group-hover:text-brand-700">{c.tenantName}</div>
+                      <div className="truncate text-xs text-slate-500"><span className="num">{phoneText(c.tenantPhone)}</span> · {c.unitName}{c.ownerName && <> · المالك: {c.ownerName}</>}</div>
+                    </div>
+                  </div>
+                  <div className="min-w-0 max-sm:basis-full sm:w-56">
+                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                      <span>من <span className="num">{c.startDate}</span> إلى <span className="num">{c.endDate}</span></span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${c.status !== "active" ? "bg-slate-300" : soon ? "bg-amber-400" : "bg-brand-400"}`} style={{ width: `${pct}%` }} /></div>
+                    <div className={`mt-1 text-[11px] ${soon ? "font-semibold text-amber-700" : "text-slate-400"}`}>{c.status !== "active" ? CONTRACT_STATUS[c.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</div>
+                  </div>
+                  <div className="text-end max-sm:text-start">
+                    <div className="font-bold"><Money h={c.totalAmount} /></div>
+                    <div className="text-xs text-slate-500">{FREQUENCY_LABEL[c.frequency]}</div>
+                  </div>
+                  <Badge tone={c.status !== "active" ? "bg-slate-100 text-slate-500" : soon ? "bg-amber-50 text-amber-800" : "bg-saudi-50 text-saudi-700"}>{c.status === "active" && soon ? "ينتهي قريباً" : CONTRACT_STATUS[c.status]}</Badge>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       )}
       <ContractForm open={open} unitId={params.get("unit") || ""} onClose={() => setOpen(false)} />
     </div>

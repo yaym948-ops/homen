@@ -55,11 +55,14 @@ service cloud.firestore {
     }
 
     match /platform/{doc} {
-      allow read: if (doc in ['whatsappStatus', 'paymentsStatus', 'aiStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn()) || doc in ['public', 'pricing'];
+      allow read: if (doc in ['whatsappStatus', 'paymentsStatus', 'aiStatus'] && platformAdmin()) || (doc == 'hosting' && signedIn()) || doc in ['public', 'pricing', 'signup'];
       allow write: if (doc == 'hosting' && platformAdmin()
         && request.resource.data.oneTimePrice is int && request.resource.data.perBedroom is int)
         // Contact details shown on the public homepage.
         || (doc == 'public' && platformAdmin() && request.resource.data.keys().hasOnly(['phone', 'email', 'legalName', 'crNumber', 'updatedAt']))
+        // Whether companies may sign themselves up (missing = allowed).
+        || (doc == 'signup' && platformAdmin() && request.resource.data.keys().hasOnly(['enabled', 'updatedAt'])
+          && request.resource.data.enabled is bool)
         || (doc == 'pricing' && platformAdmin() && request.resource.data.yearlyFreeMonths is int
           && request.resource.data.yearlyFreeMonths >= 0 && request.resource.data.yearlyFreeMonths <= 11);
     }
