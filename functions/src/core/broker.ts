@@ -335,3 +335,72 @@ export function commissionByBroker(listings: Listing[], now: number): BrokerComm
     return { uid, name: ls.find((l) => l.createdByName)?.createdByName ?? "", ...s };
   }).sort((a, b) => b.year - a.year || b.pipeline - a.pipeline);
 }
+
+/* ───────── Broker insights ───────── */
+
+export interface BrokerStats {
+  /** Listings on offer now, and their asking total (halalas). */
+  active: number;
+  activeValue: number;
+  activeByDeal: Record<ListingDeal, number>;
+  /** Per month of `months` (YYYY-MM, Riyadh): deals closed and their value (halalas). */
+  dealsByMonth: number[];
+  valueByMonth: number[];
+  /** Deals closed inside the window, their value, and the mean days from listing to close. */
+  deals: number;
+  dealsValue: number;
+  avgDaysToClose: number | null;
+  /** Districts with the most deals in the window, then the most active listings. */
+  topDistricts: { district: string; deals: number; active: number }[];
+  /** Leads by status, plus how many are due a follow-up. */
+  leads: Record<LeadStatus, number>;
+  followUp: number;
+}
+
+export function brokerStats(listings: Listing[], leads: Lead[], months: string[], now: number): BrokerStats {
+  const idx = new Map(months.map((m, i) => [m, i]));
+  const dealsByMonth = months.map(() => 0);
+  const valueByMonth = months.map(() => 0);
+  const activeByDeal: Record<ListingDeal, number> = { sale: 0, rent: 0 };
+  const districts = new Map<string, { deals: number; active: number }>();
+  const tally = (d: string) => { const k = d.trim() || "—"; if (!districts.has(k)) districts.set(k, { deals: 0, active: 0 }); return districts.get(k)!; };
+  let active = 0, activeValue = 0, days = 0, timed = 0;
+  for (const l of listings) {
+    if (l.status === "active") {
+      active++;
+      activeValue += l.price;
+      activeByDeal[l.deal]++;
+      tally(l.district).active++;
+      continue;
+    }
+    if (!l.closedAt) continue;
+    const i = idx.get(riyadhMonth(l.closedAt));
+    if (i === undefined) continue;
+    dealsByMonth[i]++;
+    valueByMonth[i] += l.closedPrice ?? l.price;
+    tally(l.district).deals++;
+    if (l.createdAt && l.closedAt >= l.createdAt) { days += (l.closedAt - l.createdAt) / DAY; timed++; }
+  }
+  const counts: Record<LeadStatus, number> = { new: 0, contacted: 0, closed: 0 };
+  let followUp = 0;
+  for (const lead of leads) {
+    counts[lead.status]++;
+    if (needsFollowUp(lead, now)) followUp++;
+  }
+  return {
+    active,
+    activeValue,
+    activeByDeal,
+    dealsByMonth,
+    valueByMonth,
+    deals: dealsByMonth.reduce((a, b) => a + b, 0),
+    dealsValue: valueByMonth.reduce((a, b) => a + b, 0),
+    avgDaysToClose: timed ? Math.round(days / timed) : null,
+    topDistricts: [...districts]
+      .map(([district, v]) => ({ district, ...v }))
+      .sort((a, b) => b.deals - a.deals || b.active - a.active)
+      .slice(0, 5),
+    leads: counts,
+    followUp,
+  };
+}

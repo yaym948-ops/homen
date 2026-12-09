@@ -6,6 +6,7 @@ import { BarList, ColumnChart, Hero, SERIES, SplitBar, riyals } from "../compone
 import { addDays, diffDays, todayRiyadh, type Contract, type Installment, type Property, type Unit } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
+import { brokerStats, commissionSummary, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 const sarValue = (h: number) => Math.round(h / 100);
@@ -156,6 +157,7 @@ export function Insights() {
 
       {finance && <Collection months={months} due={due} collected={collected} overdue={d.overdue} today={today} />}
       {finance && <Occupancy units={d.units} contracts={d.contracts} today={today} />}
+      {(profile?.role === "admin" || profile?.role === "agent") && <BrokerInsights months={months} />}
     </div>
   );
 }
@@ -249,3 +251,77 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
   );
 }
 
+
+/* ───────── Broker ───────── */
+
+const dayWord = (n: number) => (n === 1 ? "يوم" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`);
+
+function BrokerInsights({ months }: { months: string[] }) {
+  const { user, profile } = useSession();
+  const admin = profile?.role === "admin";
+  const { rows: allListings } = useCompanyCollection<Listing>("listings");
+  const { rows: allLeads } = useCompanyCollection<Lead>("leads");
+  const mine = <T extends { createdBy: string }>(rows: T[]) => (admin ? rows : rows.filter((r) => r.createdBy === user?.uid));
+  const listings = useMemo(() => mine(allListings), [allListings, admin, user?.uid]);
+  const leads = useMemo(() => mine(allLeads), [allLeads, admin, user?.uid]);
+  const now = Date.now();
+  const s = useMemo(() => brokerStats(listings, leads, months, now), [listings, leads, months.join()]);
+  const c = useMemo(() => commissionSummary(listings, now), [listings]);
+  if (!listings.length && !leads.length) return null;
+  const totalLeads = s.leads.new + s.leads.contacted + s.leads.closed;
+  const kpis = [
+    { label: "عروض معروضة", value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار` },
+    { label: "صفقات الفترة", value: s.deals, sub: riyals(s.dealsValue) },
+    { label: "متوسط مدة الإغلاق", value: s.avgDaysToClose === null ? "—" : dayWord(s.avgDaysToClose), text: true, sub: "من الإضافة إلى الإغلاق" },
+    { label: "سعي هذا الشهر", value: riyals(c.month), sub: `متوقع ${riyals(c.pipeline)}` },
+  ];
+  return (
+    <div className="space-y-6" data-broker-insights>
+      <div className="flex items-end justify-between gap-3 pt-2">
+        <div>
+          <h2 className="text-lg font-bold">الوسيط العقاري</h2>
+          <p className="mt-0.5 text-xs text-slate-400">{admin ? "كل وسطاء الشركة" : "عروضك وعملاؤك"} · آخر {months.length} أشهر</p>
+        </div>
+        <Link to="/broker" className="no-print text-sm font-semibold text-brand-700">العروض ←</Link>
+      </div>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        {kpis.map((k) => (
+          <div key={k.label} className="card" data-kpi={k.label}>
+            <div className="text-xs font-medium text-slate-500">{k.label}</div>
+            <div className="mt-1.5 truncate text-2xl font-bold">{k.text ? k.value : <span className="num">{k.value}</span>}</div>
+            <div className="mt-1 truncate text-xs text-slate-400">{k.sub}</div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+        <Section title="الصفقات المغلقة شهرياً" subtitle="عدد العروض التي بيعت أو أُجّرت في كل شهر">
+          <ColumnChart labels={months.map(monthName)} series={[{ name: "الصفقات", values: s.dealsByMonth }]} format={(v) => String(v)} height={200} />
+        </Section>
+        <Section title="العملاء" subtitle="طلبات العملاء حسب الحالة" action={<Link to="/broker?tab=leads" className="text-sm font-semibold text-brand-700">العملاء ←</Link>}>
+          <div className="mb-5 grid grid-cols-3 gap-3">
+            <Hero label="كل الطلبات" value={totalLeads} />
+            <Hero label="أُغلقت" value={s.leads.closed} tone="text-saudi-500" />
+            <Hero label="بحاجة متابعة" value={s.followUp} tone={s.followUp ? "text-amber-700" : "text-ink-900"} />
+          </div>
+          <SplitBar
+            parts={[
+              { name: "جديد", value: s.leads.new, color: SERIES[0] },
+              { name: "تم التواصل", value: s.leads.contacted, color: SERIES[2] },
+              { name: "مغلق", value: s.leads.closed, color: SERIES[1] },
+            ]}
+          />
+          {s.followUp > 0 && (
+            <Link to="/broker?tab=leads&show=follow" className="no-print mt-4 block text-sm font-semibold text-amber-700" data-follow-link>
+              <span className="num">{s.followUp}</span> عميل لم تتواصل معه منذ أسبوع أو أكثر ←
+            </Link>
+          )}
+        </Section>
+      </div>
+      {s.topDistricts.length > 0 && (
+        <Section title="أنشط الأحياء" subtitle="الأحياء الأكثر صفقات في الفترة، ثم الأكثر عروضاً معروضة">
+          <BarList rows={s.topDistricts.map((d) => ({ key: d.district, label: `${d.district} · ${d.active} معروض`, value: d.deals }))} format={(v) => `${v} صفقة`} color={SERIES[0]} />
+        </Section>
+      )}
+    </div>
+  );
+}

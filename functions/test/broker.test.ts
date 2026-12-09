@@ -153,3 +153,41 @@ describe("follow-up", () => {
     expect(m).toContain("شقة للإيجار في الرياض");
   });
 });
+
+import { brokerStats } from "../src/core/broker";
+
+describe("brokerStats", () => {
+  const D = 86_400_000;
+  const now = Date.UTC(2026, 11, 9, 9);
+  const base = { category: "شقة", city: "الرياض", createdBy: "u1" };
+  const L = (o: Partial<Listing>): Listing => ({ ...base, deal: "sale", district: "النرجس", price: 100_000_00, status: "active", createdAt: now - 30 * D, ...o } as Listing);
+  const lead = (o: Partial<Lead>): Lead => ({ name: "س", phone: "0500000000", deal: "sale", city: "الرياض", categories: [], districts: [], budgetMin: 0, budgetMax: 0, status: "new", createdAt: now, createdBy: "u1", ...o });
+  const months = ["2026-10", "2026-11", "2026-12"];
+
+  it("counts active listings, deals per month, average days and districts", () => {
+    const s = brokerStats([
+      L({}),
+      L({ deal: "rent", district: "الملقا", price: 50_000_00 }),
+      L({ status: "closed", district: "الملقا", closedPrice: 90_000_00, createdAt: now - 20 * D, closedAt: now - 2 * D }),
+      L({ status: "closed", district: "الملقا", createdAt: Date.UTC(2026, 9, 1), closedAt: Date.UTC(2026, 9, 11) }),
+      L({ status: "closed", closedAt: Date.UTC(2025, 0, 1) }), // outside the window
+    ], [], months, now);
+    expect(s.active).toBe(2);
+    expect(s.activeValue).toBe(150_000_00);
+    expect(s.activeByDeal).toEqual({ sale: 1, rent: 1 });
+    expect(s.dealsByMonth).toEqual([1, 0, 1]);
+    expect(s.valueByMonth).toEqual([100_000_00, 0, 90_000_00]);
+    expect(s.deals).toBe(2);
+    expect(s.dealsValue).toBe(190_000_00);
+    expect(s.avgDaysToClose).toBe(14);
+    expect(s.topDistricts[0]).toEqual({ district: "الملقا", deals: 2, active: 1 });
+  });
+
+  it("tallies leads and follow-ups; no closed deals means no average", () => {
+    const s = brokerStats([], [lead({}), lead({ status: "contacted", contactedAt: now - 8 * D }), lead({ status: "closed", createdAt: now - 90 * D })], months, now);
+    expect(s.leads).toEqual({ new: 1, contacted: 1, closed: 1 });
+    expect(s.followUp).toBe(1);
+    expect(s.avgDaysToClose).toBeNull();
+    expect(s.deals).toBe(0);
+  });
+});

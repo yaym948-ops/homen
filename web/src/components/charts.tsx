@@ -43,7 +43,8 @@ export function ColumnChart({ labels, series, format = compact, height = 200 }: 
   const [hover, setHover] = useState<number | null>(null);
   const [table, setTable] = useState(false);
   const max = niceMax(Math.max(0, ...series.flatMap((s) => s.values)));
-  const ticks = [0, 0.5, 1].map((f) => f * max);
+  // Small counts (e.g. deals per month) get whole-number ticks only.
+  const ticks = [0, 0.5, 1].map((f) => f * max).filter((t) => max >= 10 || Number.isInteger(t));
   const legend = series.map((s, i) => ({ name: s.name, color: SERIES[i] }));
   return (
     <div>
