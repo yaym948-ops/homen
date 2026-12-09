@@ -71,6 +71,8 @@ export function Insights() {
   const overdueSum = d.overdue.reduce((a, i) => a + i.amount, 0);
   const long = d.units.filter((u) => u.mode !== "short");
   const occupancy = long.length ? Math.round((long.filter((u) => u.status === "rented").length / long.length) * 100) : null;
+  const broker = useBrokerStats(months);
+  const brokerRole = profile?.role === "admin" || profile?.role === "agent";
   const propertyName = propertyId === "all" ? "كل العقارات" : properties.find((p) => p.id === propertyId)?.name || "";
 
   function exportCsv() {
@@ -98,6 +100,32 @@ export function Insights() {
       ["المستأجر", "الوحدة", "تاريخ الاستحقاق", "أيام التأخير", "المبلغ (ر.س)"],
       ...d.overdue.map((i) => [i.tenantName || "", i.unitName || "", effective(i), diffDays(effective(i), today), sarValue(i.amount)]),
     ];
+    if (brokerRole && broker.has) {
+      const { s, c } = broker;
+      lines.push(
+        [],
+        ["الوسيط العقاري", broker.admin ? "كل الوسطاء" : profile?.name || ""],
+        ["عروض معروضة", s.active],
+        ["منها بيع", s.activeByDeal.sale],
+        ["منها إيجار", s.activeByDeal.rent],
+        ["قيمة العروض المعروضة (ر.س)", sarValue(s.activeValue)],
+        ["صفقات الفترة", s.deals],
+        ["قيمة صفقات الفترة (ر.س)", sarValue(s.dealsValue)],
+        ["متوسط أيام الإغلاق", s.avgDaysToClose ?? ""],
+        ["سعي هذا الشهر (ر.س)", sarValue(c.month)],
+        ["سعي هذه السنة (ر.س)", sarValue(c.year)],
+        ["السعي المتوقع (ر.س)", sarValue(c.pipeline)],
+        ["طلبات العملاء", s.leads.new + s.leads.contacted + s.leads.closed],
+        ["عملاء مغلقون", s.leads.closed],
+        ["بحاجة متابعة", s.followUp],
+        [],
+        ["الشهر", "صفقات مغلقة", "قيمتها (ر.س)"],
+        ...months.map((m, i) => [monthLabel(m), s.dealsByMonth[i], sarValue(s.valueByMonth[i])]),
+        [],
+        ["الحي", "صفقات الفترة", "عروض معروضة"],
+        ...s.topDistricts.map((t) => [t.district, t.deals, t.active]),
+      );
+    }
     const csv = "﻿" + lines.map((l) => l.map(esc).join(",")).join("\r\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -157,7 +185,7 @@ export function Insights() {
 
       {finance && <Collection months={months} due={due} collected={collected} overdue={d.overdue} today={today} />}
       {finance && <Occupancy units={d.units} contracts={d.contracts} today={today} />}
-      {(profile?.role === "admin" || profile?.role === "agent") && <BrokerInsights months={months} />}
+      {brokerRole && <BrokerInsights months={months} data={broker} />}
     </div>
   );
 }
@@ -256,7 +284,8 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
 
 const dayWord = (n: number) => (n === 1 ? "يوم" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`);
 
-function BrokerInsights({ months }: { months: string[] }) {
+/** Broker figures for the chosen window: everything for admins, own listings and leads for agents. */
+function useBrokerStats(months: string[]) {
   const { user, profile } = useSession();
   const admin = profile?.role === "admin";
   const { rows: allListings } = useCompanyCollection<Listing>("listings");
@@ -264,10 +293,16 @@ function BrokerInsights({ months }: { months: string[] }) {
   const mine = <T extends { createdBy: string }>(rows: T[]) => (admin ? rows : rows.filter((r) => r.createdBy === user?.uid));
   const listings = useMemo(() => mine(allListings), [allListings, admin, user?.uid]);
   const leads = useMemo(() => mine(allLeads), [allLeads, admin, user?.uid]);
-  const now = Date.now();
-  const s = useMemo(() => brokerStats(listings, leads, months, now), [listings, leads, months.join()]);
-  const c = useMemo(() => commissionSummary(listings, now), [listings]);
-  if (!listings.length && !leads.length) return null;
+  const key = months.join();
+  return useMemo(() => {
+    const now = Date.now();
+    return { admin, has: listings.length > 0 || leads.length > 0, s: brokerStats(listings, leads, months, now), c: commissionSummary(listings, now) };
+  }, [listings, leads, key, admin]);
+}
+type BrokerData = ReturnType<typeof useBrokerStats>;
+
+function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string[]; data: BrokerData }) {
+  if (!has) return null;
   const totalLeads = s.leads.new + s.leads.contacted + s.leads.closed;
   const kpis = [
     { label: "عروض معروضة", value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار` },
