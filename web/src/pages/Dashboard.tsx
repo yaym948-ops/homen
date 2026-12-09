@@ -5,7 +5,7 @@ import { Badge, Money, PageHeader, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, addDays, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
-import { matchesLead, needsFollowUp, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { matchesLead, needsFollowUp, isStale, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 export function Dashboard() {
   const { profile } = useSession();
@@ -37,8 +37,15 @@ function LeadMatches() {
   const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x) && !x.sentListings?.includes(l.id)));
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
+  const stale = listings.filter((l) => isStale(l, now));
   return (
     <>
+    {stale.length > 0 && (
+      <Link to="/broker?show=stale" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 transition hover:bg-amber-100" data-stale-banner>
+        <span className="flex items-center gap-3 font-semibold"><Megaphone className="h-5 w-5 text-amber-600" /><span><span className="num">{stale.length}</span> {stale.length === 1 ? "عرض معروض منذ مدة طويلة" : "عروض معروضة منذ مدة طويلة"} · راجع السعر أو أغلقها</span></span>
+        <span className="text-sm font-semibold">مراجعة ←</span>
+      </Link>
+    )}
     {follow.length > 0 && (
       <Link to="/broker?tab=leads&show=follow" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 transition hover:bg-amber-100" data-follow-banner>
         <span className="flex items-center gap-3 font-semibold"><Users className="h-5 w-5 text-amber-600" /><span><span className="num">{follow.length}</span> {follow.length === 1 ? "عميل" : "عملاء"} لم تتواصل معهم منذ أسبوع أو أكثر</span></span>

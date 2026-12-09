@@ -69,7 +69,7 @@ export function Broker() {
           </button>
         ))}
       </div>
-      {tab === "listings" && <Listings listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
+      {tab === "listings" && <Listings listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
       {tab === "leads" && <Leads leads={leads} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices />}
@@ -134,13 +134,13 @@ function Commissions({ listings }: { listings: Listing[] }) {
 
 /* ───────── Listings ───────── */
 
-function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; onAd: (id: string) => void; onLeads: (id: string) => void }) {
+function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLeads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<ListingFormState> | undefined>(undefined);
-  const [show, setShow] = useState<"active" | "stale" | "closed">("active");
+  const [show, setShow] = useState<"active" | "stale" | "closed">(initialShow);
   const now = Date.now();
   const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now) : l.status === t);
   const staleCount = listings.filter((l) => isStale(l, now)).length;
@@ -166,7 +166,7 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
         </div>
       </div>
       {!loading && rows.length === 0 ? (
-        <Empty>{show === "stale" ? "لا عروض قديمة. كل العروض المعروضة أحدث من " + STALE_DAYS + " يوماً." : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
+        <Empty>{show === "stale" ? `لا عروض قديمة. كل عروض البيع أحدث من ${STALE_DAYS.sale} يوماً وعروض الإيجار أحدث من ${STALE_DAYS.rent} يوماً.` : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((l) => (
