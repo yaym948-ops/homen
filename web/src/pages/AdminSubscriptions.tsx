@@ -45,7 +45,7 @@ export function AdminSubscriptions() {
   return (
     <div className="space-y-8">
       <PageHeader title="اشتراكات الشركات" subtitle="باقات homeN حسب عدد الوحدات. تجربة 14 يوماً للشركات الجديدة، ومهلة 7 أيام بعد الانتهاء ثم قراءة فقط." />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <Stat label="مشتركون" value={<span className="num">{rows ? counts.active : "…"}</span>} tone="text-saudi-500" />
         <Stat label="في التجربة" value={<span className="num">{rows ? counts.trial : "…"}</span>} tone="text-brand-600" />
         <Stat label="في المهلة" value={<span className="num">{rows ? counts.grace : "…"}</span>} tone="text-amber-600" />

@@ -2,7 +2,7 @@ import { addDoc, collection, doc, limit, orderBy, updateDoc } from "firebase/fir
 import { useState } from "react";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
-import { ORDER_STATUS, toHalalas, type MessageLog, type Service, type ServiceOrder } from "../lib/format";
+import { ORDER_STATUS, toHalalas, type MessageLog, type Service, type ServiceOrder, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -50,7 +50,7 @@ export function Services() {
                 <tr key={o.id}>
                   <td className="td font-semibold">{o.serviceName}</td>
                   <td className="td">{o.unitName}</td>
-                  <td className="td">{o.customerName}<a className="num block text-xs text-slate-400" href={`https://wa.me/${o.customerPhone}`} target="_blank" rel="noreferrer">{o.customerPhone}</a></td>
+                  <td className="td">{o.customerName}<a className="num block text-xs text-slate-400" href={`https://wa.me/${o.customerPhone}`} target="_blank" rel="noreferrer">{phoneText(o.customerPhone)}</a></td>
                   <td className="td num">{o.date}</td>
                   <td className="td"><Money h={o.amount} /></td>
                   <td className="td">

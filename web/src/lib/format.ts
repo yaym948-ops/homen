@@ -7,6 +7,13 @@ export { CLEANING_STATUS_LABEL, cancelOutcome, canRenew, careCycleFor, careMonth
 
 import type { InstallmentStatus, TaskStatus, ServiceOrderStatus, Role } from "../../../functions/src/core/types";
 
+/** Saudi mobiles as people write them (05XXXXXXXX); other countries keep their +code. */
+export const phoneText = (p?: string | null) => (!p ? "" : p.startsWith("9665") ? `0${p.slice(3)}` : p.startsWith("+") || p.startsWith("0") ? p : `+${p}`);
+
+/** «الأربعاء 9 ديسمبر 2026» for an ISO date (Riyadh calendar, Western digits). */
+export const dateLong = (iso: string) =>
+  new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+
 export const toHalalas = (sarValue: string | number) => Math.round(Number(sarValue) * 100);
 
 export const INSTALLMENT_STATUS: Record<InstallmentStatus, { label: string; tone: string }> = {

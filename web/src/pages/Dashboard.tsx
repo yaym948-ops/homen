@@ -2,7 +2,7 @@ import { limit, orderBy, where } from "firebase/firestore";
 import { FilePlus2, Megaphone, UserPlus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Badge, Money, PageHeader, Stat } from "../components/ui";
-import { INSTALLMENT_STATUS, addDays, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
+import { INSTALLMENT_STATUS, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
@@ -15,7 +15,7 @@ export function Dashboard() {
     <div>
       <PageHeader
         title={`أهلاً ${profile?.name ?? ""}`}
-        subtitle={`اليوم ${todayRiyadh()}`}
+        subtitle={dateLong(todayRiyadh())}
         actions={agent && (
           <>
             <Link to="/contracts?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> عقد جديد</Link>
@@ -78,7 +78,7 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
 
   return (
     <>
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <Stat label="مستحق خلال 7 أيام" value={<Money h={sum(dueSoon)} />} hint={`${dueSoon.length} دفعة`} />
         <Stat label="متأخر" value={<Money h={sum(late)} />} tone="text-amber-700" hint={`${late.length} دفعة`} />
         <Stat label="جاهز لطلب التنفيذ" value={execution.length} tone={execution.length ? "text-red-700" : "text-slate-900"} hint="انتهت مهلة الإنذار" />

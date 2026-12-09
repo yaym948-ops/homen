@@ -6,7 +6,7 @@ import { PaymentClaims } from "../components/PaymentClaims";
 import { BankReconcileButton } from "../components/BankReconcile";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
-import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus } from "../lib/format";
+import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -28,6 +28,9 @@ export function Payments() {
     ? [where("status", "==", "upcoming"), where("dueDate", "<=", horizon), orderBy("dueDate")]
     : [where("status", "in", f.statuses), orderBy("dueDate")];
   const { rows, loading } = useCompanyCollection<Installment>("installments", constraints, [filter]);
+  // Counts on the tabs that need action, from one query of everything unpaid and due.
+  const { rows: unpaid } = useCompanyCollection<Installment>("installments", [where("status", "in", FILTERS[0].statuses)]);
+  const counts: Record<string, number> = Object.fromEntries(FILTERS.slice(0, 3).map((x) => [x.key, unpaid.filter((i) => x.statuses.includes(i.status)).length]));
   const [pay, setPay] = useState<WithId<Installment> | null>(null);
   const [running, setRunning] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -60,7 +63,7 @@ export function Payments() {
       <div className="chips mb-4">
         {FILTERS.map((x) => (
           <button key={x.key} onClick={() => setFilter(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${filter === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
-            {x.label}
+            {x.label}{counts[x.key] ? <span className={`num ms-1.5 ${filter === x.key ? "text-white/80" : x.key === "open" ? "text-slate-400" : "text-amber-700"}`}>({counts[x.key]})</span> : null}
           </button>
         ))}
         {staff && (
@@ -115,8 +118,8 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
   const wa = `https://wa.me/${i.tenantPhone}`;
   return (
     <tr className="hover:bg-slate-50">
-      <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link><a href={wa} target="_blank" rel="noreferrer" className="num block text-xs text-slate-400 hover:text-brand-700">{i.tenantPhone}</a></td>
-      <td className="td" data-label="الوحدة">{i.unitName}<div className="num text-xs text-slate-400">{i.seq}/{i.count}</div></td>
+      <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link><a href={wa} target="_blank" rel="noreferrer" className="num block text-xs text-slate-400 hover:text-brand-700">{phoneText(i.tenantPhone)}</a></td>
+      <td className="td" data-label="الوحدة">{i.unitName}<div className="text-xs text-slate-400">الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></div></td>
       <td className="td" data-label="الاستحقاق"><span className="num">{i.dueDate}</span>{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى <span className="num">{i.extendedUntil}</span></div>}</td>
       <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
       <td className="td" data-label="الحالة">

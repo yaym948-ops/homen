@@ -41,7 +41,7 @@ import {
   type MarketReport,
 } from "../../../functions/src/core/broker";
 import { call, db, errorText } from "../lib/firebase";
-import { normalizePhone, toHalalas } from "../lib/format";
+import { normalizePhone, toHalalas, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -633,7 +633,7 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                       <h3 className="font-bold">{lead.name}</h3>
                       <Badge tone={LEAD_STATUS[lead.status].tone}>{LEAD_STATUS[lead.status].label}</Badge>
                     </div>
-                    <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />+{lead.phone}</a>
+                    <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
                     <p className="mt-2 text-sm text-slate-600">
                       يريد {lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} {dealLabel(lead.deal)} في {lead.districts.length ? lead.districts.join("، ") : "أي حي"} · {lead.city} · <span className="num">{budgetText(lead)}</span>
                     </p>
@@ -784,7 +784,7 @@ function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]
               <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-600" disabled={!ready} checked={ready && !off.has(i)} onChange={(e) => { const n = new Set(off); e.target.checked ? n.delete(i) : n.add(i); setOff(n); }} aria-label="إضافة هذا العميل" />
               <div className="min-w-0 flex-1">
                 <div className="font-semibold">{r.lead.name || "عميل"} · {r.lead.categories.join(" أو ") || "عقار"} {dealLabel(r.lead.deal)}{r.lead.districts.length ? ` في ${r.lead.districts.join("، ")}` : ""}{r.lead.city ? ` · ${r.lead.city}` : ""}</div>
-                <div className="mt-0.5 text-xs text-slate-500">{budgetLabel(r.lead)}{budgetLabel(r.lead) && r.phone && " · "}{r.phone && <span className="num">+{r.phone}</span>}</div>
+                <div className="mt-0.5 text-xs text-slate-500">{budgetLabel(r.lead)}{budgetLabel(r.lead) && r.phone && " · "}{r.phone && <span className="num">{phoneText(r.phone)}</span>}</div>
                 <div className="mt-0.5 truncate text-xs text-slate-400">{r.text.replace(/\s+/g, " ").slice(0, 110)}</div>
                 {r.dup && <div className="mt-1 text-xs font-semibold text-slate-500">موجود مسبقاً</div>}
                 {!r.dup && r.missing.length > 0 && <div className="mt-1 text-xs font-semibold text-amber-700">ناقص: {r.missing.join("، ")}</div>}

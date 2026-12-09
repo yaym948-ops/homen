@@ -8,7 +8,7 @@ import { CITIES } from "../hosting/Auth";
 import { KpiBand } from "../hosting/ui";
 import { riyal, type WithId } from "../hosting/data";
 import { call, db, errorText } from "../lib/firebase";
-import { toHalalas, type OpStaff, type Operator, type Plan } from "../lib/format";
+import { toHalalas, type OpStaff, type Operator, type Plan, phoneText } from "../lib/format";
 
 /* ───────── Hosts & activity ───────── */
 
@@ -94,7 +94,7 @@ export function AdminHosts() {
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id}>
-                    <td className="td"><div className="font-semibold">{r.name}</div><div className="num text-xs text-slate-400">{r.email} · +{r.phone}</div></td>
+                    <td className="td"><div className="font-semibold">{r.name}</div><div className="num text-xs text-slate-400">{r.email} · {phoneText(r.phone)}</div></td>
                     <td className="td text-sm">{r.city}</td>
                     <td className="td num">{r.units}</td>
                     <td className="td num">{r.covered}</td>

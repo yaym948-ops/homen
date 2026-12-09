@@ -16,6 +16,7 @@ import {
   type OwnerAccount,
   type Property,
   type Unit,
+  phoneText,
 } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -51,9 +52,9 @@ export function Contracts() {
             <tbody>
               {list.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
-                  <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${c.id}`}>{c.tenantName}</Link><div className="num text-xs text-slate-400">{c.tenantPhone}</div></td>
+                  <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${c.id}`}>{c.tenantName}</Link><div className="num text-xs text-slate-400">{phoneText(c.tenantPhone)}</div></td>
                   <td className="td" data-label="الوحدة">{c.unitName}{c.ownerName && <div className="text-xs text-slate-400">المالك: {c.ownerName}</div>}</td>
-                  <td className="td text-xs" data-label="المدة"><span className="num">{c.startDate} → {c.endDate}</span></td>
+                  <td className="td text-xs" data-label="المدة">من <span className="num">{c.startDate}</span><br />إلى <span className="num">{c.endDate}</span></td>
                   <td className="td" data-label="القيمة"><Money h={c.totalAmount} /></td>
                   <td className="td" data-label="الدفع">{FREQUENCY_LABEL[c.frequency]}</td>
                   <td className="td" data-label="الحالة">{CONTRACT_STATUS[c.status]}</td>
@@ -63,12 +64,12 @@ export function Contracts() {
           </table>
         </div>
       )}
-      <ContractForm open={open} onClose={() => setOpen(false)} />
+      <ContractForm open={open} unitId={params.get("unit") || ""} onClose={() => setOpen(false)} />
     </div>
   );
 }
 
-function ContractForm({ open, onClose }: { open: boolean; onClose: () => void }) {
+function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: string; onClose: () => void }) {
   const { cid, user, company } = useSession();
   const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
   const { rows: properties } = useCompanyCollection<Property>("properties");
@@ -78,7 +79,8 @@ function ContractForm({ open, onClose }: { open: boolean; onClose: () => void })
   const [ownerPick, setOwnerPick] = useState("");
   const [newOwner, setNewOwner] = useState({ name: "", phone: "" });
   const empty = { unitId: "", tenantName: "", tenantNameEn: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
-  const [f, setF] = useState(empty);
+  // ?unit=<id> (the «تأجير» button on a vacant unit) picks the unit up front.
+  const [f, setF] = useState({ ...empty, unitId });
   const [file, setFile] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -269,7 +271,7 @@ export function ContractDetail() {
     <div>
       <PageHeader
         title={`عقد ${contract.tenantName}`}
-        subtitle={`${contract.unitName} · ${contract.startDate} → ${contract.endDate}`}
+        subtitle={`${contract.unitName} · من ${contract.startDate} إلى ${contract.endDate}`}
         actions={
           <>
             {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer">ملف العقد</a>}
@@ -281,7 +283,7 @@ export function ContractDetail() {
           </>
         }
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="card"><div className="text-sm text-slate-500">قيمة العقد</div><div className="text-xl font-bold"><Money h={contract.totalAmount} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
         <div className="card"><div className="text-sm text-slate-500">رقم إيجار</div><div className="num text-xl font-bold">{contract.ejarNumber || "—"}</div></div>

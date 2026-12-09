@@ -20,6 +20,7 @@ import {
   type Payout,
   type Property,
   type Unit,
+  phoneText,
 } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -30,6 +31,7 @@ const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.s
 /* ───────── Owners list ───────── */
 
 export function Owners() {
+  const { cid } = useSession();
   const { rows: owners, loading } = useCompanyCollection<OwnerAccount>("owners");
   const { rows: properties } = useCompanyCollection<Property>("properties");
   const [params, setParams] = useSearchParams();
@@ -41,7 +43,20 @@ export function Owners() {
       <PageHeader title="الملاك والكشوف" subtitle="عمولة الإدارة، ومصاريف العقارات، والتحويلات للملاك، وكشف حساب شهري" actions={<button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> مالك جديد</button>} />
       {!loading && owners.length === 0 && <Empty>أضف الملاك واربط كل مالك بعقاراته، ليصدر له كشف حساب شهري.</Empty>}
       {unassigned.length > 0 && owners.length > 0 && (
-        <p className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800">عقارات بلا مالك: {unassigned.map((p) => p.name).join("، ")} — لن تظهر في أي كشف.</p>
+        <div className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800" data-unassigned>
+          <p>عقارات بلا مالك لن تظهر في أي كشف. اختر مالك كل عقار:</p>
+          <ul className="mt-2 space-y-1.5">
+            {unassigned.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{p.name}</span>
+                <select className="input w-auto py-1 text-sm" defaultValue="" aria-label={`مالك ${p.name}`} onChange={(e) => e.target.value && updateDoc(doc(db, "companies", cid, "properties", p.id), { ownerId: e.target.value })}>
+                  <option value="">اختر المالك…</option>
+                  {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+                </select>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {owners.map((o) => {
@@ -51,7 +66,7 @@ export function Owners() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <Link to={`/owners/${o.id}`} className="block truncate text-lg font-bold hover:text-brand-700">{o.name}</Link>
-                  <div className="num text-xs text-slate-400">+{o.phone}</div>
+                  <div className="num text-xs text-slate-400">{phoneText(o.phone)}</div>
                 </div>
                 <button className="btn-ghost px-2.5" onClick={() => setEdit(o)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
               </div>

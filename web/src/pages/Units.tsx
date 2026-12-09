@@ -49,35 +49,40 @@ export function Units() {
                 <div>
                   <h2 className="text-lg font-bold">{p.name}</h2>
                   <p className="text-sm text-slate-500">{[p.city, p.district].filter(Boolean).join(" — ")}</p>
+                  {list.length > 0 && (
+                    <p className="mt-1 text-xs text-slate-500" data-summary>
+                      <span className="num">{list.length}</span> {list.length === 1 ? "وحدة" : list.length <= 10 ? "وحدات" : "وحدة"} · <span className="num">{list.filter((u) => u.status === "rented").length}</span> مؤجرة · <span className={list.some((u) => u.status === "vacant") ? "font-semibold text-amber-700" : ""}><span className="num">{list.filter((u) => u.status === "vacant").length}</span> شاغرة</span>
+                    </p>
+                  )}
                 </div>
                 <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
               </div>
               {list.length === 0 ? (
                 <p className="text-sm text-slate-400">لا توجد وحدات بعد.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="stack w-full">
-                    <thead><tr><th className="th">الوحدة</th><th className="th">الحالة</th><th className="th">المساحة</th></tr></thead>
-                    <tbody>
-                      {list.map((u) => (
-                        <tr key={u.id}>
-                          <td className="td font-semibold">{u.name}</td>
-                          <td className="td" data-label="الحالة">
-                            <select
-                              className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
-                              value={u.status}
-                              onChange={(e) => updateDoc(doc(db, "companies", cid, "units", u.id), { status: e.target.value })}
-                              aria-label="حالة الوحدة"
-                            >
-                              {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                            </select>
-                          </td>
-                          <td className="td" data-label="المساحة"><span className="num">{u.areaSqm ? `${u.areaSqm} m²` : "—"}</span></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                <ul className="divide-y divide-slate-100" data-units>
+                  {list.map((u) => (
+                    <li key={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="font-semibold">{u.name}</div>
+                        {(u.areaSqm || u.bedrooms || u.mode === "short") && (
+                          <div className="text-xs text-slate-400">{[u.mode === "short" ? "إيجار قصير" : "", u.areaSqm ? `${u.areaSqm} م²` : "", u.bedrooms ? `${u.bedrooms} غرف` : ""].filter(Boolean).join(" · ")}</div>
+                        )}
+                      </div>
+                      {u.status === "vacant" && u.mode !== "short" && (
+                        <Link to={`/contracts?new=1&unit=${u.id}`} className="text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
+                      )}
+                      <select
+                        className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
+                        value={u.status}
+                        onChange={(e) => updateDoc(doc(db, "companies", cid, "units", u.id), { status: e.target.value })}
+                        aria-label={`حالة ${u.name}`}
+                      >
+                        {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                      </select>
+                    </li>
+                  ))}
+                </ul>
               )}
             </section>
           );

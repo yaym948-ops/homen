@@ -13,7 +13,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         <h1 className="text-[22px] font-bold leading-tight sm:text-[26px] tracking-tight text-ink-900">{title}</h1>
         {subtitle && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:max-sm:flex-1">{actions}</div>}
+      {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:whitespace-nowrap [&>*]:max-sm:flex-1 [&>*]:max-sm:px-3">{actions}</div>}
     </div>
   );
 }
@@ -60,10 +60,10 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
 
 export function Stat({ label, value, tone = "text-slate-900", hint }: { label: string; value: ReactNode; tone?: string; hint?: string }) {
   return (
-    <div className="card relative overflow-hidden">
+    <div className="card relative min-w-0 overflow-hidden max-sm:p-4">
       <span className="absolute inset-y-5 start-0 w-1 rounded-e-full bg-brand-400/70" aria-hidden="true" />
-      <div className="text-[13px] font-medium text-slate-500">{label}</div>
-      <div className={`mt-2 text-[28px] font-bold leading-none tracking-tight ${tone}`}>{value}</div>
+      <div className="text-xs font-medium text-slate-500 sm:text-[13px]">{label}</div>
+      <div className={`mt-2 truncate text-[22px] font-bold leading-none tracking-tight sm:text-[28px] ${tone}`}>{value}</div>
       {hint && <div className="mt-2 text-xs text-slate-400">{hint}</div>}
     </div>
   );
