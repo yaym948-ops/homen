@@ -1,9 +1,9 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
-import { Bell, CalendarCheck, ReceiptText, ShieldCheck } from "lucide-react";
+import { Bell, CheckCircle2, Eye, EyeOff, Lock, Mail, Megaphone, ReceiptText, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
-import { ErrorNote, Field, ThemeToggle } from "../components/ui";
+import { ErrorNote, Field, Ring, ThemeToggle } from "../components/ui";
 import { auth, call, errorText } from "../lib/firebase";
 import { useSession } from "../lib/session";
 import { LegalLinks } from "./Legal";
@@ -25,6 +25,7 @@ function SignIn() {
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -57,14 +58,23 @@ function SignIn() {
         <p className="mt-1.5 text-sm text-slate-500">أدخل البريد الإلكتروني وكلمة المرور الخاصة بحسابك.</p>
       </div>
       <Field label="البريد الإلكتروني">
-        <input className="input num h-12 text-start" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus />
+        <span className="relative block">
+          <Mail className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+          <input className="input num h-12 ps-10 text-start" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" autoFocus placeholder="name@company.sa" />
+        </span>
       </Field>
       <Field label="كلمة المرور">
-        <input className="input h-12" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        <span className="relative block">
+          <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+          <input className="input h-12 pe-11 ps-10" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+          <button type="button" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink-900" onClick={() => setShow(!show)} aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} data-show-password>
+            {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+          </button>
+        </span>
       </Field>
       <ErrorNote text={err} />
       {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
-      <button className="btn-primary h-12 w-full text-base" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
+      <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
       <div className="flex items-center justify-between text-sm">
         <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={reset}>نسيت كلمة المرور؟</button>
         <span className="text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</span>
@@ -128,20 +138,46 @@ export function NoAccess({ suspended, owner }: { suspended?: boolean; owner?: bo
 }
 
 const FEATURES = [
-  { icon: Bell, title: "تحصيل يعمل وحده", text: "تذكير المستأجرين على الواتساب، وطلب المهلة، والإنذار النهائي." },
-  { icon: CalendarCheck, title: "عقود ودفعات منظّمة", text: "جدول دفعات لكل عقد، ومتابعة المتأخرات والمهل في مكان واحد." },
-  { icon: ReceiptText, title: "مطابقة تلقائية للدفعات", text: "إيصالات التحويل على الواتساب وكشف البنك تُطابق مع الدفعات تلقائياً." },
+  { icon: Bell, title: "تحصيل يعمل وحده", text: "تذكير المستأجرين على الواتساب، وطلب المهلة، والإنذار." },
+  { icon: ReceiptText, title: "مطابقة تلقائية", text: "إيصالات التحويل وكشف البنك تُطابق مع الدفعات." },
+  { icon: Megaphone, title: "وسيط عقاري ذكي", text: "إعلانات جاهزة، وعملاء تُقترح عليهم العروض المناسبة." },
   { icon: ShieldCheck, title: "بياناتك في المملكة", text: "الخوادم في الدمام، وكل شركة معزولة عن غيرها." },
 ];
+
+/** A small, decorative glimpse of the app on the brand panel. */
+function Glimpse() {
+  return (
+    <div className="pointer-events-none relative h-44 select-none" aria-hidden="true">
+      <div className="absolute end-0 top-0 flex w-60 items-center gap-3 rounded-2xl bg-white/15 p-3.5 ring-1 ring-white/20 backdrop-blur-md [transform:rotate(-2deg)]">
+        <Ring pct={92} className="h-14 w-14" track="rgba(255,255,255,0.2)" color="#fff" width={10} label="" />
+        <div>
+          <div className="text-xl font-bold text-white"><span className="num">92%</span></div>
+          <div className="text-xs text-white/75">تحصيل هذا الشهر</div>
+        </div>
+      </div>
+      <div className="absolute bottom-0 start-0 flex w-72 items-center gap-3 rounded-2xl bg-white p-3.5 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.5)] [transform:rotate(1.5deg)]" data-glimpse-toast>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-saudi-50 text-saudi-600"><CheckCircle2 className="h-5 w-5" /></span>
+        <div className="min-w-0 text-[#0A1F1F]">
+          <div className="text-sm font-bold">وصلت دفعة ومُطابقة تلقائياً</div>
+          <div className="truncate text-xs text-[#5b6b6b]">شقة 101 · <span className="num">12,000</span> ر.س · عبر الواتساب</div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
       <main className="relative flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
         <ThemeToggle className="absolute end-4 top-4 z-10 rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 max-lg:text-white/80 max-lg:hover:bg-white/10" />
-        <div className="najdi relative w-full overflow-hidden rounded-b-[2rem] bg-ink-900 px-6 pb-10 pt-12 lg:hidden">
-          <Logo size="text-3xl" tone="light" ar />
-          <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>، والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</p>
+        <div className="relative w-full overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 px-6 pb-10 pt-12 lg:hidden" data-hero>
+          <div className="najdi-light absolute inset-0" aria-hidden="true" />
+          <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-8 -start-6 h-40 w-40 opacity-15" />
+          <div className="relative">
+            <Logo size="text-3xl" tone="onBrand" ar />
+            <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار بهدوء، والتحصيل يجري في وقته.</p>
+          </div>
         </div>
         <div className="w-full max-w-sm px-5 py-10 lg:px-0 lg:py-0">
           {children}
@@ -151,20 +187,20 @@ function Shell({ children }: { children: React.ReactNode }) {
           <LegalLinks className="mt-3 justify-center text-xs text-slate-400" />
         </div>
       </main>
-      <aside className="najdi relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <div className="pointer-events-none absolute -bottom-24 -left-24 opacity-[0.07]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
-        <Logo size="text-4xl" tone="light" ar />
-        <div className="relative max-w-md">
-          <span className="text-sm font-semibold text-saudi-300">منصة إدارة الأملاك</span>
-          <h2 className="mt-3 text-4xl font-bold leading-[1.3] text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>،<br />والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</h2>
-          <ul className="mt-10 space-y-5">
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 lg:flex lg:flex-col lg:justify-between lg:p-14" data-hero>
+        <div className="najdi-light absolute inset-0" aria-hidden="true" />
+        <div className="pointer-events-none absolute -bottom-28 -left-24 opacity-[0.12]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
+        <div className="relative"><Logo size="text-4xl" tone="onBrand" ar /></div>
+        <div className="relative max-w-lg">
+          <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">منصة إدارة الأملاك والوساطة</span>
+          <h2 className="mt-4 text-4xl font-bold leading-[1.35] text-white">أملاكك تُدار <span className="underline decoration-white/40 decoration-[6px] underline-offset-[10px]">بهدوء</span>،<br />والتحصيل يجري في وقته.</h2>
+          <div className="mt-10"><Glimpse /></div>
+          <ul className="mt-10 grid grid-cols-2 gap-3">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="flex gap-4">
-                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 ring-1 ring-white/10"><Icon className="h-5 w-5 text-brand-300" strokeWidth={1.75} /></span>
-                <span>
-                  <span className="block font-semibold text-white">{title}</span>
-                  <span className="block text-sm leading-6 text-slate-400">{text}</span>
-                </span>
+              <li key={title} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
+                <Icon className="h-5 w-5 text-white" strokeWidth={1.75} />
+                <span className="mt-2.5 block text-sm font-semibold text-white">{title}</span>
+                <span className="mt-1 block text-xs leading-5 text-white/70">{text}</span>
               </li>
             ))}
           </ul>

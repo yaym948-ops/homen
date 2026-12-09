@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
+import { Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
@@ -628,12 +628,17 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   const [prefill, setPrefill] = useState<Partial<LeadFormState> | undefined>(undefined);
   /** Clients just added from text: shown alone, with their matching offers open. */
   const [added, setAdded] = useState<string[] | null>(null);
+  const [q, setQ] = useState("");
   const now = Date.now();
   const focusList = listingId ? listingId.split(",").map((id) => listings.find((l) => l.id === id)).filter((l): l is WithId<Listing> => !!l) : [];
   const focus = focusList.length === 1 ? focusList[0] : undefined;
   const multi = focusList.length > 1;
   const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === (x.status === "closed"));
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x))) : added ? leads.filter((x) => added.includes(x.id)) : leads.filter((x) => inTab(x, show));
+  // Search by name or phone (05…, 5…, 9665…) across all tabs.
+  const term = q.trim();
+  const digits = term.replace(/\D/g, "").replace(/^0/, "").replace(/^966/, "");
+  const found = (x: LeadDoc) => x.name.includes(term) || (digits.length >= 3 && x.phone.includes(digits)) || (x.notes ?? "").includes(term);
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : leads.filter((x) => inTab(x, show));
   const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x))).length : 0;
   const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
@@ -686,8 +691,15 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
           <button className="btn-primary" onClick={() => { setPrefill(undefined); setEdit("new"); }}><Plus className="h-4 w-4" /> عميل جديد</button>
         </div>
       </div>
+      {!focus && !multi && !added && leads.length > 0 && (
+        <div className="relative mb-4">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input className="input ps-9" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم العميل أو جواله" aria-label="بحث العملاء" data-lead-search />
+          {term && <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"><span className="num">{rows.length}</span> نتيجة في كل العملاء</span>}
+        </div>
+      )}
       {!loading && rows.length === 0 ? (
-        <Empty>{focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
+        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
       ) : (
         <div className="space-y-3">
           {rows.map((lead) => {
