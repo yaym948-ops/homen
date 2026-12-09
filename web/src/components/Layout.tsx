@@ -122,9 +122,12 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
           {footer}
         </div>
       </aside>
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/70 bg-white/90 px-4 py-3 backdrop-blur lg:hidden">
-        <Logo size="text-xl" />
-        <span className="flex gap-2">{themeButton}<button className="btn-ghost px-2.5" onClick={() => setOpen(!open)} aria-label="القائمة">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button></span>
+      <header className={`sticky top-0 z-30 flex items-center justify-between px-4 py-3 shadow-[0_6px_18px_-12px_rgba(4,40,39,0.6)] lg:hidden ${SIDE}`}>
+        <Logo size="text-xl" tone="onBrand" />
+        <span className="flex gap-2">
+          <ThemeToggle className="rounded-xl bg-white/15 p-2.5 text-white ring-1 ring-white/25 transition hover:bg-white/25" />
+          <button className="rounded-xl bg-white/15 p-2.5 text-white ring-1 ring-white/25 transition hover:bg-white/25" onClick={() => setOpen(!open)} aria-label="القائمة">{open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}</button>
+        </span>
       </header>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">

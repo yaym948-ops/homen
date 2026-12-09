@@ -495,10 +495,13 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   const [openId, setOpenId] = useState<string | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<LeadFormState> | undefined>(undefined);
+  /** Clients just added from text: shown alone, with their matching offers open. */
+  const [added, setAdded] = useState<string[] | null>(null);
   const now = Date.now();
   const focus = listings.find((l) => l.id === listingId);
   const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === (x.status === "closed"));
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : leads.filter((x) => inTab(x, show));
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : added ? leads.filter((x) => added.includes(x.id)) : leads.filter((x) => inTab(x, show));
+  const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x))).length : 0;
   const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
   async function sent(lead: WithId<LeadDoc>, listing: WithId<Listing>) {
@@ -520,7 +523,13 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        {focus ? (
+        {added && !focus ? (
+          <div className="text-sm" data-added>
+            <span className="font-bold">أُضيف <span className="num">{added.length}</span> {added.length === 1 ? "عميل" : "عملاء"}</span>
+            <span className="text-slate-500"> · {addedWithMatches ? <><span className="num">{addedWithMatches}</span> منهم تناسبهم عروض لديك، أرسلها الآن</> : "لا عروض مناسبة لهم حالياً، وسننبهك عند إضافة عرض يناسبهم"}</span>
+            <button className="ms-3 font-semibold text-brand-700" onClick={() => setAdded(null)}>كل العملاء</button>
+          </div>
+        ) : focus ? (
           <div className="text-sm">
             <span className="text-slate-500">عملاء يناسبهم: </span><span className="font-bold">{adTitle(focus)}</span>
             <button className="ms-3 font-semibold text-brand-700" onClick={onAll}>كل العملاء</button>
@@ -545,7 +554,7 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
         <div className="space-y-3">
           {rows.map((lead) => {
             const matches = listings.filter((l) => matchesLead(l, lead));
-            const expanded = openId === lead.id || !!focus;
+            const expanded = openId === lead.id || !!focus || (!!added && openId !== `-${lead.id}`);
             return (
               <article key={lead.id} className="card">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -574,7 +583,7 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                   </div>
                   <div className="flex items-center gap-1">
                     {focus ? <SendLink lead={lead} listing={focus} /> : (
-                      <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? null : lead.id)} disabled={!matches.length}>
+                      <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
                         <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
@@ -597,8 +606,8 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
           })}
         </div>
       )}
-      {edit && <LeadForm lead={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
-      {fromText && <LeadTextImport leads={leads} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
+      {edit && <LeadForm lead={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={prefill ? (id) => setAdded([id]) : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
+      {fromText && <LeadTextImport leads={leads} onAdded={(ids) => { setFromText(false); setAdded(ids); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
     </>
   );
 }
@@ -616,7 +625,7 @@ function leadToForm(l: ParsedLead, text: string): Partial<LeadFormState> {
 const budgetLabel = (l: Pick<ParsedLead, "budgetMin" | "budgetMax">) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : "";
 
-function LeadTextImport({ leads, onClose, onUse }: { leads: Lead[]; onClose: () => void; onUse: (p: Partial<LeadFormState>) => void }) {
+function LeadTextImport({ leads, onClose, onUse, onAdded }: { leads: Lead[]; onClose: () => void; onUse: (p: Partial<LeadFormState>) => void; onAdded: (ids: string[]) => void }) {
   const [text, setText] = useState("");
   const many = useMemo(() => findRequests(text), [text]);
   const l = useMemo(() => parseLeadText(text), [text]);
@@ -629,7 +638,7 @@ function LeadTextImport({ leads, onClose, onUse }: { leads: Lead[]; onClose: () 
     <Modal open title="عميل من نص طلب" onClose={onClose} wide>
       <p className="text-sm text-slate-500">الصق رسالة طلب مثل «أبغى شقة للإيجار في النرجس حدود 50 ألف»، أو ارفع محادثة قروب مصدّرة، ونستخرج نوع العقار والأحياء والميزانية والجوال. العروض في المحادثة تُتجاهل هنا.</p>
       <TextSource text={text} setText={setText} placeholder={"مثال:\nأبغى شقة للإيجار في النرجس أو الياسمين بالرياض\nحدود 50 ألف، جوالي 0551234567"} />
-      {many.length >= 2 ? <BulkLeads found={many} leads={leads} onDone={onClose} /> : <>
+      {many.length >= 2 ? <BulkLeads found={many} leads={leads} onDone={onAdded} /> : <>
         {text.trim() && (
           <div className="mt-4 flex flex-wrap gap-1.5" data-lead-found>
             {chips.map(([k, v]) => (
@@ -643,7 +652,7 @@ function LeadTextImport({ leads, onClose, onUse }: { leads: Lead[]; onClose: () 
   );
 }
 
-function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]; onDone: () => void }) {
+function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]; onDone: (ids: string[]) => void }) {
   const { cid, user } = useSession();
   const [city, setCity] = useState("");
   const [off, setOff] = useState<Set<number>>(new Set());
@@ -668,15 +677,18 @@ function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]
     try {
       const b = writeBatch(db);
       const now = Date.now();
+      const ids: string[] = [];
       for (const r of chosen.slice(0, 400)) {
         const l = r.lead;
-        b.set(doc(collection(db, "companies", cid!, "leads")), {
+        const ref = doc(collection(db, "companies", cid!, "leads"));
+        ids.push(ref.id);
+        b.set(ref, {
           name: l.name || "عميل من واتساب", phone: r.phone, deal: l.deal, city: l.city, categories: l.categories, districts: l.districts,
           budgetMin: l.budgetMin, budgetMax: l.budgetMax, notes: r.text.replace(/\s+/g, " ").slice(0, 300), status: "new", createdAt: now, createdBy: user!.uid,
         });
       }
       await b.commit();
-      onDone();
+      onDone(ids);
     } catch (e) {
       setErr(errorText(e));
       setBusy(false);
@@ -718,7 +730,7 @@ function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]
   );
 }
 
-function LeadForm({ lead, prefill, onClose }: { lead: WithId<LeadDoc> | null; prefill?: Partial<LeadFormState>; onClose: () => void }) {
+function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> | null; prefill?: Partial<LeadFormState>; onClose: () => void; onSaved?: (id: string) => void }) {
   const { cid, user } = useSession();
   const [f, setF] = useState(() => ({
     name: lead?.name ?? "", phone: lead ? `+${lead.phone}` : "", deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
@@ -742,7 +754,7 @@ function LeadForm({ lead, prefill, onClose }: { lead: WithId<LeadDoc> | null; pr
     setErr(null);
     try {
       if (lead) await updateDoc(doc(db, "companies", cid!, "leads", lead.id), data);
-      else await addDoc(collection(db, "companies", cid!, "leads"), { ...data, createdAt: Date.now(), createdBy: user!.uid });
+      else { const ref = await addDoc(collection(db, "companies", cid!, "leads"), { ...data, createdAt: Date.now(), createdBy: user!.uid }); onSaved?.(ref.id); }
       onClose();
     } catch (e) {
       setErr(errorText(e));
