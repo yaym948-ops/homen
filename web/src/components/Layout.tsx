@@ -67,6 +67,8 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
   const themeButton = <ThemeToggle />;
+  const sideTheme = <ThemeToggle className="rounded-xl bg-white/10 p-2.5 text-white ring-1 ring-white/20 transition hover:bg-white/20" />;
+  const SIDE = "sidebar bg-gradient-to-b from-brand-600 to-brand-700 text-white dark:from-[#0A3F3E] dark:to-[#072D2C]";
   const nav = (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, label, icon: Icon }) => (
@@ -77,13 +79,13 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             `group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              isActive ? "bg-ink-900 text-white shadow-[0_6px_16px_-8px_rgba(10,31,31,0.6)]" : "text-slate-600 hover:bg-sand-100 hover:text-ink-900"
+              isActive ? "bg-white text-brand-800 shadow-[0_8px_20px_-10px_rgba(4,40,39,0.55)] dark:bg-white/15 dark:text-white" : "text-white/85 hover:bg-white/10 hover:text-white"
             }`
           }
         >
           {({ isActive }) => (
             <>
-              <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-300" : "text-slate-400 group-hover:text-ink-700"}`} strokeWidth={1.8} />
+              <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-600 dark:text-brand-200" : "text-white/70 group-hover:text-white"}`} strokeWidth={1.8} />
               {label}
             </>
           )}
@@ -92,26 +94,26 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
     </nav>
   );
   const footer = (
-    <div className="rounded-2xl border border-slate-200/70 bg-gradient-to-b from-sand-50 to-sand-100 p-3 text-sm">
+    <div className="rounded-2xl border border-white/15 bg-white/10 p-3 text-sm">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-900 font-bold text-brand-300">{(who || "؟").trim().charAt(0)}</span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white font-bold text-brand-700 dark:text-white">{(who || "؟").trim().charAt(0)}</span>
         <span className="min-w-0">
-          <span className="block truncate font-semibold text-ink-900">{who}</span>
-          <span className="block truncate text-xs text-slate-500">{sub}</span>
+          <span className="block truncate font-semibold text-white">{who}</span>
+          <span className="block truncate text-xs text-white/70">{sub}</span>
         </span>
       </div>
-      <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold text-slate-500 hover:bg-white hover:text-red-600" onClick={logout}>
+      <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold text-white/80 hover:bg-white hover:text-red-600" onClick={logout}>
         <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
       </button>
     </div>
   );
   return (
     <div className="min-h-screen lg:flex">
-      <aside className="hidden w-[264px] shrink-0 flex-col justify-between border-l border-slate-200/70 bg-white/80 px-4 py-6 backdrop-blur lg:sticky lg:top-0 lg:flex lg:h-screen">
+      <aside className={`hidden w-[264px] shrink-0 flex-col justify-between px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
         <div className="space-y-8 overflow-y-auto">
-          <div className="border-b border-slate-100 px-2 pb-6">
-            <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" />{themeButton}</div>
-            {badge && <span className="mt-2 block w-fit rounded-full bg-saudi-50 px-2.5 py-0.5 text-[11px] font-semibold text-saudi-600">{badge}</span>}
+          <div className="border-b border-white/15 px-2 pb-6">
+            <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="onBrand" />{sideTheme}</div>
+            {badge && <span className="mt-2 block w-fit rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white">{badge}</span>}
           </div>
           {nav}
         </div>
@@ -124,11 +126,11 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col justify-between gap-6 overflow-y-auto bg-white p-4 shadow-2xl">
+          <div className={`absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col justify-between gap-6 overflow-y-auto p-4 shadow-2xl ${SIDE}`}>
             <div className="space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                <Logo size="text-xl" />
-                <button className="btn-ghost px-2.5" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
+              <div className="flex items-center justify-between border-b border-white/15 pb-4">
+                <Logo size="text-xl" tone="onBrand" />
+                <button className="rounded-xl bg-white/10 p-2.5 text-white ring-1 ring-white/20 hover:bg-white/20" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
               </div>
               {nav}
             </div>

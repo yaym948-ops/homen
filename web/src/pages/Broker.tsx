@@ -1,8 +1,9 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, limit, orderBy, updateDoc } from "firebase/firestore";
-import { BarChart3, CheckCircle2, Coins, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
+import { BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
+import { PARSED_LABELS, parseAdText, type ParsedAd } from "../../../functions/src/core/adparse";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
   COMMISSION_DEFAULTS,
@@ -132,6 +133,8 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
+  const [fromText, setFromText] = useState(false);
+  const [prefill, setPrefill] = useState<Partial<ListingFormState> | undefined>(undefined);
   const [show, setShow] = useState<"active" | "closed">("active");
   const rows = listings.filter((l) => l.status === show);
   async function remove(l: WithId<Listing>) {
@@ -149,7 +152,10 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
             </button>
           ))}
         </div>
-        <button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> عرض جديد</button>
+        <div className="flex flex-wrap gap-2">
+          <button className="btn-ghost" onClick={() => setFromText(true)}><FileText className="h-4 w-4" /> من نص إعلان</button>
+          <button className="btn-primary" onClick={() => { setPrefill(undefined); setEdit("new"); }}><Plus className="h-4 w-4" /> عرض جديد</button>
+        </div>
       </div>
       {!loading && rows.length === 0 ? (
         <Empty>{show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
@@ -188,7 +194,8 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
           ))}
         </div>
       )}
-      {edit && <ListingForm listing={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
+      {fromText && <AdTextImport onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} />}
     </>
   );
@@ -196,12 +203,84 @@ function Listings({ listings, leads, loading, startNew, onAd, onLeads }: { listi
 
 const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "" };
 
-function ListingForm({ listing, onClose }: { listing: WithId<Listing> | null; onClose: () => void }) {
+type ListingFormState = typeof emptyForm;
+
+/** Parsed ad → form strings. */
+function parsedToForm(p: ParsedAd): Partial<ListingFormState> {
+  const out: Partial<ListingFormState> = {};
+  if (p.deal) out.deal = p.deal;
+  for (const k of ["category", "city", "district", "features", "contactPhone", "adLicense"] as const) if (p[k]) out[k] = p[k]!;
+  if (p.price) out.price = String(p.price / 100);
+  for (const k of ["areaSqm", "rooms", "baths"] as const) if (p[k]) out[k] = String(p[k]);
+  return out;
+}
+
+function AdTextImport({ onClose, onUse }: { onClose: () => void; onUse: (p: Partial<ListingFormState>) => void }) {
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [drag, setDrag] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const parsed = useMemo(() => parseAdText(text), [text]);
+  const found = (Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).filter((k) => parsed[k] != null);
+  const show = (k: keyof ParsedAd) => {
+    const v = parsed[k]!;
+    if (k === "deal") return dealLabel(v as ListingDeal);
+    if (k === "price") return `${riyalText(v as number)} ريال`;
+    if (k === "areaSqm") return `${v} م²`;
+    if (k === "features") return `${String(v).split("\n").length} ميزة`;
+    return String(v);
+  };
+  async function readFile(file?: File | null) {
+    if (!file) return;
+    if (file.size > 200_000 || !(/^text\//.test(file.type) || /\.txt$/i.test(file.name))) return setNote("ارفع ملفاً نصياً (.txt) صغيراً");
+    setNote(null);
+    setText(await file.text());
+  }
+  async function paste() {
+    try { setText(await navigator.clipboard.readText()); setNote(null); } catch { setNote("لم يسمح المتصفح بالقراءة من الحافظة؛ الصق النص بنفسك (Ctrl+V)."); }
+  }
+  return (
+    <Modal open title="عرض من نص إعلان" onClose={onClose} wide>
+      <p className="text-sm text-slate-500">الصق نص إعلان من واتساب أو X أو حراج، أو ارفع ملف نص، ونستخرج منه الصفقة والنوع والحي والسعر والمساحة والجوال والترخيص. تراجع الحقول قبل الحفظ.</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={paste}><ClipboardPaste className="h-4 w-4" /> لصق من الحافظة</button>
+        <button type="button" className="btn-ghost px-3 py-2 text-sm" onClick={() => fileRef.current?.click()}><Upload className="h-4 w-4" /> رفع ملف نص</button>
+        <input ref={fileRef} type="file" accept=".txt,text/plain" className="hidden" data-ad-file onChange={(e) => { readFile(e.target.files?.[0]); e.target.value = ""; }} />
+      </div>
+      <textarea
+        className={`input mt-3 min-h-[200px] leading-7 ${drag ? "ring-2 ring-brand-400" : ""}`}
+        placeholder={"مثال:\nفيلا للبيع في حي الملقا بالرياض\nالمساحة 400 م² · 5 غرف · 6 دورات مياه\nالسعر 2,500,000 ريال\nللتواصل 0551234567"}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+        onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); readFile(e.dataTransfer.files?.[0]); }}
+        data-ad-text
+      />
+      {note && <p className="mt-2 text-xs text-amber-700">{note}</p>}
+      {text.trim() && (
+        <div className="mt-4" data-ad-found>
+          <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.length} من ${Object.keys(PARSED_LABELS).length} حقول` : "لم نجد بيانات عقار في النص"}</div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {(Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).map((k) => (
+              <span key={k} className={`rounded-full px-2.5 py-1 text-xs ${parsed[k] != null ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>
+                {PARSED_LABELS[k]}{parsed[k] != null && <>: {k === "contactPhone" || k === "adLicense" ? <span className="num">{show(k)}</span> : show(k)}</>}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse(parsedToForm(parsed))}>متابعة لتعبئة العرض</button>
+    </Modal>
+  );
+}
+
+function ListingForm({ listing, prefill, onClose }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void }) {
   const { cid, user, profile } = useSession();
   const [f, setF] = useState(() =>
     listing
       ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "" }
-      : { ...emptyForm, contactPhone: "" },
+      : { ...emptyForm, contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

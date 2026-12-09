@@ -3,13 +3,15 @@
  * Mark: a rectangular Najdi doorway in Saudi green, crowned with three pointed crenellations
  * (شرفات), under a turquoise double roof line echoing the layered rooflines of Najdi buildings.
  * Wordmark: "home" in turquoise + a drawn capital "N" in Saudi green, always LTR. No rounded arch: it is too close to other brands' marks.
- * `tone="light"` is for dark backgrounds.
+ * `tone="light"` is for dark backgrounds; `tone="onBrand"` for the turquoise sidebar.
  */
-type Tone = "color" | "light";
+type Tone = "color" | "light" | "onBrand";
 
 const C = {
   color: { roof: "#19B3AE", door: "#006C35", home: "text-brand-500", n: "text-saudi-500" },
   light: { roof: "#3CC6C1", door: "#5DBB87", home: "text-brand-300", n: "text-saudi-300" },
+  /** On the turquoise sidebar: white roof and "home", deep Saudi green door and N. */
+  onBrand: { roof: "#FFFFFF", door: "var(--logo-door, #00391C)", home: "text-white", n: "text-[color:var(--logo-door,#00391C)]" },
 };
 
 export function Mark({ className = "h-10 w-10", tone = "color" }: { className?: string; tone?: Tone }) {

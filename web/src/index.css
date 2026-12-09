@@ -76,3 +76,8 @@
   main { padding: 0 !important; }
   .card, section { break-inside: avoid; box-shadow: none !important; }
 }
+
+/* Turquoise sidebar: the logo door / N go deep green on turquoise, light green on the dark teal. */
+.sidebar { --logo-door: #00391C; }
+.dark .sidebar { --logo-door: #5DBB87; }
+.dark .sidebar .bg-white { background-color: rgb(255 255 255 / 0.14); }
