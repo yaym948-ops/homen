@@ -171,7 +171,7 @@ export function HostShell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <aside className="najdi relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <div className="pointer-events-none absolute -bottom-24 -left-24 opacity-[0.07]"><Mark className="h-[520px] w-[520px]" tone="light" /></div>
+        <div className="pointer-events-none absolute -bottom-24 -left-24 opacity-[0.07]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
         <div className="flex items-center gap-3"><Logo size="text-4xl" tone="light" /><HostingTag light /></div>
         <div className="relative max-w-md">
           <span className="text-sm font-semibold text-saudi-300">للإيجار القصير</span>

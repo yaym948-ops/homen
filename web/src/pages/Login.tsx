@@ -140,7 +140,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <main className="relative flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
         <ThemeToggle className="absolute end-4 top-4 z-10 rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 max-lg:text-white/80 max-lg:hover:bg-white/10" />
         <div className="najdi relative w-full overflow-hidden rounded-b-[2rem] bg-ink-900 px-6 pb-10 pt-12 lg:hidden">
-          <Logo size="text-3xl" tone="light" />
+          <Logo size="text-3xl" tone="light" ar />
           <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>، والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</p>
         </div>
         <div className="w-full max-w-sm px-5 py-10 lg:px-0 lg:py-0">
@@ -152,8 +152,8 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <aside className="najdi relative hidden overflow-hidden bg-ink-900 lg:flex lg:flex-col lg:justify-between lg:p-14">
-        <div className="pointer-events-none absolute -bottom-24 -left-24 opacity-[0.07]"><Mark className="h-[520px] w-[520px]" tone="light" /></div>
-        <Logo size="text-4xl" tone="light" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 opacity-[0.07]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
+        <Logo size="text-4xl" tone="light" ar />
         <div className="relative max-w-md">
           <span className="text-sm font-semibold text-saudi-300">منصة إدارة الأملاك</span>
           <h2 className="mt-3 text-4xl font-bold leading-[1.3] text-white">أملاكك تُدار <span className="text-brand-300">بهدوء</span>،<br />والتحصيل يجري <span className="text-saudi-300">في وقته</span>.</h2>

@@ -114,7 +114,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
     <div className="min-h-screen lg:flex">
       <aside className={`hidden w-[264px] shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
         <div className="logo-panel bg-white px-6 pb-5 pt-6 shadow-[0_6px_18px_-12px_rgba(4,40,39,0.45)]">
-          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" />{themeButton}</div>
+          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" ar />{themeButton}</div>
           {badge && <span className="mt-2 block w-fit rounded-full bg-saudi-50 px-2.5 py-0.5 text-[11px] font-semibold text-saudi-600">{badge}</span>}
         </div>
         <div className="flex min-h-0 flex-1 flex-col justify-between gap-6 px-4 py-6">
@@ -134,7 +134,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
           <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
           <div className={`absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col overflow-y-auto shadow-2xl ${SIDE}`}>
             <div className="logo-panel flex items-center justify-between bg-white px-4 py-4">
-              <Logo size="text-xl" />
+              <Logo size="text-xl" ar />
               <button className="btn-ghost px-2.5" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
             </div>
             <div className="flex flex-1 flex-col justify-between gap-6 p-4">

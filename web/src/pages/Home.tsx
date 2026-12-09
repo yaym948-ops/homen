@@ -38,7 +38,7 @@ export function Home() {
     <div className="min-h-screen bg-white">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8">
-          <Logo size="text-2xl" />
+          <Logo size="text-2xl" ar />
           <nav className="flex items-center gap-2 text-sm">
             <a href="#pm" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">إدارة الأملاك</a>
             <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 sm:block">الأسعار</a>
@@ -50,7 +50,7 @@ export function Home() {
       </header>
 
       <section className="najdi relative overflow-hidden bg-ink-900">
-        <div className="pointer-events-none absolute -bottom-32 -left-24 opacity-[0.06]"><Mark className="h-[560px] w-[560px]" tone="light" /></div>
+        <div className="pointer-events-none absolute -bottom-32 -left-24 opacity-[0.06]"><Mark className="h-[560px] w-[560px]" tone="light" variant="line" /></div>
         <div className="relative mx-auto max-w-6xl px-4 py-20 sm:px-8 sm:py-28">
           <span className="text-sm font-semibold text-saudi-300">منصة سعودية لإدارة الأملاك والإيجار القصير</span>
           <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-[1.3] text-white sm:text-5xl">
