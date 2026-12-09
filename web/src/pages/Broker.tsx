@@ -694,18 +694,24 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
             const matches = (multi ? focusList : listings).filter((l) => matchesLead(l, lead));
             const expanded = openId === lead.id || !!focus || ((!!added || multi) && openId !== `-${lead.id}`);
             return (
-              <article key={lead.id} className="card">
+              <article key={lead.id} className={`card relative overflow-hidden ${lead.status === "closed" ? "opacity-80" : ""}`} data-lead>
+                <span className={`absolute inset-y-0 start-0 w-1 ${lead.status === "closed" ? "bg-slate-300" : needsFollowUp(lead, now) ? "bg-amber-400" : lead.deal === "sale" ? "bg-brand-400" : "bg-saudi-300"}`} aria-hidden="true" />
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0">
+                  <div className="flex min-w-0 flex-1 items-start gap-3 max-sm:basis-full">
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${lead.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
+                  <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold">{lead.name}</h3>
                       <Badge tone={LEAD_STATUS[lead.status].tone}>{LEAD_STATUS[lead.status].label}</Badge>
                     </div>
                     <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
-                    <p className="mt-2 text-sm text-slate-600">
-                      يريد {lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} {dealLabel(lead.deal)} في {lead.districts.length ? lead.districts.join("، ") : "أي حي"} · {lead.city} · <span className="num">{budgetText(lead)}</span>
-                    </p>
-                    {lead.notes && <p className="mt-1 text-xs text-slate-400">{lead.notes}</p>}
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs" data-wants aria-label={`يريد ${lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} ${dealLabel(lead.deal)} في ${lead.districts.length ? lead.districts.join("، ") : "أي حي"}`}>
+                      <span className={`inline-flex items-center rounded-lg px-2 py-1 font-semibold ${lead.deal === "sale" ? "bg-brand-50 text-brand-800" : "bg-saudi-50 text-saudi-700"}`}>{dealLabel(lead.deal)}</span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600">{(() => { const I = CATEGORY_ICON[lead.categories[0]] ?? Building; return <I className="h-3.5 w-3.5 text-slate-400" />; })()}{lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"}</span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><MapPin className="h-3.5 w-3.5 text-slate-400" />{lead.districts.length ? lead.districts.join("، ") : "أي حي"} · {lead.city}</span>
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><Coins className="h-3.5 w-3.5 text-slate-400" /><span className="num">{budgetText(lead)}</span></span>
+                    </div>
+                    {lead.notes && <p className="mt-2 rounded-lg bg-sand-50 px-2.5 py-1.5 text-xs text-slate-500">{lead.notes}</p>}
                     {lead.status !== "closed" && (() => {
                       const d = daysSinceContact(lead, now);
                       const late = needsFollowUp(lead, now);
@@ -719,9 +725,10 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                       );
                     })()}
                   </div>
-                  <div className="flex items-center gap-1">
+                  </div>
+                  <div className="flex items-center gap-1 max-sm:w-full max-sm:border-t max-sm:border-slate-100 max-sm:pt-3">
                     {focus ? <SendLink lead={lead} listing={focus} /> : (
-                      <button className={`rounded-full px-3 py-1 text-xs font-semibold ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added || multi ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
+                      <button className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition max-sm:me-auto ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added || multi ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
                         <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
@@ -730,10 +737,13 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                   </div>
                 </div>
                 {!focus && expanded && matches.length > 0 && (
-                  <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100">
+                  <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100" data-matches>
                     {matches.map((l) => (
                       <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
-                        <span>{l.category} في {l.district} · <Money h={l.price} />{l.deal === "rent" && <span className="text-slate-400"> سنوياً</span>}</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                          {l.thumb ? <img src={l.thumb} alt="" className="h-10 w-12 shrink-0 rounded-lg object-cover" /> : (() => { const I = CATEGORY_ICON[l.category] ?? Building; return <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-lg text-white bg-gradient-to-br ${l.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`}><I className="h-5 w-5" strokeWidth={1.6} /></span>; })()}
+                          <span>{l.category} في {l.district} · <Money h={l.price} />{l.deal === "rent" && <span className="text-slate-400"> سنوياً</span>}</span>
+                        </span>
                         <SendLink lead={lead} listing={l} />
                       </li>
                     ))}
