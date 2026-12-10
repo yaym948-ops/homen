@@ -1,6 +1,7 @@
 import { addDoc, collection, doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
+import { BedDouble, Building2, DoorOpen, Home, KeyRound, MapPin, Percent, Ruler, Search } from "lucide-react";
 import { RemindButton } from "../components/RemindButton";
 import { db, errorText } from "../lib/firebase";
 import { INSTALLMENT_STATUS, canAddUnits, todayRiyadh, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
@@ -8,11 +9,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
-const STATUS: Record<UnitStatus, { label: string; tone: string }> = {
-  vacant: { label: "شاغرة", tone: "bg-slate-100 text-slate-600" },
-  rented: { label: "مؤجرة", tone: "bg-saudi-100 text-saudi-700" },
-  maintenance: { label: "صيانة", tone: "bg-amber-100 text-amber-800" },
-  cleaning: { label: "تنظيف", tone: "bg-brand-100 text-brand-800" },
+const STATUS: Record<UnitStatus, { label: string; tone: string; bar: string }> = {
+  vacant: { label: "شاغرة", tone: "bg-slate-100 text-slate-600", bar: "bg-slate-300" },
+  rented: { label: "مؤجرة", tone: "bg-saudi-100 text-saudi-700", bar: "bg-saudi-500" },
+  maintenance: { label: "صيانة", tone: "bg-amber-100 text-amber-800", bar: "bg-amber-400" },
+  cleaning: { label: "تنظيف", tone: "bg-brand-100 text-brand-800", bar: "bg-brand-400" },
 };
 
 /** This month's collection for one property: paid / due so far; opens who paid and who has not. */
@@ -89,6 +90,13 @@ export function Units() {
   const today = todayRiyadh();
   const { rows: monthDue } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", today.slice(0, 8) + "01"), where("dueDate", "<=", today)], [today]);
 
+  const [q, setQ] = useState("");
+  const rented = units.filter((u) => u.status === "rented").length;
+  const vacant = units.filter((u) => u.status === "vacant").length;
+  const occ = units.length ? Math.round((rented / units.length) * 100) : 0;
+  const term = q.trim();
+  const shown = properties.filter((p) => !term || [p.name, p.city, p.district].some((v) => v?.includes(term)) || units.some((u) => u.propertyId === p.id && u.name.includes(term)));
+
   return (
     <div>
       <PageHeader
@@ -97,49 +105,88 @@ export function Units() {
         actions={<button className="btn-primary" onClick={() => setPropOpen(true)}>+ عقار جديد</button>}
       />
       {!loading && properties.length === 0 && <Empty>ابدأ بإضافة أول عقار، ثم أضف وحداته.</Empty>}
+      {properties.length > 0 && (
+        <>
+          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-unit-stats>
+            <Stat label="العقارات" value={<span className="num">{properties.length}</span>} icon={Building2} />
+            <Stat label="الوحدات" value={<span className="num">{units.length}</span>} icon={DoorOpen} accent="slate" />
+            <Stat label="نسبة الإشغال" value={<span className="num">{occ}%</span>} tone="text-saudi-700" hint={`${rented} مؤجرة`} icon={Percent} accent="saudi" />
+            <Stat label="شاغرة" value={<span className="num">{vacant}</span>} tone={vacant ? "text-amber-700" : "text-slate-900"} hint={vacant ? "جاهزة للتأجير" : "لا توجد وحدات شاغرة"} icon={KeyRound} accent="amber" />
+          </div>
+          {properties.length > 1 && (
+            <label className="relative mb-5 block max-w-sm">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input className="input ps-9" placeholder="ابحث باسم العقار أو الحي أو الوحدة" value={q} onChange={(e) => setQ(e.target.value)} data-unit-search />
+            </label>
+          )}
+        </>
+      )}
       <div className="space-y-5">
-        {properties.map((p) => {
+        {properties.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500">لا نتائج مطابقة.</p>}
+        {shown.map((p) => {
           const list = units.filter((u) => u.propertyId === p.id).sort((a, b) => a.name.localeCompare(b.name, "ar", { numeric: true }));
+          const counts = (Object.keys(STATUS) as UnitStatus[]).map((k) => [k, list.filter((u) => u.status === k).length] as const).filter(([, n]) => n > 0);
           return (
-            <section key={p.id} className="card">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-lg font-bold">{p.name}</h2>
-                  <p className="text-sm text-slate-500">{[p.city, p.district].filter(Boolean).join(" — ")}</p>
-                  {list.length > 0 && (
-                    <p className="mt-1 text-xs text-slate-500" data-summary>
-                      <span className="num">{list.length}</span> {list.length === 1 ? "وحدة" : list.length <= 10 ? "وحدات" : "وحدة"} · <span className="num">{list.filter((u) => u.status === "rented").length}</span> مؤجرة · <span className={list.some((u) => u.status === "vacant") ? "font-semibold text-amber-700" : ""}><span className="num">{list.filter((u) => u.status === "vacant").length}</span> شاغرة</span>
-                    </p>
-                  )}
+            <section key={p.id} className="card" data-property>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm" aria-hidden="true"><Building2 className="h-6 w-6" strokeWidth={1.8} /></span>
+                  <div className="min-w-0">
+                    <h2 className="truncate text-lg font-bold">{p.name}</h2>
+                    {(p.city || p.district) && <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[p.city, p.district].filter(Boolean).join(" — ")}</p>}
+                    {list.length > 0 && (
+                      <p className="mt-1 text-xs text-slate-500" data-summary>
+                        <span className="num">{list.length}</span> {list.length === 1 ? "وحدة" : list.length <= 10 ? "وحدات" : "وحدة"} · <span className="num">{list.filter((u) => u.status === "rented").length}</span> مؤجرة · <span className={list.some((u) => u.status === "vacant") ? "font-semibold text-amber-700" : ""}><span className="num">{list.filter((u) => u.status === "vacant").length}</span> شاغرة</span>
+                      </p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex items-center gap-3">
                   <PropertyCollection name={p.name} due={monthDue.filter((i) => list.some((u) => u.id === i.unitId))} />
                   <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
                 </div>
               </div>
+              {list.length > 0 && (
+                <div className="mb-4" data-occupancy>
+                  <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100">
+                    {counts.map(([k, n]) => <span key={k} className={STATUS[k].bar} style={{ width: `${(n / list.length) * 100}%` }} title={`${STATUS[k].label}: ${n}`} />)}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                    {counts.map(([k, n]) => <span key={k} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${STATUS[k].bar}`} aria-hidden="true" />{STATUS[k].label} <span className="num">{n}</span></span>)}
+                  </div>
+                </div>
+              )}
               {list.length === 0 ? (
-                <p className="text-sm text-slate-400">لا توجد وحدات بعد.</p>
+                <button type="button" onClick={() => setUnitFor(p.id)} className="w-full rounded-2xl border-2 border-dashed border-slate-200 py-6 text-sm text-slate-400 transition hover:border-brand-300 hover:text-brand-700">لا توجد وحدات بعد — أضف أول وحدة</button>
               ) : (
-                <ul className="divide-y divide-slate-100" data-units>
+                <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-units>
                   {list.map((u) => (
-                    <li key={u.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-                      <div className="min-w-0 flex-1">
-                        <div className="font-semibold">{u.name}</div>
-                        {(u.areaSqm || u.bedrooms || u.mode === "short") && (
-                          <div className="text-xs text-slate-400">{[u.mode === "short" ? "إيجار قصير" : "", u.areaSqm ? `${u.areaSqm} م²` : "", u.bedrooms ? `${u.bedrooms} غرف` : ""].filter(Boolean).join(" · ")}</div>
-                        )}
+                    <li key={u.id} className="relative overflow-hidden rounded-2xl bg-slate-50/70 p-4 ring-1 ring-slate-200/70" data-unit>
+                      <span className={`absolute inset-y-0 start-0 w-1 ${STATUS[u.status].bar}`} aria-hidden="true" />
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Home className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+                          <div className="truncate font-semibold">{u.name}</div>
+                        </div>
+                        <select
+                          className={`shrink-0 rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
+                          value={u.status}
+                          onChange={(e) => updateDoc(doc(db, "companies", cid, "units", u.id), { status: e.target.value })}
+                          aria-label={`حالة ${u.name}`}
+                        >
+                          {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+                        </select>
                       </div>
-                      {u.status === "vacant" && u.mode !== "short" && (
-                        <Link to={`/contracts?new=1&unit=${u.id}`} className="text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
+                      {(u.areaSqm || u.bedrooms || u.mode === "short") && (
+                        <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-600" data-unit-specs>
+                          {u.mode === "short" && <span className="rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200">إيجار قصير</span>}
+                          {u.areaSqm ? <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200"><Ruler className="h-3 w-3" aria-hidden="true" /><span className="num">{u.areaSqm}</span> م²</span> : null}
+                          {u.bedrooms ? <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200"><BedDouble className="h-3 w-3" aria-hidden="true" /><span className="num">{u.bedrooms}</span> غرف</span> : null}
+                        </div>
                       )}
-                      <select
-                        className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
-                        value={u.status}
-                        onChange={(e) => updateDoc(doc(db, "companies", cid, "units", u.id), { status: e.target.value })}
-                        aria-label={`حالة ${u.name}`}
-                      >
-                        {Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-                      </select>
+                      {u.status === "vacant" && u.mode !== "short" && (
+                        <Link to={`/contracts?new=1&unit=${u.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
+                      )}
                     </li>
                   ))}
                 </ul>
