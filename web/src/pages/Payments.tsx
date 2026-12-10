@@ -5,9 +5,10 @@ import { Link, useSearchParams } from "react-router-dom";
 import { InvoiceButton } from "../components/Invoice";
 import { PaymentClaims } from "../components/PaymentClaims";
 import { BankReconcileButton } from "../components/BankReconcile";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
+import { AlertTriangle, CheckCircle2, Clock, Gavel, Wallet } from "lucide-react";
 import { call, db, errorText } from "../lib/firebase";
-import { INSTALLMENT_STATUS, addDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus, phoneText } from "../lib/format";
+import { INSTALLMENT_STATUS, addDays, diffDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
@@ -32,6 +33,13 @@ export function Payments() {
   // Counts on the tabs that need action, from one query of everything unpaid and due.
   const { rows: unpaid } = useCompanyCollection<Installment>("installments", [where("status", "in", FILTERS[0].statuses)]);
   const counts: Record<string, number> = Object.fromEntries(FILTERS.slice(0, 3).map((x) => [x.key, unpaid.filter((i) => x.statuses.includes(i.status)).length]));
+  const today = todayRiyadh();
+  const monthStart = today.slice(0, 8) + "01";
+  const { rows: paidMonth } = useCompanyCollection<Installment>("installments", [where("status", "==", "paid"), where("dueDate", ">=", monthStart), orderBy("dueDate")]);
+  const collected = paidMonth.filter((i) => i.paidAt && new Date(i.paidAt) >= new Date(monthStart)).reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
+  const sum = (l: Installment[]) => l.reduce((a, i) => a + i.amount, 0);
+  const lateRows = unpaid.filter((i) => i.status === "late" || i.status === "warned");
+  const execRows = unpaid.filter((i) => i.status === "execution");
   const [pay, setPay] = useState<WithId<Installment> | null>(null);
   const [running, setRunning] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -58,6 +66,12 @@ export function Payments() {
         subtitle="التذكير يُرسل تلقائياً كل يوم الساعة 9 صباحاً"
         actions={<div className="flex flex-wrap gap-2">{staff && <BankReconcileButton />}<button className="btn-ghost" onClick={runNow}>تشغيل التذكير الآن</button></div>}
       />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-payment-stats>
+        <Stat label="غير مسددة" icon={Clock} value={<Money h={sum(unpaid)} />} hint={`${unpaid.length} دفعة`} />
+        <Stat label="متأخرة" icon={AlertTriangle} accent={lateRows.length ? "amber" : "slate"} value={<Money h={sum(lateRows)} />} tone={lateRows.length ? "text-amber-700" : "text-slate-900"} hint={`${lateRows.length} دفعة`} />
+        <Stat label="جاهزة لطلب التنفيذ" icon={Gavel} accent={execRows.length ? "red" : "slate"} value={<span className="num">{execRows.length}</span>} tone={execRows.length ? "text-red-700" : "text-slate-900"} hint="انتهت مهلة الإنذار" />
+        <Stat label="محصّل هذا الشهر" icon={Wallet} accent="saudi" value={<Money h={collected} />} tone="text-saudi-600" />
+      </div>
       {running && <p className="mb-3 text-sm text-brand-700">{running}</p>}
       {staff && <PaymentClaims />}
       <ErrorNote text={err} />
@@ -82,14 +96,9 @@ export function Payments() {
       {!loading && rows.length === 0 ? (
         <Empty>لا توجد دفعات هنا.</Empty>
       ) : (
-        <div className="card overflow-x-auto p-0">
-          <table className="stack w-full">
-            <thead><tr><th className="th">المستأجر</th><th className="th">الوحدة</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th"></th></tr></thead>
-            <tbody>
-              {rows.map((i) => <Row key={i.id} i={i} onPay={() => setPay(i)} />)}
-            </tbody>
-          </table>
-        </div>
+        <ul className="space-y-3" data-payments>
+          {rows.map((i) => <Row key={i.id} i={i} today={today} onPay={() => setPay(i)} />)}
+        </ul>
       )}
       </>}
       <PayModal inst={pay} onClose={() => setPay(null)} />
@@ -103,7 +112,16 @@ function PendingExtCount({ active }: { active: boolean }) {
   return <span className={`num rounded-full px-1.5 text-xs ${active ? "bg-white/25" : "bg-amber-100 text-amber-800"}`}>{rows.length}</span>;
 }
 
-function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
+const TONE: Record<InstallmentStatus, string> = {
+  upcoming: "from-slate-300 to-slate-400",
+  due: "from-brand-400 to-brand-600",
+  late: "from-amber-400 to-amber-500",
+  warned: "from-orange-400 to-orange-500",
+  execution: "from-red-400 to-red-600",
+  paid: "from-saudi-300 to-saudi-500",
+};
+
+function Row({ i, today, onPay }: { i: WithId<Installment>; today: string; onPay: () => void }) {
   const [busy, setBusy] = useState(false);
   async function approve() {
     if (!confirm("إرسال الإنذار النهائي للمستأجر عبر الواتساب؟")) return;
@@ -117,28 +135,41 @@ function Row({ i, onPay }: { i: WithId<Installment>; onPay: () => void }) {
     }
   }
   const wa = `https://wa.me/${i.tenantPhone}`;
+  const due = i.extendedUntil || i.dueDate;
+  const d = diffDays(today, due);
+  const when = i.status === "paid" ? (i.paidAt ? <>سُدّدت <span className="num">{new Date(i.paidAt).toLocaleDateString("en-CA")}</span></> : "مسددة")
+    : d < 0 ? <>متأخرة <span className="num">{-d}</span> {-d === 1 ? "يوم" : -d === 2 ? "يومين" : "يوماً"}</> : d === 0 ? "تستحق اليوم" : <>بعد <span className="num">{d}</span> {d === 1 ? "يوم" : "يوماً"}</>;
   return (
-    <tr className="hover:bg-slate-50">
-      <td className="td"><Link className="font-semibold text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link><a href={wa} target="_blank" rel="noreferrer" className="num block text-xs text-slate-400 hover:text-brand-700">{phoneText(i.tenantPhone)}</a></td>
-      <td className="td" data-label="الوحدة">{i.unitName}<div className="text-xs text-slate-400">الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></div></td>
-      <td className="td" data-label="الاستحقاق"><span className="num">{i.dueDate}</span>{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى <span className="num">{i.extendedUntil}</span></div>}</td>
-      <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
-      <td className="td" data-label="الحالة">
+    <li className="card flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-5" data-payment>
+      <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
+        <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${TONE[i.status]}`} aria-hidden="true">{i.status === "paid" ? <CheckCircle2 className="h-5 w-5" /> : i.tenantName.trim().charAt(0) || "؟"}</span>
+        <div className="min-w-0">
+          <Link className="block truncate font-bold text-ink-900 hover:text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link>
+          <div className="truncate text-xs text-slate-500"><a href={wa} target="_blank" rel="noreferrer" className="num hover:text-brand-700">{phoneText(i.tenantPhone)}</a> · {i.unitName} · الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></div>
+        </div>
+      </div>
+      <div className="min-w-[8rem]">
+        <div className="text-xs text-slate-500">الاستحقاق <span className="num">{i.dueDate}</span></div>
+        <div className={`mt-0.5 text-sm font-semibold ${i.status === "paid" ? "text-saudi-600" : d < 0 ? "text-amber-700" : "text-slate-700"}`}>{when}</div>
+        {i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى <span className="num">{i.extendedUntil}</span></div>}
+      </div>
+      <div className="min-w-[6rem]">
+        <div className="text-lg font-bold"><Money h={i.status === "paid" ? i.paidAmount ?? i.amount : i.amount} /></div>
         <Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>
-        {i.extensionPending && <div className="mt-1 text-xs text-amber-700">طلب مهلة بانتظار ردك</div>}
-        {i.claimPending && i.status !== "paid" && <div className="mt-1 text-xs text-brand-700">إيصال تحويل بانتظار التأكيد</div>}
-      </td>
-      <td className="td whitespace-nowrap text-end">
-        {i.warningPending && <button className="me-3 text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}
-        {i.status !== "paid" && <span className="me-3"><RemindButton inst={i} /></span>}
-        <span className="me-3"><InvoiceButton inst={i} /></span>
-        {i.status !== "paid" ? (
-          <button className="text-sm font-semibold text-saudi-600" onClick={onPay}>تسجيل سداد</button>
-        ) : (
-          <span className="num text-xs text-slate-400">{i.paidAt ? new Date(i.paidAt).toLocaleDateString("en-CA") : ""}</span>
-        )}
-      </td>
-    </tr>
+      </div>
+      {(i.extensionPending || (i.claimPending && i.status !== "paid")) && (
+        <div className="basis-full space-y-1 text-xs">
+          {i.extensionPending && <div className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-800">طلب مهلة بانتظار ردك</div>}
+          {i.claimPending && i.status !== "paid" && <div className="rounded-lg bg-brand-50 px-2.5 py-1.5 text-brand-800">إيصال تحويل بانتظار التأكيد</div>}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-3 max-sm:basis-full max-sm:border-t max-sm:border-slate-100 max-sm:pt-3 sm:ms-auto">
+        {i.warningPending && <button className="text-sm font-semibold text-red-700" disabled={busy} onClick={approve}>اعتماد الإنذار</button>}
+        {i.status !== "paid" && <RemindButton inst={i} />}
+        <InvoiceButton inst={i} />
+        {i.status !== "paid" && <button className="btn-saudi px-3 py-1.5 text-sm max-sm:ms-auto" onClick={onPay}>تسجيل سداد</button>}
+      </div>
+    </li>
   );
 }
 

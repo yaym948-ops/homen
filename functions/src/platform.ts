@@ -5,6 +5,7 @@ import { auth, companyRef, db, requirePlatformAdmin, str } from "./admin";
 import { normalizePhone } from "./core/messages";
 import { DEFAULT_REMINDERS, type Company, type PlatformAdmin } from "./core/types";
 import { trialFor } from "./core/subscription";
+import { appUrl, ltr, mailPlatformAdmins } from "./mail";
 import { todayRiyadh } from "./core/dates";
 import { createMember, email, password } from "./company";
 import { clearConfigCache, configRef, getConfig, graph, statusRef, type WhatsAppConfig, type WhatsAppStatus } from "./whatsapp";
@@ -150,6 +151,20 @@ export const signUpCompany = onCall(async (req) => {
     await Promise.all([ref.delete().catch(() => undefined), auth.deleteUser(user.uid).catch(() => undefined)]);
     throw e;
   }
+  // Tell the system admins; a failed email never fails the sign-up.
+  await mailPlatformAdmins(
+    `شركة جديدة سجّلت بنفسها: ${name}`,
+    "تسجيل شركة جديدة (تجربة مجانية)",
+    [
+      ["الشركة", name],
+      ["المدير", adminName],
+      ["الجوال", ltr(`0${phone.slice(3)}`)],
+      ["البريد", ltr(mail)],
+      ["نهاية التجربة", ltr(company.subscription!.end)],
+    ],
+    { companyId: ref.id, kind: "signup" },
+    `تجدها في <a href="${appUrl()}/admin">إدارة النظام ← الشركات</a> بعلامة «تسجيل ذاتي».`,
+  ).catch(() => undefined);
   return { companyId: ref.id };
 });
 
