@@ -6,6 +6,7 @@ import { Badge, Empty, ErrorNote, Field, Modal, PageHeader, Stat } from "../comp
 import { call, db, errorText } from "../lib/firebase";
 import { ROLE_LABEL, SUB_STATE_LABEL, daysLeft, normalizePhone, subState, todayRiyadh, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
 import { STATE_TONE } from "./Subscription";
+import { ExportButton, QuickExtend } from "../components/CompanyTools";
 
 export type CompanyRow = Company & { id: string };
 type Member = UserProfile & { id: string };
@@ -63,7 +64,7 @@ export function AdminCompanies() {
       <PageHeader
         title="الشركات"
         subtitle="شركات إدارة الأملاك المشتركة في homen. كل شركة تُنشأ مع حساب مديرها (بريد وكلمة مرور)."
-        actions={<button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> شركة جديدة</button>}
+        actions={<><ExportButton rows={rows ? list : null} /><button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> شركة جديدة</button></>}
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-company-stats>
         <Stat label="كل الشركات" icon={Building2} value={<span className="num">{rows?.length ?? "…"}</span>} hint={rows ? `${active} فعّالة` : undefined} />
@@ -118,7 +119,7 @@ export function AdminCompanies() {
                     <td className="td num" data-label="الوحدات">{c.unitCount ?? 0}{c.subscription?.maxUnits ? <span className="text-xs text-slate-400"> / {c.subscription.maxUnits}</span> : null}</td>
                     <td className="td" data-label="رقم التواصل"><span className="num">{c.phone || "—"}</span></td>
                     <td className="td" data-label="منذ"><span className="num text-slate-500">{fmtDate(c.createdAt)}</span></td>
-                    <td className="td text-end"><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setEditing(c)} data-manage><Settings2 className="h-3.5 w-3.5" /> إدارة</button></td>
+                    <td className="td text-end"><div className="flex items-center justify-end gap-1"><QuickExtend row={c} /><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setEditing(c)} data-manage><Settings2 className="h-3.5 w-3.5" /> إدارة</button></div></td>
                   </tr>
                 );
               })}
