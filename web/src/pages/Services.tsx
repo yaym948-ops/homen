@@ -142,6 +142,7 @@ const KIND_LABEL: Record<string, string> = {
   sub_renewal: "تجديد اشتراك homeN",
   sub_ended: "انتهاء اشتراك homeN",
   rent_receipt: "إيصال سداد",
+  renewal_offer: "سؤال تجديد العقد",
   receipt_rejected: "رفض إيصال",
   other: "أخرى",
 };

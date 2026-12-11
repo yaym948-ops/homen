@@ -92,6 +92,11 @@ export const TEMPLATES: Record<Exclude<MessageKind, "other">, TemplateDef> = {
     name: "homen_receipt_rejected",
     body: "نعتذر، لم نتمكن من اعتماد إيصال السداد للوحدة {{1}}، والسبب: {{2}}. للتواصل: {{3}}، شكراً لكم.",
   },
+  renewal_offer: {
+    name: "homen_renewal_offer",
+    body: "مرحباً {{1}}، ينتهي عقد إيجار الوحدة {{2}} بتاريخ {{3}}. هل ترغبون في تجديد العقد؟ اختاروا من الأزرار أدناه، وللتواصل: {{4}}. شكراً لكم.",
+    buttons: ["أرغب بالتجديد", "لا أرغب بالتجديد"],
+  },
   service_paid: {
     name: "homen_service_confirmed",
     body: "تم تأكيد طلب {{1}} للوحدة {{2}} بتاريخ {{3}}، بمبلغ {{4}} ريال. شكراً لكم.",
@@ -131,6 +136,19 @@ export function parseExtensionPayload(p: string): { companyId: string; installme
   const days = +m[3];
   if (days < 1 || days > 90) return null;
   return { companyId: m[1], installmentId: m[2], days };
+}
+
+/** Days before a contract ends when the tenant is asked about renewing. */
+export const RENEWAL_OFFER_DAYS = 30;
+
+/** Quick-reply payloads for the renewal question, in button order (yes, no). */
+export function renewalPayload(companyId: string, contractId: string, yes: boolean): string {
+  return `REN|${companyId}|${contractId}|${yes ? "Y" : "N"}`;
+}
+
+export function parseRenewalPayload(p: string): { companyId: string; contractId: string; yes: boolean } | null {
+  const m = /^REN\|([A-Za-z0-9_-]{1,64})\|([A-Za-z0-9_-]{1,64})\|([YN])$/.exec(p);
+  return m ? { companyId: m[1], contractId: m[2], yes: m[3] === "Y" } : null;
 }
 
 /** Normalizes Saudi phone numbers to 9665XXXXXXXX. Returns null if it cannot. */

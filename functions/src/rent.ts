@@ -5,7 +5,7 @@ import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { col, db, getCompany, requireMember, str } from "./admin";
 import { addDays, todayRiyadh, type ISODate } from "./core/dates";
-import { EXTENSION_OPTIONS, extensionPayload, parseExtensionPayload, rentParams } from "./core/messages";
+import { EXTENSION_OPTIONS, RENEWAL_OFFER_DAYS, extensionPayload, parseExtensionPayload, parseRenewalPayload, renewalPayload, rentParams } from "./core/messages";
 import { decide, effectiveDue, warningDeadline } from "./core/reminders";
 import { generateSchedule, sar } from "./core/schedule";
 import type { Company, Contract, ExtensionRequest, Installment } from "./core/types";
@@ -164,6 +164,36 @@ async function processInstallment(cid: string, company: Company, id: string, ins
   return d.stage;
 }
 
+/**
+ * Asks tenants whose contract ends within RENEWAL_OFFER_DAYS whether they want to renew: once per
+ * contract, and not when a renewal for the same unit already exists. Not sent: retried next run.
+ */
+async function renewalOffers(cid: string, company: Company, today: ISODate) {
+  const snap = await col(cid, "contracts").where("status", "==", "active").get();
+  const all = snap.docs.map((d) => ({ id: d.id, ...(d.data() as Contract) }));
+  let sent = 0;
+  for (const c of all) {
+    if (c.renewalAskedAt || c.endDate <= today || c.endDate > addDays(today, RENEWAL_OFFER_DAYS)) continue;
+    if (all.some((o) => o.id !== c.id && o.unitId === c.unitId && o.startDate > c.endDate)) continue;
+    try {
+      const r = await sendTemplate({
+        companyId: cid,
+        to: c.tenantPhone,
+        kind: "renewal_offer",
+        params: [c.tenantName, c.unitName, c.endDate, contactLine(company)],
+        buttonPayloads: [renewalPayload(cid, c.id, true), renewalPayload(cid, c.id, false)],
+      });
+      if (r.status === "sent") {
+        await col(cid, "contracts").doc(c.id).update({ renewalAskedAt: Date.now() });
+        sent++;
+      }
+    } catch (e) {
+      logger.error("Renewal offer failed", { cid, id: c.id, error: String(e) });
+    }
+  }
+  return sent;
+}
+
 async function runCompany(cid: string, today: ISODate) {
   const company = await getCompany(cid);
   const horizon = addDays(today, company.reminders.beforeDays + 1);
@@ -181,6 +211,8 @@ async function runCompany(cid: string, today: ISODate) {
       logger.error("Reminder failed", { cid, id: doc.id, error: String(e) });
     }
   }
+  const offers = await renewalOffers(cid, company, today).catch((e) => (logger.error("Renewal offers failed", { cid, error: String(e) }), 0));
+  if (offers) counts.renewal_offer = offers;
   return counts;
 }
 
@@ -253,6 +285,30 @@ export const decideExtension = onCall(async (req) => {
   });
   return { ok: true };
 });
+
+/** Records the tenant's answer to the renewal question (template buttons). */
+async function handleRenewal(from: string, payload: string): Promise<void> {
+  const p = parseRenewalPayload(payload);
+  if (!p) return;
+  const ref = col(p.companyId, "contracts").doc(p.contractId);
+  const snap = await ref.get();
+  if (!snap.exists) return;
+  const c = snap.data() as Contract;
+  if (c.tenantPhone !== from) {
+    logger.warn("Renewal answer from a different number ignored", { companyId: p.companyId, contractId: p.contractId });
+    return;
+  }
+  const company = await getCompany(p.companyId);
+  if (c.renewalAnswer) {
+    await sendText(p.companyId, from, `سجّلنا ردكم على تجديد عقد الوحدة ${c.unitName} مسبقاً. للتواصل: ${contactLine(company)}`, "other", { auto: true });
+    return;
+  }
+  await ref.update({ renewalAnswer: p.yes ? "yes" : "no", renewalAnsweredAt: Date.now() });
+  const msg = p.yes
+    ? `شكراً لكم، سجّلنا رغبتكم في تجديد عقد الوحدة ${c.unitName}، وسنتواصل معكم لإتمام التجديد. — ${company.displayName}`
+    : `شكراً لكم، سجّلنا عدم رغبتكم في تجديد عقد الوحدة ${c.unitName} الذي ينتهي ${c.endDate}. للتواصل: ${contactLine(company)}`;
+  await sendText(p.companyId, from, msg, "other", { auto: true });
+}
 
 /** Creates an extension request from a tenant's WhatsApp button press. */
 async function handleExtension(from: string, payload: string): Promise<void> {
@@ -359,7 +415,8 @@ export const whatsappWebhook = onRequest(async (req, res) => {
   for (const m of messages) {
     const payload = m.button?.payload || m.interactive?.button_reply?.id;
     try {
-      if (payload) await handleExtension(m.from, payload);
+      if (payload?.startsWith("REN|")) await handleRenewal(m.from, payload);
+      else if (payload) await handleExtension(m.from, payload);
       else await queueInbound(m);
     } catch (e) {
       logger.error("Webhook message failed", { error: String(e) });

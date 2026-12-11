@@ -141,6 +141,11 @@ export interface Contract {
   vat?: boolean;
   /** Imported mid-term: the first N installments were collected before homeN and are recorded as paid. */
   paidCount?: number;
+  /** When the tenant was asked on WhatsApp whether they want to renew (server only). */
+  renewalAskedAt?: number;
+  /** The tenant's answer to that question, from the template buttons (server only). */
+  renewalAnswer?: "yes" | "no";
+  renewalAnsweredAt?: number;
   createdAt: number;
   createdBy: string;
 }
@@ -211,6 +216,7 @@ export type MessageKind =
   | "sub_ended"
   | "rent_receipt"
   | "receipt_rejected"
+  | "renewal_offer"
   | "other";
 
 export interface MessageLog {

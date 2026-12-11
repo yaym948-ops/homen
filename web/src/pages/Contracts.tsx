@@ -4,7 +4,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { Archive, BadgeCheck, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User, Wallet } from "lucide-react";
+import { Archive, BadgeCheck, MessageCircleQuestion, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User, Wallet } from "lucide-react";
 import { db, errorText, storage } from "../lib/firebase";
 import {
   diffDays,
@@ -116,6 +116,7 @@ export function Contracts() {
                     <div className="font-bold"><Money h={c.totalAmount} /></div>
                     <div className="text-xs text-slate-500">{FREQUENCY_LABEL[c.frequency]}</div>
                   </div>
+                  {c.renewalAnswer && <span data-renewal-badge><Badge tone={c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب بالتجديد"}</Badge></span>}
                   <Badge tone={c.status !== "active" ? "bg-slate-100 text-slate-500" : soon ? "bg-amber-50 text-amber-800" : "bg-saudi-50 text-saudi-700"}>{c.status === "active" && soon ? "ينتهي قريباً" : CONTRACT_STATUS[c.status]}</Badge>
                 </Link>
               </li>
@@ -352,6 +353,27 @@ function ContractForm({ open, unitId = "", renewFrom, onClose }: { open: boolean
   );
 }
 
+const dayOf = (ms: number) => new Date(ms + 3 * 3600_000).toISOString().slice(0, 10);
+
+/** The tenant's answer to the automatic WhatsApp renewal question. */
+function RenewalCard({ contract }: { contract: Contract }) {
+  const a = contract.renewalAnswer;
+  return (
+    <section className={`card space-y-2 ${a === "yes" ? "ring-saudi-200" : a === "no" ? "ring-rose-200" : ""}`} data-renewal-card>
+      <h2 className="flex items-center gap-2 font-bold"><MessageCircleQuestion className="h-4 w-4 text-brand-600" aria-hidden="true" /> رغبة التجديد</h2>
+      {a ? (
+        <p className="text-sm" data-renewal-answer={a}>
+          <Badge tone={a === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}>{a === "yes" ? "يرغب بالتجديد" : "لا يرغب بالتجديد"}</Badge>
+          {contract.renewalAnsweredAt && <span className="ms-2 text-xs text-slate-500">ردّ في <span className="num">{dayOf(contract.renewalAnsweredAt)}</span></span>}
+        </p>
+      ) : (
+        <p className="text-sm text-slate-600" data-renewal-answer="pending">بانتظار رد المستأجر</p>
+      )}
+      {contract.renewalAskedAt && <p className="text-xs text-slate-500">سُئل عبر واتساب في <span className="num">{dayOf(contract.renewalAskedAt)}</span></p>}
+    </section>
+  );
+}
+
 export function ContractDetail() {
   const { id = "" } = useParams();
   const { cid, company } = useSession();
@@ -483,6 +505,7 @@ export function ContractDetail() {
               {contract.ejarNumber && <div className="flex items-start gap-2"><Hash className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">رقم إيجار:</dt><dd className="num font-semibold">{contract.ejarNumber}</dd></div>}
             </dl>
           </section>
+          {(contract.renewalAskedAt || contract.renewalAnswer) && <RenewalCard contract={contract} />}
           <section className="card space-y-3">
             <h2 className="font-bold">التحصيل والفواتير</h2>
             <PayerNames cid={cid} id={id} contract={contract} />
