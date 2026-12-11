@@ -1,7 +1,7 @@
 import { RemindButton } from "../components/RemindButton";
 import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
 import { Archive, BadgeCheck, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User, Wallet } from "lucide-react";
@@ -26,6 +26,7 @@ import {
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { PayModal } from "./Payments";
+import { renewalDates } from "../../../functions/src/core/dates";
 import { InvoiceButton } from "../components/Invoice";
 import { ReadDocButton } from "../components/ReadDoc";
 import type { ContractDraft } from "../../../functions/src/core/docread";
@@ -37,7 +38,7 @@ export function Contracts() {
   // ?new=1 (the dashboard shortcut) opens the form straight away.
   const [params, setParams] = useSearchParams();
   const [open, setOpenState] = useState(params.get("new") === "1");
-  const setOpen = (v: boolean) => { setOpenState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
+  const setOpen = (v: boolean) => { setOpenState(v); if (!v && (params.has("new") || params.has("renew"))) setParams({}, { replace: true }); };
   const [q, setQ] = useState("");
   const [show, setShow] = useState<"active" | "soon" | "done" | "all">("active");
   const today = todayRiyadh();
@@ -122,7 +123,7 @@ export function Contracts() {
           })}
         </ul>
       )}
-      <ContractForm open={open} unitId={params.get("unit") || ""} onClose={() => setOpen(false)} />
+      <ContractForm open={open} unitId={params.get("unit") || ""} renewFrom={rows.find((c) => c.id === params.get("renew"))} onClose={() => setOpen(false)} />
     </div>
   );
 }
@@ -133,7 +134,7 @@ function oneYearEnd(start: string): string {
   return new Date(Date.UTC(y + 1, m - 1, d - 1)).toISOString().slice(0, 10);
 }
 
-function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: string; onClose: () => void }) {
+function ContractForm({ open, unitId = "", renewFrom, onClose }: { open: boolean; unitId?: string; renewFrom?: Contract; onClose: () => void }) {
   const { cid, user, company } = useSession();
   const { rows: units } = useCompanyCollection<Unit>("units", [where("mode", "==", "long")]);
   const { rows: properties } = useCompanyCollection<Property>("properties");
@@ -145,6 +146,24 @@ function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: 
   const empty = { unitId: "", tenantName: "", tenantNameEn: "", tenantPhone: "", nationalId: "", ejarNumber: "", startDate: "", endDate: "", total: "", frequency: "3" };
   // ?unit=<id> (the «تأجير» button on a vacant unit) picks the unit up front.
   const [f, setF] = useState({ ...empty, unitId });
+  // ?renew=<contract id>: the same tenant, unit, rent and payment plan, starting after the current contract.
+  const [renewed, setRenewed] = useState<string | null>(null);
+  useEffect(() => {
+    if (!renewFrom || renewed === renewFrom.tenantPhone + renewFrom.endDate) return;
+    setRenewed(renewFrom.tenantPhone + renewFrom.endDate);
+    setF({
+      ...empty,
+      unitId: renewFrom.unitId,
+      tenantName: renewFrom.tenantName,
+      tenantNameEn: renewFrom.tenantNameEn || "",
+      tenantPhone: phoneText(renewFrom.tenantPhone),
+      ...renewalDates(renewFrom),
+      total: String(renewFrom.totalAmount / 100),
+      frequency: String(renewFrom.frequency),
+    });
+    setVat(!!renewFrom.vat);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renewFrom]);
   const [file, setFile] = useState<File | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -162,7 +181,8 @@ function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: 
   const unitSel = units.find((u) => u.id === f.unitId);
   const propSel = unitSel ? properties.find((p) => p.id === unitSel.propertyId) : undefined;
   const currentOwner = propSel?.ownerId ? owners.find((o) => o.id === propSel.ownerId) : undefined;
-  const ownerId = ownerPick || currentOwner?.id || "";
+  // Renewing: the old contract's owner, when the property has none set.
+  const ownerId = ownerPick || currentOwner?.id || (renewFrom?.ownerId && owners.some((o) => o.id === renewFrom.ownerId) ? renewFrom.ownerId : "");
   const moving = !!(currentOwner && ownerPick && ownerPick !== "new" && ownerPick !== currentOwner.id) || !!(currentOwner && ownerPick === "new");
 
   async function save(e: React.FormEvent) {
@@ -234,7 +254,8 @@ function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: 
   }
 
   return (
-    <Modal open={open} title="رفع عقد إيجار" onClose={onClose} wide>
+    <Modal open={open} title={renewFrom ? `تجديد عقد ${renewFrom.tenantName}` : "رفع عقد إيجار"} onClose={onClose} wide>
+      {renewFrom && <p className="mb-4 rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800" data-renew-note>عبّأنا البيانات من العقد الحالي، والمدة تبدأ بعد انتهائه في <span className="num">{renewFrom.endDate}</span>. عدّل ما تحتاج ثم احفظ.</p>}
       <form onSubmit={save} className="grid gap-4 md:grid-cols-2">
         <div className="md:col-span-2">
           <ReadDocButton<ContractDraft>
@@ -267,7 +288,7 @@ function ContractForm({ open, unitId = "", onClose }: { open: boolean; unitId?: 
           </select>
         </Field>
         <Field label="المالك" hint={propSel ? `يُربط بعقار «${propSel.name}» وكل وحداته، وتدخل إيجاراتها في كشفه` : "اختر الوحدة أولاً"}>
-          <select className="input" value={ownerPick || currentOwner?.id || ""} onChange={(e) => setOwnerPick(e.target.value)} required disabled={!propSel}>
+          <select className="input" value={ownerId} onChange={(e) => setOwnerPick(e.target.value)} required disabled={!propSel}>
             <option value="">اختر المالك</option>
             {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
             <option value="new">+ مالك جديد</option>
@@ -357,6 +378,9 @@ export function ContractDetail() {
         actions={
           <>
             {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> ملف العقد</a>}
+            {(active || contract.status === "ended") && diffDays(todayRiyadh(), contract.endDate) <= 60 && !contracts.some((c) => c.id !== id && c.unitId === contract.unitId && c.startDate > contract.endDate && c.status === "active") && (
+              <Link className="btn-primary" to={`/contracts?new=1&renew=${id}`} data-renew><Repeat className="h-4 w-4" /> تجديد العقد</Link>
+            )}
             {active && (
               <button className="btn-danger" onClick={() => confirm("إنهاء العقد؟ لن تُرسل تذكيرات للدفعات غير المسددة.") && updateDoc(doc(db, "companies", cid, "contracts", id), { status: "ended" })}>
                 إنهاء العقد

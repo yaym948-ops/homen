@@ -53,3 +53,12 @@ export function utcToRiyadhDate(d: Date): ISODate {
   const t = new Date(d.getTime() + 3 * 3600 * 1000);
   return fmt(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate());
 }
+
+/** The same length of contract, starting the day after this one ends (whole years stay whole years). */
+export function renewalDates(c: { startDate: string; endDate: string }): { startDate: string; endDate: string } {
+  const start = addDays(c.endDate, 1);
+  const years = Number(c.endDate.slice(0, 4)) - Number(c.startDate.slice(0, 4));
+  const shift = (d: string, n: number) => `${Number(d.slice(0, 4)) + n}${d.slice(4)}`;
+  for (const n of [years, years + 1]) if (n > 0 && addDays(shift(c.startDate, n), -1) === c.endDate) return { startDate: start, endDate: addDays(shift(start, n), -1) };
+  return { startDate: start, endDate: addDays(start, diffDays(c.startDate, c.endDate)) };
+}
