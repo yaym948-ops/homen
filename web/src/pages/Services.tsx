@@ -1,7 +1,7 @@
-import { MessageCircle } from "lucide-react";
+import { AlertCircle, ArrowDownLeft, Bot, CheckCheck, MessageCircle, MinusCircle, Search, Send } from "lucide-react";
 import { addDoc, collection, doc, limit, orderBy, updateDoc } from "firebase/firestore";
 import { useState } from "react";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
 import { ORDER_STATUS, toHalalas, type MessageLog, type Service, type ServiceOrder, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
@@ -161,54 +161,113 @@ function whenText(ms: number): string {
   return `${date} ${time}`;
 }
 
+/** Riyadh calendar day of a timestamp, and its heading: «اليوم» / «أمس» / «الأحد 7 ديسمبر». */
+const riyadhDay = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+function dayHeading(ms: number): string {
+  const d = riyadhDay(ms);
+  if (d === riyadhDay(Date.now())) return "اليوم";
+  if (d === riyadhDay(Date.now() - 864e5)) return "أمس";
+  return new Date(ms).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" });
+}
+const timeText = (ms: number) => new Date(ms).toLocaleTimeString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" });
+
 export function Messages() {
   const { rows, loading } = useCompanyCollection<MessageLog>("messages", [orderBy("createdAt", "desc"), limit(200)]);
   const { rows: contracts } = useCompanyCollection<{ tenantPhone: string; tenantName: string; unitName: string }>("contracts");
   const [show, setShow] = useState<(typeof MSG_FILTERS)[number]["key"]>("all");
-  const who = new Map(contracts.map((c) => [c.tenantPhone, `${c.tenantName} · ${c.unitName}`]));
+  const [q, setQ] = useState("");
+  const who = new Map(contracts.map((c) => [c.tenantPhone, { name: c.tenantName, unit: c.unitName }]));
   const keep = (m: MessageLog) => (show === "in" ? m.direction === "in" : show === "failed" ? m.status === "failed" || m.status === "skipped" : true);
-  const list = rows.filter(keep);
+  const term = q.trim();
+  const match = (m: MessageLog) => !term || m.body.includes(term) || phoneText(m.to).includes(term) || m.to.includes(term) || (who.get(m.to)?.name ?? "").includes(term);
+  const list = rows.filter((m) => keep(m) && match(m));
   const count = (k: string) => rows.filter((m) => (k === "in" ? m.direction === "in" : m.status === "failed" || m.status === "skipped")).length;
+  const out = rows.filter((m) => m.direction !== "in");
+  const sentOk = out.filter((m) => m.status === "sent").length;
+  const today = riyadhDay(Date.now());
+  const days: { day: string; ms: number; items: WithId<MessageLog>[] }[] = [];
+  for (const m of list) {
+    const d = riyadhDay(m.createdAt);
+    const last = days[days.length - 1];
+    if (last && last.day === d) last.items.push(m); else days.push({ day: d, ms: m.createdAt, items: [m] });
+  }
   return (
     <div>
       <PageHeader title="سجل الرسائل" subtitle="رسائل واتساب التي أرسلها النظام ونتيجتها، ورسائل المستأجرين الواردة" />
       {rows.length > 0 && (
-        <div className="chips mb-4">
-          {MSG_FILTERS.map((x) => (
-            <button key={x.key} onClick={() => setShow(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
-              {x.label}{x.key !== "all" && count(x.key) > 0 && <span className="num ms-1.5 opacity-80">({count(x.key)})</span>}
-            </button>
-          ))}
-        </div>
+        <>
+          <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-msg-stats>
+            <Stat label="أُرسلت اليوم" value={<span className="num">{out.filter((m) => riyadhDay(m.createdAt) === today && m.status === "sent").length}</span>} icon={Send} />
+            <Stat label="نسبة الوصول" value={<span className="num">{out.length ? Math.round((sentOk / out.length) * 100) : 0}%</span>} tone="text-saudi-700" hint={`${sentOk} من ${out.length} رسالة`} icon={CheckCheck} accent="saudi" />
+            <Stat label="رسائل المستأجرين" value={<span className="num">{count("in")}</span>} icon={ArrowDownLeft} accent="slate" />
+            <Stat label="لم تصل" value={<span className="num">{count("failed")}</span>} tone={count("failed") ? "text-red-700" : "text-slate-900"} icon={AlertCircle} accent={count("failed") ? "red" : "slate"} />
+          </div>
+          <div className="mb-5 flex flex-wrap items-center gap-3">
+            <div className="chips">
+              {MSG_FILTERS.map((x) => (
+                <button key={x.key} onClick={() => setShow(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
+                  {x.label}{x.key !== "all" && count(x.key) > 0 && <span className="num ms-1.5 opacity-80">({count(x.key)})</span>}
+                </button>
+              ))}
+            </div>
+            <label className="relative w-full sm:ms-auto sm:max-w-xs">
+              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <input className="input ps-9" placeholder="ابحث بالاسم أو الجوال أو نص الرسالة" value={q} onChange={(e) => setQ(e.target.value)} data-msg-search />
+            </label>
+          </div>
+        </>
       )}
       {!loading && list.length === 0 ? (
         <Empty>{rows.length === 0 ? "لم تُرسل رسائل بعد." : "لا رسائل هنا."}</Empty>
       ) : (
-        <ul className="card divide-y divide-slate-100 p-0" data-messages>
-          {list.map((m) => (
-            <li key={m.id} className={`px-4 py-3 sm:px-5 ${m.direction === "in" ? "bg-brand-50/50" : ""}`}>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-sm font-semibold">{m.direction === "in" ? "رسالة من المستأجر" : m.auto && m.kind === "other" ? "رد آلي" : KIND_LABEL[m.kind] ?? m.kind}</span>
-                {m.status === "sent" && <Badge tone="bg-saudi-100 text-saudi-700">أُرسلت</Badge>}
-                {m.status === "failed" && <Badge tone="bg-red-100 text-red-700">لم تصل</Badge>}
-                {m.status === "skipped" && <Badge tone="bg-slate-100 text-slate-500">لم تُرسل</Badge>}
-                {m.status === "received" && <Badge tone="bg-brand-100 text-brand-700">واردة</Badge>}
-                <span className="ms-auto text-xs text-slate-400">{whenText(m.createdAt)}</span>
+        <div className="space-y-6" data-messages>
+          {days.map((g) => (
+            <section key={g.day}>
+              <div className="sticky top-0 z-[1] mb-3 flex justify-center">
+                <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm ring-1 ring-slate-200 backdrop-blur" data-msg-day>{dayHeading(g.ms)}</span>
               </div>
-              <div className="mt-0.5 text-xs text-slate-500">
-                {who.get(m.to) && <>{who.get(m.to)} · </>}
-                <a className="num text-brand-700" href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer">{phoneText(m.to)}</a>
-              </div>
-              <p className={`mt-1.5 whitespace-pre-line text-sm leading-6 ${m.direction === "in" ? "font-semibold text-slate-800" : "text-slate-600"} line-clamp-3`}>{m.body}</p>
-              {m.error && <div className="mt-1 text-xs text-red-600">{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}
-              {m.direction === "in" && (
-                <a href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer" className="btn-saudi mt-2 inline-flex px-3 py-1.5 text-sm" data-reply>
-                  <MessageCircle className="h-4 w-4" /> ردّ على واتساب
-                </a>
-              )}
-            </li>
+              <ul className="space-y-3">
+                {g.items.map((m) => {
+                  const inbound = m.direction === "in";
+                  const person = who.get(m.to);
+                  const label = inbound ? "رسالة من المستأجر" : m.auto && m.kind === "other" ? "رد آلي" : KIND_LABEL[m.kind] ?? m.kind;
+                  const bad = m.status === "failed";
+                  return (
+                    <li key={m.id} className={`flex items-end gap-2.5 ${inbound ? "" : "flex-row-reverse"}`} data-msg={inbound ? "in" : "out"}>
+                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${inbound ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white" : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"}`} aria-hidden="true">
+                        {inbound ? (person?.name.trim().charAt(0) || "؟") : m.auto ? <Bot className="h-4 w-4" /> : <Send className="h-4 w-4" />}
+                      </span>
+                      <div className={`min-w-0 max-w-[min(36rem,85%)] rounded-2xl px-4 py-3 shadow-sm ring-1 ${inbound ? "rounded-es-md bg-brand-50 ring-brand-100" : bad ? "rounded-ee-md bg-white ring-red-200" : "rounded-ee-md bg-white ring-slate-200/70"}`}>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={`text-sm font-semibold ${inbound ? "text-brand-800" : "text-slate-800"}`}>{label}</span>
+                          {m.status === "failed" && <Badge tone="bg-red-100 text-red-700">لم تصل</Badge>}
+                          {m.status === "skipped" && <Badge tone="bg-slate-100 text-slate-500">لم تُرسل</Badge>}
+                        </div>
+                        <div className="mt-0.5 text-xs text-slate-500">
+                          {person && <>{person.name} · {person.unit} · </>}
+                          <a className="num text-brand-700 hover:underline" href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer">{phoneText(m.to)}</a>
+                        </div>
+                        <p className={`mt-2 whitespace-pre-line text-sm leading-6 [overflow-wrap:anywhere] ${inbound ? "font-medium text-slate-800" : "text-slate-600"} line-clamp-4`}>{m.body}</p>
+                        {m.error && <div className="mt-1.5 flex items-center gap-1 text-xs text-red-600"><MinusCircle className="h-3.5 w-3.5" aria-hidden="true" />{m.error === "WhatsApp is not configured" ? "الواتساب غير مربوط بعد" : m.error}</div>}
+                        <div className="mt-2 flex items-center justify-between gap-3">
+                          {inbound ? (
+                            <a href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer" className="btn-saudi inline-flex px-3 py-1.5 text-sm" data-reply>
+                              <MessageCircle className="h-4 w-4" /> ردّ على واتساب
+                            </a>
+                          ) : <span />}
+                          <span className="flex items-center gap-1 text-[11px] text-slate-400" title={whenText(m.createdAt)}>
+                            <span className="num">{timeText(m.createdAt)}</span>
+                            {m.status === "sent" && <CheckCheck className="h-3.5 w-3.5 text-saudi-600" aria-label="أُرسلت" />}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );
