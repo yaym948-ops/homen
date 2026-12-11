@@ -1,5 +1,5 @@
 import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
-import { Bell, CheckCircle2, Eye, EyeOff, Lock, Mail, Megaphone, ReceiptText, ShieldCheck } from "lucide-react";
+import { ArrowRight, Bell, Check, CheckCircle2, Eye, EyeOff, Lock, Mail, Megaphone, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -27,14 +27,58 @@ export function Login() {
   const can = open && serverUp;
   const signup = can && params.get("signup") === "1";
   const go = (v: boolean) => setParams(v ? { signup: "1" } : {}, { replace: true });
-  return <Shell>{initialized === false ? <Setup onDone={() => setInitialized(true)} /> : signup ? <SignUp onSignIn={() => go(false)} /> : <SignIn onSignUp={can ? () => go(true) : undefined} />}</Shell>;
+  return (
+    <Shell>
+      {initialized !== false && can && (
+        <div className="mb-8 grid grid-cols-2 rounded-xl bg-slate-100 p-1 text-sm font-semibold" role="tablist" data-auth-toggle>
+          {([[false, "تسجيل الدخول"], [true, "حساب شركة جديد"]] as const).map(([v, label]) => (
+            <button key={label} type="button" role="tab" aria-selected={signup === v} onClick={() => go(v)} className={`rounded-lg px-3 py-2 transition ${signup === v ? "bg-white text-ink-900 shadow-sm" : "text-slate-500 hover:text-ink-900"}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {initialized === false ? <Setup onDone={() => setInitialized(true)} /> : signup ? <SignUp onSignIn={() => go(false)} /> : <SignIn onSignUp={can ? () => go(true) : undefined} />}
+    </Shell>
+  );
 }
+
+/** Password input with show/hide and a Caps Lock warning. */
+function PasswordInput({ value, onChange, autoComplete, minLength, height = "h-12", data }: { value: string; onChange: (v: string) => void; autoComplete: string; minLength?: number; height?: string; data?: string }) {
+  const [show, setShow] = useState(false);
+  const [caps, setCaps] = useState(false);
+  const key = (e: React.KeyboardEvent<HTMLInputElement>) => setCaps(e.getModifierState?.("CapsLock") ?? false);
+  return (
+    <>
+      <span className="relative block">
+        <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
+        <input className={`input ${height} pe-11 ps-10`} type={show ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={key} onKeyUp={key} onBlur={() => setCaps(false)} required minLength={minLength} autoComplete={autoComplete} data-password={data} />
+        <button type="button" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink-900" onClick={() => setShow(!show)} aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} data-show-password>
+          {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
+        </button>
+      </span>
+      {caps && <span className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-amber-700" data-caps><TriangleAlert className="h-3.5 w-3.5" aria-hidden="true" /> زر الأحرف الكبيرة (Caps Lock) مفعّل</span>}
+    </>
+  );
+}
+
+/** 0–3: length, mixed letters and digits, symbols or length 12+. */
+function strength(pw: string): number {
+  if (pw.length < 8) return 0;
+  let n = 1;
+  if (/[A-Za-z\u0600-\u06FF]/.test(pw) && /\d/.test(pw)) n++;
+  if (/[^A-Za-z0-9\u0600-\u06FF]/.test(pw) || pw.length >= 12) n++;
+  return n;
+}
+const STRENGTH = [
+  { label: "8 أحرف على الأقل", tone: "text-slate-400", bar: "bg-slate-200" },
+  { label: "ضعيفة: أضف أرقاماً ورموزاً", tone: "text-amber-700", bar: "bg-amber-400" },
+  { label: "متوسطة", tone: "text-brand-700", bar: "bg-brand-400" },
+  { label: "قوية", tone: "text-saudi-600", bar: "bg-saudi-500" },
+];
 
 /** A property company opens its own account and starts the free trial. */
 function SignUp({ onSignIn }: { onSignIn: () => void }) {
   const [f, setF] = useState({ companyName: "", adminName: "", phone: "", email: "", password: "" });
   const [agree, setAgree] = useState(false);
-  const [show, setShow] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -59,6 +103,11 @@ function SignUp({ onSignIn }: { onSignIn: () => void }) {
         <span className="eyebrow">تجربة مجانية <span className="num">{TRIAL_DAYS}</span> يوماً · بلا بطاقة</span>
         <h1 className="mt-1.5 text-[28px] font-bold tracking-tight">افتح حساب شركتك</h1>
         <p className="mt-1.5 text-sm text-slate-500">كل المزايا مفتوحة خلال التجربة، وتختار باقتك بعدها.</p>
+        <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-semibold text-slate-600" data-signup-benefits>
+          {["بلا بطاقة دفع", "كل المزايا", "بياناتك داخل المملكة"].map((t) => (
+            <li key={t} className="flex items-center gap-1"><Check className="h-3.5 w-3.5 text-saudi-500" aria-hidden="true" />{t}</li>
+          ))}
+        </ul>
       </div>
       <Field label="اسم الشركة أو المكتب"><input className="input h-11" value={f.companyName} onChange={set("companyName")} required maxLength={120} autoFocus autoComplete="organization" /></Field>
       <div className="grid grid-cols-2 gap-3">
@@ -71,14 +120,14 @@ function SignUp({ onSignIn }: { onSignIn: () => void }) {
           <input className="input num h-11 ps-10 text-start" type="email" value={f.email} onChange={set("email")} required autoComplete="email" />
         </span>
       </Field>
-      <Field label="كلمة المرور" hint="8 أحرف على الأقل">
-        <span className="relative block">
-          <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
-          <input className="input h-11 pe-11 ps-10" type={show ? "text" : "password"} value={f.password} onChange={set("password")} required minLength={8} autoComplete="new-password" />
-          <button type="button" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink-900" onClick={() => setShow(!show)} aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}>
-            {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-          </button>
-        </span>
+      <Field label="كلمة المرور">
+        <PasswordInput value={f.password} onChange={(v) => setF({ ...f, password: v })} autoComplete="new-password" minLength={8} height="h-11" data="new" />
+        {(() => { const n = strength(f.password); return (
+          <span className="mt-2 block" data-pw-strength={n}>
+            <span className="grid grid-cols-3 gap-1" aria-hidden="true">{[1, 2, 3].map((i) => <span key={i} className={`h-1 rounded-full transition ${n >= i ? STRENGTH[n].bar : "bg-slate-200"}`} />)}</span>
+            <span className={`mt-1 block text-xs ${STRENGTH[n].tone}`}>{STRENGTH[n].label}</span>
+          </span>
+        ); })()}
       </Field>
       <label className="flex items-start gap-2.5 text-sm text-slate-600">
         <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-600" checked={agree} onChange={(e) => setAgree(e.target.checked)} data-agree />
@@ -86,7 +135,7 @@ function SignUp({ onSignIn }: { onSignIn: () => void }) {
       </label>
       <ErrorNote text={err} />
       <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ إنشاء الحساب…" : "ابدأ التجربة المجانية"}</button>
-      <p className="text-center text-sm text-slate-500">لديك حساب؟ <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={onSignIn}>تسجيل الدخول</button></p>
+      <p className="text-center text-sm text-slate-500" data-to-signin>لديك حساب؟ <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={onSignIn}>تسجيل الدخول</button></p>
     </form>
   );
 }
@@ -97,7 +146,6 @@ function SignIn({ onSignUp }: { onSignUp?: () => void }) {
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [show, setShow] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -136,13 +184,7 @@ function SignIn({ onSignUp }: { onSignUp?: () => void }) {
         </span>
       </Field>
       <Field label="كلمة المرور">
-        <span className="relative block">
-          <Lock className="pointer-events-none absolute start-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-slate-400" />
-          <input className="input h-12 pe-11 ps-10" type={show ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
-          <button type="button" className="absolute end-2 top-1/2 -translate-y-1/2 rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-ink-900" onClick={() => setShow(!show)} aria-label={show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"} data-show-password>
-            {show ? <EyeOff className="h-[18px] w-[18px]" /> : <Eye className="h-[18px] w-[18px]" />}
-          </button>
-        </span>
+        <PasswordInput value={password} onChange={setPassword} autoComplete="current-password" data="current" />
       </Field>
       <ErrorNote text={err} />
       {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
@@ -252,11 +294,12 @@ function Shell({ children }: { children: React.ReactNode }) {
     <div className="grid min-h-screen lg:grid-cols-[1fr_1.05fr]">
       <main className="relative flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
         <ThemeToggle className="absolute end-4 top-4 z-10 rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 max-lg:text-white/80 max-lg:hover:bg-white/10" />
+        <Link to="/" className="absolute start-4 top-4 z-10 hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-ink-900 lg:flex" data-back-home><ArrowRight className="h-4 w-4" aria-hidden="true" /> الرئيسية</Link>
         <div className="relative w-full overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 px-6 pb-10 pt-12 lg:hidden" data-hero>
           <div className="najdi-light absolute inset-0" aria-hidden="true" />
           <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-8 -start-6 h-40 w-40 opacity-15" />
           <div className="relative">
-            <Logo size="text-3xl" tone="onBrand" ar />
+            <Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-3xl" tone="onBrand" ar /></Link>
             <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار بهدوء، والتحصيل يجري في وقته.</p>
           </div>
         </div>
@@ -271,7 +314,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 lg:flex lg:flex-col lg:justify-between lg:p-14" data-hero>
         <div className="najdi-light absolute inset-0" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-28 -left-24 opacity-[0.12]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
-        <div className="relative"><Logo size="text-4xl" tone="onBrand" ar /></div>
+        <div className="relative"><Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-4xl" tone="onBrand" ar /></Link></div>
         <div className="relative max-w-lg">
           <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">منصة إدارة الأملاك والوساطة</span>
           <h2 className="mt-4 text-4xl font-bold leading-[1.35] text-white">أملاكك تُدار <span className="underline decoration-white/40 decoration-[6px] underline-offset-[10px]">بهدوء</span>،<br />والتحصيل يجري في وقته.</h2>
