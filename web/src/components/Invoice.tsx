@@ -139,7 +139,7 @@ function InvoiceModal({ inst, contract, onClose }: { inst: Installment & { id: s
   const d: InvoiceData = { company, contract: c ?? null, inst };
   return (
     <Modal open title={build(d).title} onClose={onClose}>
-      <div className="mb-3 text-sm text-slate-500">{company.name || company.displayName}</div>
+      <div className="mb-3 flex items-center justify-between gap-3 text-sm text-slate-500"><span>{company.name || company.displayName}</span>{company.logoUrl && <img src={company.logoUrl} alt="" className="h-10 max-w-[110px] object-contain" data-invoice-logo />}</div>
       {c === undefined ? <Loader2 className="mx-auto h-5 w-5 animate-spin text-slate-400" /> : <InvoiceBody d={d} share />}
     </Modal>
   );

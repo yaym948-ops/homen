@@ -305,7 +305,8 @@ export function OwnerDetail() {
             {owner.iban && <div className="num mt-1 text-xs text-slate-400">IBAN {owner.iban}</div>}
           </div>
           <div className="text-end">
-            <div className="flex items-center justify-end gap-2 font-bold"><Landmark className="h-4 w-4 text-brand-600" /> {company?.displayName}</div>
+            {company?.logoUrl ? <img src={company.logoUrl} alt="" className="mb-1 ms-auto h-12 max-w-[140px] object-contain" data-statement-logo /> : null}
+            <div className="flex items-center justify-end gap-2 font-bold">{!company?.logoUrl && <Landmark className="h-4 w-4 text-brand-600" />} {company?.displayName}</div>
             <div className="mt-1 text-sm text-slate-500">{monthLabel(month)}</div>
             <div className="num text-xs text-slate-400">{from} — {to}</div>
           </div>

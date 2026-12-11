@@ -30,12 +30,19 @@ const greeting = () => {
 
 /** The home banner: greeting, today, this month's collection ring and the quick actions. */
 function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boolean }) {
+  const { company } = useSession();
   return (
     <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:mb-8 sm:p-8" data-hero>
       <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
       <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-10 -start-8 max-sm:hidden h-56 w-56 opacity-[0.12] sm:h-72 sm:w-72" />
       <div className="relative flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0">
+          {company?.logoUrl ? (
+            <div className="mb-4 flex items-center gap-3" data-hero-logo>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm"><img src={company.logoUrl} alt="" className="max-h-full max-w-full object-contain" /></span>
+              <span className="text-sm font-semibold text-white/90">{company.displayName}</span>
+            </div>
+          ) : null}
           <p className="text-sm font-medium text-white/75">{dateLong(todayRiyadh())}</p>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-[32px]">{greeting()}{name ? `، ${name}` : ""}</h1>
           {agent && (

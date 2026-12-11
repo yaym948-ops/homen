@@ -100,6 +100,9 @@ service cloud.firestore {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
       allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts', 'iban', 'brokerStaleDays'])
+        && (!('logoUrl' in request.resource.data) || request.resource.data.logoUrl == resource.data.get('logoUrl', null) || request.resource.data.logoUrl == ''
+            || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 100000
+                && request.resource.data.logoUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')))
         && (!('brokerStaleDays' in request.resource.data)
             || (request.resource.data.brokerStaleDays.sale is int && request.resource.data.brokerStaleDays.sale >= 7 && request.resource.data.brokerStaleDays.sale <= 365
                 && request.resource.data.brokerStaleDays.rent is int && request.resource.data.brokerStaleDays.rent >= 7 && request.resource.data.brokerStaleDays.rent <= 365))

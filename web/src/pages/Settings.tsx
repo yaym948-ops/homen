@@ -2,7 +2,8 @@ import { isVatNumber } from "../../../functions/src/core/invoice";
 import { staleDaysOf } from "../../../functions/src/core/broker";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { useEffect, useState, type ReactNode } from "react";
-import { BellRing, Building2, CreditCard, Megaphone, Users, type LucideIcon } from "lucide-react";
+import { BellRing, Building2, CreditCard, ImagePlus, Loader2, Megaphone, Trash2, Users, type LucideIcon } from "lucide-react";
+import { logoDataUrl } from "../lib/image";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { ROLE_LABEL, normalizePhone, phoneText, type ReminderSettings, type Role, type UserProfile } from "../lib/format";
@@ -71,6 +72,45 @@ function Saved({ ok }: { ok: boolean }) {
   return ok ? <span className="text-sm font-semibold text-saudi-600">تم الحفظ ✓</span> : null;
 }
 
+/** The company logo: saved as soon as it is picked; shown on invoices, owner statements and the home page. */
+function LogoField() {
+  const { company, cid } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const logo = company?.logoUrl;
+  async function pick(file?: File) {
+    if (!file) return;
+    setErr(null);
+    setBusy(true);
+    try {
+      await updateDoc(doc(db, "companies", cid), { logoUrl: await logoDataUrl(file) });
+    } catch (e) {
+      setErr(e instanceof Error && !("code" in e) ? e.message : errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200/70" data-logo-field>
+      <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white ring-1 ring-slate-200">
+        {logo ? <img src={logo} alt="شعار الشركة" className="max-h-16 max-w-16 object-contain" data-logo-preview /> : <ImagePlus className="h-7 w-7 text-slate-300" aria-hidden="true" />}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-semibold">شعار الشركة</div>
+        <p className="text-xs text-slate-500">يظهر في الفواتير وكشوف الملاك والصفحة الرئيسية. PNG بخلفية شفافة أفضل.</p>
+        {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
+        <div className="mt-2 flex flex-wrap gap-2">
+          <label className={`btn-ghost cursor-pointer px-3 py-1.5 text-sm ${busy ? "pointer-events-none opacity-60" : ""}`}>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} {logo ? "تغيير الشعار" : "رفع الشعار"}
+            <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} data-logo-input />
+          </label>
+          {logo && <button type="button" className="btn-ghost px-3 py-1.5 text-sm text-red-600" onClick={() => confirm("حذف الشعار؟") && updateDoc(doc(db, "companies", cid), { logoUrl: "" })} data-logo-remove><Trash2 className="h-4 w-4" /> حذف</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CompanySettings() {
   const { company, cid } = useSession();
   const [f, setF] = useState({ displayName: company?.displayName || "", phone: phoneText(company?.phone?.replace(/^\+/, "")), vatNumber: company?.vatNumber || "", iban: company?.iban || "", receipts: company?.paymentReceipts !== false });
@@ -96,6 +136,7 @@ function CompanySettings() {
   return (
     <form onSubmit={save} className="card space-y-3">
       <SectionHead id="company" desc="تظهر في الفواتير والرسائل التي تصل المستأجرين." />
+      <LogoField />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="الاسم في الرسائل وصفحة الخدمات"><input className="input" value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} required /></Field>
         <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
