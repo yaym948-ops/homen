@@ -1,29 +1,68 @@
 import { isVatNumber } from "../../../functions/src/core/invoice";
 import { staleDaysOf } from "../../../functions/src/core/broker";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { BellRing, Building2, CreditCard, Megaphone, Users, type LucideIcon } from "lucide-react";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { ROLE_LABEL, normalizePhone, phoneText, type ReminderSettings, type Role, type UserProfile } from "../lib/format";
 import { useSession } from "../lib/session";
 import { MemberRow } from "./Admin";
 
-const SECTIONS = [["company", "بيانات الشركة"], ["reminders", "التذكير والإنذار"], ["broker", "الوسيط"], ["payments", "الدفع الإلكتروني"], ["team", "فريق العمل"]] as const;
+const SECTIONS: readonly (readonly [string, string, LucideIcon, string])[] = [
+  ["company", "بيانات الشركة", Building2, "بيانات الشركة"],
+  ["reminders", "التذكير والإنذار", BellRing, "مراحل التذكير والإنذار"],
+  ["broker", "الوسيط", Megaphone, "الوسيط العقاري"],
+  ["payments", "الدفع الإلكتروني", CreditCard, "الدفع الإلكتروني (ميسّر)"],
+  ["team", "فريق العمل", Users, "فريق العمل"],
+];
 
 export function Settings() {
+  const [active, setActive] = useState("company");
+  useEffect(() => {
+    const io = new IntersectionObserver((es) => {
+      const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (v) setActive(v.target.id);
+    }, { rootMargin: "-20% 0px -60% 0px" });
+    SECTIONS.forEach(([id]) => { const el = document.getElementById(id); if (el) io.observe(el); });
+    return () => io.disconnect();
+  }, []);
   return (
-    <div className="space-y-6">
-      <PageHeader title="الإعدادات" />
-      <nav className="chips -mt-2" aria-label="أقسام الإعدادات" data-settings-nav>
-        {SECTIONS.map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="rounded-full bg-white px-4 py-1.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-brand-700">{label}</a>
-        ))}
-      </nav>
-      <div id="company" className="scroll-mt-24"><CompanySettings /></div>
-      <div id="reminders" className="scroll-mt-24"><ReminderSettingsCard /></div>
-      <div id="broker" className="scroll-mt-24"><BrokerSettings /></div>
-      <div id="payments" className="scroll-mt-24"><PaymentSettings /></div>
-      <div id="team" className="scroll-mt-24"><Team /></div>
+    <div>
+      <PageHeader title="الإعدادات" subtitle="بيانات شركتك، ومواعيد التذكير، والدفع، وفريق العمل" />
+      <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <nav className="chips mb-5 lg:sticky lg:top-6 lg:mb-0 lg:flex lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-2xl lg:bg-white lg:p-2 lg:shadow-sm lg:ring-1 lg:ring-slate-200/70" aria-label="أقسام الإعدادات" data-settings-nav>
+          {SECTIONS.map(([id, label, Icon]) => (
+            <a key={id} href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "true" : undefined}
+              className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0 ${active === id ? "bg-brand-600 text-white ring-brand-600 lg:bg-brand-50 lg:text-brand-800" : "bg-white text-slate-600 ring-slate-200 hover:text-brand-700 lg:hover:bg-slate-50"}`}>
+              <Icon className="hidden h-4 w-4 lg:block" aria-hidden="true" />{label}
+            </a>
+          ))}
+        </nav>
+        <div className="space-y-6">
+          <div id="company" className="scroll-mt-24"><CompanySettings /></div>
+          <div id="reminders" className="scroll-mt-24"><ReminderSettingsCard /></div>
+          <div id="broker" className="scroll-mt-24"><BrokerSettings /></div>
+          <div id="payments" className="scroll-mt-24"><PaymentSettings /></div>
+          <div id="team" className="scroll-mt-24"><Team /></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Each section: its id, its name in the menu, its icon, and its card title. */
+/** A settings card's heading: its icon, title, a line on what it does, and an optional status on the end side. */
+function SectionHead({ id, desc, aside }: { id: string; desc?: ReactNode; aside?: ReactNode }) {
+  const [, , Icon, title] = SECTIONS.find((x) => x[0] === id)!;
+  return (
+    <div className="mb-1 flex items-start gap-3 border-b border-slate-100 pb-4" data-section-head>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm" aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-bold">{title}</h2>
+        {desc && <p className="mt-0.5 text-sm text-slate-500">{desc}</p>}
+      </div>
+      {aside && <div className="shrink-0">{aside}</div>}
     </div>
   );
 }
@@ -56,7 +95,7 @@ function CompanySettings() {
   }
   return (
     <form onSubmit={save} className="card space-y-3">
-      <h2 className="font-bold">بيانات الشركة</h2>
+      <SectionHead id="company" desc="تظهر في الفواتير والرسائل التي تصل المستأجرين." />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="الاسم في الرسائل وصفحة الخدمات"><input className="input" value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} required /></Field>
         <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></Field>
@@ -98,10 +137,7 @@ function ReminderSettingsCard() {
   }
   return (
     <form onSubmit={save} className="card space-y-4">
-      <div>
-        <h2 className="font-bold">مراحل التذكير والإنذار</h2>
-        <p className="text-sm text-slate-500">كل رسالة تُرسل مرة واحدة على الواتساب الساعة 9 صباحاً. رسائل التذكير فيها زر «طلب مهلة» (7 أو 14 يوماً).</p>
-      </div>
+      <SectionHead id="reminders" desc={<>كل رسالة تُرسل مرة واحدة على الواتساب الساعة 9 صباحاً. رسائل التذكير فيها زر «طلب مهلة» (7 أو 14 يوماً).</>} />
       <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <li className="rounded-xl bg-brand-50 p-3"><Field label="١. تذكير قبل الاستحقاق بـ (أيام)"><input className="input num" type="number" value={r.beforeDays} onChange={num("beforeDays")} /></Field></li>
         <li className="rounded-xl bg-brand-50 p-3"><div className="label">٢. تذكير يوم الاستحقاق</div><p className="text-sm text-slate-500">تلقائي</p></li>
@@ -146,10 +182,7 @@ function BrokerSettings() {
   }
   return (
     <form onSubmit={save} className="card space-y-3" data-broker-settings>
-      <div>
-        <h2 className="font-bold">الوسيط العقاري</h2>
-        <p className="text-sm text-slate-500">متى يُعدّ العرض «قديماً» فيظهر له تنبيه لتخفيض السعر أو إغلاقه.</p>
-      </div>
+      <SectionHead id="broker" desc="متى يُعدّ العرض «قديماً» فيظهر له تنبيه لتخفيض السعر أو إغلاقه." />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="عروض البيع بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.sale} onChange={(e) => setF({ ...f, sale: e.target.value })} /></Field>
         <Field label="عروض الإيجار بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.rent} onChange={(e) => setF({ ...f, rent: e.target.value })} /></Field>
@@ -182,15 +215,15 @@ function PaymentSettings() {
   }
   return (
     <form onSubmit={save} className="card space-y-3">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">الدفع الإلكتروني (ميسّر)</h2>
-        {state?.enabled ? (
-          <span className="text-sm font-semibold text-saudi-600">مفعّل {state.mode === "test" ? "— وضع التجربة" : "— حقيقي"}</span>
+      <SectionHead
+        id="payments"
+        desc="مدى، فيزا، ماستركارد، Apple Pay. المبالغ تذهب لحساب شركتك في ميسّر مباشرة. المفتاح السري يُحفظ في الخادم ولا يظهر مرة أخرى."
+        aside={state?.enabled ? (
+          <span className="rounded-full bg-saudi-50 px-2.5 py-1 text-xs font-semibold text-saudi-700 ring-1 ring-saudi-100">مفعّل {state.mode === "test" ? "— وضع التجربة" : "— حقيقي"}</span>
         ) : (
-          <span className="text-sm text-slate-400">غير مفعّل</span>
+          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">غير مفعّل</span>
         )}
-      </div>
-      <p className="text-sm text-slate-500">مدى، فيزا، ماستركارد، Apple Pay. المبالغ تذهب لحساب شركتك في ميسّر مباشرة. المفتاح السري يُحفظ في الخادم ولا يظهر مرة أخرى.</p>
+      />
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="المفتاح العام (pk_…)"><input className="input num text-start" value={f.publishableKey} onChange={(e) => setF({ ...f, publishableKey: e.target.value.trim() })} required /></Field>
         <Field label="المفتاح السري (sk_…)"><input className="input num text-start" type="password" value={f.secretKey} onChange={(e) => setF({ ...f, secretKey: e.target.value.trim() })} required autoComplete="off" /></Field>
@@ -225,10 +258,7 @@ function Team() {
   }
   return (
     <div className="card space-y-4">
-      <div>
-        <h2 className="font-bold">فريق العمل</h2>
-        <p className="text-sm text-slate-500">كل عضو يدخل ببريده وكلمة المرور التي تضعها له، ويمكنك تغييرها في أي وقت.</p>
-      </div>
+      <SectionHead id="team" desc="كل عضو يدخل ببريده وكلمة المرور التي تضعها له، ويمكنك تغييرها في أي وقت." aside={<span className="num rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">{members.length}</span>} />
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
         {members.map((m) => <MemberLine key={m.id} m={m} />)}
       </ul>
