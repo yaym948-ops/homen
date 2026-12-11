@@ -1,5 +1,5 @@
 import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { AlertTriangle, Building2, CalendarClock, Check, Clock, Crown, Gem, Layers, Lock, Printer, Receipt, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUpCircle, Building2, CalendarClock, Check, Clock, Crown, Gem, Layers, Lock, Printer, Receipt, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, ErrorNote, Modal, PageHeader, Ring } from "../components/ui";
@@ -10,6 +10,7 @@ import { call, db, errorText } from "../lib/firebase";
 import {
   DEFAULT_SUB_PRICING,
   REFUND_DAYS,
+  RENEW_WINDOW_DAYS,
   GRACE_DAYS,
   SUB_STATE_LABEL,
   addDays,
@@ -193,7 +194,7 @@ function CurrentCard({ s, units }: { s: CompanySubscription | undefined; units: 
             <div className="flex justify-between text-sm"><span className="text-white/80">الوحدات المستخدمة</span><span className="num font-semibold">{units}{s.maxUnits != null ? ` / ${s.maxUnits}` : " · بلا حد"}</span></div>
             {s.maxUnits != null && (
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20">
-                <div className={`h-full rounded-full ${units >= s.maxUnits ? "bg-red-300" : "bg-white"}`} style={{ width: `${usage}%` }} />
+                <div className={`h-full rounded-full ${units >= s.maxUnits ? "bg-red-300" : units >= s.maxUnits * 0.85 ? "bg-amber-300" : "bg-white"}`} style={{ width: `${usage}%` }} />
               </div>
             )}
           </div>
@@ -212,7 +213,27 @@ function CurrentCard({ s, units }: { s: CompanySubscription | undefined; units: 
           </div>
         )}
       </div>
+      <NextStep s={s} state={state} left={left} near={s.maxUnits != null && units >= s.maxUnits * 0.85} full={s.maxUnits != null && units >= s.maxUnits} />
     </section>
+  );
+}
+
+/** One line under the hero that says what to do next, with a jump to the plans. */
+function NextStep({ s, state, left, near, full }: { s: CompanySubscription; state: SubState; left: number; near: boolean; full: boolean }) {
+  const jump = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  let text: React.ReactNode = null;
+  let cta: string | null = null;
+  if (state === "readonly" || state === "grace") { text = "جدّد اشتراكك لإعادة التذكيرات والتعديل على بياناتك."; cta = "جدّد الآن"; }
+  else if (state === "trial") { text = <>اختر باقتك قبل <span className="num font-semibold">{s.end}</span> ليستمر حسابك بلا انقطاع.</>; cta = "اختر باقتك"; }
+  else if (full) { text = "وصلت إلى حد الوحدات في باقتك، ولا يمكن إضافة وحدات جديدة. رقِّ باقتك لتضيف المزيد."; cta = "عرض الباقات"; }
+  else if (near) { text = "اقتربت من حد الوحدات في باقتك. الترقية تبدأ فوراً ويُخصم منها ما تبقى من اشتراكك."; cta = "عرض الباقات"; }
+  else if (left > RENEW_WINDOW_DAYS) text = <>التجديد متاح من <span className="num font-semibold">{addDays(s.end, -RENEW_WINDOW_DAYS)}</span>، ويبدأ بعد نهاية فترتك الحالية دون أن تخسر أي يوم.</>;
+  else { text = "يمكنك التجديد الآن، ويبدأ بعد نهاية فترتك الحالية دون أن تخسر أي يوم."; cta = "جدّد الآن"; }
+  return (
+    <div className="relative mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-sm text-white/90" data-sub-next>
+      <span className="min-w-0 flex-1">{text}</span>
+      {cta && <button type="button" onClick={jump} className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-bold text-brand-800 shadow-sm transition hover:bg-white/90 max-sm:w-full max-sm:justify-center">{cta} <ArrowDown className="h-4 w-4" /></button>}
+    </div>
   );
 }
 
@@ -249,7 +270,7 @@ export function Subscription() {
       <PageHeader title="الاشتراك" subtitle="باقات homeN حسب عدد الوحدات، شهرياً أو سنوياً بخصم." />
       <CurrentCard s={s} units={units} />
       {isAdmin && <RefundFirst orders={paidOrders} />}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div id="plans" className="flex scroll-mt-24 flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">الباقات</h2>
         <PeriodToggle period={period} setPeriod={setPeriod} freeMonths={pricing.yearlyFreeMonths} />
       </div>
@@ -270,7 +291,7 @@ export function Subscription() {
                 <p className="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500">{q}</p>
               ) : (
                 <>
-                  {q.credit > 0 && <p className="mb-2 text-center text-xs text-saudi-600">رصيد من اشتراكك الحالي: −<span className="num">{riyal(q.credit)}</span></p>}
+                  {q.credit > 0 && <p className="mb-2 text-center text-xs text-saudi-600" data-credit>يُخصم رصيد اشتراكك الحالي <span className="num font-semibold">{riyal(q.credit)}</span></p>}
                   <button className={same || p.id === best ? "btn-primary w-full" : "btn-ghost w-full border border-slate-200"} disabled={!isAdmin || busy !== null} onClick={() => buy(p.id)}>
                     {busy === p.id ? "…" : <>{label} · <span className="num">{riyal(q.amount)}</span></>}
                   </button>
@@ -282,12 +303,18 @@ export function Subscription() {
       </div>
       {!isAdmin && <p className="text-sm text-slate-500">الاشتراك يديره مدير الحساب.</p>}
       {isAdmin && paidOrders && <PaymentHistory orders={paidOrders} />}
-      <p className="flex gap-3 rounded-2xl bg-slate-50 p-4 text-xs leading-6 text-slate-500 ring-1 ring-slate-200/70">
-        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
-        <span>الأسعار بالريال السعودي. عند انتهاء الاشتراك تُمنح مهلة <span className="num">{GRACE_DAYS}</span> أيام، ثم يصبح الحساب للقراءة فقط مع حفظ كل البيانات حتى التجديد.
-        الترقية لباقة أكبر تبدأ فوراً ويُخصم منها ما تبقى من اشتراكك الحالي؛ التجديد أو الانتقال لباقة أصغر يبدأ بعد نهاية الفترة الحالية.
-        أول دفعة اشتراك قابلة للاسترداد كاملةً خلال <span className="num">{REFUND_DAYS}</span> أيام من دفعها.</span>
-      </p>
+      <section className="grid gap-3 sm:grid-cols-3" data-sub-terms>
+        {([
+          [ShieldCheck, "بياناتك محفوظة دائماً", <>عند انتهاء الاشتراك تُمنح مهلة <span className="num">{GRACE_DAYS}</span> أيام، ثم يصبح الحساب للقراءة فقط مع حفظ كل البيانات حتى التجديد.</>],
+          [ArrowUpCircle, "الترقية والتجديد", "الترقية لباقة أكبر تبدأ فوراً ويُخصم منها ما تبقى من اشتراكك. التجديد أو الانتقال لباقة أصغر يبدأ بعد نهاية الفترة الحالية."],
+          [RotateCcw, "ضمان الاسترداد", <>أول دفعة اشتراك قابلة للاسترداد كاملةً خلال <span className="num">{REFUND_DAYS}</span> أيام من دفعها. الأسعار بالريال السعودي.</>],
+        ] as [typeof ShieldCheck, string, React.ReactNode][]).map(([Icon, title, body]) => (
+          <div key={title} className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
+            <div className="flex items-center gap-2 font-bold"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white text-brand-600 ring-1 ring-slate-200"><Icon className="h-4 w-4" aria-hidden="true" /></span>{title}</div>
+            <p className="mt-2 text-xs leading-6 text-slate-500">{body}</p>
+          </div>
+        ))}
+      </section>
       {checkout && <PayModal o={checkout} onClose={() => setCheckout(null)} back="/subscription/paid" attach="companySubAttach" />}
     </div>
   );
@@ -324,7 +351,10 @@ function PaymentHistory({ orders }: { orders: PaidOrder[] }) {
   if (!orders.length) return null;
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-bold">سجل المدفوعات</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-lg font-bold">سجل المدفوعات</h2>
+        <span className="text-sm text-slate-500" data-paid-total>إجمالي المدفوع <span className="num font-semibold text-ink-900">{riyal(orders.filter((o) => o.status === "paid").reduce((t, o) => t + o.amount, 0))}</span></span>
+      </div>
       <div className="card overflow-x-auto p-0">
         <table className="stack w-full">
           <thead><tr><th className="th">التاريخ</th><th className="th">الباقة</th><th className="th">الفترة</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th" /></tr></thead>
