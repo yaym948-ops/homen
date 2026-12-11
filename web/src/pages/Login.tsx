@@ -1,4 +1,4 @@
-import { sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
+import { browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword } from "firebase/auth";
 import { ArrowRight, Bell, Check, CheckCircle2, Eye, EyeOff, Lock, Mail, Megaphone, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
@@ -36,7 +36,7 @@ export function Login() {
           ))}
         </div>
       )}
-      {initialized === false ? <Setup onDone={() => setInitialized(true)} /> : signup ? <SignUp onSignIn={() => go(false)} /> : <SignIn onSignUp={can ? () => go(true) : undefined} />}
+      {initialized === false ? <Setup onDone={() => setInitialized(true)} /> : signup ? <SignUp onSignIn={() => go(false)} /> : <SignIn closed={!can} />}
     </Shell>
   );
 }
@@ -140,18 +140,22 @@ function SignUp({ onSignIn }: { onSignIn: () => void }) {
   );
 }
 
-function SignIn({ onSignUp }: { onSignUp?: () => void }) {
+function SignIn({ closed }: { closed: boolean }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Remembered across visits by default; unchecked keeps the session only until the browser closes.
+  const [remember, setRemember] = useState(() => { try { return localStorage.getItem("homen.remember") !== "0"; } catch { return true; } });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     setBusy(true);
     try {
+      try { localStorage.setItem("homen.remember", remember ? "1" : "0"); } catch { /* private mode */ }
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
       await signInWithEmailAndPassword(auth, email.trim(), password);
     } catch (e) {
       setErr(errorText(e));
@@ -189,19 +193,14 @@ function SignIn({ onSignUp }: { onSignUp?: () => void }) {
       <ErrorNote text={err} />
       {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
       <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
-      <div className="flex items-center justify-between text-sm">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <label className="flex items-center gap-2 text-slate-600">
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={remember} onChange={(e) => setRemember(e.target.checked)} data-remember />
+          تذكرني على هذا الجهاز
+        </label>
         <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={reset}>نسيت كلمة المرور؟</button>
-        {!onSignUp && <span className="text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</span>}
       </div>
-      {onSignUp && (
-        <button type="button" onClick={onSignUp} className="flex w-full items-center justify-between gap-3 rounded-2xl bg-brand-50 p-4 text-start ring-1 ring-brand-100 transition hover:bg-brand-100" data-to-signup>
-          <span>
-            <span className="block text-sm font-bold text-ink-900">شركة جديدة؟</span>
-            <span className="block text-xs text-slate-500">افتح حسابك الآن وجرّب كل المزايا <span className="num">{TRIAL_DAYS}</span> يوماً مجاناً</span>
-          </span>
-          <span className="shrink-0 text-sm font-semibold text-brand-700">ابدأ ←</span>
-        </button>
-      )}
+      {closed && <p className="text-center text-xs text-slate-400">الحسابات تُنشأ من إدارة النظام</p>}
     </form>
   );
 }
