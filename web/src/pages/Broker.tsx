@@ -66,14 +66,18 @@ export function Broker() {
   return (
     <div>
       <PageHeader title="الوسيط العقاري" subtitle="عروضك، وإعلانات جاهزة للنشر، وتحليل أسعار المناطق" />
-      <div className="chips mb-6">
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-semibold ${tab === key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>
-            <Icon className="h-4 w-4" /> {label}
-          </button>
-        ))}
+      <div className="chips mb-6" data-broker-tabs>
+        {TABS.map(({ key, label, icon: Icon }) => {
+          const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => l.status !== "closed").length : null;
+          return (
+            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
+              <Icon className="h-4 w-4" /> {label}
+              {n !== null && n > 0 && <span className={`num rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>}
+            </button>
+          );
+        })}
       </div>
-      {tab === "listings" && <Listings listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
+      {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
       {tab === "leads" && <Leads leads={leads} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices />}
@@ -82,63 +86,102 @@ export function Broker() {
   );
 }
 
-/* ───────── Commissions ───────── */
-function Commissions({ listings }: { listings: Listing[] }) {
-  const { user, profile } = useSession();
+/* ───────── Overview & commissions ───────── */
+/** Halalas as a short riyal figure that fits a tile: 4.1 مليون, 850 ألف. */
+function shortRiyals(h: number) {
+  const r = Math.round(h / 100);
+  const fmt = (v: number) => (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString("en-US");
+  const [n, unit] = r >= 1e6 ? [fmt(r / 1e6), "مليون"] : r >= 1e4 ? [fmt(r / 1e3), "ألف"] : [r.toLocaleString("en-US"), ""];
+  return <><span className="num">{n}</span> <span className="text-xs font-semibold text-white/85 sm:text-sm">{unit}<span className={unit ? "max-sm:hidden" : ""}> ر.س</span></span></>;
+}
+function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing[]; leads: LeadDoc[]; onFollow: () => void; onStale: () => void }) {
+  const { user, profile, company } = useSession();
   const admin = profile?.role === "admin";
   const mine = useMemo(() => (admin ? listings : listings.filter((l) => l.createdBy === user?.uid)), [admin, listings, user?.uid]);
+  const myLeads = useMemo(() => (admin ? leads : leads.filter((l) => l.createdBy === user?.uid)), [admin, leads, user?.uid]);
   const s = useMemo(() => commissionSummary(mine, Date.now()), [mine]);
   const brokers = useMemo(() => (admin ? commissionByBroker(listings, Date.now()) : []), [admin, listings]);
+  const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...s.byMonth.map(([, v]) => v));
   const monthName = (k: string) => new Date(`${k}-15`).toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "short" });
   if (mine.length === 0) return null;
+  const now = Date.now();
+  const staleDays = staleDaysOf(company);
+  const active = mine.filter((l) => l.status === "active");
+  const stale = active.filter((l) => isStale(l, now, staleDays)).length;
+  const follow = myLeads.filter((x) => needsFollowUp(x, now)).length;
+  const tiles = [
+    { label: "عروض معروضة", value: <span className="num">{active.length}</span>, sub: <><span className="num">{active.filter((l) => l.deal === "sale").length}</span> بيع · <span className="num">{active.filter((l) => l.deal === "rent").length}</span> إيجار</> },
+    { label: "قيمة المعروض", value: <span title={`${riyalText(active.reduce((a, l) => a + l.price, 0))} ر.س`}>{shortRiyals(active.reduce((a, l) => a + l.price, 0))}</span>, sub: stale ? <button className="font-semibold text-amber-200 underline-offset-2 hover:underline" onClick={onStale} data-hero-stale><span className="num">{stale}</span> عرض قديم ←</button> : "كل العروض حديثة" },
+    { label: "عملاء يبحثون", value: <span className="num">{myLeads.filter((x) => x.status !== "closed").length}</span>, sub: follow ? <button className="font-semibold text-amber-200 underline-offset-2 hover:underline" onClick={onFollow} data-hero-follow><span className="num">{follow}</span> بحاجة متابعة ←</button> : "تواصلت مع الجميع" },
+  ];
   return (
-    <section className="card mb-6" data-commissions>
-      <div className="flex items-center gap-2 font-bold"><Coins className="h-5 w-5 text-saudi-600" /> {admin ? "عمولات الوسطاء" : "عمولاتك"}</div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.2fr]">
-        <div className="grid grid-cols-3 gap-2 text-center sm:gap-3">
-          {[["هذا الشهر", s.month], ["هذه السنة", s.year], ["متوقعة", s.pipeline]].map(([label, v]) => (
-            <div key={label as string} className="min-w-0 rounded-xl bg-slate-50 px-1.5 py-3 sm:p-3">
-              <div className="truncate text-[11px] text-slate-500 sm:text-xs">{label}</div>
-              <div className="mt-1 whitespace-nowrap text-sm font-bold sm:text-lg"><Money h={v as number} /></div>
-            </div>
-          ))}
-        </div>
-        <div className="flex h-28 items-end gap-2" aria-label="العمولة آخر ستة أشهر">
-          {s.byMonth.map(([k, v]) => (
-            <div key={k} className="group flex flex-1 flex-col items-center gap-1" title={`${monthName(k)}: ${riyalText(v)} ريال`}>
-              <div className="w-full max-w-[36px] rounded-t bg-[var(--series-2)] transition group-hover:opacity-80" style={{ height: `${Math.max(v ? 6 : 2, (v / max) * 80)}px`, opacity: v ? 1 : 0.25 }} />
-              <span className="text-[11px] text-slate-500">{monthName(k)}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-      {admin && brokers.length > 1 && (
-        <div className="-mx-1 mt-5 overflow-x-auto" data-brokers>
-          <table className="stack w-full">
-            <thead><tr><th className="th">الوسيط</th><th className="th">صفقات السنة</th><th className="th">هذا الشهر</th><th className="th">هذه السنة</th><th className="th">متوقعة</th></tr></thead>
-            <tbody>
-              {brokers.map((x) => (
-                <tr key={x.uid}>
-                  <td data-label="الوسيط" className="td font-semibold">{x.name || "—"}{x.uid === user?.uid && <span className="text-xs font-normal text-slate-400"> (أنت)</span>}</td>
-                  <td data-label="صفقات السنة" className="td"><span className="num">{x.deals}</span></td>
-                  <td data-label="هذا الشهر" className="td"><Money h={x.month} /></td>
-                  <td data-label="هذه السنة" className="td font-semibold"><Money h={x.year} /></td>
-                  <td data-label="متوقعة" className="td text-slate-500"><Money h={x.pipeline} /></td>
-                </tr>
+    <>
+      <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-commissions>
+        <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+          <div>
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3" data-broker-tiles>
+              {tiles.map((t) => (
+                <div key={t.label} className="min-w-0 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur sm:p-4">
+                  <div className="truncate text-[11px] font-medium text-white/75 sm:text-xs">{t.label}</div>
+                  <div className="mt-1 truncate text-lg font-bold sm:text-2xl">{t.value}</div>
+                  <div className="mt-0.5 truncate text-[11px] text-white/70 sm:text-xs">{t.sub}</div>
+                </div>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+              <span className="flex items-center gap-1.5 font-bold"><Coins className="h-4 w-4" aria-hidden="true" /> {admin ? "عمولات الوسطاء" : "عمولاتك"}</span>
+              {[["هذا الشهر", s.month], ["هذه السنة", s.year], ["متوقعة", s.pipeline]].map(([label, v]) => (
+                <span key={label as string} className="whitespace-nowrap"><span className="text-white/70">{label}:</span> <span className="font-bold"><Money h={v as number} /></span></span>
+              ))}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15">
+            <div className="mb-2 flex items-center justify-between text-xs text-white/75">
+              <span>العمولة آخر ستة أشهر</span>
+              <span className="num font-semibold text-white">{hover !== null ? `${monthName(s.byMonth[hover][0])}: ${riyalText(s.byMonth[hover][1])} ر.س` : ""}</span>
+            </div>
+            <div className="flex h-20 items-end gap-2 sm:h-24" role="img" aria-label="العمولة آخر ستة أشهر">
+              {s.byMonth.map(([k, v], i) => (
+                <div key={k} className="flex flex-1 cursor-default flex-col items-center gap-1" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} title={`${monthName(k)}: ${riyalText(v)} ريال`}>
+                  <div className={`w-full max-w-[32px] rounded-t-md transition ${hover === i ? "bg-white" : "bg-white/70"}`} style={{ height: `${Math.max(v ? 6 : 3, (v / max) * 72)}px`, opacity: v ? 1 : 0.3 }} />
+                  <span className="text-[11px] text-white/70">{monthName(k)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+      </section>
+      {admin && brokers.length > 1 && (
+        <section className="card mb-6 p-0" data-brokers>
+          <h2 className="flex items-center gap-2 px-5 pt-5 font-bold"><Users className="h-4 w-4 text-brand-600" aria-hidden="true" /> العمولة لكل وسيط</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="stack w-full">
+              <thead><tr><th className="th">الوسيط</th><th className="th">صفقات السنة</th><th className="th">هذا الشهر</th><th className="th">هذه السنة</th><th className="th">متوقعة</th></tr></thead>
+              <tbody>
+                {brokers.map((x) => (
+                  <tr key={x.uid} className="border-t border-slate-100">
+                    <td data-label="الوسيط" className="td font-semibold">{x.name || "—"}{x.uid === user?.uid && <span className="text-xs font-normal text-slate-400"> (أنت)</span>}</td>
+                    <td data-label="صفقات السنة" className="td"><span className="num">{x.deals}</span></td>
+                    <td data-label="هذا الشهر" className="td"><Money h={x.month} /></td>
+                    <td data-label="هذه السنة" className="td font-semibold"><Money h={x.year} /></td>
+                    <td data-label="متوقعة" className="td text-slate-500"><Money h={x.pipeline} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       )}
-      <p className="mt-3 text-xs text-slate-400">تُحسب من سعر الإغلاق ونسبة السعي لكل عرض (افتراضياً 2.5% للبيع و5% من الإيجار السنوي)، وتُنسب لمن أضاف العرض وللشهر الذي تمت فيه الصفقة.</p>
-    </section>
+      <p className="-mt-3 mb-6 text-xs text-slate-400">العمولة من سعر الإغلاق ونسبة السعي لكل عرض (افتراضياً 2.5% للبيع و5% من الإيجار السنوي)، وتُنسب لمن أضاف العرض وللشهر الذي تمت فيه الصفقة.</p>
+    </>
   );
 }
 
 /* ───────── Listings ───────── */
 
-function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLeads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
+function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLeads, onFollow }: { onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
@@ -151,7 +194,10 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   const now = Date.now();
   const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now, staleDays) : l.status === t);
   const staleCount = listings.filter((l) => isStale(l, now, staleDays)).length;
-  const rows = listings.filter((l) => inTab(l, show));
+  const [q, setQ] = useState("");
+  const [deal, setDeal] = useState<"all" | ListingDeal>("all");
+  const term = q.trim();
+  const rows = listings.filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
@@ -159,7 +205,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   }
   return (
     <>
-      <Commissions listings={listings} />
+      <Commissions listings={listings} leads={leads} onFollow={onFollow} onStale={() => setShow("stale")} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
           {(["active", "stale", "closed"] as const).filter((s) => s !== "stale" || staleCount > 0 || show === "stale").map((s) => (
@@ -173,7 +219,22 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
           <button className="btn-primary" onClick={() => { setPrefill(undefined); setEdit("new"); }}><Plus className="h-4 w-4" /> عرض جديد</button>
         </div>
       </div>
-      {!loading && rows.length === 0 ? (
+      {listings.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <div className="relative min-w-[14rem] flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input className="input ps-9" type="search" placeholder="بحث بالحي أو المدينة أو النوع" value={q} onChange={(e) => setQ(e.target.value)} data-listing-search />
+          </div>
+          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-deal-filter>
+            {([["all", "الكل"], ["sale", "بيع"], ["rent", "إيجار"]] as const).map(([k, label]) => (
+              <button key={k} data-deal={k} onClick={() => setDeal(k)} className={`rounded-lg px-3 py-1.5 transition ${deal === k ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>{label}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      {!loading && rows.length === 0 && (term || deal !== "all") ? (
+        <Empty>{term ? `لا عرض يطابق «${term}» هنا.` : `لا عروض ${deal === "sale" ? "بيع" : "إيجار"} هنا.`}</Empty>
+      ) : !loading && rows.length === 0 ? (
         <Empty>{show === "stale" ? `لا عروض قديمة. كل عروض البيع أحدث من ${staleDays.sale} يوماً وعروض الإيجار أحدث من ${staleDays.rent} يوماً.` : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
