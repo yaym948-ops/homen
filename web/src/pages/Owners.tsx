@@ -39,6 +39,15 @@ export function Owners() {
   const setEdit = (v: WithId<OwnerAccount> | "new" | null) => { setEditState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
   const unassigned = properties.filter((p) => !p.ownerId || !owners.some((o) => o.id === p.ownerId));
   const { rows: units } = useCompanyCollection<Unit>("units");
+  const { rows: allExpenses } = useCompanyCollection<Expense>("expenses");
+  const { rows: allPayouts } = useCompanyCollection<Payout>("payouts");
+  const ownedUnitIds = units.filter((u) => properties.some((p) => p.id === u.propertyId && p.ownerId)).map((u) => u.id);
+  const paidInsts = usePaidInstallments(ownedUnitIds);
+  const thisMonth = todayRiyadh().slice(0, 7);
+  const balanceOf = (o: WithId<OwnerAccount>) => {
+    const ids = new Set(units.filter((u) => properties.some((p) => p.id === u.propertyId && p.ownerId === o.id)).map((u) => u.id));
+    return buildStatement({ feePct: o.managementFeePct || 0, ...monthRange(thisMonth), installments: paidInsts.filter((i) => ids.has(i.unitId)), expenses: allExpenses.filter((e) => e.ownerId === o.id), payouts: allPayouts.filter((x) => x.ownerId === o.id) }).closing;
+  };
   const [q, setQ] = useState("");
   const term = q.trim();
   const shown = owners.filter((o) => !term || o.name.includes(term) || phoneText(o.phone).includes(term) || properties.some((p) => p.ownerId === o.id && p.name.includes(term)));
@@ -108,6 +117,15 @@ export function Owners() {
                   <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-saudi-500" style={{ width: `${pct}%` }} /></div>
                 </div>
               )}
+              {(() => {
+                const bal = balanceOf(o);
+                return (
+                  <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-3.5 py-2.5 ring-1 ring-slate-200/70" data-owner-balance>
+                    <span className="text-xs text-slate-500">{bal < 0 ? "مستحق على المالك" : "الرصيد المستحق للمالك"}</span>
+                    <span className={`font-bold ${bal < 0 ? "text-red-700" : bal > 0 ? "text-brand-700" : "text-slate-500"}`}><Money h={Math.abs(bal)} /></span>
+                  </div>
+                );
+              })()}
               <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800"><Percent className="h-3 w-3" aria-hidden="true" />عمولة <span className="num">{o.managementFeePct || 0}%</span></span>
                 <Link to={`/owners/${o.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline" data-owner-statement>كشف الحساب <ArrowLeft className="h-4 w-4" aria-hidden="true" /></Link>
@@ -308,6 +326,8 @@ export function OwnerDetail() {
           ))}
         </div>
 
+        <TrendChart month={month} feePct={owner.managementFeePct || 0} installments={installments} expenses={expenses} payouts={payouts} />
+
         <table className="w-full text-sm">
           <tbody>
             <tr><td className="py-1.5">المحصّل من الإيجارات</td><td className="py-1.5 text-end font-semibold"><Money h={s.collected} /></td></tr>
@@ -346,6 +366,53 @@ export function OwnerDetail() {
       {modal === "expense" && <ExpenseForm ownerId={id} properties={properties} units={units} onClose={() => setModal(null)} />}
       {modal === "payout" && <PayoutForm ownerId={id} suggested={Math.max(0, s.closing)} onClose={() => setModal(null)} />}
     </div>
+  );
+}
+
+/** Collected rent vs expenses for the six months ending at the shown month. */
+function TrendChart({ month, feePct, installments, expenses, payouts }: { month: string; feePct: number; installments: WithId<Installment>[]; expenses: WithId<Expense>[]; payouts: WithId<Payout>[] }) {
+  const months = Array.from({ length: 6 }, (_, k) => {
+    const [y, m] = month.split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1 - (5 - k), 1)).toISOString().slice(0, 7);
+  });
+  const data = months.map((ym) => {
+    const st = buildStatement({ feePct, ...monthRange(ym), installments, expenses, payouts });
+    return { ym, collected: st.collected, expenses: st.expenses };
+  });
+  const max = Math.max(1, ...data.flatMap((d) => [d.collected, d.expenses]));
+  const [hover, setHover] = useState<number | null>(null);
+  if (data.every((d) => !d.collected && !d.expenses)) return null;
+  const h = (v: number) => `${Math.max(v ? 3 : 0, (v / max) * 100)}%`;
+  return (
+    <section className="break-inside-avoid" data-trend>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-bold">التحصيل والمصاريف — آخر 6 أشهر</h2>
+        <div className="flex items-center gap-4 text-xs text-slate-500">
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-brand-500" aria-hidden="true" />المحصّل</span>
+          <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-sm bg-amber-400" aria-hidden="true" />المصاريف</span>
+        </div>
+      </div>
+      <div className="relative">
+        <div className="flex h-36 items-end gap-2 border-b border-slate-200 sm:gap-4" dir="ltr">
+          {data.map((d, k) => (
+            <div key={d.ym} className="relative flex h-full flex-1 cursor-default items-end justify-center gap-0.5 rounded-t-lg hover:bg-slate-50" onMouseEnter={() => setHover(k)} onMouseLeave={() => setHover(null)} onClick={() => setHover(hover === k ? null : k)} data-trend-month>
+              <span className="w-1/3 max-w-5 rounded-t bg-brand-500" style={{ height: h(d.collected) }} />
+              <span className="w-1/3 max-w-5 rounded-t bg-amber-400" style={{ height: h(d.expenses) }} />
+              {hover === k && (
+                <div className={`pointer-events-none absolute bottom-full z-10 mb-1 w-40 rounded-xl bg-ink-900 p-2.5 text-xs text-white shadow-lg ${k < 2 ? "left-0" : k > 3 ? "right-0" : "left-1/2 -translate-x-1/2"}`} dir="rtl">
+                  <div className="mb-1 font-semibold">{monthLabel(d.ym)}</div>
+                  <div className="flex justify-between gap-2"><span className="text-white/70">المحصّل</span><Money h={d.collected} /></div>
+                  <div className="flex justify-between gap-2"><span className="text-white/70">المصاريف</span><Money h={d.expenses} /></div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="mt-1.5 flex gap-2 text-center text-[11px] text-slate-500 sm:gap-4" dir="ltr">
+          {data.map((d) => <div key={d.ym} className={`flex-1 truncate ${d.ym === month ? "font-semibold text-ink-900" : ""}`} dir="rtl">{MONTHS[Number(d.ym.slice(5, 7)) - 1]}</div>)}
+        </div>
+      </div>
+    </section>
   );
 }
 
