@@ -68,7 +68,7 @@ export function KpiBand({ items }: { items: { label: string; value: React.ReactN
         {items.map((k) => (
           <div key={k.label} className="min-w-0">
             <div className="text-xs font-medium text-slate-400">{k.label}</div>
-            <div className={`mt-1.5 truncate text-2xl font-bold sm:text-3xl ${k.accent || "text-white"}`}><span className="num">{k.value}</span></div>
+            <div className={`mt-1.5 text-[clamp(16px,6vw,24px)] font-bold leading-tight sm:text-3xl ${k.accent || "text-white"}`}><span className="num">{k.value}</span></div>
             {k.sub && <div className="mt-1 truncate text-xs text-slate-400">{k.sub}</div>}
           </div>
         ))}

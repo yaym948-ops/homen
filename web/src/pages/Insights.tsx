@@ -197,7 +197,7 @@ export function Insights() {
               ].map((k) => (
                 <div key={k.label} className="min-w-0 rounded-2xl bg-white/10 p-3.5 ring-1 ring-white/15 backdrop-blur sm:p-4">
                   <div className="flex items-center gap-1.5 text-xs font-medium text-white/75"><k.icon className="h-3.5 w-3.5" /> {k.label}</div>
-                  <div className={`mt-1.5 truncate text-xl font-bold sm:text-2xl ${k.warn ? "text-amber-200" : "text-white"}`}><span className="num">{k.value}</span></div>
+                  <div className={`mt-1.5 text-[clamp(15px,5.2vw,20px)] font-bold leading-tight sm:text-2xl ${k.warn ? "text-amber-200" : "text-white"}`}><span className="num">{k.value}</span></div>
                   {k.sub && <div className="mt-0.5 text-xs text-white/65">{k.sub}</div>}
                 </div>
               ))}
@@ -280,7 +280,7 @@ function Forecast({ window, today }: { window: (Installment & { id: string })[];
               return (
                 <div key={m} className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3" data-forecast-month>
                   <div className="text-xs font-semibold text-slate-500">{k === 0 ? "بقية " : ""}{monthName(m)}</div>
-                  <div className="num mt-1 truncate font-bold">{riyals(sums[k])}</div>
+                  <div className="num mt-1 font-bold max-sm:text-sm">{riyals(sums[k])}</div>
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className="h-full rounded-full" style={{ width: `${(sums[k] / max) * 100}%`, background: SERIES[0] }} /></div>
                   <div className="mt-1 text-[11px] text-slate-400"><span className="num">{per[k].length}</span> دفعة</div>
                 </div>
@@ -456,7 +456,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
           <div key={k.label} className="card relative max-sm:p-4" data-kpi={k.label}>
             <span className="absolute end-4 top-4 hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 sm:flex sm:end-5 sm:top-5" aria-hidden="true"><k.icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
             <div className="text-xs font-medium text-slate-500 sm:pe-10">{k.label}</div>
-            <div className="mt-1.5 truncate text-2xl font-bold">{k.text ? k.value : <span className="num">{k.value}</span>}</div>
+            <div className="mt-1.5 text-[clamp(16px,5.6vw,24px)] font-bold leading-tight sm:text-2xl">{k.text ? k.value : <span className="num">{k.value}</span>}</div>
             <div className="mt-1 truncate text-xs text-slate-400">{k.sub}</div>
           </div>
         ))}

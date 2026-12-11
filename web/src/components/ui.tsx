@@ -102,7 +102,7 @@ export function Stat({ label, value, tone = "text-slate-900", hint, icon: Icon, 
         <span className="absolute inset-y-5 start-0 w-1 rounded-e-full bg-brand-400/70" aria-hidden="true" />
       )}
       <div className={`text-xs font-medium text-slate-500 sm:text-[13px] ${Icon ? "sm:pe-10" : ""}`}>{label}</div>
-      <div className={`mt-2.5 truncate text-[22px] font-bold leading-none tracking-tight sm:text-[28px] ${tone}`}>{value}</div>
+      <div className={`mt-2.5 text-[clamp(15px,5.6vw,22px)] font-bold leading-tight tracking-tight sm:text-[28px] sm:leading-none ${tone}`}>{value}</div>
       {hint && <div className="mt-2 text-xs text-slate-400">{hint}</div>}
     </div>
   );

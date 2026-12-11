@@ -243,9 +243,9 @@ function ExtensionsPanel() {
               <Badge tone="bg-amber-100 text-amber-800">مهلة {r.days} يوم</Badge>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-              <div>المبلغ: <Money h={r.amount} /></div>
-              <div>الاستحقاق: <span className="num">{r.dueDate}</span></div>
-              <div className="col-span-2">الموعد المطلوب: <span className="num font-semibold">{r.requestedUntil}</span></div>
+              <div><div className="text-xs text-slate-400">المبلغ</div><div className="font-semibold"><Money h={r.amount} /></div></div>
+              <div><div className="text-xs text-slate-400">الاستحقاق</div><div className="num font-semibold">{r.dueDate}</div></div>
+              <div className="col-span-2 rounded-xl bg-amber-50 px-3 py-2 text-amber-900">الموعد المطلوب: <span className="num font-semibold">{r.requestedUntil}</span></div>
             </div>
             <div className="mt-4 flex gap-2">
               <button className="btn-saudi flex-1" disabled={busy === r.id} onClick={() => decide(r.id, true)}>موافقة</button>

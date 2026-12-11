@@ -103,7 +103,7 @@ export function AdminHosts() {
                     <td className="td num">{riyal(r.revenueMonth)}</td>
                   </tr>
                 ))}
-                {s && rows.length === 0 && <tr><td colSpan={7} className="td text-center text-slate-400">لم يسجّل أي مضيف بعد. رابط التسجيل: <span className="num">{location.origin}/host</span></td></tr>}
+                {s && rows.length === 0 && <tr><td colSpan={7} className="td whitespace-normal break-all text-center text-slate-400">لم يسجّل أي مضيف بعد. رابط التسجيل: <span className="num">{location.origin}/host</span></td></tr>}
               </tbody>
             </table>
           </div>

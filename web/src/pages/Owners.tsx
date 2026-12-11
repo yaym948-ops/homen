@@ -120,13 +120,13 @@ export function Owners() {
               {(() => {
                 const bal = balanceOf(o);
                 return (
-                  <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-3.5 py-2.5 ring-1 ring-slate-200/70" data-owner-balance>
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-2xl bg-slate-50 px-3.5 py-2.5 ring-1 ring-slate-200/70" data-owner-balance>
                     <span className="text-xs text-slate-500">{bal < 0 ? "مستحق على المالك" : "الرصيد المستحق للمالك"}</span>
                     <span className={`font-bold ${bal < 0 ? "text-red-700" : bal > 0 ? "text-brand-700" : "text-slate-500"}`}><Money h={Math.abs(bal)} /></span>
                   </div>
                 );
               })()}
-              <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800"><Percent className="h-3 w-3" aria-hidden="true" />عمولة <span className="num">{o.managementFeePct || 0}%</span></span>
                 <Link to={`/owners/${o.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline" data-owner-statement>كشف الحساب <ArrowLeft className="h-4 w-4" aria-hidden="true" /></Link>
               </div>
@@ -321,8 +321,8 @@ export function OwnerDetail() {
           ].map((k) => (
             <div key={k.label} className={`relative overflow-hidden rounded-2xl p-4 ${k.strong ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm print:bg-none print:text-ink-900 print:ring-2 print:ring-brand-600" : "bg-slate-50 ring-1 ring-slate-200/70"}`} data-hero={k.strong ? "" : undefined}>
               <k.Icon className={`absolute end-3 top-3 h-4 w-4 ${k.strong ? "text-white/70" : "text-slate-300"}`} aria-hidden="true" />
-              <div className={`text-xs ${k.strong ? "text-white/80 print:text-slate-500" : "text-slate-500"}`}>{k.label}</div>
-              <div className={`mt-1.5 truncate text-xl font-bold sm:text-2xl ${k.strong ? (k.h < 0 ? "text-red-100" : "text-white print:text-brand-700") : k.tone}`}><Money h={k.h} /></div>
+              <div className={`pe-5 text-xs ${k.strong ? "text-white/80 print:text-slate-500" : "text-slate-500"}`}>{k.label}</div>
+              <div className={`mt-1.5 text-[clamp(15px,5.2vw,20px)] font-bold leading-tight sm:text-2xl ${k.strong ? (k.h < 0 ? "text-red-100" : "text-white print:text-brand-700") : k.tone}`}><Money h={k.h} /></div>
             </div>
           ))}
         </div>

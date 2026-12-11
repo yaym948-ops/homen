@@ -89,7 +89,7 @@ export function AdminOverview() {
             {tiles.map((k) => (
               <div key={k.label} className="min-w-0 rounded-2xl bg-white/10 p-3.5 ring-1 ring-white/15 backdrop-blur sm:p-4">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-white/75"><k.icon className="h-3.5 w-3.5" aria-hidden="true" /> {k.label}</div>
-                <div className={`mt-1.5 truncate text-xl font-bold sm:text-2xl ${k.warn ? "text-amber-200" : "text-white"}`}><span className="num">{k.value}</span></div>
+                <div className={`mt-1.5 text-[clamp(15px,5.2vw,20px)] font-bold leading-tight sm:text-2xl ${k.warn ? "text-amber-200" : "text-white"}`}><span className="num">{k.value}</span></div>
                 {k.sub && <div className="mt-0.5 truncate text-xs text-white/65">{k.sub}</div>}
               </div>
             ))}

@@ -510,9 +510,9 @@ function TemplatesCard() {
       </div>
       <div className="grid gap-3 lg:grid-cols-2">
         {Object.values(TEMPLATES).map((t) => (
-          <div key={t.name} className="rounded-xl border border-slate-100 bg-sand-50 p-3">
+          <div key={t.name} className="min-w-0 rounded-xl border border-slate-100 bg-sand-50 p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="num text-sm font-semibold">{t.name}</span>
+              <span className="num min-w-0 break-all text-sm font-semibold">{t.name}</span>
               <CopyButton text={t.name} />
             </div>
             <p className="mt-2 text-sm leading-7 text-slate-700">{t.body}</p>
