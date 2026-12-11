@@ -33,6 +33,10 @@ import type { ContractDraft } from "../../../functions/src/core/docread";
 
 const CONTRACT_STATUS = { active: "ساري", ended: "منتهٍ", terminated: "مفسوخ" } as const;
 
+type RenewalFilter = "" | "yes" | "no" | "pending";
+/** Where the tenant stands on the WhatsApp renewal question ("" = not asked). */
+const renewalState = (c: Contract): RenewalFilter => (c.renewalAnswer ? c.renewalAnswer : c.renewalAskedAt ? "pending" : "");
+
 export function Contracts() {
   const { rows, loading } = useCompanyCollection<Contract>("contracts", [orderBy("createdAt", "desc")]);
   // ?new=1 (the dashboard shortcut) opens the form straight away.
@@ -41,10 +45,15 @@ export function Contracts() {
   const setOpen = (v: boolean) => { setOpenState(v); if (!v && (params.has("new") || params.has("renew"))) setParams({}, { replace: true }); };
   const [q, setQ] = useState("");
   const [show, setShow] = useState<"active" | "soon" | "done" | "all">("active");
+  // Renewal answers (the WhatsApp question): ?renewal=yes|no|pending from the dashboard alert.
+  const [ren, setRen] = useState<RenewalFilter>(() => { const r = params.get("renewal"); return r === "yes" || r === "no" || r === "pending" ? r : ""; });
   const today = todayRiyadh();
   const soonEnd = addDays(today, 60);
   const isSoon = (c: Contract) => c.status === "active" && c.endDate <= soonEnd;
-  const inTab = (c: Contract) => (show === "all" ? true : show === "active" ? c.status === "active" : show === "soon" ? isSoon(c) : c.status !== "active");
+  const inTab = (c: Contract) => (ren ? c.status === "active" && renewalState(c) === ren : show === "all" ? true : show === "active" ? c.status === "active" : show === "soon" ? isSoon(c) : c.status !== "active");
+  const asked = rows.filter((c) => c.status === "active" && renewalState(c));
+  const renCount = (k: RenewalFilter) => asked.filter((c) => renewalState(c) === k).length;
+  const pickRen = (k: RenewalFilter) => { setRen(k); setQ(""); if (params.has("renewal")) setParams({}, { replace: true }); };
   const term = q.trim();
   const list = rows.filter((c) => (term ? `${c.tenantName} ${c.unitName} ${c.tenantPhone} ${phoneText(c.tenantPhone)} ${c.ejarNumber ?? ""} ${c.ownerName ?? ""}`.includes(term) : inTab(c)));
   const active = rows.filter((c) => c.status === "active");
@@ -73,11 +82,21 @@ export function Contracts() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <div className="chips flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-contract-tabs>
           {tabs.map((t) => (
-            <button key={t.key} onClick={() => { setShow(t.key); setQ(""); }} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${show === t.key && !term ? "bg-ink-900 text-white" : t.key === "soon" && t.n ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+            <button key={t.key} onClick={() => { setShow(t.key); pickRen(""); }} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${show === t.key && !term && !ren ? "bg-ink-900 text-white" : t.key === "soon" && t.n ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
               {t.label} <span className="num">({t.n})</span>
             </button>
           ))}
         </div>
+        {asked.length > 0 && (
+          <div className="chips flex items-center rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-renewal-filter>
+            <span className="flex items-center gap-1 whitespace-nowrap px-2 text-xs text-slate-500"><MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden="true" /> التجديد:</span>
+            {([["yes", "يرغب", "text-saudi-700"], ["no", "لا يرغب", "text-rose-700"], ["pending", "لم يرد", "text-slate-500"]] as const).map(([k, label, tone]) => (
+              <button key={k} data-renewal-chip={k} onClick={() => pickRen(ren === k ? "" : k)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${ren === k && !term ? "bg-ink-900 text-white" : `${tone} hover:text-ink-900`}`}>
+                {label} <span className="num">({renCount(k)})</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input className="input ps-9" type="search" placeholder="بحث بالاسم أو الوحدة أو الجوال أو رقم إيجار" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -86,7 +105,7 @@ export function Contracts() {
       {!loading && rows.length === 0 ? (
         <Empty>لا توجد عقود بعد. أضف الوحدات أولاً ثم ارفع العقود.</Empty>
       ) : !loading && list.length === 0 ? (
-        <Empty>{term ? `لا عقد يطابق «${term}».` : show === "soon" ? "لا عقود تنتهي خلال 60 يوماً." : "لا عقود هنا."}</Empty>
+        <Empty>{term ? `لا عقد يطابق «${term}».` : ren ? "لا عقود سارية بهذا الرد." : show === "soon" ? "لا عقود تنتهي خلال 60 يوماً." : "لا عقود هنا."}</Empty>
       ) : (
         <ul className="space-y-3" data-contracts>
           {list.map((c) => {

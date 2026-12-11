@@ -180,6 +180,7 @@ function RentOverview({ canSeeExtensions }: { canSeeExtensions: boolean }) {
       </div>
       {canSeeExtensions && <PendingExtensions />}
       {canSeeExtensions && <PendingClaims />}
+      {canSeeExtensions && <RenewalAnswers />}
       <section className="card mb-6 overflow-x-auto p-0">
         <div className="flex items-center justify-between p-4">
           <h2 className="font-bold">يحتاج متابعة</h2>
@@ -213,6 +214,21 @@ function PendingExtensions() {
       <span className="font-semibold">{rows.length} طلب مهلة بانتظار ردك</span>
       <span className="text-sm">مراجعة ←</span>
     </Link>
+  );
+}
+
+/** Tenants who answered the WhatsApp renewal question and still need follow-up (no renewal on the unit yet). */
+function RenewalAnswers() {
+  const { rows } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
+  const open = rows.filter((c) => c.renewalAnswer && !rows.some((o) => o.id !== c.id && o.unitId === c.unitId && o.startDate > c.endDate));
+  const yes = open.filter((c) => c.renewalAnswer === "yes").length, no = open.length - yes;
+  if (!open.length) return null;
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-saudi-50 p-4 text-saudi-900 ring-1 ring-saudi-200" data-renewal-alert>
+      <span className="font-semibold">ردود المستأجرين على سؤال التجديد:</span>
+      {yes > 0 && <Link to="/contracts?renewal=yes" className="font-semibold underline-offset-4 hover:underline" data-renewal-alert-yes><span className="num">{yes}</span> يرغب بالتجديد ←</Link>}
+      {no > 0 && <Link to="/contracts?renewal=no" className="font-semibold text-rose-700 underline-offset-4 hover:underline" data-renewal-alert-no><span className="num">{no}</span> لا يرغب ←</Link>}
+    </div>
   );
 }
 
