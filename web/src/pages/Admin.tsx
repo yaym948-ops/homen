@@ -1,10 +1,11 @@
 import { collection, doc, getDoc, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
-import { Building2, Check, Copy, KeyRound, Plus, Search, ShieldAlert, Wifi, WifiOff } from "lucide-react";
+import { Building2, Check, Clock, Copy, KeyRound, Plus, Search, Settings2, ShieldAlert, Sparkles, UserPlus, Users, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TEMPLATES } from "../../../functions/src/core/messages";
 import { Badge, Empty, ErrorNote, Field, Modal, PageHeader, Stat } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
-import { ROLE_LABEL, normalizePhone, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
+import { ROLE_LABEL, SUB_STATE_LABEL, daysLeft, normalizePhone, subState, todayRiyadh, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
+import { STATE_TONE } from "./Subscription";
 
 export type CompanyRow = Company & { id: string };
 type Member = UserProfile & { id: string };
@@ -32,13 +33,31 @@ const fmtDate = (ms?: number) => (ms ? new Date(ms).toLocaleDateString("en-CA") 
 
 /* ───────────────────────── Companies ───────────────────────── */
 
+type CompanyFilter = "all" | "active" | "suspended" | "self" | "trial" | "ending";
+
 export function AdminCompanies() {
   const rows = useCompanies();
   const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<CompanyFilter>("all");
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState<CompanyRow | null>(null);
-  const list = useMemo(() => (rows || []).filter((c) => !q || `${c.name} ${c.displayName} ${c.phone || ""}`.includes(q)), [rows, q]);
-  const active = (rows || []).filter((c) => !c.suspended).length;
+  const today = todayRiyadh();
+  const all = rows || [];
+  const st = (c: CompanyRow) => subState(c.subscription, today);
+  const ending = (c: CompanyRow) => st(c) === "grace" || st(c) === "readonly" || ((st(c) === "trial" || st(c) === "active") && !!c.subscription && daysLeft(c.subscription, today) <= 7);
+  const match: Record<CompanyFilter, (c: CompanyRow) => boolean> = {
+    all: () => true,
+    active: (c) => !c.suspended,
+    suspended: (c) => !!c.suspended,
+    self: (c) => !!c.selfSignup,
+    trial: (c) => st(c) === "trial",
+    ending,
+  };
+  const term = q.trim();
+  const list = useMemo(() => all.filter((c) => match[filter](c) && (!term || `${c.name} ${c.displayName} ${c.phone || ""}`.includes(term))), [rows, term, filter, today]);
+  const active = all.filter((c) => !c.suspended).length;
+  const n = (k: CompanyFilter) => all.filter(match[k]).length;
+  const FILTERS: [CompanyFilter, string][] = [["all", "الكل"], ["active", "فعّالة"], ["trial", "في التجربة"], ["ending", "تنتهي قريباً"], ["self", "تسجيل ذاتي"], ["suspended", "موقوفة"]];
   return (
     <div>
       <PageHeader
@@ -46,44 +65,67 @@ export function AdminCompanies() {
         subtitle="شركات إدارة الأملاك المشتركة في homen. كل شركة تُنشأ مع حساب مديرها (بريد وكلمة مرور)."
         actions={<button className="btn-primary" onClick={() => setCreating(true)}><Plus className="h-4 w-4" /> شركة جديدة</button>}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <Stat label="كل الشركات" value={<span className="num">{rows?.length ?? "…"}</span>} />
-        <Stat label="فعّالة" value={<span className="num">{rows ? active : "…"}</span>} tone="text-saudi-500" />
-        <Stat label="موقوفة" value={<span className="num">{rows ? rows.length - active : "…"}</span>} tone="text-slate-400" />
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-company-stats>
+        <Stat label="كل الشركات" icon={Building2} value={<span className="num">{rows?.length ?? "…"}</span>} hint={rows ? `${active} فعّالة` : undefined} />
+        <Stat label="في التجربة المجانية" icon={Sparkles} accent="slate" value={<span className="num">{rows ? n("trial") : "…"}</span>} />
+        <Stat label="تنتهي خلال أسبوع أو انتهت" icon={Clock} accent={n("ending") ? "amber" : "slate"} value={<span className="num">{rows ? n("ending") : "…"}</span>} tone={n("ending") ? "text-amber-700" : "text-slate-900"} hint="تحتاج متابعة التجديد" />
+        <Stat label="تسجيل ذاتي" icon={UserPlus} accent="saudi" value={<span className="num">{rows ? n("self") : "…"}</span>} tone="text-saudi-600" hint="فتحت حسابها بنفسها" />
       </div>
       <SignupSwitch />
-      <div className="card p-0">
-        <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-          <Search className="h-4 w-4 text-slate-400" />
-          <input className="w-full bg-transparent text-sm outline-none" placeholder="بحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <div className="chips flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-company-filters>
+          {FILTERS.map(([k, label]) => (
+            <button key={k} data-filter={k} onClick={() => setFilter(k)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${filter === k ? "bg-ink-900 text-white" : k === "ending" && n(k) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+              {label} <span className="num">({rows ? n(k) : "…"})</span>
+            </button>
+          ))}
         </div>
-        {rows && list.length === 0 ? (
-          <div className="p-6"><Empty>{rows.length ? "لا نتائج" : "لا توجد شركات بعد. أضف أول شركة."}</Empty></div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead><tr><th className="th">الشركة</th><th className="th">رقم التواصل</th><th className="th">الباقة</th><th className="th">منذ</th><th className="th">الحالة</th><th className="th" /></tr></thead>
-              <tbody>
-                {list.map((c) => (
-                  <tr key={c.id} className="hover:bg-sand-50">
+        <div className="relative min-w-[14rem] flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input className="input ps-9" type="search" placeholder="بحث بالاسم أو الرقم" value={q} onChange={(e) => setQ(e.target.value)} data-company-search />
+        </div>
+      </div>
+      {rows && list.length === 0 ? (
+        <Empty>{rows.length ? (term ? `لا شركة تطابق «${term}».` : "لا شركات هنا.") : "لا توجد شركات بعد. أضف أول شركة."}</Empty>
+      ) : (
+        <div className="card overflow-hidden p-0">
+          <table className="stack w-full" data-company-table>
+            <thead><tr><th className="th">الشركة</th><th className="th">الاشتراك</th><th className="th">الوحدات</th><th className="th">رقم التواصل</th><th className="th">منذ</th><th className="th" /></tr></thead>
+            <tbody>
+              {list.map((c) => {
+                const s = st(c);
+                const left = c.subscription ? daysLeft(c.subscription, today) : null;
+                return (
+                  <tr key={c.id} className={`border-t border-slate-100 transition hover:bg-slate-50/70 ${c.suspended ? "opacity-70" : ""}`} data-company-row>
                     <td className="td">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Building2 className="h-4 w-4" /></span>
-                        <span><span className="block font-semibold">{c.name}{c.selfSignup && <span className="ms-2 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700" data-self-signup>تسجيل ذاتي</span>}</span>{c.displayName !== c.name && <span className="block text-xs text-slate-400">{c.displayName}</span>}</span>
+                        {c.logoUrl ? <img src={c.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white bg-gradient-to-br ${c.suspended ? "from-slate-300 to-slate-400" : "from-brand-400 to-brand-600"}`} aria-hidden="true">{(c.displayName || c.name || "؟").trim().charAt(0)}</span>}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold">{c.name}
+                            {c.selfSignup && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700" data-self-signup>تسجيل ذاتي</span>}
+                            {c.suspended && <Badge tone="bg-slate-100 text-slate-500">موقوفة</Badge>}
+                          </div>
+                          {c.displayName !== c.name && <div className="text-xs text-slate-400">{c.displayName}</div>}
+                        </div>
                       </div>
                     </td>
-                    <td className="td"><span className="num">{c.phone || "—"}</span></td>
-                    <td className="td text-slate-600">{c.plan || "—"}</td>
-                    <td className="td"><span className="num text-slate-500">{fmtDate(c.createdAt)}</span></td>
-                    <td className="td">{c.suspended ? <Badge tone="bg-slate-100 text-slate-500">موقوفة</Badge> : <Badge tone="bg-saudi-50 text-saudi-600">فعّالة</Badge>}</td>
-                    <td className="td text-end"><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setEditing(c)}>إدارة</button></td>
+                    <td className="td" data-label="الاشتراك">
+                      <div className="flex flex-col items-start gap-0.5">
+                        <span className="whitespace-nowrap"><Badge tone={STATE_TONE[s]}>{SUB_STATE_LABEL[s]}</Badge></span>
+                        {c.subscription && <span className={`whitespace-nowrap text-[11px] ${left !== null && left < 0 ? "text-red-600" : left !== null && left <= 7 ? "text-amber-700" : "text-slate-400"}`}>{c.subscription.planName} · {left === null ? "" : left < 0 ? <>انتهى منذ <span className="num">{-left}</span> يوماً</> : <>باقٍ <span className="num">{left}</span> يوماً</>}</span>}
+                      </div>
+                    </td>
+                    <td className="td num" data-label="الوحدات">{c.unitCount ?? 0}{c.subscription?.maxUnits ? <span className="text-xs text-slate-400"> / {c.subscription.maxUnits}</span> : null}</td>
+                    <td className="td" data-label="رقم التواصل"><span className="num">{c.phone || "—"}</span></td>
+                    <td className="td" data-label="منذ"><span className="num text-slate-500">{fmtDate(c.createdAt)}</span></td>
+                    <td className="td text-end"><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setEditing(c)} data-manage><Settings2 className="h-3.5 w-3.5" /> إدارة</button></td>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
       <Modal open={creating} title="شركة جديدة" onClose={() => setCreating(false)} wide>
         <CreateCompany onDone={() => setCreating(false)} />
       </Modal>
@@ -156,7 +198,7 @@ function CreateCompany({ onDone }: { onDone: () => void }) {
           <Field label="اسم الشركة"><input className="input" value={f.name} onChange={set("name")} required maxLength={120} /></Field>
           <Field label="الاسم في رسائل الواتساب" hint="اختياري، قصير. الافتراضي اسم الشركة"><input className="input" value={f.displayName} onChange={set("displayName")} maxLength={60} /></Field>
           <Field label="رقم التواصل" hint="يظهر للمستأجرين في الرسائل"><input className="input num text-start" value={f.phone} onChange={set("phone")} placeholder="05XXXXXXXX" /></Field>
-          <Field label="الباقة / الاشتراك" hint="ملاحظة داخلية"><input className="input" value={f.plan} onChange={set("plan")} placeholder="مثال: سنوية — 50 وحدة" maxLength={120} /></Field>
+          <Field label="ملاحظة داخلية" hint="لا تؤثر على الاشتراك"><input className="input" value={f.plan} onChange={set("plan")} placeholder="مثال: سنوية — 50 وحدة" maxLength={120} /></Field>
         </div>
       </fieldset>
       <fieldset className="space-y-3">
@@ -206,14 +248,33 @@ function EditCompany({ company, onDone }: { company: CompanyRow; onDone: () => v
       setErr(errorText(e));
     }
   }
+  const today = todayRiyadh();
+  const sub = company.subscription;
+  const state = subState(sub, today);
+  const left = sub ? daysLeft(sub, today) : null;
   return (
     <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4" data-company-summary>
+        {[
+          ["الاشتراك", <span key="s" className="whitespace-nowrap"><Badge tone={STATE_TONE[state]}>{SUB_STATE_LABEL[state]}</Badge></span>, sub ? <>{sub.planName}{left !== null && <> · {left < 0 ? <>انتهى منذ <span className="num">{-left}</span> يوماً</> : <>حتى <span className="num">{sub.end}</span></>}</>}</> : "بلا اشتراك"],
+          ["الوحدات", <span key="u" className="num">{company.unitCount ?? 0}</span>, sub?.maxUnits ? <>من <span className="num">{sub.maxUnits}</span> في الباقة</> : "بلا حد"],
+          ["الفريق", <span key="m" className="num">{members.length}</span>, `${members.filter((m) => m.role === "admin").length} مدير`],
+          ["منذ", <span key="d" className="num text-base">{fmtDate(company.createdAt)}</span>, company.selfSignup ? "تسجيل ذاتي" : "أنشأتها الإدارة"],
+        ].map(([label, value, sub2]) => (
+          <div key={label as string} className="min-w-0 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/70">
+            <div className="text-[11px] font-medium text-slate-500">{label}</div>
+            <div className="mt-1 truncate text-lg font-bold">{value}</div>
+            <div className="mt-0.5 truncate text-[11px] text-slate-400">{sub2}</div>
+          </div>
+        ))}
+      </div>
       <form onSubmit={save} className="space-y-3">
+        <h3 className="flex items-center gap-2 font-bold"><Building2 className="h-4 w-4 text-brand-600" aria-hidden="true" /> بيانات الشركة</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="اسم الشركة"><input className="input" value={f.name} onChange={set("name")} required /></Field>
           <Field label="الاسم في رسائل الواتساب"><input className="input" value={f.displayName} onChange={set("displayName")} required maxLength={60} /></Field>
           <Field label="رقم التواصل"><input className="input num text-start" value={f.phone} onChange={set("phone")} /></Field>
-          <Field label="الباقة / الاشتراك"><input className="input" value={f.plan} onChange={set("plan")} /></Field>
+          <Field label="ملاحظة داخلية" hint="لا تؤثر على الاشتراك"><input className="input" value={f.plan} onChange={set("plan")} /></Field>
         </div>
         <ErrorNote text={err} />
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -224,7 +285,7 @@ function EditCompany({ company, onDone }: { company: CompanyRow; onDone: () => v
         </div>
       </form>
       <div className="border-t border-slate-100 pt-5">
-        <h3 className="mb-3 font-bold">فريق الشركة</h3>
+        <h3 className="mb-3 flex items-center gap-2 font-bold"><Users className="h-4 w-4 text-brand-600" aria-hidden="true" /> فريق الشركة</h3>
         <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
           {members.map((m) => <MemberRow key={m.id} m={m} />)}
           {members.length === 0 && <li className="p-3 text-sm text-slate-400">لا يوجد أعضاء</li>}
