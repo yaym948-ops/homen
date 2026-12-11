@@ -1,8 +1,8 @@
 import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { AlertTriangle, Check, Clock, Crown, Lock, Printer, Receipt, Sparkles } from "lucide-react";
+import { AlertTriangle, Building2, CalendarClock, Check, Clock, Crown, Gem, Layers, Lock, Printer, Receipt, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Badge, ErrorNote, Modal, PageHeader } from "../components/ui";
+import { Badge, ErrorNote, Modal, PageHeader, Ring } from "../components/ui";
 import { useEntity } from "./Legal";
 import { PaidResult, PayModal } from "../hosting/Billing";
 import { riyal } from "../hosting/data";
@@ -14,6 +14,7 @@ import {
   SUB_STATE_LABEL,
   addDays,
   daysLeft,
+  diffDays,
   periodPrice,
   planFits,
   purchaseFor,
@@ -86,30 +87,36 @@ export function PeriodToggle({ period, setPeriod, freeMonths }: { period: Billin
   );
 }
 
+const PLAN_ICONS = [Building2, Layers, Gem, Crown];
+
 /** One card per plan; used on the subscription page and the public homepage. */
 export function PlanCard({
-  plan, period, pricing, highlight, children,
-}: { plan: CompanyPlan; period: BillingPeriod; pricing: SubPricing; highlight?: string; children?: React.ReactNode }) {
+  plan, period, pricing, highlight, current, index = 0, children,
+}: { plan: CompanyPlan; period: BillingPeriod; pricing: SubPricing; highlight?: string; current?: boolean; index?: number; children?: React.ReactNode }) {
   const price = periodPrice(plan, period, pricing);
+  const Icon = PLAN_ICONS[Math.min(index, PLAN_ICONS.length - 1)];
+  const strong = !!highlight;
   return (
-    <div className={`card flex flex-col ${highlight ? "ring-2 ring-brand-400" : ""}`}>
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-bold">{plan.name}</h3>
+    <div className={`card relative flex flex-col overflow-hidden ${strong ? "ring-2 ring-brand-400 shadow-[0_20px_40px_-28px_rgba(15,154,150,0.9)]" : current ? "ring-2 ring-saudi-300" : ""}`} data-plan>
+      {strong && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-brand-400 to-brand-600" aria-hidden="true" />}
+      <div className="flex items-start justify-between gap-3">
+        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${strong ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm" : "bg-slate-50 text-brand-700 ring-1 ring-slate-200"}`} aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
         {highlight && <Badge tone="bg-brand-50 text-brand-700"><span className="inline-flex items-center gap-1"><Crown className="h-3 w-3" />{highlight}</span></Badge>}
+        {current && !highlight && <Badge tone="bg-saudi-50 text-saudi-700"><span className="inline-flex items-center gap-1"><Check className="h-3 w-3" />باقتك الحالية</span></Badge>}
       </div>
-      <p className="mt-1 text-sm text-slate-500">{plan.description || unitsLabel(plan.maxUnits)}</p>
-      <div className="mt-4">
-        <span className="num text-3xl font-bold">{riyal(price)}</span>
-        <span className="text-sm text-slate-400"> / {period === "yearly" ? "سنوياً" : "شهرياً"}</span>
+      <h3 className="mt-4 text-lg font-bold">{plan.name}</h3>
+      <p className="mt-0.5 text-sm text-slate-500">{plan.description || unitsLabel(plan.maxUnits)}</p>
+      <div className="mt-4 flex items-baseline gap-1">
+        <span className="num text-[34px] font-bold leading-none tracking-tight">{riyal(price)}</span>
+        <span className="text-sm text-slate-400">/ {period === "yearly" ? "سنوياً" : "شهرياً"}</span>
       </div>
-      <div className="mt-1 h-5 text-xs text-slate-500">
+      <div className="mt-1.5 h-5 text-xs text-saudi-700">
         {period === "yearly" && price < plan.monthlyPrice * 12 && <>يعادل <span className="num">{riyal(Math.round(price / 12 / 100) * 100)}</span> شهرياً بدل <span className="num">{riyal(plan.monthlyPrice)}</span></>}
       </div>
-      <ul className="mt-4 flex-1 space-y-2 text-sm text-slate-600">
-        <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-saudi-500" /> {unitsLabel(plan.maxUnits)}</li>
-        <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-saudi-500" /> تذكيرات واتساب تلقائية للمستأجرين</li>
-        <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-saudi-500" /> العقود والدفعات وكشوف الملاك</li>
-        <li className="flex gap-2"><Check className="h-4 w-4 shrink-0 text-saudi-500" /> مستخدمون بلا حد</li>
+      <ul className="mt-4 flex-1 space-y-2.5 border-t border-slate-100 pt-4 text-sm text-slate-600">
+        {[unitsLabel(plan.maxUnits), "تذكيرات واتساب تلقائية للمستأجرين", "العقود والدفعات وكشوف الملاك", "مستخدمون بلا حد"].map((t) => (
+          <li key={t} className="flex items-center gap-2"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-saudi-50 text-saudi-600"><Check className="h-3 w-3" strokeWidth={3} /></span>{t}</li>
+        ))}
       </ul>
       {children && <div className="mt-5">{children}</div>}
     </div>
@@ -163,28 +170,49 @@ function CurrentCard({ s, units }: { s: CompanySubscription | undefined; units: 
     </div>
   );
   const left = daysLeft(s, today);
+  const total = Math.max(1, diffDays(s.start, s.end) + 1);
+  const pct = Math.max(0, Math.min(100, Math.round((Math.max(0, left + 1) / total) * 100)));
+  const warn = state === "grace" || state === "readonly";
+  const usage = s.maxUnits != null ? Math.min(100, (units / s.maxUnits) * 100) : 0;
   return (
-    <div className="card">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="text-sm text-slate-500">اشتراكك الحالي</div>
-          <div className="mt-1 flex items-center gap-2 text-xl font-bold">{s.planName} <Badge tone={STATE_TONE[state]}>{SUB_STATE_LABEL[state]}</Badge></div>
+    <section className={`relative overflow-hidden rounded-3xl p-5 text-white sm:p-7 ${warn ? "bg-gradient-to-br from-amber-500 to-red-600" : "bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)]"}`} data-hero data-sub-current>
+      <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="relative flex flex-wrap items-center justify-between gap-6">
+        <div className="min-w-0 flex-1 basis-full md:basis-72">
+          <div className="text-sm text-white/75">اشتراكك الحالي</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <span className="text-2xl font-bold text-white sm:text-[28px]">{s.planName}</span>
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">{SUB_STATE_LABEL[state]}</span>
+          </div>
+          <div className="mt-2 text-sm text-white/85">
+            {state === "readonly" ? <span className="font-semibold">للقراءة فقط منذ <span className="num">{addDays(s.end, GRACE_DAYS + 1)}</span></span>
+              : left >= 0 ? <>من <span className="num">{s.start}</span> حتى <span className="num font-semibold text-white">{s.end}</span></>
+              : <>انتهى <span className="num">{s.end}</span> · قراءة فقط في <span className="num">{addDays(s.end, GRACE_DAYS + 1)}</span></>}
+          </div>
+          <div className="mt-5 max-w-md" data-sub-units>
+            <div className="flex justify-between text-sm"><span className="text-white/80">الوحدات المستخدمة</span><span className="num font-semibold">{units}{s.maxUnits != null ? ` / ${s.maxUnits}` : " · بلا حد"}</span></div>
+            {s.maxUnits != null && (
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/20">
+                <div className={`h-full rounded-full ${units >= s.maxUnits ? "bg-red-300" : "bg-white"}`} style={{ width: `${usage}%` }} />
+              </div>
+            )}
+          </div>
         </div>
-        <div className="text-left text-sm text-slate-500">
-          {state === "readonly" ? <span className="font-semibold text-red-600">للقراءة فقط منذ <span className="num">{addDays(s.end, GRACE_DAYS + 1)}</span></span>
-            : left >= 0 ? <>حتى <span className="num font-semibold text-ink-900">{s.end}</span> · باقٍ <DaysAr n={left} /></>
-            : <>انتهى <span className="num">{s.end}</span> · قراءة فقط في <span className="num">{addDays(s.end, GRACE_DAYS + 1)}</span></>}
-        </div>
-      </div>
-      <div className="mt-4">
-        <div className="flex justify-between text-sm"><span className="text-slate-500">الوحدات</span><span className="num font-semibold">{units}{s.maxUnits != null && ` / ${s.maxUnits}`}</span></div>
-        {s.maxUnits != null && (
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-            <div className={`h-full rounded-full ${units >= s.maxUnits ? "bg-red-500" : "bg-brand-500"}`} style={{ width: `${Math.min(100, (units / s.maxUnits) * 100)}%` }} />
+        {left >= 0 && (
+          <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur max-md:w-full">
+            <div className="relative h-20 w-20 shrink-0">
+              <Ring pct={pct} className="h-20 w-20" track="rgba(255,255,255,0.2)" color="#fff" width={9} label={`باقٍ ${left} يوماً`} />
+              <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold text-white">{left}</span>
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5 text-xs text-white/75"><CalendarClock className="h-3.5 w-3.5" aria-hidden="true" />المتبقي</div>
+              <div className="mt-0.5 text-lg font-bold text-white">{left === 0 ? "اليوم الأخير" : <>باقٍ <DaysAr n={left} /></>}</div>
+              <div className="text-xs text-white/75">{s.period === "trial" ? "تجربة مجانية بكل المزايا" : s.period === "yearly" ? "اشتراك سنوي" : "اشتراك شهري"}</div>
+            </div>
           </div>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -235,7 +263,7 @@ export function Subscription() {
           let label = same ? "تجديد" : current && p.monthlyPrice > current.monthlyPrice && subState(s, today) === "active" ? "ترقية الآن" : "اشترك";
           if (typeof q !== "string" && q.when === "after") label = `${same ? "تجديد" : "انتقال"} من ${addDays(s!.end, 1)}`;
           return (
-            <PlanCard key={p.id} plan={p} period={period} pricing={pricing} highlight={p.id === best && !same ? "الأنسب لك" : undefined}>
+            <PlanCard key={p.id} plan={p} period={period} pricing={pricing} index={(plans || []).indexOf(p)} current={same} highlight={p.id === best && !same ? "الأنسب لك" : undefined}>
               {!fits ? (
                 <p className="rounded-xl bg-slate-50 p-3 text-center text-xs text-slate-500">لديك <span className="num">{units}</span> وحدة — أكثر من حد هذه الباقة</p>
               ) : typeof q === "string" ? (
@@ -254,10 +282,11 @@ export function Subscription() {
       </div>
       {!isAdmin && <p className="text-sm text-slate-500">الاشتراك يديره مدير الحساب.</p>}
       {isAdmin && paidOrders && <PaymentHistory orders={paidOrders} />}
-      <p className="text-xs leading-6 text-slate-400">
-        الأسعار بالريال السعودي. عند انتهاء الاشتراك تُمنح مهلة <span className="num">{GRACE_DAYS}</span> أيام، ثم يصبح الحساب للقراءة فقط مع حفظ كل البيانات حتى التجديد.
+      <p className="flex gap-3 rounded-2xl bg-slate-50 p-4 text-xs leading-6 text-slate-500 ring-1 ring-slate-200/70">
+        <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" aria-hidden="true" />
+        <span>الأسعار بالريال السعودي. عند انتهاء الاشتراك تُمنح مهلة <span className="num">{GRACE_DAYS}</span> أيام، ثم يصبح الحساب للقراءة فقط مع حفظ كل البيانات حتى التجديد.
         الترقية لباقة أكبر تبدأ فوراً ويُخصم منها ما تبقى من اشتراكك الحالي؛ التجديد أو الانتقال لباقة أصغر يبدأ بعد نهاية الفترة الحالية.
-        أول دفعة اشتراك قابلة للاسترداد كاملةً خلال <span className="num">{REFUND_DAYS}</span> أيام من دفعها.
+        أول دفعة اشتراك قابلة للاسترداد كاملةً خلال <span className="num">{REFUND_DAYS}</span> أيام من دفعها.</span>
       </p>
       {checkout && <PayModal o={checkout} onClose={() => setCheckout(null)} back="/subscription/paid" attach="companySubAttach" />}
     </div>
@@ -297,16 +326,16 @@ function PaymentHistory({ orders }: { orders: PaidOrder[] }) {
     <section className="space-y-3">
       <h2 className="text-lg font-bold">سجل المدفوعات</h2>
       <div className="card overflow-x-auto p-0">
-        <table className="w-full">
+        <table className="stack w-full">
           <thead><tr><th className="th">التاريخ</th><th className="th">الباقة</th><th className="th">الفترة</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th" /></tr></thead>
           <tbody>
             {orders.map((o) => (
               <tr key={o.id} className="border-t border-slate-100">
                 <td className="td num">{dateOf(o.paidAt)}</td>
-                <td className="td">{o.planName} <span className="text-xs text-slate-400">· {o.period === "yearly" ? "سنوي" : "شهري"}</span></td>
-                <td className="td text-slate-600">من <span className="num">{o.start}</span> إلى <span className="num">{o.end}</span></td>
-                <td className="td num font-semibold">{riyal(o.amount)}</td>
-                <td className="td"><Badge tone={ORDER_STATUS[o.status]?.tone || ""}>{ORDER_STATUS[o.status]?.label || o.status}</Badge></td>
+                <td className="td font-semibold" data-label="الباقة">{o.planName} <span className="text-xs text-slate-400">· {o.period === "yearly" ? "سنوي" : "شهري"}</span></td>
+                <td className="td text-slate-600" data-label="الفترة">من <span className="num">{o.start}</span> إلى <span className="num">{o.end}</span></td>
+                <td className="td num font-semibold" data-label="المبلغ">{riyal(o.amount)}</td>
+                <td className="td" data-label="الحالة"><Badge tone={ORDER_STATUS[o.status]?.tone || ""}>{ORDER_STATUS[o.status]?.label || o.status}</Badge></td>
                 <td className="td text-left"><button className="btn-ghost px-2.5 text-xs" onClick={() => setReceipt(o)}><Receipt className="h-4 w-4" /> إيصال</button></td>
               </tr>
             ))}

@@ -153,7 +153,7 @@ function Pricing() {
       </div>
       <div className={`mt-10 grid gap-5 sm:grid-cols-2 ${plans.length >= 3 ? "lg:grid-cols-3" : ""}`}>
         {plans.map((p, i) => (
-          <PlanCard key={p.id} plan={p} period={period} pricing={pricing} highlight={plans.length >= 3 && i === 1 ? "الأكثر طلباً" : undefined}>
+          <PlanCard key={p.id} plan={p} period={period} pricing={pricing} index={i} highlight={plans.length >= 3 && i === 1 ? "الأكثر طلباً" : undefined}>
             <Link to="/login?signup=1" className={i === 1 ? "btn-primary w-full" : "btn-ghost w-full border border-slate-200"}>ابدأ التجربة المجانية</Link>
           </PlanCard>
         ))}
