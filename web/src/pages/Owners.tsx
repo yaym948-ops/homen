@@ -2,10 +2,10 @@ import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDo
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { ReadDocButton, readFile } from "../components/ReadDoc";
 import type { InvoiceDraft } from "../../../functions/src/core/docread";
-import { ArrowLeft, Banknote, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Plus, Printer, Receipt, ScanText, Trash2 } from "lucide-react";
+import { ArrowLeft, Banknote, Building2, DoorOpen, HandCoins, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Percent, Phone, Plus, Printer, Receipt, ScanText, Search, Trash2, Users, Wallet } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
+import { Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
 import { call, db, errorText, storage } from "../lib/firebase";
 import {
   EXPENSE_CATEGORIES,
@@ -38,12 +38,32 @@ export function Owners() {
   const [edit, setEditState] = useState<WithId<OwnerAccount> | "new" | null>(params.get("new") === "1" ? "new" : null);
   const setEdit = (v: WithId<OwnerAccount> | "new" | null) => { setEditState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
   const unassigned = properties.filter((p) => !p.ownerId || !owners.some((o) => o.id === p.ownerId));
+  const { rows: units } = useCompanyCollection<Unit>("units");
+  const [q, setQ] = useState("");
+  const term = q.trim();
+  const shown = owners.filter((o) => !term || o.name.includes(term) || phoneText(o.phone).includes(term) || properties.some((p) => p.ownerId === o.id && p.name.includes(term)));
+  const managed = properties.filter((p) => owners.some((o) => o.id === p.ownerId));
+  const avgFee = owners.length ? owners.reduce((a, o) => a + (o.managementFeePct || 0), 0) / owners.length : 0;
   return (
     <div>
       <PageHeader title="الملاك والكشوف" subtitle="عمولة الإدارة، ومصاريف العقارات، والتحويلات للملاك، وكشف حساب شهري" actions={<button className="btn-primary" onClick={() => setEdit("new")}><Plus className="h-4 w-4" /> مالك جديد</button>} />
       {!loading && owners.length === 0 && <Empty>أضف الملاك واربط كل مالك بعقاراته، ليصدر له كشف حساب شهري.</Empty>}
+      {owners.length > 0 && (
+        <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4" data-owner-stats>
+          <Stat label="الملاك" value={<span className="num">{owners.length}</span>} icon={Users} />
+          <Stat label="عقارات مُدارة" value={<span className="num">{managed.length}</span>} icon={Building2} accent="slate" />
+          <Stat label="الوحدات" value={<span className="num">{units.filter((u) => managed.some((p) => p.id === u.propertyId)).length}</span>} icon={DoorOpen} accent="saudi" />
+          <Stat label="متوسط العمولة" value={<span className="num">{Number(avgFee.toFixed(1))}%</span>} hint="من المحصّل" icon={Percent} accent="amber" />
+        </div>
+      )}
+      {owners.length > 2 && (
+        <label className="relative mb-5 block max-w-sm">
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <input className="input ps-9" placeholder="ابحث باسم المالك أو جواله أو عقاره" value={q} onChange={(e) => setQ(e.target.value)} data-owner-search />
+        </label>
+      )}
       {unassigned.length > 0 && owners.length > 0 && (
-        <div className="mb-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800" data-unassigned>
+        <div className="mb-5 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-200/70" data-unassigned>
           <p>عقارات بلا مالك لن تظهر في أي كشف. اختر مالك كل عقار:</p>
           <ul className="mt-2 space-y-1.5">
             {unassigned.map((p) => (
@@ -58,30 +78,45 @@ export function Owners() {
           </ul>
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {owners.map((o) => {
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" data-owners>
+        {shown.map((o) => {
           const props = properties.filter((p) => p.ownerId === o.id);
+          const ids = new Set(props.map((p) => p.id));
+          const list = units.filter((u) => ids.has(u.propertyId));
+          const rented = list.filter((u) => u.status === "rented").length;
+          const pct = list.length ? Math.round((rented / list.length) * 100) : 0;
           return (
-            <div key={o.id} className="card flex flex-col gap-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+            <div key={o.id} className="card card-hover flex flex-col gap-4" data-owner>
+              <div className="flex items-start gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-lg font-bold text-white shadow-sm" aria-hidden="true">{o.name.trim().charAt(0) || "؟"}</span>
+                <div className="min-w-0 flex-1">
                   <Link to={`/owners/${o.id}`} className="block truncate text-lg font-bold hover:text-brand-700">{o.name}</Link>
-                  <div className="num text-xs text-slate-400">{phoneText(o.phone)}</div>
+                  {o.phone && <a href={`tel:${phoneText(o.phone)}`} className="flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(o.phone)}</span></a>}
                 </div>
                 <button className="btn-ghost px-2.5" onClick={() => setEdit(o)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {props.map((p) => <Badge key={p.id} tone="bg-sand-100 text-slate-600">{p.name}</Badge>)}
+              <div className="flex flex-wrap gap-1.5" data-owner-props>
+                {props.map((p) => <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><Building2 className="h-3 w-3 text-slate-400" aria-hidden="true" />{p.name}</span>)}
                 {props.length === 0 && <span className="text-xs text-slate-400">لا عقارات مرتبطة</span>}
               </div>
+              {list.length > 0 && (
+                <div data-owner-occupancy>
+                  <div className="flex items-center justify-between text-xs text-slate-500">
+                    <span><span className="num">{list.length}</span> {list.length === 1 ? "وحدة" : list.length <= 10 ? "وحدات" : "وحدة"} · <span className="num">{rented}</span> مؤجرة</span>
+                    <span className="num font-semibold text-saudi-700">{pct}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-saudi-500" style={{ width: `${pct}%` }} /></div>
+                </div>
+              )}
               <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-3 text-sm">
-                <span className="text-slate-500">العمولة <span className="num font-semibold text-ink-900">{o.managementFeePct || 0}%</span> من المحصّل</span>
-                <Link to={`/owners/${o.id}`} className="font-semibold text-brand-700">الكشف ←</Link>
+                <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800"><Percent className="h-3 w-3" aria-hidden="true" />عمولة <span className="num">{o.managementFeePct || 0}%</span></span>
+                <Link to={`/owners/${o.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline" data-owner-statement>كشف الحساب <ArrowLeft className="h-4 w-4" aria-hidden="true" /></Link>
               </div>
             </div>
           );
         })}
       </div>
+      {owners.length > 0 && shown.length === 0 && <p className="text-sm text-slate-500">لا نتائج مطابقة.</p>}
       {edit && <OwnerForm owner={edit === "new" ? null : edit} properties={properties} onClose={() => setEdit(null)} />}
     </div>
   );
@@ -258,16 +293,17 @@ export function OwnerDetail() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4" data-statement-kpis>
           {[
-            { label: "الرصيد الافتتاحي", h: s.opening, tone: "text-ink-900" },
-            { label: "صافي الشهر", h: s.net, tone: s.net < 0 ? "text-red-700" : "text-saudi-600" },
-            { label: "المحوّل للمالك", h: s.payouts, tone: "text-ink-900" },
-            { label: "الرصيد المستحق للمالك", h: s.closing, tone: s.closing < 0 ? "text-red-700" : "text-brand-700", strong: true },
+            { label: "الرصيد الافتتاحي", h: s.opening, tone: "text-ink-900", Icon: Wallet },
+            { label: "صافي الشهر", h: s.net, tone: s.net < 0 ? "text-red-700" : "text-saudi-700", Icon: HandCoins },
+            { label: "المحوّل للمالك", h: s.payouts, tone: "text-ink-900", Icon: Banknote },
+            { label: "الرصيد المستحق للمالك", h: s.closing, tone: "", Icon: Landmark, strong: true },
           ].map((k) => (
-            <div key={k.label} className={`rounded-2xl p-4 ${k.strong ? "bg-ink-900 text-white print:bg-ink-900" : "bg-sand-50 ring-1 ring-sand-100"}`}>
-              <div className={`text-xs ${k.strong ? "text-slate-400" : "text-slate-500"}`}>{k.label}</div>
-              <div className={`mt-1 text-xl font-bold ${k.strong ? (k.h < 0 ? "text-red-300" : "text-brand-300") : k.tone}`}><Money h={k.h} /></div>
+            <div key={k.label} className={`relative overflow-hidden rounded-2xl p-4 ${k.strong ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm print:bg-none print:text-ink-900 print:ring-2 print:ring-brand-600" : "bg-slate-50 ring-1 ring-slate-200/70"}`} data-hero={k.strong ? "" : undefined}>
+              <k.Icon className={`absolute end-3 top-3 h-4 w-4 ${k.strong ? "text-white/70" : "text-slate-300"}`} aria-hidden="true" />
+              <div className={`text-xs ${k.strong ? "text-white/80 print:text-slate-500" : "text-slate-500"}`}>{k.label}</div>
+              <div className={`mt-1.5 truncate text-xl font-bold sm:text-2xl ${k.strong ? (k.h < 0 ? "text-red-100" : "text-white print:text-brand-700") : k.tone}`}><Money h={k.h} /></div>
             </div>
           ))}
         </div>
@@ -284,8 +320,9 @@ export function OwnerDetail() {
           </tbody>
         </table>
 
-        <Lines title="التحصيلات" empty="لا تحصيلات في هذا الشهر" rows={s.collections.map((l, i) => ({ key: String(i), date: l.date, label: l.label, amount: l.amount }))} />
+        <Lines icon={HandCoins} title="التحصيلات" empty="لا تحصيلات في هذا الشهر" rows={s.collections.map((l, i) => ({ key: String(i), date: l.date, label: l.label, amount: l.amount }))} />
         <Lines
+          icon={Receipt}
           title="المصاريف"
           empty="لا مصاريف في هذا الشهر"
           rows={monthExpenses.map((e) => ({
@@ -297,6 +334,7 @@ export function OwnerDetail() {
           }))}
         />
         <Lines
+          icon={Banknote}
           title="التحويلات للمالك"
           empty="لا تحويلات في هذا الشهر"
           rows={monthPayouts.map((p, i) => ({ key: p.id, date: p.date, label: <>{s.payoutLines[i]?.label}{p.note ? ` · ${p.note}` : ""}</>, amount: p.amount, onDelete: isAdmin ? () => remove("payouts", p.id) : undefined }))}
@@ -311,10 +349,14 @@ export function OwnerDetail() {
   );
 }
 
-function Lines({ title, rows, empty }: { title: string; empty: string; rows: { key: string; date: string; label: React.ReactNode; amount: number; onDelete?: () => void }[] }) {
+function Lines({ title, rows, empty, icon: Icon }: { title: string; empty: string; icon: typeof Receipt; rows: { key: string; date: string; label: React.ReactNode; amount: number; onDelete?: () => void }[] }) {
+  const total = rows.reduce((a, r) => a + r.amount, 0);
   return (
-    <section className="break-inside-avoid">
-      <h2 className="mb-2 font-bold">{title}</h2>
+    <section className="break-inside-avoid" data-lines>
+      <h2 className="mb-2 flex items-center justify-between gap-2 font-bold">
+        <span className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-50 text-brand-700 ring-1 ring-brand-100" aria-hidden="true"><Icon className="h-4 w-4" /></span>{title}{rows.length > 0 && <span className="num rounded-full bg-slate-100 px-2 text-xs font-semibold text-slate-500">{rows.length}</span>}</span>
+        {rows.length > 0 && <span className="text-sm font-semibold text-slate-600"><Money h={total} /></span>}
+      </h2>
       {rows.length === 0 ? <p className="text-sm text-slate-400">{empty}</p> : (
         <table className="w-full text-sm">
           <tbody className="divide-y divide-slate-100">
