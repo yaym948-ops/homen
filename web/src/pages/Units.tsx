@@ -1,12 +1,12 @@
 import { addDoc, collection, doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { BedDouble, Building2, DoorOpen, Home, KeyRound, MapPin, Percent, Ruler, Search } from "lucide-react";
+import { BedDouble, Building2, CalendarDays, DoorOpen, Home, KeyRound, MapPin, Percent, Phone, Ruler, Search, User } from "lucide-react";
 import { RemindButton } from "../components/RemindButton";
 import { db, errorText } from "../lib/firebase";
-import { INSTALLMENT_STATUS, canAddUnits, todayRiyadh, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
+import { FREQUENCY_LABEL, INSTALLMENT_STATUS, canAddUnits, dateLong, diffDays, phoneText, todayRiyadh, type Contract, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
 import { Link, useSearchParams } from "react-router-dom";
-import { useCompanyCollection } from "../lib/hooks";
+import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 
 const STATUS: Record<UnitStatus, { label: string; tone: string; bar: string }> = {
@@ -91,6 +91,9 @@ export function Units() {
   const { rows: monthDue } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", today.slice(0, 8) + "01"), where("dueDate", "<=", today)], [today]);
 
   const [q, setQ] = useState("");
+  const { rows: activeContracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
+  const contractOf = (unitId: string) => activeContracts.filter((c) => c.unitId === unitId).sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+  const [detail, setDetail] = useState<WithId<Unit> | null>(null);
   const rented = units.filter((u) => u.status === "rented").length;
   const vacant = units.filter((u) => u.status === "vacant").length;
   const occ = units.length ? Math.round((rented / units.length) * 100) : 0;
@@ -161,15 +164,15 @@ export function Units() {
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-units>
                   {list.map((u) => (
-                    <li key={u.id} className="relative overflow-hidden rounded-2xl bg-slate-50/70 p-4 ring-1 ring-slate-200/70" data-unit>
+                    <li key={u.id} className="relative overflow-hidden rounded-2xl bg-slate-50/70 p-4 ring-1 ring-slate-200/70 transition hover:bg-white hover:ring-brand-200" data-unit>
                       <span className={`absolute inset-y-0 start-0 w-1 ${STATUS[u.status].bar}`} aria-hidden="true" />
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 items-center gap-2">
+                        <button type="button" onClick={() => setDetail(u)} className="flex min-w-0 items-center gap-2 text-start after:absolute after:inset-0" data-unit-open title="تفاصيل الوحدة">
                           <Home className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                          <div className="truncate font-semibold">{u.name}</div>
-                        </div>
+                          <span className="truncate font-semibold">{u.name}</span>
+                        </button>
                         <select
-                          className={`shrink-0 rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
+                          className={`relative z-10 shrink-0 rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
                           value={u.status}
                           onChange={(e) => updateDoc(doc(db, "companies", cid, "units", u.id), { status: e.target.value })}
                           aria-label={`حالة ${u.name}`}
@@ -184,8 +187,19 @@ export function Units() {
                           {u.bedrooms ? <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200"><BedDouble className="h-3 w-3" aria-hidden="true" /><span className="num">{u.bedrooms}</span> غرف</span> : null}
                         </div>
                       )}
+                      {(() => {
+                        const c = contractOf(u.id);
+                        if (!c) return null;
+                        const left = diffDays(today, c.endDate);
+                        return (
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-200/70 pt-2.5 text-xs" data-unit-tenant>
+                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-700"><User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" /><span className="truncate">{c.tenantName}</span></span>
+                            <span className={`shrink-0 ${left <= 60 ? "font-semibold text-amber-700" : "text-slate-400"}`}>حتى <span className="num">{c.endDate}</span></span>
+                          </div>
+                        );
+                      })()}
                       {u.status === "vacant" && u.mode !== "short" && (
-                        <Link to={`/contracts?new=1&unit=${u.id}`} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
+                        <Link to={`/contracts?new=1&unit=${u.id}`} className="relative z-10 mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
                       )}
                     </li>
                   ))}
@@ -195,9 +209,78 @@ export function Units() {
           );
         })}
       </div>
+      <UnitDetail unit={detail} contract={detail ? contractOf(detail.id) : undefined} onClose={() => setDetail(null)} />
       <PropertyForm open={propOpen} onClose={() => setPropOpen(false)} />
       <UnitForm propertyId={unitFor} count={units.length} onClose={() => setUnitFor(null)} />
     </div>
+  );
+}
+
+/** A unit at a glance: its current tenant, contract and recent installments. */
+function UnitDetail({ unit, contract, onClose }: { unit: WithId<Unit> | null; contract?: WithId<Contract>; onClose: () => void }) {
+  const today = todayRiyadh();
+  const { rows: insts } = useCompanyCollection<Installment>("installments", [where("contractId", "==", contract?.id ?? "-")], [contract?.id]);
+  const sorted = [...insts].sort((a, b) => a.seq - b.seq);
+  const paid = sorted.filter((i) => i.status === "paid");
+  const next = sorted.find((i) => i.status !== "paid");
+  const recent = [...paid.slice(-2), ...sorted.filter((i) => i.status !== "paid").slice(0, 3)];
+  return (
+    <Modal open={!!unit} title={unit ? `تفاصيل ${unit.name}` : ""} onClose={onClose}>
+      {unit && (
+        <div className="space-y-4" data-unit-detail>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <Badge tone={STATUS[unit.status].tone}>{STATUS[unit.status].label}</Badge>
+            {unit.mode === "short" && <Badge tone="bg-slate-100 text-slate-600">إيجار قصير</Badge>}
+            {unit.areaSqm ? <span className="text-slate-500"><span className="num">{unit.areaSqm}</span> م²</span> : null}
+            {unit.bedrooms ? <span className="text-slate-500">· <span className="num">{unit.bedrooms}</span> غرف</span> : null}
+          </div>
+          {!contract ? (
+            <div className="rounded-2xl bg-slate-50 p-5 text-center text-sm text-slate-500">
+              لا يوجد عقد ساري على هذه الوحدة.
+              {unit.mode !== "short" && <div className="mt-3"><Link to={`/contracts?new=1&unit=${unit.id}`} className="btn-primary">+ عقد جديد لهذه الوحدة</Link></div>}
+            </div>
+          ) : (
+            <>
+              <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-base font-bold text-white" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+                  <div className="min-w-0">
+                    <div className="truncate font-bold" data-detail-tenant>{contract.tenantName}</div>
+                    <a href={`tel:${phoneText(contract.tenantPhone)}`} className="flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(contract.tenantPhone)}</span></a>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                  <div className="max-sm:col-span-2"><div className="text-xs text-slate-400">مدة العقد</div><div className="flex items-center gap-1 whitespace-nowrap font-medium"><CalendarDays className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" /><span className="num">{contract.startDate}</span> ← <span className="num">{contract.endDate}</span></div></div>
+                  <div className="max-sm:col-span-2"><div className="text-xs text-slate-400">قيمة العقد</div><div className="font-medium"><Money h={contract.totalAmount} /> · {FREQUENCY_LABEL[contract.frequency] ?? ""}</div></div>
+                  <div><div className="text-xs text-slate-400">المسدد</div><div className="font-medium"><span className="num">{paid.length}</span> من <span className="num">{sorted.length}</span> دفعات</div></div>
+                  <div><div className="text-xs text-slate-400">{next && (next.extendedUntil ?? next.dueDate) < today ? "أقدم دفعة متأخرة" : "الدفعة القادمة"}</div><div className="font-medium">{next ? <><Money h={next.amount} /><span className="block text-xs text-slate-500">{dateLong(next.extendedUntil ?? next.dueDate)}</span></> : "لا شيء"}</div></div>
+                </div>
+              </div>
+              {recent.length > 0 && (
+                <div>
+                  <div className="mb-2 text-sm font-semibold">الدفعات</div>
+                  <ul className="divide-y divide-slate-100" data-detail-installments>
+                    {recent.map((i) => {
+                      const late = i.status !== "paid" && (i.extendedUntil ?? i.dueDate) < today;
+                      return (
+                        <li key={i.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                          <div><div className="font-medium">الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></div><div className={`text-xs ${late ? "font-semibold text-amber-700" : "text-slate-400"}`}><span className="num">{i.dueDate}</span>{late ? ` · متأخرة ${diffDays(i.extendedUntil ?? i.dueDate, today)} يوماً` : ""}</div></div>
+                          <div className="flex items-center gap-2"><Money h={i.paidAmount ?? i.amount} /><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge></div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/contracts/${contract.id}`} className="btn-primary" data-detail-contract>فتح العقد</Link>
+                {next && <RemindButton inst={next} />}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </Modal>
   );
 }
 
