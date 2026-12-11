@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
+import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { BarList } from "../components/charts";
@@ -180,6 +180,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
 }
 
 /* ───────── Listings ───────── */
+type ListingSort = "new" | "oldest" | "priceHigh" | "priceLow";
 
 function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLeads, onFollow }: { onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const { cid } = useSession();
@@ -197,7 +198,13 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   const [q, setQ] = useState("");
   const [deal, setDeal] = useState<"all" | ListingDeal>("all");
   const term = q.trim();
-  const rows = listings.filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)));
+  const [sort, setSort] = useState<ListingSort>("new");
+  const [view, setViewState] = useState<"cards" | "list">(() => { try { return localStorage.getItem("homen.listingView") === "list" ? "list" : "cards"; } catch { return "cards"; } });
+  const setView = (v: "cards" | "list") => { setViewState(v); try { localStorage.setItem("homen.listingView", v); } catch { /* private mode */ } };
+  const shownPrice = (l: Listing) => (l.status === "closed" ? l.closedPrice ?? l.price : l.price);
+  const rows = listings
+    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
+    .sort((a, b) => (sort === "priceHigh" ? shownPrice(b) - shownPrice(a) : sort === "priceLow" ? shownPrice(a) - shownPrice(b) : sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
@@ -230,6 +237,20 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
               <button key={k} data-deal={k} onClick={() => setDeal(k)} className={`rounded-lg px-3 py-1.5 transition ${deal === k ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}>{label}</button>
             ))}
           </div>
+          <label className="flex items-center gap-2 text-sm text-slate-500">
+            <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
+            <select className="input w-auto py-2 text-sm" value={sort} onChange={(e) => setSort(e.target.value as ListingSort)} aria-label="ترتيب العروض" data-listing-sort>
+              <option value="new">الأحدث إضافة</option>
+              <option value="oldest">الأقدم عرضاً</option>
+              <option value="priceHigh">الأعلى سعراً</option>
+              <option value="priceLow">الأقل سعراً</option>
+            </select>
+          </label>
+          <div className="flex rounded-xl bg-white p-1 ring-1 ring-slate-200" role="group" aria-label="طريقة العرض" data-view-toggle>
+            {([["cards", LayoutGrid, "بطاقات"], ["list", List, "قائمة"]] as const).map(([k, Icon, label]) => (
+              <button key={k} data-view={k} onClick={() => setView(k)} aria-pressed={view === k} title={label} aria-label={label} className={`rounded-lg p-1.5 transition ${view === k ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}><Icon className="h-4 w-4" /></button>
+            ))}
+          </div>
         </div>
       )}
       {!loading && rows.length === 0 && (term || deal !== "all") ? (
@@ -237,6 +258,53 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
       ) : !loading && rows.length === 0 ? (
         <Empty>{show === "stale" ? `لا عروض قديمة. كل عروض البيع أحدث من ${staleDays.sale} يوماً وعروض الإيجار أحدث من ${staleDays.rent} يوماً.` : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
       ) : (
+        view === "list" ? (
+        <div className="card overflow-hidden p-0" data-listing-list>
+          <table className="stack w-full text-sm">
+            <thead><tr><th className="th">العرض</th><th className="th">السعر</th><th className="th">العمولة</th><th className="th">مدة العرض</th><th className="th">العملاء</th><th className="th" /></tr></thead>
+            <tbody>
+              {rows.map((l) => {
+                const Icon = CATEGORY_ICON[l.category] ?? Building;
+                const n = daysOnMarket(l, now);
+                const stale = isStale(l, now, staleDays);
+                const matches = leads.filter((x) => matchesLead(l, x)).length;
+                return (
+                  <tr key={l.id} className="border-t border-slate-100 align-middle hover:bg-slate-50/70" data-listing-row>
+                    <td className="td">
+                      <div className="flex items-center gap-3">
+                        {l.thumb ? <img src={l.thumb} alt="" className={`h-10 w-10 shrink-0 rounded-xl object-cover ${l.status === "closed" ? "grayscale" : ""}`} /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white bg-gradient-to-br ${l.status === "closed" ? "from-slate-400 to-slate-500" : l.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`}><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5 font-bold">{l.category} في {l.district}
+                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                            {l.status === "active" && isReduced(l) && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
+                          </div>
+                          <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="td whitespace-nowrap font-bold" data-label="السعر"><Money h={shownPrice(l)} />{l.deal === "rent" && <span className="text-xs font-normal text-slate-400"> / سنوياً</span>}</td>
+                    <td className="td whitespace-nowrap text-saudi-700" data-label="العمولة"><Money h={commissionOf(l)} /></td>
+                    <td className={`td whitespace-nowrap ${stale ? "font-semibold text-amber-700" : "text-slate-500"}`} data-label="مدة العرض">{l.status === "closed" ? "مغلق" : n === 0 ? "اليوم" : daysText(n)}{stale && " · قديم"}</td>
+                    <td className="td" data-label="العملاء">{matches > 0 ? <button className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}><span className="num">{matches}</span> مناسب</button> : <span className="text-slate-300">—</span>}</td>
+                    <td className="td">
+                      <div className="flex items-center justify-end gap-1 max-sm:justify-start">
+                        <button className="btn-brand px-2.5 py-1.5 text-xs" onClick={() => onAd(l.id)}><Megaphone className="h-3.5 w-3.5" /> الإعلان</button>
+                        {l.status === "active" ? (
+                          <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => setClosing(l)}><CheckCircle2 className="h-3.5 w-3.5" /> تمت الصفقة</button>
+                        ) : (
+                          <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => updateDoc(doc(db, "companies", cid!, "listings", l.id), { status: "active" })}>إعادة للعرض</button>
+                        )}
+                        <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
+                        <button className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rows.map((l) => (
             <article key={l.id} className="card card-hover group flex flex-col overflow-hidden p-0" data-listing>
@@ -305,6 +373,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
             </article>
           ))}
         </div>
+        )
       )}
       {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
       {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
