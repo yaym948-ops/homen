@@ -6,10 +6,10 @@ import { Badge, Empty, ErrorNote, Field, Modal, PageHeader, Stat } from "../comp
 import { call, db, errorText } from "../lib/firebase";
 import { ROLE_LABEL, normalizePhone, type Company, type PlatformAdmin, type Role, type UserProfile } from "../lib/format";
 
-type CompanyRow = Company & { id: string };
+export type CompanyRow = Company & { id: string };
 type Member = UserProfile & { id: string };
 
-function useCompanies() {
+export function useCompanies() {
   const [rows, setRows] = useState<CompanyRow[] | null>(null);
   useEffect(() => onSnapshot(query(collection(db, "companies"), orderBy("createdAt", "desc")), (s) => setRows(s.docs.map((d) => ({ ...(d.data() as Company), id: d.id })))), []);
   return rows;
