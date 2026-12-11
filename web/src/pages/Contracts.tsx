@@ -3,8 +3,8 @@ import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "fire
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
-import { Archive, CalendarClock, FilePlus2, FileText, Search, Wallet } from "lucide-react";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
+import { Archive, BadgeCheck, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User, Wallet } from "lucide-react";
 import { db, errorText, storage } from "../lib/firebase";
 import {
   diffDays,
@@ -339,7 +339,16 @@ export function ContractDetail() {
   const { rows: insts } = useCompanyCollection<Installment>("installments", [where("contractId", "==", id), orderBy("seq")], [id]);
   const [pay, setPay] = useState<(Installment & { id: string }) | null>(null);
   if (!contract) return <p className="text-slate-500">جارٍ التحميل…</p>;
-  const paid = insts.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
+  const today = todayRiyadh();
+  const paidInsts = insts.filter((i) => i.status === "paid");
+  const paid = paidInsts.reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
+  const active = contract.status === "active";
+  const span = Math.max(1, diffDays(contract.startDate, contract.endDate));
+  const gone = Math.min(span, Math.max(0, diffDays(contract.startDate, today)));
+  const left = diffDays(today, contract.endDate);
+  const soon = active && left <= 60;
+  const late = insts.filter((i) => i.status !== "paid" && (i.extendedUntil ?? i.dueDate) < today);
+  const pct = contract.totalAmount ? Math.round((paid / contract.totalAmount) * 100) : 0;
   return (
     <div>
       <PageHeader
@@ -347,8 +356,8 @@ export function ContractDetail() {
         subtitle={<>{contract.unitName} · من <span className="num">{contract.startDate}</span> إلى <span className="num">{contract.endDate}</span></>}
         actions={
           <>
-            {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer">ملف العقد</a>}
-            {contract.status === "active" && (
+            {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> ملف العقد</a>}
+            {active && (
               <button className="btn-danger" onClick={() => confirm("إنهاء العقد؟ لن تُرسل تذكيرات للدفعات غير المسددة.") && updateDoc(doc(db, "companies", cid, "contracts", id), { status: "ended" })}>
                 إنهاء العقد
               </button>
@@ -356,39 +365,111 @@ export function ContractDetail() {
           </>
         }
       />
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <div className="card"><div className="text-sm text-slate-500">قيمة العقد</div><div className="text-xl font-bold"><Money h={contract.totalAmount} /></div></div>
-        <div className="card"><div className="text-sm text-slate-500">المحصّل</div><div className="text-xl font-bold text-saudi-600"><Money h={paid} /></div></div>
-        <div className="card"><div className="text-sm text-slate-500">المتبقي</div><div className="text-xl font-bold"><Money h={Math.max(0, contract.totalAmount - paid)} /></div></div>
-        <div className="card"><div className="text-sm text-slate-500">الدفعات المسددة</div><div className="text-xl font-bold"><span className="num">{insts.filter((i) => i.status === "paid").length}</span> من <span className="num">{insts.length}</span></div></div>
+
+      <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-contract-hero>
+        <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="min-w-0 flex-1 basis-full md:basis-80">
+            <div className="flex items-center gap-3">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-xl font-bold text-brand-700 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+              <div className="min-w-0">
+                <div className="truncate text-xl font-bold text-white">{contract.tenantName}</div>
+                <div className="text-sm text-white/80">{contract.unitName} · <a className="num hover:underline" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>
+              </div>
+              <span className={`ms-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${!active ? "bg-white/15 text-white" : soon ? "bg-amber-300 text-amber-950" : "bg-white text-brand-800"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
+            </div>
+            <div className="mt-5 max-w-xl" data-contract-period>
+              <div className="flex justify-between text-xs text-white/80"><span className="num">{contract.startDate}</span><span className="num">{contract.endDate}</span></div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20"><div className={`h-full rounded-full ${soon ? "bg-amber-300" : "bg-white"}`} style={{ width: `${(gone / span) * 100}%` }} /></div>
+              <div className="mt-1.5 text-sm font-semibold text-white">{!active ? CONTRACT_STATUS[contract.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur max-md:w-full">
+            <div className="relative h-20 w-20 shrink-0">
+              <Ring pct={pct} className="h-20 w-20" track="rgba(255,255,255,0.2)" color="#fff" width={9} label={`محصّل ${pct}%`} />
+              <span className="num absolute inset-0 flex items-center justify-center text-lg font-bold text-white">{pct}%</span>
+            </div>
+            <div>
+              <div className="text-xs text-white/75">المحصّل من قيمة العقد</div>
+              <div className="mt-0.5 text-lg font-bold text-white"><Money h={paid} /></div>
+              <div className="text-xs text-white/75">من <Money h={contract.totalAmount} /></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" data-contract-kpis>
+        <Stat label="قيمة العقد" value={<Money h={contract.totalAmount} />} icon={CircleDollarSign} />
+        <Stat label="المحصّل" value={<Money h={paid} />} tone="text-saudi-700" icon={BadgeCheck} accent="saudi" />
+        <Stat label="المتبقي" value={<Money h={Math.max(0, contract.totalAmount - paid)} />} icon={Wallet} accent="slate" />
+        <Stat label="الدفعات المسددة" value={<><span className="num">{paidInsts.length}</span> <span className="text-base font-semibold text-slate-400">من <span className="num">{insts.length}</span></span></>} hint={late.length ? `${late.length} متأخرة` : undefined} tone={late.length ? "text-amber-700" : "text-slate-900"} icon={CalendarClock} accent={late.length ? "amber" : "brand"} />
       </div>
-      <dl className="card mb-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2" data-contract-info>
-        <div className="flex gap-2"><dt className="text-slate-500">المستأجر:</dt><dd className="font-semibold">{contract.tenantName} · <a className="num text-brand-700" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></dd></div>
-        <div className="flex gap-2"><dt className="text-slate-500">المالك:</dt><dd className="font-semibold">{contract.ownerId ? <Link className="text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : <ContractOwnerPicker cid={cid} contract={contract} id={id} />}</dd></div>
-        {contract.ejarNumber && <div className="flex gap-2"><dt className="text-slate-500">رقم إيجار:</dt><dd className="num font-semibold">{contract.ejarNumber}</dd></div>}
-      </dl>
-      <PayerNames cid={cid} id={id} contract={contract} />
-      {company?.vatNumber && (
-        <label className="mb-4 flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={!!contract.vat} onChange={(e) => updateDoc(doc(db, "companies", cid, "contracts", id), { vat: e.target.checked }).catch((er) => alert(errorText(er)))} />
-          عقد تجاري خاضع لضريبة القيمة المضافة — فواتيره ضريبية مبسطة (المبالغ شاملة الضريبة)
-        </label>
-      )}
-      <div className="card overflow-x-auto p-0">
-        <table className="stack w-full">
-          <thead><tr><th className="th">الدفعة</th><th className="th">الاستحقاق</th><th className="th">المبلغ</th><th className="th">الحالة</th><th className="th"></th></tr></thead>
-          <tbody>
-            {insts.map((i) => (
-              <tr key={i.id}>
-                <td className="td font-semibold">الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></td>
-                <td className="td" data-label="الاستحقاق"><span className="num">{i.dueDate}</span>{i.extendedUntil && <div className="text-xs text-brand-700">مهلة حتى <span className="num">{i.extendedUntil}</span></div>}</td>
-                <td className="td" data-label="المبلغ"><Money h={i.amount} /></td>
-                <td className="td" data-label="الحالة"><Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>{i.sent.length > 0 && <div className="mt-1 text-xs text-slate-400">أُرسلت <span className="num">{i.sent.length}</span> {i.sent.length === 1 ? "رسالة" : "رسائل"}</div>}</td>
-                <td className="td whitespace-nowrap text-end">{i.status !== "paid" && i.dueDate <= addDays(todayRiyadh(), 7) && <span className="me-3"><RemindButton inst={i} /></span>}<span className="me-3"><InvoiceButton inst={i} contract={contract} /></span>{i.status !== "paid" && <button className="text-sm font-semibold text-saudi-600" onClick={() => setPay(i)}>تسجيل سداد</button>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+        <section className="card p-0" data-installments>
+          <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+            <h2 className="font-bold">جدول الدفعات</h2>
+            <span className="text-xs text-slate-500">{FREQUENCY_LABEL[contract.frequency] ?? ""}</span>
+          </div>
+          <ol className="relative px-5 py-4">
+            {insts.map((i, k) => {
+              const due = i.extendedUntil ?? i.dueDate;
+              const isPaid = i.status === "paid";
+              const isLate = !isPaid && due < today;
+              const d = diffDays(today, due);
+              return (
+                <li key={i.id} className="relative flex gap-4 pb-5 last:pb-0" data-inst>
+                  {k < insts.length - 1 && <span className={`absolute start-[15px] top-8 bottom-0 w-0.5 ${isPaid ? "bg-saudi-200" : "bg-slate-200"}`} aria-hidden="true" />}
+                  <span className={`relative z-[1] flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ring-4 ring-white ${isPaid ? "bg-saudi-500 text-white" : isLate ? "bg-amber-400 text-amber-950" : "bg-slate-100 text-slate-500"}`} aria-hidden="true">{isPaid ? <Check className="h-4 w-4" /> : <span className="num">{i.seq}</span>}</span>
+                  <div className={`flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl p-3.5 ring-1 ${isLate ? "bg-amber-50/60 ring-amber-200/70" : "bg-slate-50/70 ring-slate-200/70"}`}>
+                    <div className="min-w-0 flex-1 basis-40">
+                      <div className="font-semibold">الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span></div>
+                      <div className={`text-xs ${isLate ? "font-semibold text-amber-700" : "text-slate-500"}`}>
+                        <span className="num">{i.dueDate}</span>
+                        {i.extendedUntil && <span className="text-brand-700"> · مهلة حتى <span className="num">{i.extendedUntil}</span></span>}
+                        {isPaid ? (i.paidAt ? <> · سُددت <span className="num">{new Date(i.paidAt).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" })}</span></> : null) : isLate ? <> · متأخرة <span className="num">{-d}</span> يوماً</> : d === 0 ? " · تستحق اليوم" : d <= 30 ? <> · بعد <span className="num">{d}</span> يوماً</> : null}
+                      </div>
+                      {i.sent.length > 0 && <div className="mt-0.5 text-[11px] text-slate-400">أُرسلت <span className="num">{i.sent.length}</span> {i.sent.length === 1 ? "رسالة" : "رسائل"}</div>}
+                    </div>
+                    <div className="text-end">
+                      <div className="font-bold"><Money h={isPaid ? i.paidAmount ?? i.amount : i.amount} /></div>
+                      <Badge tone={INSTALLMENT_STATUS[i.status].tone}>{INSTALLMENT_STATUS[i.status].label}</Badge>
+                    </div>
+                    <div className="flex w-full flex-wrap items-center justify-end gap-3 border-t border-slate-200/70 pt-2.5 sm:w-auto sm:border-0 sm:pt-0">
+                      {!isPaid && i.dueDate <= addDays(today, 7) && <RemindButton inst={i} />}
+                      <InvoiceButton inst={i} contract={contract} />
+                      {!isPaid && <button className="btn-saudi px-3 py-1.5 text-sm" onClick={() => setPay(i)}>تسجيل سداد</button>}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <aside className="space-y-4">
+          <section className="card space-y-3" data-contract-info>
+            <h2 className="font-bold">بيانات العقد</h2>
+            <dl className="space-y-2.5 text-sm">
+              <div className="flex items-start gap-2"><User className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">المستأجر:</dt><dd className="min-w-0 font-semibold">{contract.tenantName}</dd></div>
+              <div className="flex items-start gap-2"><Phone className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">الجوال:</dt><dd><a className="num font-semibold text-brand-700" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></dd></div>
+              <div className="flex items-start gap-2"><Landmark className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">المالك:</dt><dd className="min-w-0 font-semibold">{contract.ownerId ? <Link className="text-brand-700" to={`/owners/${contract.ownerId}`}>{contract.ownerName}</Link> : <ContractOwnerPicker cid={cid} contract={contract} id={id} />}</dd></div>
+              <div className="flex items-start gap-2"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">المدة:</dt><dd className="font-semibold"><span className="num">{contract.startDate}</span> ← <span className="num">{contract.endDate}</span></dd></div>
+              <div className="flex items-start gap-2"><Repeat className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">الدفع:</dt><dd className="font-semibold">{FREQUENCY_LABEL[contract.frequency] ?? "—"}</dd></div>
+              {contract.ejarNumber && <div className="flex items-start gap-2"><Hash className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">رقم إيجار:</dt><dd className="num font-semibold">{contract.ejarNumber}</dd></div>}
+            </dl>
+          </section>
+          <section className="card space-y-3">
+            <h2 className="font-bold">التحصيل والفواتير</h2>
+            <PayerNames cid={cid} id={id} contract={contract} />
+            {company?.vatNumber && (
+              <label className="flex items-start gap-2 rounded-xl bg-slate-50 p-3 text-sm ring-1 ring-slate-200/70">
+                <input type="checkbox" className="mt-1" checked={!!contract.vat} onChange={(e) => updateDoc(doc(db, "companies", cid, "contracts", id), { vat: e.target.checked }).catch((er) => alert(errorText(er)))} />
+                <span>عقد تجاري خاضع لضريبة القيمة المضافة — فواتيره ضريبية مبسطة (المبالغ شاملة الضريبة)</span>
+              </label>
+            )}
+          </section>
+        </aside>
       </div>
       <PayModal inst={pay} onClose={() => setPay(null)} />
     </div>
@@ -404,7 +485,7 @@ function PayerNames({ cid, id, contract }: { cid: string; id: string; contract: 
     updateDoc(doc(db, "companies", cid, "contracts", id), { tenantNameEn: v.trim().replace(/\s+/g, " ") }).catch((er) => alert(errorText(er)));
   }
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600" data-payer-names>
       <span>الاسم في الحوالات:</span>
       <span dir="ltr" className="font-semibold">{contract.tenantNameEn || "—"}</span>
       <button className="text-xs font-semibold text-brand-700" onClick={edit}>تعديل</button>
