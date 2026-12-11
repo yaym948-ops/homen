@@ -1,5 +1,5 @@
 import { orderBy, where } from "firebase/firestore";
-import { AlertTriangle, Building2, CalendarClock, Clock, Download, Handshake, MapPin, Megaphone, Printer, TrendingUp, Users, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CalendarRange, MessageCircleQuestion, Minus, CalendarClock, Clock, Download, Handshake, MapPin, Megaphone, Printer, TrendingUp, Users, Wallet, type LucideIcon } from "lucide-react";
 import { PageHeader, Ring } from "../components/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -50,10 +50,12 @@ export function Insights() {
   const [propertyId, setPropertyId] = useState("all");
   const months = lastMonths(today, period);
   const from = months[0] + "-01";
+  // The window also loads the previous period of the same length, for the change in collection rate.
+  const prevFrom = lastMonths(today, period * 2)[0] + "-01";
 
   const { rows: properties } = useCompanyCollection<Property>("properties");
   const { rows: allUnits } = useCompanyCollection<Unit>("units");
-  const { rows: allWindow } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", from), orderBy("dueDate")], [from]);
+  const { rows: allWindow } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", prevFrom), orderBy("dueDate")], [prevFrom]);
   const { rows: allOverdue } = useCompanyCollection<Installment>("installments", [where("status", "in", ["late", "warned", "execution"])]);
   const { rows: allContracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
 
@@ -62,8 +64,9 @@ export function Insights() {
     const units = propertyId === "all" ? allUnits : allUnits.filter((u) => u.propertyId === propertyId);
     const ids = new Set(units.map((u) => u.id));
     const keep = <T extends { unitId: string }>(rows: T[]) => (propertyId === "all" ? rows : rows.filter((r) => ids.has(r.unitId)));
-    return { units, window: keep(allWindow), overdue: keep(allOverdue), contracts: keep(allContracts) };
-  }, [propertyId, allUnits, allWindow, allOverdue, allContracts]);
+    const w = keep(allWindow);
+    return { units, window: w.filter((i) => i.dueDate >= from), prev: w.filter((i) => i.dueDate < from), overdue: keep(allOverdue), contracts: keep(allContracts) };
+  }, [propertyId, allUnits, allWindow, allOverdue, allContracts, from]);
 
   // Collection figures
   const due = months.map((m) => d.window.filter((i) => i.dueDate.startsWith(m)).reduce((a, i) => a + i.amount, 0));
@@ -72,6 +75,9 @@ export function Insights() {
   const dueSum = dueToDate.reduce((a, i) => a + i.amount, 0);
   const paidSum = dueToDate.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
   const rate = dueSum ? Math.round((paidSum / dueSum) * 100) : null;
+  const prevDue = d.prev.reduce((a, i) => a + i.amount, 0);
+  const prevRate = prevDue ? Math.round((d.prev.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0) / prevDue) * 100) : null;
+  const delta = rate !== null && prevRate !== null ? rate - prevRate : null;
   const overdueSum = d.overdue.reduce((a, i) => a + i.amount, 0);
   const long = d.units.filter((u) => u.mode !== "short");
   const occupancy = long.length ? Math.round((long.filter((u) => u.status === "rented").length / long.length) * 100) : null;
@@ -174,6 +180,12 @@ export function Insights() {
               <div>
                 <div className="text-sm font-semibold">نسبة التحصيل</div>
                 <div className="mt-1 max-w-[12rem] text-xs leading-relaxed text-white/70">مما استحق حتى اليوم خلال الفترة</div>
+                {delta !== null && (
+                  <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold ring-1 ring-white/20" data-rate-delta title={`الفترة السابقة: ${prevRate}%`}>
+                    {delta > 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> : delta < 0 ? <ArrowDownRight className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" /> : <Minus className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {delta === 0 ? "مثل الفترة السابقة" : <><span className="num">{Math.abs(delta)}</span> {delta > 0 ? "نقطة أعلى" : "نقطة أقل"} من الفترة السابقة</>}
+                  </div>
+                )}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3 2xl:grid-cols-4">
@@ -195,6 +207,8 @@ export function Insights() {
       )}
 
       {finance && <Collection months={months} due={due} collected={collected} overdue={d.overdue} today={today} />}
+      {finance && <Forecast window={d.window} today={today} />}
+      {finance && propertyId === "all" && properties.length > 1 && <ByProperty properties={properties} units={allUnits} window={allWindow.filter((i) => i.dueDate >= from)} overdue={allOverdue} today={today} onPick={setPropertyId} />}
       {finance && <Occupancy units={d.units} contracts={d.contracts} today={today} />}
       {brokerRole && <BrokerInsights months={months} data={broker} />}
     </div>
@@ -245,12 +259,106 @@ function Collection({ months, due, collected, overdue, today }: { months: string
   );
 }
 
+/* ───────── Forecast ───────── */
+
+/** Unpaid installments falling due from today over this month and the next two. */
+function Forecast({ window, today }: { window: (Installment & { id: string })[]; today: string }) {
+  const months = [0, 1, 2].map((k) => { const [y, m] = today.split("-").map(Number); return new Date(Date.UTC(y, m - 1 + k, 1)).toISOString().slice(0, 7); });
+  const open = window.filter((i) => i.status !== "paid" && effective(i) >= today && months.some((m) => effective(i).startsWith(m)));
+  const per = months.map((m) => open.filter((i) => effective(i).startsWith(m)));
+  const sums = per.map((r) => r.reduce((a, i) => a + i.amount, 0));
+  const total = sums.reduce((a, b) => a + b, 0);
+  const next = [...open].sort((a, b) => effective(a).localeCompare(effective(b))).slice(0, 4);
+  return (
+    <Section icon={CalendarRange} title="التحصيل المتوقع" subtitle="الدفعات غير المسددة التي تستحق من اليوم حتى نهاية الشهرين القادمين" action={<Link to="/payments" className="text-sm font-semibold text-brand-700">الدفعات ←</Link>}>
+      <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]" data-forecast>
+        <div>
+          <div className="mb-4 flex items-baseline gap-2"><span className="num text-3xl font-bold">{riyals(total)}</span><span className="text-sm text-slate-500">من <span className="num">{open.length}</span> دفعة</span></div>
+          <div className="grid grid-cols-3 gap-3">
+            {months.map((m, k) => {
+              const max = Math.max(1, ...sums);
+              return (
+                <div key={m} className="rounded-2xl border border-slate-200/70 bg-slate-50/70 p-3" data-forecast-month>
+                  <div className="text-xs font-semibold text-slate-500">{k === 0 ? "بقية " : ""}{monthName(m)}</div>
+                  <div className="num mt-1 truncate font-bold">{riyals(sums[k])}</div>
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200/70"><div className="h-full rounded-full" style={{ width: `${(sums[k] / max) * 100}%`, background: SERIES[0] }} /></div>
+                  <div className="mt-1 text-[11px] text-slate-400"><span className="num">{per[k].length}</span> دفعة</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div>
+          <div className="mb-2 text-sm font-semibold text-slate-600">الأقرب استحقاقاً</div>
+          <ul className="divide-y divide-slate-100 text-sm">
+            {next.map((i) => (
+              <li key={i.id} className="flex items-center justify-between gap-2 py-2">
+                <span className="min-w-0 truncate">{i.tenantName} <span className="text-slate-400">· {i.unitName}</span></span>
+                <span className="shrink-0 text-xs text-slate-500"><span className="num font-semibold text-slate-700">{riyals(i.amount)}</span> · <span className="num">{effective(i)}</span></span>
+              </li>
+            ))}
+            {next.length === 0 && <li className="py-2 text-slate-400">لا دفعات مستحقة في هذه الفترة</li>}
+          </ul>
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+/* ───────── By property ───────── */
+
+function ByProperty({ properties, units, window, overdue, today, onPick }: { properties: (Property & { id: string })[]; units: (Unit & { id: string })[]; window: Installment[]; overdue: Installment[]; today: string; onPick: (id: string) => void }) {
+  const rows = properties.map((p) => {
+    const us = units.filter((u) => u.propertyId === p.id);
+    const ids = new Set(us.map((u) => u.id));
+    const long = us.filter((u) => u.mode !== "short");
+    const dueRows = window.filter((i) => ids.has(i.unitId) && effective(i) <= today);
+    const due = dueRows.reduce((a, i) => a + i.amount, 0);
+    const paid = dueRows.filter((i) => i.status === "paid").reduce((a, i) => a + (i.paidAmount ?? i.amount), 0);
+    return {
+      id: p.id, name: p.name, units: us.length,
+      occ: long.length ? Math.round((long.filter((u) => u.status === "rented").length / long.length) * 100) : null,
+      rate: due ? Math.round((paid / due) * 100) : null,
+      late: overdue.filter((i) => ids.has(i.unitId)).reduce((a, i) => a + i.amount, 0),
+    };
+  }).sort((a, b) => b.late - a.late || (a.rate ?? 101) - (b.rate ?? 101));
+  const bar = (v: number | null, warn: boolean) => (
+    <span className="flex items-center gap-2">
+      <span className="num w-10 shrink-0 font-semibold">{v === null ? "—" : `${v}%`}</span>
+      <span className="h-1.5 w-full max-w-[7rem] overflow-hidden rounded-full bg-slate-100"><span className={`block h-full rounded-full ${warn ? "bg-amber-400" : "bg-brand-500"}`} style={{ width: `${v ?? 0}%` }} /></span>
+    </span>
+  );
+  return (
+    <Section icon={Building2} title="مقارنة العقارات" subtitle="التحصيل والإشغال والمتأخرات لكل عقار خلال الفترة — اضغط عقاراً لتصفية اللوحة عليه">
+      <div className="-mx-5 -mb-5 overflow-x-auto sm:-mx-6 sm:-mb-6">
+        <table className="stack w-full text-sm" data-by-property>
+          <thead><tr><th className="th">العقار</th><th className="th">الوحدات</th><th className="th">نسبة التحصيل</th><th className="th">الإشغال</th><th className="th">المتأخرات</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.id} className="cursor-pointer border-t border-slate-100 transition hover:bg-slate-50" onClick={() => onPick(r.id)} data-property-row>
+                <td className="td font-semibold"><button type="button" className="text-start hover:text-brand-700" onClick={(e) => { e.stopPropagation(); onPick(r.id); }}>{r.name}</button></td>
+                <td className="td num" data-label="الوحدات">{r.units}</td>
+                <td className="td" data-label="نسبة التحصيل">{bar(r.rate, r.rate !== null && r.rate < 80)}</td>
+                <td className="td" data-label="الإشغال">{bar(r.occ, r.occ !== null && r.occ < 70)}</td>
+                <td className={`td num font-semibold ${r.late ? "text-amber-700" : "text-slate-400"}`} data-label="المتأخرات">{riyals(r.late)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Section>
+  );
+}
+
 /* ───────── Occupancy ───────── */
 
 function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Contract & { id: string })[]; today: string }) {
   const count = (s: Unit["status"]) => units.filter((u) => u.status === s).length;
   const ending = [30, 60, 90].map((n) => ({ n, c: contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, n)).length }));
-  const soon = contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, 60)).sort((a, b) => a.endDate.localeCompare(b.endDate)).slice(0, 5);
+  const soonAll = contracts.filter((c) => c.endDate >= today && c.endDate <= addDays(today, 60)).sort((a, b) => a.endDate.localeCompare(b.endDate));
+  const soon = soonAll.slice(0, 5);
+  const asked = soonAll.filter((c) => c.renewalAskedAt || c.renewalAnswer);
+  const ans = { yes: asked.filter((c) => c.renewalAnswer === "yes").length, no: asked.filter((c) => c.renewalAnswer === "no").length, pending: asked.filter((c) => !c.renewalAnswer).length };
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
       <Section icon={Building2} title="الوحدات حسب الحالة" action={<Link to="/units" className="text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
@@ -276,11 +384,22 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
             </div>
           ))}
         </div>
+        {asked.length > 0 && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200/70" data-renewal-summary>
+            <span className="flex items-center gap-1 font-semibold text-slate-600"><MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden="true" /> سؤال التجديد:</span>
+            <Link to="/contracts?renewal=yes" className="rounded-full bg-saudi-50 px-2 py-0.5 font-semibold text-saudi-700">يرغب <span className="num">{ans.yes}</span></Link>
+            <Link to="/contracts?renewal=no" className="rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">لا يرغب <span className="num">{ans.no}</span></Link>
+            <Link to="/contracts?renewal=pending" className="rounded-full bg-white px-2 py-0.5 font-semibold text-slate-500 ring-1 ring-slate-200">لم يرد <span className="num">{ans.pending}</span></Link>
+          </div>
+        )}
         <ul className="divide-y divide-slate-100 text-sm">
           {soon.map((c) => (
-            <li key={c.id} className="flex items-center justify-between py-2">
-              <Link to={`/contracts/${c.id}`} className="font-semibold">{c.tenantName} <span className="font-normal text-slate-400">· {c.unitName}</span></Link>
-              <span className="num text-xs text-slate-500">{c.endDate} · بعد {diffDays(today, c.endDate)} يوماً</span>
+            <li key={c.id} className="flex items-center justify-between gap-2 py-2">
+              <Link to={`/contracts/${c.id}`} className="min-w-0 truncate font-semibold">{c.tenantName} <span className="font-normal text-slate-400">· {c.unitName}</span></Link>
+              <span className="flex shrink-0 items-center gap-2">
+                {c.renewalAnswer && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}`}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب"}</span>}
+                <span className="num text-xs text-slate-500">{c.endDate} · بعد {diffDays(today, c.endDate)} يوماً</span>
+              </span>
             </li>
           ))}
           {soon.length === 0 && <li className="py-2 text-slate-400">لا عقود تنتهي خلال 60 يوماً</li>}
