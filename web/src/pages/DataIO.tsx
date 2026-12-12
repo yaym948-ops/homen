@@ -1,6 +1,6 @@
 import { collection, doc, getDocs, writeBatch, type DocumentReference } from "firebase/firestore";
-import { CheckCircle2, Download, FileSpreadsheet, Loader2, Megaphone, Upload } from "lucide-react";
-import { useRef, useState } from "react";
+import { AlertTriangle, Building2, CheckCircle2, Clock, Download, FileSignature, FileSpreadsheet, Home, Loader2, Megaphone, PencilLine, Upload, Users, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type ExcelJS from "exceljs";
 import { ErrorNote, PageHeader } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
@@ -107,13 +107,52 @@ const isExample = (rows: Row[], k: keyof typeof EXAMPLES) => {
   return !!first && SHEETS[k].cols.every((c, i) => String(cellValue(first[colKey(c)] as ExcelJS.CellValue) ?? "") === String(EXAMPLES[k][i] ?? ""));
 };
 
+const LAST_EXPORT = "homen.lastExport";
+const readLast = () => { try { return Number(localStorage.getItem(LAST_EXPORT)) || 0; } catch { return 0; } };
+
+/** Click or drop an .xlsx file. */
+function DropZone({ onFile, busy, title, hint, name }: { onFile: (f: File | undefined) => void; busy: boolean; title: string; hint: string; name: string }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      data-dropzone={name}
+      onClick={() => !busy && input.current?.click()}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.current?.click(); } }}
+      onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) onFile(e.dataTransfer.files?.[0]); }}
+      className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition ${over ? "border-brand-500 bg-brand-50" : "border-slate-200 bg-slate-50/60 hover:border-brand-300 hover:bg-brand-50/40"}`}
+    >
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-600 shadow-sm ring-1 ring-slate-200">{busy ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}</span>
+      <div className="font-bold">{busy ? "جارٍ قراءة الملف…" : title}</div>
+      <div className="text-xs text-slate-500">{hint}</div>
+      <input ref={input} type="file" accept=".xlsx" className="hidden" aria-label={title} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ""; }} />
+    </div>
+  );
+}
+
+function Step({ n, title, children, last }: { n: number; title: string; children: React.ReactNode; last?: boolean }) {
+  return (
+    <li className="relative flex gap-3 pb-6 last:pb-0" data-io-step>
+      {!last && <span className="absolute start-[15px] top-9 bottom-0 w-px bg-slate-200" aria-hidden="true" />}
+      <span className="num relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-bold text-brand-700 ring-1 ring-brand-100">{n}</span>
+      <div className="min-w-0 flex-1 pt-1"><div className="font-semibold">{title}</div><div className="mt-2">{children}</div></div>
+    </li>
+  );
+}
+
 export function DataIO() {
   const { cid, company, user } = useSession();
-  const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [plan, setPlan] = useState<{ plan: ImportPlan; snap: Snap; file: string } | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [lastExport, setLastExport] = useState(readLast);
+  useEffect(() => { loadAll(cid).then((s) => setCounts({ owners: s.owners.length, properties: s.properties.length, units: s.units.length, contracts: s.contracts.filter((c) => c.status === "active").length })).catch(() => setCounts(null)); }, [cid, done]);
 
   async function run(label: string, fn: () => Promise<void>) {
     setBusy(label);
@@ -161,6 +200,9 @@ export function DataIO() {
     add("التحويلات للملاك", ["التاريخ", "المالك", "المبلغ", "الطريقة", "المرجع", "ملاحظة"],
       payouts.sort((a, b) => a.date.localeCompare(b.date)).map((x) => [x.date, ownerOf.get(x.ownerId)?.name || "", sarN(x.amount), METHOD[x.method], x.reference || "", x.note || ""]));
     await download(wb, `homeN-${company?.displayName || "data"}-${todayRiyadh()}.xlsx`);
+    const now = Date.now();
+    try { localStorage.setItem(LAST_EXPORT, String(now)); } catch { /* private mode */ }
+    setLastExport(now);
   });
 
   const pick = (file: File | undefined) => file && run("read", async () => {
@@ -181,7 +223,7 @@ export function DataIO() {
       activeUnitIds: snap.contracts.filter((c) => c.status === "active").map((c) => c.unitId),
     }, todayRiyadh());
     setPlan({ plan: p, snap, file: file.name });
-    if (input.current) input.current.value = "";
+    setTimeout(() => document.querySelector("[data-io-review]")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   });
 
   const unitsNow = Math.max(plan?.snap.units.length ?? 0, company?.unitCount ?? 0);
@@ -219,53 +261,113 @@ export function DataIO() {
   const p = plan?.plan;
   const total = p ? p.owners.length + p.properties.length + p.units.length + p.contracts.length : 0;
 
+  const daysSince = lastExport ? Math.floor((Date.now() - lastExport) / 864e5) : null;
+  const preview: [string, typeof Users, string[]][] = p ? [
+    ["الملاك", Users, p.owners.map((o) => o.name)],
+    ["العقارات", Building2, p.properties.map((x) => x.name)],
+    ["الوحدات", Home, p.units.map((u) => u.name)],
+    ["العقود", FileSignature, p.contracts.map((c) => `${c.tenantName} · ${c.unitName}`)],
+  ] : [];
+
   return (
     <div className="space-y-6">
       <PageHeader title="الاستيراد والتصدير" subtitle="انقل بياناتك من Excel أو نزّل نسخة كاملة منها" />
+
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-io-hero>
+        <div className="najdi-light pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div className="text-sm text-white/75">بياناتك في homeN الآن</div>
+            <h2 className="mt-1 text-xl font-bold !text-white sm:text-2xl">{company?.displayName || company?.name}</h2>
+          </div>
+          <div className={`flex items-center gap-2 rounded-xl px-3 py-2 text-xs ring-1 ${daysSince === null || daysSince > 30 ? "bg-amber-400/20 ring-amber-200/40" : "bg-white/10 ring-white/20"}`} data-last-export>
+            <Clock className="h-4 w-4" aria-hidden="true" />
+            {daysSince === null ? "لم تنزّل نسخة من هذا الجهاز بعد" : daysSince === 0 ? "آخر نسخة: اليوم" : <>آخر نسخة قبل <span className="num">{daysSince}</span> {daysSince === 1 ? "يوم" : "يوماً"}</>}
+          </div>
+        </div>
+        <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3" data-io-counts>
+          {([["الملاك", "owners"], ["العقارات", "properties"], ["الوحدات", "units"], ["العقود السارية", "contracts"]] as const).map(([l, k]) => (
+            <div key={k} className="rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur sm:p-4">
+              <div className="text-xs text-white/75">{l}</div>
+              <div className="num mt-1 text-2xl font-bold">{counts ? counts[k] : "…"}</div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <ErrorNote text={err} />
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="card space-y-3">
-          <h2 className="flex items-center gap-2 font-bold"><Upload className="h-4 w-4" /> استيراد من Excel</h2>
-          <p className="text-sm text-slate-500">الملاك، العقارات والوحدات، والعقود مع المستأجرين. نزّل القالب واملأه ثم ارفعه؛ ستراجع ما سيُضاف قبل الحفظ.</p>
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-ghost" disabled={!!busy} onClick={() => run("tpl", async () => download(await templateBook(), "homeN-قالب-الاستيراد.xlsx"))}>
-              <FileSpreadsheet className="h-4 w-4" /> تنزيل القالب
-            </button>
-            <button className="btn-primary" disabled={!!busy} onClick={() => input.current?.click()}>
-              {busy === "read" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} رفع ملف Excel
+      {done && <p className="flex items-start gap-2 rounded-2xl bg-saudi-50 p-4 text-sm text-saudi-700 ring-1 ring-saudi-100" data-io-done><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{done}</p>}
+
+      <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+        <div className="card">
+          <h2 className="flex items-center gap-2 font-bold"><Upload className="h-4 w-4 text-brand-600" /> استيراد من Excel</h2>
+          <p className="mt-1 text-sm text-slate-500">الملاك، العقارات والوحدات، والعقود مع المستأجرين. الموجود مسبقاً لا يُعدّل ولا يتكرر.</p>
+          <ol className="mt-5" data-io-steps>
+            <Step n={1} title="نزّل القالب">
+              <button className="btn-ghost border border-slate-200" disabled={!!busy} onClick={() => run("tpl", async () => download(await templateBook(), "homeN-قالب-الاستيراد.xlsx"))} data-io-template>
+                <FileSpreadsheet className="h-4 w-4" /> تنزيل القالب
+              </button>
+            </Step>
+            <Step n={2} title="املأه ببياناتك">
+              <p className="flex items-start gap-2 text-sm text-slate-500"><PencilLine className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />احذف الصف الرمادي (المثال) واكتب تحته. التعليمات في ورقة «تعليمات» داخل الملف.</p>
+            </Step>
+            <Step n={3} title="ارفعه وراجع قبل الحفظ" last>
+              <DropZone name="import" onFile={pick} busy={busy === "read"} title="اختر ملف Excel" hint="ملف .xlsx بصيغة القالب · يمكنك سحبه وإفلاته هنا" />
+            </Step>
+          </ol>
+        </div>
+        <div className="card flex flex-col">
+          <h2 className="flex items-center gap-2 font-bold"><Download className="h-4 w-4 text-brand-600" /> تصدير كل البيانات</h2>
+          <p className="mt-1 text-sm text-slate-500">نسخة احتياطية كاملة في ملف Excel واحد. أوراقه الثلاث الأولى بصيغة القالب نفسها.</p>
+          <div className="mt-4 flex flex-wrap gap-1.5" data-io-sheets>
+            {["الملاك", "العقارات والوحدات", "العقود", "الدفعات", "المصاريف", "التحويلات للملاك"].map((t) => (
+              <span key={t} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><FileSpreadsheet className="h-3 w-3 text-saudi-600" aria-hidden="true" />{t}</span>
+            ))}
+          </div>
+          <div className="mt-auto pt-5">
+            <button className="btn-primary w-full" disabled={!!busy} onClick={exportAll} data-io-export>
+              {busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} تنزيل ملف Excel
             </button>
           </div>
-          <input ref={input} type="file" accept=".xlsx" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
-          {done && <p className="flex items-start gap-2 rounded-xl bg-saudi-50 p-3 text-sm text-saudi-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{done}</p>}
-        </div>
-        <div className="card space-y-3">
-          <h2 className="flex items-center gap-2 font-bold"><Download className="h-4 w-4" /> تصدير كل البيانات</h2>
-          <p className="text-sm text-slate-500">ملف Excel واحد فيه: الملاك، العقارات والوحدات، العقود، الدفعات، المصاريف، والتحويلات للملاك. أوراقه الثلاث الأولى بصيغة القالب نفسها.</p>
-          <button className="btn-primary" disabled={!!busy} onClick={exportAll}>
-            {busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} تنزيل ملف Excel
-          </button>
         </div>
       </div>
 
-      <BrokerIO />
-
       {p && (
-        <div className="card space-y-4">
-          <h2 className="font-bold">مراجعة الملف <span className="text-sm font-normal text-slate-500">{plan!.file}</span></h2>
+        <section className="card scroll-mt-24 space-y-5 ring-2 ring-brand-200" data-io-review>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-bold">مراجعة الملف قبل الحفظ</h2>
+              <div className="mt-0.5 flex items-center gap-1.5 text-sm text-slate-500"><FileSpreadsheet className="h-4 w-4 text-saudi-600" /><span className="min-w-0 break-all">{plan!.file}</span></div>
+            </div>
+            <button className="btn-ghost px-2.5" onClick={() => setPlan(null)} aria-label="إلغاء"><X className="h-4 w-4" /></button>
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             {([["ملاك", p.owners.length], ["عقارات", p.properties.length], ["وحدات", p.units.length], ["مستأجرون", p.tenants.length], ["عقود", p.contracts.length]] as const).map(([l, n]) => (
-              <div key={l} className="rounded-xl bg-slate-50 p-3 text-center"><div className="num text-2xl font-bold">{n}</div><div className="text-xs text-slate-500">{l} جديدة</div></div>
+              <div key={l} className={`rounded-xl p-3 text-center ${n ? "bg-brand-50 ring-1 ring-brand-100" : "bg-slate-50"}`}><div className={`num text-2xl font-bold ${n ? "text-brand-700" : "text-slate-400"}`}>{n}</div><div className="text-xs text-slate-500">{l} جديدة</div></div>
             ))}
           </div>
-          {p.contracts.some((c) => c.paidCount > 0) && (
-            <p className="text-sm text-slate-600">في {p.contracts.filter((c) => c.paidCount > 0).length} عقد دفعات استحقت قبل اليوم ستُسجَّل مسددة، فلا تُرسل تذكيرات عنها. عدّل عمود «دفعات مسددة» إن كان غير ذلك.</p>
+          {preview.some(([, , names]) => names.length) && (
+            <div className="grid gap-3 sm:grid-cols-2" data-io-preview>
+              {preview.filter(([, , names]) => names.length).map(([label, Icon, names]) => (
+                <div key={label} className="rounded-xl border border-slate-100 p-3">
+                  <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-slate-500"><Icon className="h-3.5 w-3.5" />{label}</div>
+                  <ul className="space-y-1 text-sm">
+                    {names.slice(0, 5).map((n, i) => <li key={i} className="truncate">{n}</li>)}
+                    {names.length > 5 && <li className="text-xs text-slate-400">و<span className="num">{names.length - 5}</span> غيرها</li>}
+                  </ul>
+                </div>
+              ))}
+            </div>
           )}
-          {overLimit && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">الوحدات الجديدة تتجاوز حد باقتك ({company?.subscription?.maxUnits} وحدة). رقِّ الباقة من صفحة الاشتراك أو قلّل الوحدات.</p>}
+          {p.contracts.some((c) => c.paidCount > 0) && (
+            <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">في <span className="num">{p.contracts.filter((c) => c.paidCount > 0).length}</span> عقد دفعات استحقت قبل اليوم ستُسجَّل مسددة، فلا تُرسل تذكيرات عنها. عدّل عمود «دفعات مسددة» إن كان غير ذلك.</p>
+          )}
+          {overLimit && <p className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />الوحدات الجديدة تتجاوز حد باقتك ({company?.subscription?.maxUnits} وحدة). رقِّ الباقة من صفحة الاشتراك أو قلّل الوحدات.</p>}
           {p.errors.length > 0 && (
-            <div>
-              <div className="mb-2 text-sm font-semibold text-red-700">{p.errors.length} صف فيه خطأ ولن يُستورد — صحّحها في الملف وارفعه من جديد:</div>
+            <div data-io-errors>
+              <div className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-red-700"><AlertTriangle className="h-4 w-4" /><span className="num">{p.errors.length}</span> صف فيه خطأ ولن يُستورد. صحّحها في الملف وارفعه من جديد:</div>
               <ul className="max-h-60 space-y-1 overflow-y-auto text-sm">
-                {p.errors.map((e, i) => <li key={i} className="rounded-lg bg-red-50 px-3 py-1.5 text-red-800">{e.sheet} · صف <span className="num">{e.row}</span>: {e.message}</li>)}
+                {p.errors.map((e, i) => <li key={i} className="rounded-lg bg-red-50 px-3 py-1.5 text-red-800"><span className="font-semibold">{e.sheet} · صف <span className="num">{e.row}</span>:</span> {e.message}</li>)}
               </ul>
             </div>
           )}
@@ -275,14 +377,16 @@ export function DataIO() {
               <ul className="mt-2 space-y-1">{p.skipped.map((e, i) => <li key={i}>{e.sheet} · صف <span className="num">{e.row}</span>: {e.message}</li>)}</ul>
             </details>
           )}
-          <div className="flex flex-wrap gap-2">
-            <button className="btn-primary" disabled={!!busy || total === 0 || overLimit} onClick={commit}>
+          <div className="flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+            <button className="btn-primary max-sm:flex-1" disabled={!!busy || total === 0 || overLimit} onClick={commit} data-io-commit>
               {busy === "import" ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />} استيراد {total ? <span className="num">{total}</span> : ""} عنصر
             </button>
             <button className="btn-ghost" disabled={!!busy} onClick={() => setPlan(null)}>إلغاء</button>
           </div>
-        </div>
+        </section>
       )}
+
+      <BrokerIO />
     </div>
   );
 }
@@ -304,7 +408,6 @@ const brokerRows = (rows: Row[], k: keyof typeof BROKER_SHEETS) => {
 
 function BrokerIO() {
   const { cid, user, profile } = useSession();
-  const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [plan, setPlan] = useState<{ plan: BrokerPlan; file: string } | null>(null);
@@ -342,7 +445,6 @@ function BrokerIO() {
     const sheets = { listings: brokerRows(readSheet(wb.getWorksheet(BROKER_SHEETS.listings.name)), "listings"), leads: brokerRows(readSheet(wb.getWorksheet(BROKER_SHEETS.leads.name)), "leads") };
     if (!sheets.listings.length && !sheets.leads.length) throw new Error("لم نجد ورقتي «العروض» و«العملاء المهتمون». نزّل قالب الوسيط واملأه.");
     setPlan({ plan: planBrokerImport(sheets, await load()), file: file.name });
-    if (input.current) input.current.value = "";
   });
   const commit = () => plan && run("import", async () => {
     const now = Date.now();
@@ -367,10 +469,9 @@ function BrokerIO() {
       <ErrorNote text={err} />
       <div className="flex flex-wrap gap-2">
         <button className="btn-ghost" disabled={!!busy} onClick={() => run("tpl", async () => download(await book(), "homeN-قالب-الوسيط.xlsx"))}><FileSpreadsheet className="h-4 w-4" /> تنزيل قالب الوسيط</button>
-        <button className="btn-primary" disabled={!!busy} onClick={() => input.current?.click()}>{busy === "read" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />} رفع ملف الوسيط</button>
         <button className="btn-ghost" disabled={!!busy} onClick={() => run("export", async () => download(await book(await load()), `homeN-الوسيط-${todayRiyadh()}.xlsx`))}>{busy === "export" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} تصدير العروض والعملاء</button>
       </div>
-      <input ref={input} type="file" accept=".xlsx" className="hidden" aria-label="ملف الوسيط" onChange={(e) => pick(e.target.files?.[0])} />
+      <DropZone name="broker" onFile={pick} busy={busy === "read"} title="ارفع ملف الوسيط" hint="اسحبه هنا أو اضغط للاختيار" />
       {done && <p className="flex items-start gap-2 rounded-xl bg-saudi-50 p-3 text-sm text-saudi-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />{done}</p>}
       {p && (
         <div className="space-y-3 border-t border-slate-100 pt-4">

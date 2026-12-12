@@ -237,6 +237,32 @@ function NextStep({ s, state, left, near, full }: { s: CompanySubscription; stat
   );
 }
 
+/** Phones only: a bar pinned to the bottom in the last 7 days, the grace period and read-only. */
+function StickyRenew({ s }: { s: CompanySubscription | undefined }) {
+  const today = todayRiyadh();
+  const state = subState(s, today);
+  if (!s || state === "none") return null;
+  const left = daysLeft(s, today);
+  const show = state === "grace" || state === "readonly" || left <= 7;
+  if (!show) return null;
+  const warn = state === "grace" || state === "readonly";
+  const jump = () => document.getElementById("plans")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <>
+      <div className="h-20 sm:hidden" aria-hidden="true" />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-[rgb(var(--slate-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur sm:hidden" data-sticky-renew>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1 text-xs">
+            <div className={`font-bold ${warn ? "text-red-600" : "text-ink-900"}`}>{state === "readonly" ? "الحساب للقراءة فقط" : state === "grace" ? "انتهى الاشتراك" : state === "trial" ? "التجربة تنتهي قريباً" : "الاشتراك ينتهي قريباً"}</div>
+            <div className="text-slate-500">{left >= 0 ? (left === 0 ? "اليوم الأخير" : <>باقٍ <DaysAr n={left} /></>) : <>قراءة فقط من <span className="num">{addDays(s.end, GRACE_DAYS + 1)}</span></>}</div>
+          </div>
+          <button type="button" onClick={jump} className="btn-primary shrink-0 px-5">{state === "trial" ? "اختر باقتك" : "جدّد الآن"}</button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 export function Subscription() {
   const { company, profile } = useSession();
   const plans = useCompanyPlans();
@@ -315,6 +341,7 @@ export function Subscription() {
           </div>
         ))}
       </section>
+      {isAdmin && !checkout && <StickyRenew s={s} />}
       {checkout && <PayModal o={checkout} onClose={() => setCheckout(null)} back="/subscription/paid" attach="companySubAttach" />}
     </div>
   );
