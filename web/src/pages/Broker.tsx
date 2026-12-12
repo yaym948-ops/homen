@@ -1,9 +1,10 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, X as XIcon } from "lucide-react";
+import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
+import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePicker, Viewings, nextViewingOf, type ViewingRow } from "./BrokerViewings";
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
 import { listingKey } from "../../../functions/src/core/brokerimport";
@@ -28,6 +29,8 @@ import {
   leadMessage,
   leadWhatsAppUrl,
   matchesLead,
+  isOpenLead,
+  type Viewing,
   parseDistricts,
   type Lead,
   type LeadStatus,
@@ -51,6 +54,7 @@ import { useSession } from "../lib/session";
 const TABS = [
   { key: "listings", label: "العروض", icon: Megaphone },
   { key: "leads", label: "العملاء المهتمون", icon: Users },
+  { key: "viewings", label: "المعاينات", icon: CalendarClock },
   { key: "ads", label: "الإعلانات", icon: Share2 },
   { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
   { key: "areas", label: "المناطق الأكثر مبيعاً", icon: MapPin },
@@ -65,12 +69,14 @@ export function Broker() {
   const go = (t: Tab, extra: Record<string, string> = {}) => setParams({ ...(t === "listings" ? {} : { tab: t }), ...extra });
   const { rows: listings, loading } = useCompanyCollection<Listing>("listings", [orderBy("createdAt", "desc")]);
   const { rows: leads, loading: leadsLoading } = useCompanyCollection<LeadDoc>("leads", [orderBy("createdAt", "desc")]);
+  const { rows: viewings, loading: viewingsLoading } = useCompanyCollection<Viewing>("viewings", [orderBy("at", "desc"), limit(500)]);
+  const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
   return (
     <div>
       <PageHeader title="الوسيط العقاري" subtitle="عروضك، وإعلانات جاهزة للنشر، وتحليل أسعار المناطق" />
       <div className="chips mb-6" data-broker-tabs>
         {TABS.map(({ key, label, icon: Icon }) => {
-          const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => l.status !== "closed").length : null;
+          const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => isOpenLead(l.status)).length : key === "viewings" ? viewings.filter((v) => v.status === "scheduled" && new Date(v.at + 3 * 3_600_000).toISOString().slice(0, 10) >= today).length : null;
           return (
             <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
               <Icon className="h-4 w-4" /> {label}
@@ -80,7 +86,8 @@ export function Broker() {
         })}
       </div>
       {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
-      {tab === "leads" && <Leads leads={leads} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
+      {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
+      {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices />}
       {tab === "areas" && <Areas listings={listings} />}
@@ -115,7 +122,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
   const tiles = [
     { label: "عروض معروضة", value: <span className="num">{active.length}</span>, sub: <><span className="num">{active.filter((l) => l.deal === "sale").length}</span> بيع · <span className="num">{active.filter((l) => l.deal === "rent").length}</span> إيجار</> },
     { label: "قيمة المعروض", value: <span title={`${riyalText(active.reduce((a, l) => a + l.price, 0))} ر.س`}>{shortRiyals(active.reduce((a, l) => a + l.price, 0))}</span>, sub: stale ? <button className="font-semibold text-amber-200 underline-offset-2 hover:underline" onClick={onStale} data-hero-stale><span className="num">{stale}</span> عرض قديم ←</button> : "كل العروض حديثة" },
-    { label: "عملاء يبحثون", value: <span className="num">{myLeads.filter((x) => x.status !== "closed").length}</span>, sub: follow ? <button className="font-semibold text-amber-200 underline-offset-2 hover:underline" onClick={onFollow} data-hero-follow><span className="num">{follow}</span> بحاجة متابعة ←</button> : "تواصلت مع الجميع" },
+    { label: "عملاء يبحثون", value: <span className="num">{myLeads.filter((x) => isOpenLead(x.status)).length}</span>, sub: follow ? <button className="font-semibold text-amber-200 underline-offset-2 hover:underline" onClick={onFollow} data-hero-follow><span className="num">{follow}</span> بحاجة متابعة ←</button> : "تواصلت مع الجميع" },
   ];
   return (
     <>
@@ -810,15 +817,10 @@ function CloseDeal({ listing, onClose, onContract }: { listing: WithId<Listing>;
 /* ───────── Leads ───────── */
 
 type LeadDoc = Lead & { sentListings?: string[] };
-const LEAD_STATUS: Record<LeadStatus, { label: string; tone: string }> = {
-  new: { label: "جديد", tone: "bg-brand-50 text-brand-800" },
-  contacted: { label: "تم التواصل", tone: "bg-saudi-50 text-saudi-700" },
-  closed: { label: "مغلق", tone: "bg-slate-100 text-slate-500" },
-};
 const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 
-function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow"; onAll: () => void }) {
+function Leads({ leads, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow"; onAll: () => void }) {
   const { cid, company } = useSession();
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
   const [show, setShow] = useState<"open" | "follow" | "closed">(initialShow);
@@ -828,16 +830,19 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
   /** Clients just added from text: shown alone, with their matching offers open. */
   const [added, setAdded] = useState<string[] | null>(null);
   const [q, setQ] = useState("");
+  const [stage, setStage] = useState<LeadStatus | null>(null);
+  const [booking, setBooking] = useState<WithId<LeadDoc> | null>(null);
+  const [losing, setLosing] = useState<WithId<LeadDoc> | null>(null);
   const now = Date.now();
   const focusList = listingId ? listingId.split(",").map((id) => listings.find((l) => l.id === id)).filter((l): l is WithId<Listing> => !!l) : [];
   const focus = focusList.length === 1 ? focusList[0] : undefined;
   const multi = focusList.length > 1;
-  const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === (x.status === "closed"));
+  const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === !isOpenLead(x.status));
   // Search by name or phone (05…, 5…, 9665…) across all tabs.
   const term = q.trim();
   const digits = term.replace(/\D/g, "").replace(/^0/, "").replace(/^966/, "");
   const found = (x: LeadDoc) => x.name.includes(term) || (digits.length >= 3 && x.phone.includes(digits)) || (x.notes ?? "").includes(term);
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : leads.filter((x) => inTab(x, show));
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : stage ? leads.filter((x) => x.status === stage) : leads.filter((x) => inTab(x, show));
   const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x))).length : 0;
   const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
@@ -879,8 +884,8 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
         ) : (
           <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
             {(["open", "follow", "closed"] as const).map((s) => (
-              <button key={s} onClick={() => setShow(s)} className={`rounded-lg px-3 py-1.5 transition ${show === s ? "bg-ink-900 text-white" : s === "follow" && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
-                {s === "open" ? "يبحثون الآن" : s === "follow" ? "يحتاج متابعة" : "مغلق"} <span className="num">({leads.filter((x) => inTab(x, s)).length})</span>
+              <button key={s} onClick={() => { setShow(s); setStage(null); }} className={`rounded-lg px-3 py-1.5 transition ${show === s && !stage ? "bg-ink-900 text-white" : s === "follow" && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+                {s === "open" ? "يبحثون الآن" : s === "follow" ? "يحتاج متابعة" : "مُغلق"} <span className="num">({leads.filter((x) => inTab(x, s)).length})</span>
               </button>
             ))}
           </div>
@@ -890,6 +895,7 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
           <button className="btn-primary" onClick={() => { setPrefill(undefined); setEdit("new"); }}><Plus className="h-4 w-4" /> عميل جديد</button>
         </div>
       </div>
+      {!focus && !multi && !added && !term && leads.length > 0 && <Pipeline leads={leads} stage={stage} onStage={setStage} />}
       {!focus && !multi && !added && leads.length > 0 && (
         <div className="relative mb-4">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -898,22 +904,22 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
         </div>
       )}
       {!loading && rows.length === 0 ? (
-        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
+        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : stage ? `لا عملاء في مرحلة «${LEAD_STAGE[stage].label}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
       ) : (
         <div className="space-y-3">
           {rows.map((lead) => {
             const matches = (multi ? focusList : listings).filter((l) => matchesLead(l, lead));
             const expanded = openId === lead.id || !!focus || ((!!added || multi) && openId !== `-${lead.id}`);
             return (
-              <article key={lead.id} className={`card relative overflow-hidden ${lead.status === "closed" ? "opacity-80" : ""}`} data-lead>
-                <span className={`absolute inset-y-0 start-0 w-1 ${lead.status === "closed" ? "bg-slate-300" : needsFollowUp(lead, now) ? "bg-amber-400" : lead.deal === "sale" ? "bg-brand-400" : "bg-saudi-300"}`} aria-hidden="true" />
+              <article key={lead.id} className={`card relative overflow-hidden ${!isOpenLead(lead.status) ? "opacity-80" : ""}`} data-lead>
+                <span className={`absolute inset-y-0 start-0 w-1 ${!isOpenLead(lead.status) ? "bg-slate-300" : needsFollowUp(lead, now) ? "bg-amber-400" : lead.deal === "sale" ? "bg-brand-400" : "bg-saudi-300"}`} aria-hidden="true" />
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-start gap-3 max-sm:basis-full">
                     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${lead.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold">{lead.name}</h3>
-                      <Badge tone={LEAD_STATUS[lead.status].tone}>{LEAD_STATUS[lead.status].label}</Badge>
+                      <StagePicker lead={lead} onLost={() => setLosing(lead)} />
                     </div>
                     <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
                     <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs" data-wants aria-label={`يريد ${lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} ${dealLabel(lead.deal)} في ${lead.districts.length ? lead.districts.join("، ") : "أي حي"}`}>
@@ -923,7 +929,9 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><Coins className="h-3.5 w-3.5 text-slate-400" /><span className="num">{budgetText(lead)}</span></span>
                     </div>
                     {lead.notes && <p className="mt-2 rounded-lg bg-sand-50 px-2.5 py-1.5 text-xs text-slate-500">{lead.notes}</p>}
-                    {lead.status !== "closed" && (() => {
+                    {lead.status === "lost" && lead.lostReason && <p className="mt-2 text-xs text-slate-500" data-lost-text>السبب: {lead.lostReason}</p>}
+                    {(() => { const v = nextViewingOf(viewings, lead.id); return v ? <LeadViewingLine v={v} /> : null; })()}
+                    {isOpenLead(lead.status) && (() => {
                       const d = daysSinceContact(lead, now);
                       const late = needsFollowUp(lead, now);
                       const when = d === 0 ? "اليوم" : d === 1 ? "أمس" : d === 2 ? "قبل يومين" : d <= 10 ? `قبل ${d} أيام` : `قبل ${d} يوماً`;
@@ -932,6 +940,7 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
                           <span className={late ? "font-semibold text-amber-700" : "text-slate-400"}>{lead.contactedAt ? `آخر تواصل ${when}` : `أُضيف ${when} ولم يُتواصل معه`}</span>
                           {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, followUpMessage(lead, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => logContact(lead)}><MessageCircle className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
                           <button className="font-semibold text-brand-700 hover:underline" onClick={() => logContact(lead)}>تواصلت معه</button>
+                          <button className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline" onClick={() => setBooking(lead)} data-book-viewing><CalendarPlus className="h-3.5 w-3.5" /> حجز معاينة</button>
                         </div>
                       );
                     })()}
@@ -966,6 +975,8 @@ function Leads({ leads, listings, loading, listingId, initialShow, onAll }: { le
         </div>
       )}
       {edit && <LeadForm lead={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={prefill ? (id) => setAdded([id]) : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
+      {booking && <BookViewing lead={booking} listings={listings} onClose={() => setBooking(null)} />}
+      {losing && <LostModal lead={losing} onClose={() => setLosing(null)} />}
       {fromText && <LeadTextImport leads={leads} onAdded={(ids) => { setFromText(false); setAdded(ids); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
     </>
   );
@@ -1145,7 +1156,7 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
         <div className="sm:col-span-2"><Field label="ملاحظات"><textarea className="input min-h-[70px]" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} /></Field></div>
         {lead && (
           <Field label="الحالة">
-            <select className="input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as LeadStatus })}>{(Object.keys(LEAD_STATUS) as LeadStatus[]).map((k) => <option key={k} value={k}>{LEAD_STATUS[k].label}</option>)}</select>
+            <select className="input" value={f.status} onChange={(e) => setF({ ...f, status: e.target.value as LeadStatus })}>{(Object.keys(LEAD_STAGE) as LeadStatus[]).map((k) => <option key={k} value={k}>{LEAD_STAGE[k].label}</option>)}</select>
           </Field>
         )}
         <div className="space-y-3 sm:col-span-2">

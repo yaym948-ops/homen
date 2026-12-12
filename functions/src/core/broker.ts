@@ -255,7 +255,20 @@ export function marketKey(q: { city: string; district: string; category: string;
 
 /* ───────── Leads (interested buyers and tenants) ───────── */
 
-export type LeadStatus = "new" | "contacted" | "closed";
+/**
+ * Where a client is in the deal: new → contacted → viewing → negotiating, then closed (won) or
+ * lost. Older records only use new / contacted / closed.
+ */
+export type LeadStatus = "new" | "contacted" | "viewing" | "negotiating" | "closed" | "lost";
+export const LEAD_STAGES: LeadStatus[] = ["new", "contacted", "viewing", "negotiating", "closed", "lost"];
+/** Stages of a client still looking, in order. */
+export const OPEN_STAGES: LeadStatus[] = ["new", "contacted", "viewing", "negotiating"];
+export const isOpenLead = (s: LeadStatus) => s !== "closed" && s !== "lost";
+/** Moves an open client forward to `to`, never back; a closed or lost client keeps its stage. */
+export const advanceStage = (cur: LeadStatus, to: LeadStatus): LeadStatus =>
+  !isOpenLead(cur) ? cur : OPEN_STAGES.indexOf(to) > OPEN_STAGES.indexOf(cur) || !isOpenLead(to) ? to : cur;
+/** Ready reasons for a lost client. */
+export const LOST_REASONS = ["اشترى أو استأجر من غيرنا", "الميزانية لا تكفي", "توقف عن البحث", "لا يرد على الاتصال"] as const;
 
 export interface Lead {
   name: string;
@@ -271,6 +284,8 @@ export interface Lead {
   budgetMax: number;
   notes?: string;
   status: LeadStatus;
+  /** Why the client was lost (status "lost"). */
+  lostReason?: string;
   /** Last time the broker reached the client (a sent offer or a logged call), ms. */
   contactedAt?: number;
   createdAt: number;
@@ -289,7 +304,7 @@ export function parseDistricts(s: string): string[] {
 
 /** Whether an active listing fits what a lead is looking for. */
 export function matchesLead(l: Listing, lead: Lead): boolean {
-  if (l.status !== "active" || lead.status === "closed") return false;
+  if (l.status !== "active" || !isOpenLead(lead.status)) return false;
   if (l.deal !== lead.deal || norm(l.city) !== norm(lead.city)) return false;
   if (lead.categories.length && !lead.categories.includes(l.category)) return false;
   if (lead.districts.length && !lead.districts.map(norm).includes(norm(l.district))) return false;
@@ -320,7 +335,7 @@ export const daysSinceContact = (lead: Pick<Lead, "contactedAt" | "createdAt">, 
 
 /** An open client not reached for FOLLOW_UP_DAYS or more. */
 export const needsFollowUp = (lead: Pick<Lead, "status" | "contactedAt" | "createdAt">, now: number) =>
-  lead.status !== "closed" && daysSinceContact(lead, now) >= FOLLOW_UP_DAYS;
+  isOpenLead(lead.status) && daysSinceContact(lead, now) >= FOLLOW_UP_DAYS;
 
 /** A short check-in message: is the client still looking? */
 export function followUpMessage(lead: Pick<Lead, "name" | "deal" | "categories" | "districts" | "city">, company?: string): string {
@@ -328,6 +343,111 @@ export function followUpMessage(lead: Pick<Lead, "name" | "deal" | "categories" 
   const what = lead.categories.length ? lead.categories.join(" أو ") : "عقار";
   const where = lead.districts.length ? `في ${lead.districts.join("، ")}` : `في ${lead.city}`;
   return `السلام عليكم ${first}،${company ? ` معك ${company}.` : ""}\nهل ما زلت تبحث عن ${what} ${dealLabel(lead.deal)} ${where}؟ أخبرنا إن تغيّر شيء في طلبك لنرسل لك الأنسب.`;
+}
+
+/* ───────── Viewings (معاينات) ───────── */
+
+export type ViewingStatus = "scheduled" | "done" | "noshow" | "cancelled";
+/** The client's reaction after a viewing that took place. */
+export type ViewingOutcome = "interested" | "thinking" | "not";
+
+export interface Viewing {
+  leadId: string;
+  leadName: string;
+  leadPhone: string;
+  listingId: string;
+  /** adTitle of the listing when booked, so the viewing reads well if the listing changes. */
+  listingTitle: string;
+  /** Appointment time, ms. */
+  at: number;
+  status: ViewingStatus;
+  outcome?: ViewingOutcome;
+  notes?: string;
+  /** When the reminder was last sent on WhatsApp, ms. */
+  remindedAt?: number;
+  createdAt: number;
+  createdBy: string;
+  createdByName?: string;
+}
+
+const RIYADH = 3 * 3_600_000;
+/** YYYY-MM-DD of a moment in Riyadh. */
+export const riyadhDay = (ms: number) => new Date(ms + RIYADH).toISOString().slice(0, 10);
+/** Builds a moment from a Riyadh date (YYYY-MM-DD) and time (HH:MM). */
+export const riyadhTime = (day: string, time: string) => Date.parse(`${day}T${time}:00+03:00`);
+
+const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+/** "5:30 م" in Riyadh time. */
+export function timeText(ms: number): string {
+  const d = new Date(ms + RIYADH);
+  const h = d.getUTCHours(), m = d.getUTCMinutes();
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "ص" : "م"}`;
+}
+
+/** "الأحد 14 ديسمبر" in Riyadh, or اليوم / غداً relative to `now`. */
+export function dayText(ms: number, now?: number): string {
+  const day = riyadhDay(ms);
+  if (now !== undefined) {
+    if (day === riyadhDay(now)) return "اليوم";
+    if (day === riyadhDay(now + 86_400_000)) return "غداً";
+    if (day === riyadhDay(now - 86_400_000)) return "أمس";
+  }
+  const d = new Date(ms + RIYADH);
+  return `${WEEKDAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+}
+
+/** WhatsApp text confirming a booked viewing. */
+export function viewingMessage(v: Pick<Viewing, "leadName" | "listingTitle" | "at">, company?: string, link?: string): string {
+  const first = v.leadName.trim().split(/\s+/)[0] || "";
+  return [
+    `السلام عليكم ${first}،${company ? ` معك ${company}.` : ""}`,
+    `نؤكد موعد معاينة ${v.listingTitle}`,
+    `📅 ${dayText(v.at)} الساعة ${timeText(v.at)}`,
+    ...(link ? [`التفاصيل والصور: ${link}`] : []),
+    "إن احتجت تغيير الموعد أخبرنا.",
+  ].join("\n");
+}
+
+/** WhatsApp reminder on the day of (or the day before) a viewing. */
+export function viewingReminder(v: Pick<Viewing, "leadName" | "listingTitle" | "at">, now: number, company?: string): string {
+  const first = v.leadName.trim().split(/\s+/)[0] || "";
+  const when = dayText(v.at, now);
+  return `السلام عليكم ${first}،${company ? ` معك ${company}.` : ""}\nتذكير بموعد معاينة ${v.listingTitle} ${when === "اليوم" || when === "غداً" ? when : `يوم ${when}`} الساعة ${timeText(v.at)}. بانتظارك.`;
+}
+
+export interface ViewingGroups<T> {
+  /** Booked for today (Riyadh), by time. */
+  today: T[];
+  /** Booked for a later day, soonest first. */
+  upcoming: T[];
+  /** Booked for an earlier day and never marked: the broker should record what happened. */
+  pending: T[];
+  /** Done, no-show or cancelled, latest first. */
+  past: T[];
+}
+
+export function groupViewings<T extends Pick<Viewing, "at" | "status">>(rows: T[], now: number): ViewingGroups<T> {
+  const today = riyadhDay(now);
+  const g: ViewingGroups<T> = { today: [], upcoming: [], pending: [], past: [] };
+  for (const v of rows) {
+    if (v.status !== "scheduled") g.past.push(v);
+    else {
+      const d = riyadhDay(v.at);
+      (d === today ? g.today : d > today ? g.upcoming : g.pending).push(v);
+    }
+  }
+  const asc = (a: T, b: T) => a.at - b.at;
+  g.today.sort(asc); g.upcoming.sort(asc); g.pending.sort(asc);
+  g.past.sort((a, b) => b.at - a.at);
+  return g;
+}
+
+/** The stage a client moves to after a viewing is recorded. */
+export function stageAfterViewing(cur: LeadStatus, status: ViewingStatus, outcome?: ViewingOutcome): LeadStatus {
+  if (status === "done" && outcome === "interested") return advanceStage(cur, "negotiating");
+  return cur;
 }
 
 /* ───────── Commission (السعي) ───────── */
@@ -437,10 +557,10 @@ export function brokerStats(listings: Listing[], leads: Lead[], months: string[]
     tally(l.district).deals++;
     if (l.createdAt && l.closedAt >= l.createdAt) { days += (l.closedAt - l.createdAt) / DAY; timed++; }
   }
-  const counts: Record<LeadStatus, number> = { new: 0, contacted: 0, closed: 0 };
+  const counts: Record<LeadStatus, number> = { new: 0, contacted: 0, viewing: 0, negotiating: 0, closed: 0, lost: 0 };
   let followUp = 0;
   for (const lead of leads) {
-    counts[lead.status]++;
+    if (lead.status in counts) counts[lead.status]++;
     if (needsFollowUp(lead, now)) followUp++;
   }
   return {

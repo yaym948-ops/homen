@@ -125,8 +125,11 @@ export function Insights() {
         ["سعي هذا الشهر (ر.س)", sarValue(c.month)],
         ["سعي هذه السنة (ر.س)", sarValue(c.year)],
         ["السعي المتوقع (ر.س)", sarValue(c.pipeline)],
-        ["طلبات العملاء", s.leads.new + s.leads.contacted + s.leads.closed],
-        ["عملاء مغلقون", s.leads.closed],
+        ["طلبات العملاء", Object.values(s.leads).reduce((a, b) => a + b, 0)],
+        ["في مرحلة المعاينة", s.leads.viewing],
+        ["في مرحلة التفاوض", s.leads.negotiating],
+        ["تمت الصفقة", s.leads.closed],
+        ["لم يكمل", s.leads.lost],
         ["بحاجة متابعة", s.followUp],
         [],
         ["الشهر", "صفقات مغلقة", "قيمتها (ر.س)"],
@@ -432,7 +435,7 @@ type BrokerData = ReturnType<typeof useBrokerStats>;
 
 function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string[]; data: BrokerData }) {
   if (!has) return null;
-  const totalLeads = s.leads.new + s.leads.contacted + s.leads.closed;
+  const totalLeads = Object.values(s.leads).reduce((a, b) => a + b, 0);
   const kpis = [
     { label: "عروض معروضة", icon: Megaphone, value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار${s.stale ? ` · ${s.stale} قديمة` : ""}` },
     { label: "صفقات الفترة", icon: Handshake, value: s.deals, sub: riyals(s.dealsValue) },
@@ -468,14 +471,17 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
         <Section icon={Users} title="العملاء" subtitle="طلبات العملاء حسب الحالة" action={<Link to="/broker?tab=leads" className="text-sm font-semibold text-brand-700">العملاء ←</Link>}>
           <div className="mb-5 grid grid-cols-3 gap-3">
             <Hero label="كل الطلبات" value={totalLeads} />
-            <Hero label="أُغلقت" value={s.leads.closed} tone="text-saudi-500" />
+            <Hero label="تمت الصفقة" value={s.leads.closed} tone="text-saudi-500" />
             <Hero label="بحاجة متابعة" value={s.followUp} tone={s.followUp ? "text-amber-700" : "text-ink-900"} />
           </div>
           <SplitBar
             parts={[
               { name: "جديد", value: s.leads.new, color: SERIES[0] },
               { name: "تم التواصل", value: s.leads.contacted, color: SERIES[2] },
-              { name: "مغلق", value: s.leads.closed, color: SERIES[1] },
+              { name: "معاينة", value: s.leads.viewing, color: "#8B5CF6" },
+              { name: "تفاوض", value: s.leads.negotiating, color: "#F97316" },
+              { name: "تمت الصفقة", value: s.leads.closed, color: SERIES[1] },
+              { name: "لم يكمل", value: s.leads.lost, color: "#94A3B8" },
             ]}
           />
           {s.followUp > 0 && (

@@ -186,7 +186,7 @@ describe("brokerStats", () => {
 
   it("tallies leads and follow-ups; no closed deals means no average", () => {
     const s = brokerStats([], [lead({}), lead({ status: "contacted", contactedAt: now - 8 * D }), lead({ status: "closed", createdAt: now - 90 * D })], months, now);
-    expect(s.leads).toEqual({ new: 1, contacted: 1, closed: 1 });
+    expect(s.leads).toEqual({ new: 1, contacted: 1, viewing: 0, negotiating: 0, closed: 1, lost: 0 });
     expect(s.followUp).toBe(1);
     expect(s.avgDaysToClose).toBeNull();
     expect(s.deals).toBe(0);
@@ -233,5 +233,61 @@ describe("stale settings and price reductions", () => {
     expect(adText(l, "instagram")).toContain("بدلاً من 1,250,000 ريال");
     expect(adText(l, "x")).toContain("سعر مخفّض");
     expect(adText({ ...l, previousPrice: 1_000_000_00 }, "whatsapp")).not.toContain("مخفّض");
+  });
+});
+
+import { advanceStage, dayText, groupViewings, isOpenLead, matchesLead, needsFollowUp, riyadhTime, stageAfterViewing, timeText, viewingMessage, viewingReminder, type Lead } from "../src/core/broker";
+
+describe("lead stages and viewings", () => {
+  it("advances forward only, and keeps closed or lost clients", () => {
+    expect(advanceStage("new", "viewing")).toBe("viewing");
+    expect(advanceStage("negotiating", "viewing")).toBe("negotiating");
+    expect(advanceStage("viewing", "lost")).toBe("lost");
+    expect(advanceStage("closed", "viewing")).toBe("closed");
+    expect(advanceStage("lost", "contacted")).toBe("lost");
+    expect(isOpenLead("negotiating")).toBe(true);
+    expect(isOpenLead("lost")).toBe(false);
+  });
+  it("lost clients get no matches and no follow-up", () => {
+    const lead: Lead = { name: "فهد", phone: "966551112222", deal: "sale", city: "الرياض", categories: [], districts: [], budgetMin: 0, budgetMax: 0, status: "lost", createdAt: 0, createdBy: "u" };
+    expect(matchesLead(base, lead)).toBe(false);
+    expect(needsFollowUp(lead, 30 * 86_400_000)).toBe(false);
+    expect(matchesLead(base, { ...lead, status: "viewing" })).toBe(true);
+  });
+  it("formats Riyadh times and days", () => {
+    const at = riyadhTime("2026-12-13", "17:30");
+    expect(timeText(at)).toBe("5:30 م");
+    expect(timeText(riyadhTime("2026-12-13", "00:05"))).toBe("12:05 ص");
+    expect(dayText(at)).toBe("الأحد 13 ديسمبر");
+    expect(dayText(at, riyadhTime("2026-12-13", "08:00"))).toBe("اليوم");
+    expect(dayText(at, riyadhTime("2026-12-12", "23:00"))).toBe("غداً");
+  });
+  it("messages carry the listing, day and time", () => {
+    const v = { leadName: "فهد العتيبي", listingTitle: "فيلا في الملقا", at: riyadhTime("2026-12-13", "17:30") };
+    const m = viewingMessage(v, "الديار", "https://x/l/1");
+    expect(m).toContain("السلام عليكم فهد،");
+    expect(m).toContain("الأحد 13 ديسمبر الساعة 5:30 م");
+    expect(m).toContain("https://x/l/1");
+    expect(viewingReminder(v, riyadhTime("2026-12-12", "20:00"))).toContain("غداً الساعة 5:30 م");
+  });
+  it("groups viewings into today, upcoming, pending and past", () => {
+    const now = riyadhTime("2026-12-13", "12:00");
+    const rows = [
+      { id: "a", at: riyadhTime("2026-12-13", "18:00"), status: "scheduled" as const },
+      { id: "b", at: riyadhTime("2026-12-13", "09:00"), status: "scheduled" as const },
+      { id: "c", at: riyadhTime("2026-12-15", "10:00"), status: "scheduled" as const },
+      { id: "d", at: riyadhTime("2026-12-10", "10:00"), status: "scheduled" as const },
+      { id: "e", at: riyadhTime("2026-12-11", "10:00"), status: "done" as const },
+    ];
+    const g = groupViewings(rows, now);
+    expect(g.today.map((x) => x.id)).toEqual(["b", "a"]);
+    expect(g.upcoming.map((x) => x.id)).toEqual(["c"]);
+    expect(g.pending.map((x) => x.id)).toEqual(["d"]);
+    expect(g.past.map((x) => x.id)).toEqual(["e"]);
+  });
+  it("an interested client moves to negotiating", () => {
+    expect(stageAfterViewing("viewing", "done", "interested")).toBe("negotiating");
+    expect(stageAfterViewing("viewing", "done", "not")).toBe("viewing");
+    expect(stageAfterViewing("closed", "done", "interested")).toBe("closed");
   });
 });
