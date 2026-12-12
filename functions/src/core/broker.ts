@@ -36,10 +36,45 @@ export interface Listing {
   closedAt?: number;
   /** Small JPEG data URL of the property photo for the card; the full photo is in listingPhotos/{id}. */
   thumb?: string;
+  /** Extra photos: ids of docs in listingPhotos (besides the cover, whose id is the listing id). */
+  gallery?: string[];
+  /** Mirrored to publicListings/{cid}_{id} for the public listing page. */
+  published?: boolean;
+  /** Management contract created from this rental after it closed. */
+  contractId?: string;
   createdAt: number;
   createdBy: string;
   createdByName?: string;
 }
+
+/** Most extra photos a listing keeps besides its cover. */
+export const GALLERY_MAX = 6;
+
+/** publicListings/{cid}_{id}: what anyone with the link can see. No commission or staff data. */
+export interface PublicListing {
+  cid: string;
+  listingId: string;
+  deal: ListingDeal;
+  category: string;
+  city: string;
+  district: string;
+  price: number;
+  previousPrice?: number;
+  areaSqm?: number;
+  rooms?: number;
+  baths?: number;
+  features?: string;
+  contactPhone?: string;
+  adLicense?: string;
+  status: ListingStatus;
+  companyName: string;
+  companyLogo?: string;
+  photoCount: number;
+  views: number;
+  updatedAt: number;
+}
+
+export const publicKey = (cid: string, id: string) => `${cid}_${id}`;
 
 export type AdPlatform = "whatsapp" | "instagram" | "x";
 export const X_LIMIT = 280;

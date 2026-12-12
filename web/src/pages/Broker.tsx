@@ -1,8 +1,9 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone } from "lucide-react";
+import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
 import { listingKey } from "../../../functions/src/core/brokerimport";
@@ -35,6 +36,7 @@ import {
   dealLabel,
   districtTally,
   riyalText,
+  GALLERY_MAX,
   shareUrl,
   type AdPlatform,
   type Listing,
@@ -186,6 +188,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
+  const [contracting, setContracting] = useState<WithId<Listing> | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<ListingFormState> | undefined>(undefined);
   const [show, setShow] = useState<"active" | "stale" | "closed">(initialShow);
@@ -207,8 +210,10 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
     .sort((a, b) => (sort === "priceHigh" ? shownPrice(b) - shownPrice(a) : sort === "priceLow" ? shownPrice(a) - shownPrice(b) : sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
+    if (l.published) await unpublish(cid!, l.id).catch(() => null);
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
     if (l.thumb) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", l.id)).catch(() => null);
+    for (const g of l.gallery || []) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", g)).catch(() => null);
   }
   return (
     <>
@@ -294,6 +299,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
                         ) : (
                           <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => updateDoc(doc(db, "companies", cid!, "listings", l.id), { status: "active" })}>إعادة للعرض</button>
                         )}
+                        {l.status === "closed" && l.deal === "rent" && (l.contractId ? <Link className="btn-ghost px-2.5 py-1.5 text-xs text-saudi-700" to={`/contracts/${l.contractId}`}><FileSignature className="h-3.5 w-3.5" /> العقد</Link> : <button className="btn-ghost px-2.5 py-1.5 text-xs text-brand-700" onClick={() => setContracting(l)} data-to-contract-btn><FileSignature className="h-3.5 w-3.5" /> عقد إدارة</button>)}
                         <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
                         <button className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
                       </div>
@@ -322,7 +328,11 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
                   </>
                 )}
                 <div className="relative flex items-start justify-between gap-2 p-4">
-                  <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                  <span className="flex flex-wrap gap-1">
+                    <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                    {l.published && <span className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-published><Globe className="h-3 w-3" />منشورة</span>}
+                    {(l.gallery?.length ?? 0) > 0 && <span className="num rounded-full bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{(l.gallery?.length ?? 0) + 1} صور</span>}
+                  </span>
                   <span className="flex gap-1">
                     <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-white/30" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
                     <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-red-500/80" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
@@ -368,6 +378,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
                 ) : (
                   <button className="btn-ghost px-3 py-2" onClick={() => updateDoc(doc(db, "companies", cid!, "listings", l.id), { status: "active" })}>إعادة للعرض</button>
                 )}
+                {l.status === "closed" && l.deal === "rent" && (l.contractId ? <Link className="btn-ghost px-3 py-2 text-saudi-700" to={`/contracts/${l.contractId}`}><FileSignature className="h-4 w-4" /> عقد الإدارة</Link> : <button className="btn-saudi px-3 py-2" onClick={() => setContracting(l)} data-to-contract-btn><FileSignature className="h-4 w-4" /> إنشاء عقد إدارة</button>)}
               </div>
               </div>
             </article>
@@ -377,7 +388,8 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
       )}
       {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
       {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
-      {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} />}
+      {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} onContract={(l) => { setClosing(null); setContracting(l); }} />}
+      {contracting && <ToContract listing={contracting} leads={leads} onClose={() => setContracting(null)} />}
       {reducing && <ReducePrice listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
     </>
   );
@@ -554,7 +566,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
 }
 
 function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void; onSaved?: (id: string, l: Listing) => void }) {
-  const { cid, user, profile } = useSession();
+  const { cid, user, profile, company } = useSession();
   const [f, setF] = useState(() =>
     listing
       ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "" }
@@ -566,6 +578,24 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   const [photo, setPhoto] = useState<{ thumb: string; full: string } | null | undefined>(undefined);
   const [reading, setReading] = useState(false);
   const preview = photo === undefined ? listing?.thumb : photo?.thumb;
+  // Extra photos: kept ones are loaded from listingPhotos; new ones are written on save.
+  const [gallery, setGallery] = useState<{ id: string; data: string; fresh?: boolean }[]>([]);
+  const [galleryReady, setGalleryReady] = useState(!listing?.gallery?.length);
+  useEffect(() => {
+    if (!listing?.gallery?.length) return;
+    Promise.all(listing.gallery.map(async (id) => ({ id, data: ((await getDoc(doc(db, "companies", cid!, "listingPhotos", id))).data()?.data as string) || "" })))
+      .then((g) => { setGallery(g.filter((x) => x.data)); setGalleryReady(true); }).catch(() => setGalleryReady(true));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function addGallery(files: FileList | null) {
+    if (!files?.length) return;
+    setReading(true); setErr(null);
+    try {
+      const room = GALLERY_MAX - gallery.length;
+      const add = await Promise.all([...files].slice(0, Math.max(0, room)).map(async (file) => ({ id: doc(collection(db, "companies", cid!, "listingPhotos")).id, data: await jpegDataUrl(file, PHOTO.side, 450_000), fresh: true })));
+      setGallery((g) => [...g, ...add].slice(0, GALLERY_MAX));
+      if (files.length > room) setErr(`يمكن إضافة ${GALLERY_MAX} صور إضافية بحد أقصى.`);
+    } catch (e) { setErr(errorText(e)); } finally { setReading(false); }
+  }
   async function pickPhoto(file?: File | null) {
     if (!file) return;
     setReading(true); setErr(null);
@@ -595,6 +625,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
     if (data.commissionPct === undefined) delete data.commissionPct;
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
+    if (galleryReady) data.gallery = gallery.map((g) => g.id);
     setBusy(true);
     setErr(null);
     try {
@@ -609,6 +640,11 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
       const photoRef = doc(db, "companies", cid!, "listingPhotos", id!);
       if (photo) await setDoc(photoRef, { data: photo.full, updatedAt: Date.now() });
       else if (photo === null && listing?.thumb) await deleteDoc(photoRef);
+      if (galleryReady) {
+        for (const g of gallery.filter((x) => x.fresh)) await setDoc(doc(db, "companies", cid!, "listingPhotos", g.id), { data: g.data, updatedAt: Date.now() });
+        for (const old of listing?.gallery || []) if (!gallery.some((g) => g.id === old)) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", old)).catch(() => null);
+      }
+      if (listing?.published) await resyncIfPublished(cid!, id!, company);
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -635,6 +671,24 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
             <input type="file" accept="image/*" className="hidden" onChange={(e) => { pickPhoto(e.target.files?.[0]); e.target.value = ""; }} data-photo-input />
           </label>
           {preview && <button type="button" className="mt-1.5 text-xs text-slate-400 hover:text-red-600" onClick={() => setPhoto(null)}>إزالة الصورة</button>}
+          <div className="mt-3" data-gallery>
+            <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500"><span className="font-semibold">صور إضافية</span><span><span className="num">{gallery.length}</span> من <span className="num">{GALLERY_MAX}</span> · تظهر في صفحة العرض</span></div>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+              {gallery.map((g) => (
+                <div key={g.id} className="relative aspect-square overflow-hidden rounded-xl ring-1 ring-slate-200" data-gallery-item>
+                  <img src={g.data} alt="" className="h-full w-full object-cover" />
+                  <button type="button" className="absolute end-1 top-1 rounded-full bg-black/55 p-1 text-white hover:bg-red-600" onClick={() => setGallery(gallery.filter((x) => x.id !== g.id))} aria-label="إزالة الصورة"><XIcon className="h-3 w-3" /></button>
+                </div>
+              ))}
+              {gallery.length < GALLERY_MAX && (
+                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-200 text-slate-400 transition hover:border-brand-300 hover:text-brand-600">
+                  {!galleryReady || reading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Plus className="h-5 w-5" />}
+                  <span className="text-[10px] font-semibold">إضافة</span>
+                  <input type="file" accept="image/*" multiple className="hidden" disabled={!galleryReady} onChange={(e) => { addGallery(e.target.files); e.target.value = ""; }} data-gallery-input />
+                </label>
+              )}
+            </div>
+          </div>
         </div>
         <Field label="نوع الصفقة">
           <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
@@ -680,7 +734,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
 
 /** Lower the asking price: the old one is kept for the ad («سعر مخفّض، بدلاً من …») and the stale clock restarts. */
 function ReducePrice({ listing, onClose, onDone }: { listing: WithId<Listing>; onClose: () => void; onDone: () => void }) {
-  const { cid } = useSession();
+  const { cid, company } = useSession();
   const [price, setPrice] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const cut = (pct: number) => setPrice(String(Math.round((listing.price * (100 - pct)) / 100 / 1000) * 10));
@@ -691,6 +745,7 @@ function ReducePrice({ listing, onClose, onDone }: { listing: WithId<Listing>; o
     if (h >= listing.price) return setErr("السعر الجديد يجب أن يكون أقل من الحالي");
     try {
       await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { price: h, previousPrice: Math.max(listing.previousPrice ?? 0, listing.price), repricedAt: Date.now() });
+      resyncIfPublished(cid!, listing.id, company);
       onDone();
     } catch (e) {
       setErr(errorText(e));
@@ -711,29 +766,43 @@ function ReducePrice({ listing, onClose, onDone }: { listing: WithId<Listing>; o
   );
 }
 
-function CloseDeal({ listing, onClose }: { listing: WithId<Listing>; onClose: () => void }) {
-  const { cid } = useSession();
+function CloseDeal({ listing, onClose, onContract }: { listing: WithId<Listing>; onClose: () => void; onContract: (l: WithId<Listing>) => void }) {
+  const { cid, company } = useSession();
   const [price, setPrice] = useState(String(listing.price / 100));
   const [err, setErr] = useState<string | null>(null);
+  const [saved, setSaved] = useState<WithId<Listing> | null>(null);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const h = toHalalas(price);
     if (!(h > 0)) return setErr("أدخل المبلغ");
     try {
       await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { status: "closed", closedPrice: h, closedAt: Date.now() });
-      onClose();
+      resyncIfPublished(cid!, listing.id, company);
+      if (listing.deal === "rent") setSaved({ ...listing, status: "closed", closedPrice: h, closedAt: Date.now() });
+      else onClose();
     } catch (e) {
       setErr(errorText(e));
     }
   }
   return (
     <Modal open title={listing.deal === "sale" ? "تم البيع" : "تم التأجير"} onClose={onClose}>
+      {saved ? (
+        <div className="space-y-4" data-closed-next>
+          <div className="flex items-center gap-3 rounded-2xl bg-saudi-50 p-4 text-saudi-700"><CheckCircle2 className="h-5 w-5 shrink-0" /> تم حفظ الصفقة.</div>
+          <p className="text-sm text-slate-600">هل ستدير هذه الوحدة بعد تأجيرها؟ أنشئ عقد الإدارة الآن لتُجدول الدفعات وتبدأ تذكيرات المستأجر تلقائياً.</p>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-primary flex-1" onClick={() => onContract(saved)} data-closed-contract><FileSignature className="h-4 w-4" /> إنشاء عقد إدارة</button>
+            <button className="btn-ghost flex-1 border border-slate-200" onClick={onClose}>لاحقاً</button>
+          </div>
+        </div>
+      ) : (
       <form onSubmit={save} className="space-y-4">
         <p className="text-sm text-slate-500">{adTitle(listing)}. يدخل المبلغ في تحليل «المناطق الأكثر مبيعاً».</p>
         <Field label={listing.deal === "sale" ? "سعر البيع النهائي (ريال)" : "الإيجار السنوي النهائي (ريال)"}><input className="input num" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} autoFocus /></Field>
         <ErrorNote text={err} />
         <button className="btn-primary w-full">حفظ الصفقة</button>
       </form>
+      )}
     </Modal>
   );
 }
@@ -1098,7 +1167,7 @@ const PLATFORMS: { key: AdPlatform; label: string; color: string }[] = [
 ];
 
 function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: string; onPick: (id: string) => void }) {
-  const { company } = useSession();
+  const { company, cid } = useSession();
   const active = listings.filter((l) => l.status === "active");
   const listing = listings.find((l) => l.id === pick) || active[0] || listings[0];
   const [texts, setTexts] = useState<Record<AdPlatform, string>>({ whatsapp: "", instagram: "", x: "" });
@@ -1106,12 +1175,16 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
   const [image, setImage] = useState<Blob | null>(null);
   const [ai, setAi] = useState<"busy" | "done" | null>(null);
   const [aiErr, setAiErr] = useState<string | null>(null);
-  const templates = () => listing && setTexts({ whatsapp: adText(listing, "whatsapp", company?.displayName), instagram: adText(listing, "instagram", company?.displayName), x: adText(listing, "x", company?.displayName) });
+  const link = listing?.published ? publicUrl(cid!, listing.id) : "";
+  const withLink = (t: string) => (link && !t.includes(link) ? `${t}\n\nالصور والتفاصيل: ${link}` : t);
+  const build = (l: Listing) => ({ whatsapp: withLink(adText(l, "whatsapp", company?.displayName)), instagram: adText(l, "instagram", company?.displayName), x: withLink(adText(l, "x", company?.displayName)) });
+  const templates = () => listing && setTexts(build(listing));
   async function improve() {
     setAi("busy");
     setAiErr(null);
     try {
-      setTexts(await call<{ listingId: string }, Record<AdPlatform, string>>("improveAd")({ listingId: listing!.id }));
+      const r = await call<{ listingId: string }, Record<AdPlatform, string>>("improveAd")({ listingId: listing!.id });
+      setTexts({ ...r, whatsapp: withLink(r.whatsapp), x: withLink(r.x) });
       setAi("done");
     } catch (e) {
       setAiErr(errorText(e));
@@ -1121,7 +1194,7 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
   useEffect(() => {
     if (!listing) return;
     setAi(null);
-    setTexts({ whatsapp: adText(listing, "whatsapp", company?.displayName), instagram: adText(listing, "instagram", company?.displayName), x: adText(listing, "x", company?.displayName) });
+    setTexts(build(listing));
   }, [listing?.id, listing && JSON.stringify(listing), company?.displayName]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!listing) return <Empty>أضف عرضاً أولاً من تبويب «العروض»، ثم ارجع هنا لتجهيز إعلانه.</Empty>;
@@ -1159,6 +1232,7 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
         {ai === "done" && <button className="btn-ghost" onClick={() => { templates(); setAi(null); }}>استعادة القالب</button>}
       </div>
       <ErrorNote text={aiErr} />
+      <PublicLinkCard listing={listing} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="space-y-4">
           {PLATFORMS.map((p) => {

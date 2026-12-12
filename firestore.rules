@@ -96,6 +96,31 @@ service cloud.firestore {
       allow read: if staffOf(resource.data.operatorId) || platformAdmin();
     }
 
+    // Public listing pages (broker): a copy of an ad that anyone with the link can read.
+    // Staff of the company write it; visitors may only add one to the view counter.
+    match /publicListings/{key} {
+      allow read: if true;
+      allow create: if staff(request.resource.data.cid) && writable(request.resource.data.cid)
+        && key == request.resource.data.cid + '_' + request.resource.data.listingId
+        && request.resource.data.views == 0 && request.resource.data.price is int
+        && request.resource.data.status in ['active', 'closed'];
+      allow update: if (staff(resource.data.cid) && writable(resource.data.cid)
+          && request.resource.data.cid == resource.data.cid && request.resource.data.listingId == resource.data.listingId
+          && request.resource.data.views == resource.data.views && request.resource.data.price is int
+          && request.resource.data.status in ['active', 'closed'])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
+          && request.resource.data.views == resource.data.views + 1);
+      allow delete: if staff(resource.data.cid);
+      match /photos/{n} {
+        allow read: if true;
+        allow delete: if staff(get(/databases/$(database)/documents/publicListings/$(key)).data.cid);
+        allow create, update: if staff(get(/databases/$(database)/documents/publicListings/$(key)).data.cid)
+          && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 700000
+          && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      }
+    }
+
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
