@@ -1,12 +1,13 @@
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { AlertTriangle, CalendarClock, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, UserPlus, Users, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, DoorOpen, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, UserPlus, Users, Wallet } from "lucide-react";
 import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
 import { Badge, Money, Ring, Stat } from "../components/ui";
 import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
+import { vacancies } from "../../../functions/src/core/vacancy";
 import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 export function Dashboard() {
@@ -127,15 +128,25 @@ function GettingStarted() {
 /** Clients with a matching listing they have not been sent yet. */
 function LeadMatches() {
   const { rows: listings } = useCompanyCollection<Listing>("listings", [where("status", "==", "active")]);
-  const { rows: leads } = useCompanyCollection<Lead & { sentListings?: string[] }>("leads", [where("status", "in", ["new", "contacted"])]);
+  const { rows: leads } = useCompanyCollection<Lead & { sentListings?: string[] }>("leads", [where("status", "in", ["new", "contacted", "viewing", "negotiating"])]);
   const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x) && !x.sentListings?.includes(l.id)));
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
   const { company } = useSession();
+  const { rows: units, loading: lu } = useCompanyCollection<Unit & { listDismissed?: string }>("units");
+  const { rows: contracts, loading: lc } = useCompanyCollection<Contract>("contracts");
+  const { rows: properties, loading: lp } = useCompanyCollection<Property>("properties");
+  const vacant = lu || lc || lp ? [] : vacancies(units, contracts, properties, listings, todayRiyadh(), units.map((u) => u.listDismissed).filter((x): x is string => !!x));
   const staleDays = staleDaysOf(company);
   const stale = listings.filter((l) => isStale(l, now, staleDays));
   return (
     <>
+    {vacant.length > 0 && (
+      <Link to="/broker" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 transition hover:bg-amber-100" data-vacancy-banner>
+        <span className="flex items-center gap-3 font-semibold"><DoorOpen className="h-5 w-5 shrink-0 text-amber-600" /><span><span className="num">{vacant.length}</span> {vacant.length === 1 ? "وحدة تُخلى قريباً أو فارغة" : "وحدات تُخلى قريباً أو فارغة"} · اعرضها للإيجار</span></span>
+        <span className="shrink-0 text-sm font-semibold">عرض ←</span>
+      </Link>
+    )}
     {stale.length > 0 && (
       <Link to="/broker?show=stale" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 transition hover:bg-amber-100" data-stale-banner>
         <span className="flex items-center gap-3 font-semibold"><Megaphone className="h-5 w-5 text-amber-600" /><span><span className="num">{stale.length}</span> {stale.length === 1 ? "عرض معروض منذ مدة طويلة" : "عروض معروضة منذ مدة طويلة"} · راجع السعر أو أغلقها</span></span>
