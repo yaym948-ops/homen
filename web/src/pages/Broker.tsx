@@ -4,6 +4,7 @@ import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Build
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
+import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
 import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePicker, Viewings, nextViewingOf, type ViewingRow } from "./BrokerViewings";
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
@@ -85,7 +86,7 @@ export function Broker() {
           );
         })}
       </div>
-      {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1"} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
+      {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
       {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
@@ -191,7 +192,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
 /* ───────── Listings ───────── */
 type ListingSort = "new" | "oldest" | "priceHigh" | "priceLow";
 
-function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLeads, onFollow }: { onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
+function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, onAd, onLeads, onFollow }: { autoUnit?: string; onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
@@ -225,6 +226,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   return (
     <>
       <Commissions listings={listings} leads={leads} onFollow={onFollow} onStale={() => setShow("stale")} />
+      <VacancySuggestions listings={listings} autoUnit={autoUnit} onList={(p) => { setPrefill(p); setEdit("new"); }} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
           {(["active", "stale", "closed"] as const).filter((s) => s !== "stale" || staleCount > 0 || show === "stale").map((s) => (
@@ -402,7 +404,7 @@ function Listings({ listings, leads, loading, startNew, initialShow, onAd, onLea
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "" };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "" };
 
 type ListingFormState = typeof emptyForm;
 
@@ -576,7 +578,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   const { cid, user, profile, company } = useSession();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "" }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "" }
       : { ...emptyForm, contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -630,6 +632,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
     };
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
     if (data.commissionPct === undefined) delete data.commissionPct;
+    if (f.unitId) data.unitId = f.unitId;
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
     if (galleryReady) data.gallery = gallery.map((g) => g.id);
@@ -661,6 +664,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   return (
     <Modal open title={listing ? "تعديل العرض" : "عرض جديد"} onClose={onClose} wide>
       <form onSubmit={save} className="grid gap-4 sm:grid-cols-2">
+        {f.unitId && f.unitLabel && <div className="sm:col-span-2"><UnitNote label={f.unitLabel} /></div>}
         <div className="sm:col-span-2" data-photo-field>
           <label className="group relative flex h-36 cursor-pointer items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 text-sm text-slate-500 transition hover:border-brand-300 hover:bg-brand-50/40">
             {preview ? (

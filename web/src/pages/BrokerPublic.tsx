@@ -219,6 +219,9 @@ export function ToContract({ listing, leads, onClose }: { listing: WithId<Listin
   const navigate = useNavigate();
   const properties = useCompanyCollection<Property>("properties");
   const units = useCompanyCollection<{ propertyId: string; name: string }>("units");
+  const contracts = useCompanyCollection<{ unitId: string; endDate: string; status: string }>("contracts");
+  /** Listed from a managed unit: the contract goes on that unit, starting when the current one ends. */
+  const linked = listing.unitId ? units.rows.find((u) => u.id === listing.unitId) : undefined;
   const today = todayRiyadh();
   const [f, setF] = useState({
     propertyId: "", propertyName: `${listing.category} ${listing.district}`, unitName: listing.category,
@@ -231,7 +234,9 @@ export function ToContract({ listing, leads, onClose }: { listing: WithId<Listin
   const months = Math.max(1, Math.round(Number(f.months) || 12));
   const end = addDays(addMonths(f.start, months), -1);
   const unitsNow = company?.unitCount ?? units.rows.length ?? 0;
-  const over = !canAddUnits(company?.subscription, unitsNow, 1);
+  const over = !linked && !canAddUnits(company?.subscription, unitsNow, 1);
+  const lastEnd = linked ? contracts.rows.filter((c) => c.unitId === linked.id && c.status === "active").map((c) => c.endDate).sort().pop() : undefined;
+  useEffect(() => { if (lastEnd && lastEnd >= today) setF((x) => ({ ...x, start: addDays(lastEnd, 1) })); }, [lastEnd]); // eslint-disable-line react-hooks/exhaustive-deps
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const phone = normalizePhone(f.tenantPhone);
@@ -239,17 +244,20 @@ export function ToContract({ listing, leads, onClose }: { listing: WithId<Listin
     if (!f.tenantName.trim()) return setErr("أدخل اسم المستأجر");
     if (!phone) return setErr("جوال المستأجر غير صحيح");
     if (!(total > 0)) return setErr("أدخل قيمة العقد");
-    if (!f.propertyId && !f.propertyName.trim()) return setErr("أدخل اسم العقار");
-    if (!f.unitName.trim()) return setErr("أدخل اسم الوحدة");
+    if (!linked && !f.propertyId && !f.propertyName.trim()) return setErr("أدخل اسم العقار");
+    if (!linked && !f.unitName.trim()) return setErr("أدخل اسم الوحدة");
     if (over) return setErr("وصلت إلى حد الوحدات في باقتك. رقِّ الباقة لإضافة وحدة.");
     setBusy(true); setErr(null);
     try {
       const col = (n: string) => collection(db, "companies", cid!, n);
+      const unit = linked ?? await (async () => {
       const propertyId = f.propertyId || (await addDoc(col("properties"), { name: f.propertyName.trim(), city: listing.city, district: listing.district })).id;
-      const unit = await addDoc(col("units"), { propertyId, name: f.unitName.trim(), code: newCode(), mode: "long", status: "vacant", ...(listing.areaSqm ? { areaSqm: listing.areaSqm } : {}), ...(listing.rooms ? { bedrooms: listing.rooms } : {}) });
+      return addDoc(col("units"), { propertyId, name: f.unitName.trim(), code: newCode(), mode: "long", status: "vacant", ...(listing.areaSqm ? { areaSqm: listing.areaSqm } : {}), ...(listing.rooms ? { bedrooms: listing.rooms } : {}) });
+      })();
+      const unitName = linked ? linked.name : f.unitName.trim();
       const tenant = await addDoc(col("tenants"), { name: f.tenantName.trim(), phone });
       const contract = await addDoc(col("contracts"), {
-        unitId: unit.id, unitName: f.unitName.trim(), tenantId: tenant.id, tenantName: f.tenantName.trim(), tenantPhone: phone,
+        unitId: unit.id, unitName, tenantId: tenant.id, tenantName: f.tenantName.trim(), tenantPhone: phone,
         startDate: f.start, endDate: end, totalAmount: total, frequency: Number(f.frequency), status: "active", createdAt: Date.now(), createdBy: user!.uid,
       });
       await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { contractId: contract.id });
@@ -261,6 +269,7 @@ export function ToContract({ listing, leads, onClose }: { listing: WithId<Listin
       <form onSubmit={save} className="space-y-4" data-to-contract>
         <p className="rounded-xl bg-brand-50 p-3 text-sm text-brand-900">ينشئ العقار والوحدة والمستأجر والعقد في إدارة الأملاك، فتُجدول الدفعات وتبدأ تذكيرات الواتساب تلقائياً.</p>
         <div className="grid gap-3 sm:grid-cols-2">
+          {linked ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 sm:col-span-2" data-linked-unit>العقد على الوحدة <span className="font-semibold">{linked.name}</span> التي عرضتها{lastEnd && lastEnd >= today ? `، ويبدأ بعد انتهاء عقدها الحالي (${lastEnd})` : ""}.</p> : <>
           <Field label="العقار">
             <select className="input" value={f.propertyId} onChange={set("propertyId")}>
               <option value="">عقار جديد</option>
@@ -270,6 +279,7 @@ export function ToContract({ listing, leads, onClose }: { listing: WithId<Listin
           {!f.propertyId ? <Field label="اسم العقار الجديد"><input className="input" value={f.propertyName} onChange={set("propertyName")} /></Field> : <div className="hidden sm:block" />}
           <Field label="اسم الوحدة" hint="مثل: شقة 3"><input className="input" value={f.unitName} onChange={set("unitName")} /></Field>
           <div />
+          </>}
           {rentLeads.length > 0 && (
             <div className="sm:col-span-2">
               <Field label="المستأجر من العملاء المهتمين (اختياري)">

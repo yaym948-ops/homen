@@ -4,7 +4,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { Archive, BadgeCheck, MessageCircleQuestion, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User, Wallet } from "lucide-react";
+import { Archive, BadgeCheck, MessageCircleQuestion, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User, Wallet } from "lucide-react";
 import { db, errorText, storage } from "../lib/firebase";
 import {
   diffDays,
@@ -421,6 +421,9 @@ export function ContractDetail() {
             {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> ملف العقد</a>}
             {(active || contract.status === "ended") && diffDays(todayRiyadh(), contract.endDate) <= 60 && !contracts.some((c) => c.id !== id && c.unitId === contract.unitId && c.startDate > contract.endDate && c.status === "active") && (
               <Link className="btn-primary" to={`/contracts?new=1&renew=${id}`} data-renew><Repeat className="h-4 w-4" /> تجديد العقد</Link>
+            )}
+            {(active || contract.status === "ended") && diffDays(todayRiyadh(), contract.endDate) <= 60 && contract.renewalAnswer !== "yes" && !contracts.some((c) => c.id !== id && c.unitId === contract.unitId && c.startDate > contract.endDate && c.status === "active") && (
+              <Link className="btn-ghost" to={`/broker?unit=${contract.unitId}`} data-list-unit-contract><Megaphone className="h-4 w-4" /> اعرض الوحدة للإيجار</Link>
             )}
             {active && (
               <button className="btn-danger" onClick={() => confirm("إنهاء العقد؟ لن تُرسل تذكيرات للدفعات غير المسددة.") && updateDoc(doc(db, "companies", cid, "contracts", id), { status: "ended" })}>

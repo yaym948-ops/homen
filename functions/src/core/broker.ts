@@ -42,6 +42,8 @@ export interface Listing {
   published?: boolean;
   /** Management contract created from this rental after it closed. */
   contractId?: string;
+  /** Managed unit this rental was listed for (suggested when its tenant leaves). */
+  unitId?: string;
   createdAt: number;
   createdBy: string;
   createdByName?: string;
