@@ -109,3 +109,73 @@
 .dark [data-hero] { background-image: linear-gradient(135deg, #0f6f6c, #0a3d3b); }
 .dark [data-hero] .bg-white { background-color: #fff; }
 .dark [data-hero] .text-brand-800 { color: #0b5552; }
+
+/* ───────── Building view: a Najdi facade at dusk, one window per unit ───────── */
+.building-scene {
+  background:
+    radial-gradient(120% 70% at 85% 0%, rgb(255 196 120 / 0.18), transparent 60%),
+    linear-gradient(180deg, #0b1d33 0%, #12344a 45%, #1f5560 78%, #2c6a63 100%);
+}
+.sky-star { position: absolute; width: 2px; height: 2px; border-radius: 9999px; background: #fff; animation: twinkle 3.5s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: 0.15; } }
+.sand-ground { background: linear-gradient(180deg, #c99a62, #a8773f); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18); }
+/* Mud-brick facade with fine horizontal courses. */
+.facade {
+  background:
+    repeating-linear-gradient(180deg, transparent 0 13px, rgb(90 55 25 / 0.07) 13px 14px),
+    linear-gradient(180deg, #e2bf8c, #cf9f66);
+  box-shadow: inset -10px 0 18px -10px rgb(70 40 15 / 0.45), inset 0 -8px 16px -10px rgb(70 40 15 / 0.4), 0 18px 30px -18px rgb(0 0 0 / 0.6);
+}
+/* Najdi crenellations (الشرفات) along the roof. */
+.najdi-parapet {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16' viewBox='0 0 20 16'%3E%3Cpath d='M0 16V9l5-6 5 6 5-6 5 6v7z' fill='%23d9b27c'/%3E%3Cpath d='M8.5 12 10 10l1.5 2z' fill='%237a4a22' fill-opacity='.55'/%3E%3C/svg%3E") repeat-x bottom / auto 100%;
+}
+.najdi-door {
+  display: block; width: 34px; height: 46px; border-radius: 3px 3px 0 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M0 10 6 2l6 8' fill='none' stroke='%23f3d9a8' stroke-opacity='.55' stroke-width='1.2'/%3E%3C/svg%3E") repeat center / 12px 10px,
+    linear-gradient(90deg, #6b3f1d, #8a552a 50%, #6b3f1d);
+  box-shadow: inset 0 0 0 2px #4a2a12, 0 0 0 3px #e7c896;
+}
+.win {
+  position: relative; display: block; aspect-ratio: 5 / 8; width: 100%; margin-top: 12px;
+  border-radius: 3px; outline: none; transition: transform .15s ease, filter .15s ease;
+  box-shadow: 0 0 0 2px #8a5a2b, inset 0 0 0 1px rgb(0 0 0 / 0.25);
+}
+button.win { cursor: pointer; }
+button.win:hover, button.win:focus-visible { transform: translateY(-2px); filter: brightness(1.12); }
+button.win:focus-visible { box-shadow: 0 0 0 2px #8a5a2b, 0 0 0 5px #fff; }
+/* A wooden beam line between floors. */
+.floor { border-bottom: 3px solid rgb(122 74 34 / 0.22); margin-bottom: 4px; }
+/* Small triangular vent above each window, a Najdi signature. */
+.win-vent { position: absolute; inset-inline: 30%; top: -9px; height: 6px; background: #7a4a22; opacity: .55; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.win-pane { position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 1px), rgb(70 40 15 / 0.55) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(180deg, transparent calc(40% - 1px), rgb(70 40 15 / 0.55) calc(40% - 1px) calc(40% + 1px), transparent calc(40% + 1px)); }
+.win-lit { background: radial-gradient(120% 90% at 50% 30%, #fff4cf, #ffd36e 55%, #f2a93b); animation: light-on .7s ease both; }
+.win-lit:not(.legend-dot):not(.win-mini) { box-shadow: 0 0 0 2px #8a5a2b, 0 0 18px 2px rgb(255 196 90 / 0.55); }
+.win-dark { background: linear-gradient(160deg, #1a3a44 0%, #0e2229 60%, #183640 100%); }
+.win-dark .win-pane::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, transparent 30%, rgb(255 255 255 / 0.08) 45%, transparent 55%); }
+.win-maint { background: radial-gradient(120% 90% at 50% 30%, #ffd2a8, #f08a3c); opacity: .9; animation: light-on .7s ease both; }
+.win-clean { background: radial-gradient(120% 90% at 50% 30%, #e6f9ff, #7fd3f0); animation: light-on .7s ease both; }
+.win-wall { background: transparent; box-shadow: none; }
+.win-wall .win-pane, .win-wall .win-vent { display: none; }
+.win-mini { box-shadow: 0 0 0 1px #8a5a2b; animation: none; }
+.win-mini.win-lit { box-shadow: 0 0 0 1px #8a5a2b, 0 0 6px rgb(255 196 90 / 0.7); }
+.legend-dot { display: inline-block; width: 9px; height: 11px; border-radius: 2px; animation: none; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4); }
+@keyframes light-on { 0% { filter: brightness(.25) saturate(.3); } 40% { filter: brightness(1.15); } 55% { filter: brightness(.6); } 100% { filter: none; } }
+.win-tip {
+  pointer-events: none; position: absolute; bottom: calc(100% + 10px); left: 50%; z-index: 20; transform: translate(-50%, 4px);
+  white-space: nowrap; border-radius: 10px; background: rgb(10 31 31 / 0.92); padding: 6px 10px; font-size: 11px; color: #fff; text-align: center;
+  opacity: 0; transition: opacity .12s ease, transform .12s ease; box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.6);
+}
+button.win:hover .win-tip, button.win:focus-visible .win-tip { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { .win-lit, .win-maint, .win-clean, .sky-star { animation: none; } }
+
+/* Al Sadu weave (السدو): a woven stripe used as an accent rule. */
+.sadu {
+  height: 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 8 6 0l6 8 6-8 6 8' fill='none' stroke='%23fff' stroke-opacity='.85' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='4.2' r='1' fill='%23fff' fill-opacity='.9'/%3E%3C/svg%3E") repeat-x center / 24px 8px,
+    linear-gradient(90deg, #0F9A96, #006C35 50%, #0F9A96);
+  border-radius: 9999px;
+}

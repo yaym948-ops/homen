@@ -8,6 +8,8 @@ import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, ty
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { vacancies } from "../../../functions/src/core/vacancy";
+import { Skyline } from "../components/Building";
+import { useNavigate } from "react-router-dom";
 import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
 
 export function Dashboard() {
@@ -17,6 +19,7 @@ export function Dashboard() {
   return (
     <div>
       <Hero name={profile?.name ?? ""} agent={agent} staff={staff} />
+      {agent && <NightSkyline />}
       {agent && <GettingStarted />}
       {agent && <LeadMatches />}
       {staff && <RentOverview canSeeExtensions={profile?.role !== "owner"} />}
@@ -254,3 +257,11 @@ function PendingClaims() {
   );
 }
 
+
+/** All properties as lit and dark windows; a property opens the units page. */
+function NightSkyline() {
+  const { rows: properties } = useCompanyCollection<Property>("properties");
+  const { rows: units } = useCompanyCollection<Unit>("units");
+  const navigate = useNavigate();
+  return <Skyline properties={properties} units={units} onPick={() => navigate("/units")} />;
+}

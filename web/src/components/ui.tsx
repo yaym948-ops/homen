@@ -21,7 +21,8 @@ function usePageIcon(): LucideIcon | null {
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   const Icon = usePageIcon();
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:mb-8 sm:pb-6">
+    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:mb-8 sm:pb-6">
+      <span className="sadu pointer-events-none absolute -bottom-[4.5px] start-0 w-20 sm:w-28" aria-hidden="true" />
       <div className="flex min-w-0 items-center gap-3.5">
         {Icon && (
           <span className="page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(15,154,150,0.7)] sm:h-12 sm:w-12" aria-hidden="true">
