@@ -2,8 +2,9 @@ import { doc, getDoc } from "firebase/firestore";
 import { BarChart3, Bell, Building2, Camera, CalendarClock, Check, CheckCheck, ChevronDown, FilePlus2, FileText, Hourglass, Landmark, Mail, MessageCircle, ReceiptText, Repeat, ShieldCheck, Sparkles, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Logo, Mark } from "../components/Logo";
+import { Logo } from "../components/Logo";
 import { Ring, ThemeToggle } from "../components/ui";
+import { Building } from "../components/Building";
 import { db } from "../lib/firebase";
 import { LegalLinks } from "./Legal";
 import { PeriodToggle, PlanCard, useCompanyPlans, useSubPricing } from "./Subscription";
@@ -68,20 +69,19 @@ export function Home() {
         </div>
       </header>
 
-      <section className="relative overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white" data-hero data-home-hero>
-        <div className="najdi-light pointer-events-none absolute inset-0" />
-        <div className="pointer-events-none absolute -bottom-40 -left-32 opacity-[0.08]"><Mark className="h-[560px] w-[560px]" tone="light" variant="line" /></div>
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-8 sm:py-24 lg:grid-cols-[1.1fr_1fr]">
+      <section className="building-scene relative overflow-hidden text-white" data-home-hero>
+        <HeroNight />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-44 pt-16 sm:px-8 sm:pb-56 sm:pt-24 lg:grid-cols-[1.1fr_1fr]">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> منصة سعودية لإدارة الأملاك والإيجار القصير</span>
             <h1 className="mt-5 text-4xl !text-white font-bold leading-[1.3] sm:text-5xl sm:leading-[1.25]">
-              أملاكك تُدار بهدوء،<br />والتحصيل يجري <span className="relative whitespace-nowrap">في وقته<span className="absolute inset-x-0 -bottom-3 h-1.5 rounded-full bg-white/30" aria-hidden="true" /></span>.
+              أملاكك تُدار بهدوء،<br />والتحصيل يجري <span className="relative whitespace-nowrap text-amber-200">في وقته<span className="sadu absolute inset-x-0 -bottom-3 h-2" aria-hidden="true" /></span>.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-8 text-white/85">
               homeN يتابع دفعات الإيجار عنك على الواتساب، ويعطيك ولمُلّاكك صورة واضحة عن كل ريال، ويشغّل تنظيف وحدات الإيجار القصير بعد خروج كل ضيف.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/login?signup=1" className="btn bg-white px-6 py-3 text-base text-brand-800 shadow-lg shadow-brand-900/20 hover:bg-brand-50" data-home-signup>ابدأ التجربة المجانية</Link>
+              <Link to="/login?signup=1" className="btn bg-amber-300 px-6 py-3 text-base text-[#3b2410] shadow-lg shadow-amber-500/30 hover:bg-amber-200" data-home-signup>ابدأ التجربة المجانية</Link>
               <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="btn px-6 py-3 text-base text-white ring-1 ring-white/40 hover:bg-white/10"><MessageCircle className="h-5 w-5" /> اطلب عرضاً</a>
             </div>
             <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85">
@@ -132,6 +132,10 @@ export function Home() {
           ))}
         </ol>
       </section>
+
+      <SaduRule />
+      <OccupancyDemo />
+      <SaduRule />
 
       <section className="bg-sand-50" data-home-wa>
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-8 lg:grid-cols-2">
@@ -228,7 +232,8 @@ export function Home() {
         </div>
       </section>
 
-      <footer className="border-t border-slate-200/70">
+      <footer className="relative mt-6 border-t-0 bg-sand-50">
+        <div className="najdi-parapet absolute inset-x-0 -top-4 h-4 opacity-90" aria-hidden="true" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-slate-400 sm:px-8">
           <Logo size="text-lg" />
           <LegalLinks />
@@ -236,6 +241,70 @@ export function Home() {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** A woven Sadu stripe between sections. */
+function SaduRule() {
+  return <div className="mx-auto max-w-6xl px-4 sm:px-8" aria-hidden="true"><div className="sadu h-2 opacity-80" /></div>;
+}
+
+/** Riyadh at night behind the hero: crescent, stars, and Najdi buildings whose windows light up. */
+function HeroNight() {
+  const towers = [
+    { x: "2%", w: 92, cols: 3, rows: 4 }, { x: "12%", w: 120, cols: 4, rows: 6 }, { x: "25%", w: 80, cols: 2, rows: 3 },
+    { x: "62%", w: 104, cols: 3, rows: 5 }, { x: "74%", w: 140, cols: 4, rows: 8 }, { x: "89%", w: 96, cols: 3, rows: 4 },
+  ];
+  let k = 0;
+  const lit = (i: number) => (i * 7 + 3) % 10 < 7;
+  return (
+    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+      {Array.from({ length: 40 }, (_, i) => <span key={i} className="sky-star" style={{ insetInlineStart: `${(i * 37) % 100}%`, top: `${(i * 53) % 55}%`, animationDelay: `${(i % 7) * 0.6}s`, opacity: 0.25 + ((i * 13) % 10) / 14 }} />)}
+      <svg className="absolute end-[6%] top-[8%] hidden h-14 w-14 sm:block text-amber-100 drop-shadow-[0_0_20px_rgba(255,230,170,.5)]" viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5Z" /></svg>
+      <div className="absolute inset-x-0 bottom-0 h-40 sm:h-52">
+        {towers.map((t, ti) => (
+          <div key={ti} className="absolute bottom-6 opacity-95 max-sm:[&:nth-child(n+4)]:hidden" style={{ insetInlineStart: t.x, width: t.w }}>
+            <div className="najdi-parapet h-3" />
+            <div className="facade px-2.5 pt-2" style={{ filter: "brightness(.72) saturate(.9)" }}>
+              <div className="grid gap-x-2 gap-y-2.5 pb-2" style={{ gridTemplateColumns: `repeat(${t.cols}, 1fr)` }}>
+                {Array.from({ length: t.cols * t.rows }, () => { const i = k++; return <span key={i} className={`mx-auto block h-5 w-[70%] rounded-[2px] ${lit(i) ? "win-lit win-mini" : "win-dark win-mini"}`} style={{ animationDelay: `${0.3 + (i % 17) * 0.18}s` }} />; })}
+              </div>
+            </div>
+          </div>
+        ))}
+        <svg className="absolute bottom-0 h-16 w-full text-[#c99a62]" viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0 50C150 20 260 40 380 34s230-30 360-12 260 30 460 0v58H0z" /><path fill="#a8773f" opacity=".7" d="M0 66c180-18 320-4 480-10s300-26 460-8 200 14 260 6v26H0z" /></svg>
+      </div>
+    </div>
+  );
+}
+
+/** Try it: click a window to rent or vacate a unit and watch the occupancy change. */
+function OccupancyDemo() {
+  const names = ["شقة 1", "شقة 2", "شقة 3", "شقة 4", "شقة 5", "شقة 6", "شقة 7", "شقة 8", "شقة 9", "محل 1", "محل 2", "محل 3"];
+  const start = [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1];
+  const [st, setSt] = useState(start);
+  const units = names.map((name, i) => ({ id: `d${i}`, name, propertyId: "demo", code: "", mode: "long" as const, status: st[i] ? ("rented" as const) : ("vacant" as const) }));
+  const occ = Math.round((st.filter(Boolean).length / st.length) * 100);
+  const tenants = ["سالم", "نورة", "", "فهد", "ريم", "خالد", "", "منيرة", "عبدالله", "مقهى الديرة", "", "صيدلية النخيل"];
+  return (
+    <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[1fr_1.15fr]" data-home-demo>
+      <div>
+        <span className="eyebrow">جرّبها الآن</span>
+        <h2 className="mt-2 text-3xl font-bold">كل عقار مبنى، وكل وحدة نافذة</h2>
+        <p className="mt-3 max-w-xl leading-7 text-slate-500">النوافذ المضاءة وحدات مؤجرة، والمطفأة شاغرة تنتظر مستأجراً. هكذا ترى أملاكك في homeN كل ليلة. اضغط أي نافذة لتؤجرها أو تخليها.</p>
+        <div className="mt-8 flex items-center gap-5">
+          <div className="relative">
+            <Ring pct={occ} className="h-24 w-24" track="rgb(var(--slate-200))" color="#0F9A96" width={9} label={`${occ}%`} />
+            <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold" data-demo-occ>{occ}%</span>
+          </div>
+          <div className="text-sm text-slate-500">
+            <div><span className="num font-bold text-ink-900">{st.filter(Boolean).length}</span> مؤجرة · <span className="num font-bold text-amber-700">{st.filter((x) => !x).length}</span> شاغرة</div>
+            <div className="mt-1">والوحدات الشاغرة تُقترح عليك لتعرضها للإيجار مباشرة.</div>
+          </div>
+        </div>
+      </div>
+      <Building id="demo" name="عمارة الديرة" units={units} tenantOf={(id) => tenants[Number(id.slice(1))] || undefined} onPick={(u) => setSt((s) => s.map((v, i) => (`d${i}` === u.id ? (v ? 0 : 1) : v)))} />
+    </section>
   );
 }
 
