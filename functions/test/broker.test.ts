@@ -291,3 +291,31 @@ describe("lead stages and viewings", () => {
     expect(stageAfterViewing("closed", "done", "interested")).toBe("closed");
   });
 });
+
+import { marketPosition } from "../src/core/broker";
+
+describe("price vs market", () => {
+  const now = Date.UTC(2026, 11, 13);
+  const villa = { deal: "sale" as const, city: "الرياض", district: "الملقا", category: "فيلا", price: 300_000_000, areaSqm: 400 };
+  const rep = { city: "الرياض", district: "حي الملقا", category: "فيلا", deal: "sale" as const, priceUnit: "sqm" as const, range: { low: 5500, typical: 6250, high: 7000 }, createdAt: now - 10 * 864e5 };
+  it("compares per m² with a recent analysis", () => {
+    const p = marketPosition(villa, [rep], [], now)!;
+    expect(p).toMatchObject({ source: "market", value: 7500, typical: 6250, diffPct: 20, level: "high", perSqm: true });
+    expect(marketPosition({ ...villa, price: 250_000_000 }, [rep], [], now)!.level).toBe("fair");
+    expect(marketPosition({ ...villa, price: 200_000_000 }, [rep], [], now)!.level).toBe("low");
+  });
+  it("ignores old analyses, other districts, and sales without area", () => {
+    expect(marketPosition(villa, [{ ...rep, createdAt: now - 200 * 864e5 }], [], now)).toBeNull();
+    expect(marketPosition(villa, [{ ...rep, district: "النرجس" }], [], now)).toBeNull();
+    expect(marketPosition({ ...villa, areaSqm: undefined }, [rep], [], now)).toBeNull();
+  });
+  it("falls back to the median of own closed deals (two or more)", () => {
+    const c = (price: number, areaSqm?: number) => ({ ...villa, price, closedPrice: price, areaSqm, status: "closed" as const });
+    expect(marketPosition(villa, [], [c(240_000_000, 400)], now)).toBeNull();
+    const p = marketPosition(villa, [], [c(240_000_000, 400), c(260_000_000, 400), c(1, undefined)], now)!;
+    expect(p).toMatchObject({ source: "deals", typical: 6250, deals: 2, level: "high" });
+    const rent = { deal: "rent" as const, city: "جدة", district: "الروضة", category: "شقة", price: 4_000_000 };
+    const r = marketPosition(rent, [], [{ ...rent, price: 4_000_000, status: "closed" as const }, { ...rent, price: 4_400_000, status: "closed" as const }], now)!;
+    expect(r).toMatchObject({ value: 40000, typical: 42000, diffPct: -5, level: "fair", perSqm: false });
+  });
+});

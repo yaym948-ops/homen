@@ -606,3 +606,73 @@ export const isStale = (l: Pick<Listing, "deal" | "status" | "createdAt" | "clos
 
 /** Arabic day count: «يوم»، «يومان»، «3 أيام»، «15 يوماً». */
 export const daysText = (n: number) => (n === 1 ? "يوم واحد" : n === 2 ? "يومان" : n >= 3 && n <= 10 ? `${n} أيام` : `${n} يوماً`);
+
+/* ───────── Price vs. market ───────── */
+
+/** A market analysis older than this is not used for the comparison. */
+export const MARKET_MAX_AGE_DAYS = 180;
+/** Within this share of the typical price counts as "in the market". */
+export const MARKET_FAIR_PCT = 10;
+
+export interface MarketPosition {
+  /** Where the comparison comes from: an AI market analysis, or the company's own closed deals. */
+  source: "market" | "deals";
+  /** Compared value and typical value, whole riyals (per m² for sales with an area, else per year / total). */
+  value: number;
+  typical: number;
+  low?: number;
+  high?: number;
+  perSqm: boolean;
+  /** Percent above (+) or below (−) the typical price, rounded. */
+  diffPct: number;
+  level: "high" | "fair" | "low";
+  /** Number of own deals compared, for source "deals". */
+  deals?: number;
+  /** Analysis date (ms) for source "market". */
+  at?: number;
+}
+
+const median = (xs: number[]) => {
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+function position(value: number, typical: number, base: Omit<MarketPosition, "value" | "typical" | "diffPct" | "level">): MarketPosition | null {
+  if (!(value > 0) || !(typical > 0)) return null;
+  const diffPct = Math.round(((value - typical) / typical) * 100);
+  const above = diffPct > MARKET_FAIR_PCT || (base.high !== undefined && value > base.high);
+  const below = diffPct < -MARKET_FAIR_PCT || (base.low !== undefined && value < base.low);
+  return { ...base, value: Math.round(value), typical: Math.round(typical), diffPct, level: above ? "high" : below ? "low" : "fair" };
+}
+
+/**
+ * How an active listing's asking price compares with its district: first a recent market analysis
+ * for the same deal, city, district and type; otherwise the median of at least two of the
+ * company's closed deals there. Sales are compared per m² when the listing has an area.
+ */
+export function marketPosition(
+  l: Pick<Listing, "deal" | "city" | "district" | "category" | "price" | "areaSqm">,
+  reports: Pick<MarketReport, "city" | "district" | "category" | "deal" | "priceUnit" | "range" | "createdAt">[],
+  closed: Pick<Listing, "deal" | "city" | "district" | "category" | "price" | "closedPrice" | "areaSqm" | "status">[],
+  now: number,
+): MarketPosition | null {
+  const key = marketKey(l);
+  const report = reports
+    .filter((r) => r.range && marketKey(r) === key && now - r.createdAt <= MARKET_MAX_AGE_DAYS * 86_400_000)
+    .sort((a, b) => b.createdAt - a.createdAt)[0];
+  const riyals = l.price / 100;
+  if (report?.range) {
+    const perSqm = report.priceUnit === "sqm";
+    const value = perSqm ? (l.areaSqm ? riyals / l.areaSqm : 0) : riyals;
+    const p = position(value, report.range.typical, { source: "market", perSqm, low: report.range.low, high: report.range.high, at: report.createdAt });
+    if (p) return p;
+  }
+  const same = closed.filter((c) => c.status === "closed" && marketKey(c) === key);
+  const bySqm = l.deal === "sale" && !!l.areaSqm;
+  const vals = same
+    .map((c) => (c.closedPrice ?? c.price) / 100 / (bySqm ? c.areaSqm || 0 : 1))
+    .filter((v) => Number.isFinite(v) && v > 0);
+  if (vals.length < 2) return null;
+  return position(bySqm ? riyals / l.areaSqm! : riyals, median(vals), { source: "deals", perSqm: bySqm, deals: vals.length });
+}

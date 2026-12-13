@@ -30,6 +30,8 @@ import {
   leadMessage,
   leadWhatsAppUrl,
   matchesLead,
+  marketPosition,
+  type MarketPosition,
   isOpenLead,
   type Viewing,
   parseDistricts,
@@ -86,11 +88,11 @@ export function Broker() {
           );
         })}
       </div>
-      {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} />}
+      {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
       {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
-      {tab === "prices" && <Prices />}
+      {tab === "prices" && <Prices initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} />}
     </div>
   );
@@ -192,7 +194,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
 /* ───────── Listings ───────── */
 type ListingSort = "new" | "oldest" | "priceHigh" | "priceLow";
 
-function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, onAd, onLeads, onFollow }: { autoUnit?: string; onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
+function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, onAd, onLeads, onFollow, onCompare }: { onCompare: (l: Listing) => void; autoUnit?: string; onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
@@ -202,6 +204,12 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   const [show, setShow] = useState<"active" | "stale" | "closed">(initialShow);
   const [reducing, setReducing] = useState<WithId<Listing> | null>(null);
   const { company } = useSession();
+  const { rows: reports } = useCompanyCollection<MarketReport>("marketReports", [orderBy("askedAt", "desc"), limit(200)]);
+  const closedAll = useMemo(() => listings.filter((l) => l.status === "closed"), [listings]);
+  const market = useMemo(() => {
+    const t = Date.now();
+    return new Map(listings.filter((l) => l.status === "active").map((l) => [l.id, marketPosition(l, reports, closedAll, t)]));
+  }, [listings, reports, closedAll]);
   const staleDays = staleDaysOf(company);
   const now = Date.now();
   const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now, staleDays) : l.status === t);
@@ -293,6 +301,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                             {l.status === "active" && isReduced(l) && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
                           </div>
                           <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
+                          {l.status === "active" && market.get(l.id) && <div className="mt-1"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div>}
                         </div>
                       </div>
                     </td>
@@ -354,6 +363,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
               <h3 className="font-bold">{l.category} في {l.district}</h3>
               <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}</p>
               <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
+              {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <button className="mt-1 text-xs font-semibold text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button>)}
               {l.status === "active" && isReduced(l) && <div className="text-xs font-semibold text-red-700" data-reduced><TrendingDown className="inline h-3.5 w-3.5" /> سعر مخفّض، كان <span className="line-through"><Money h={l.previousPrice!} /></span></div>}
               <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
                 <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "العمولة" : "العمولة المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({commissionPctOf(l)}%)</span>
@@ -399,7 +409,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
       {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} onContract={(l) => { setClosing(null); setContracting(l); }} />}
       {contracting && <ToContract listing={contracting} leads={leads} onClose={() => setContracting(null)} />}
-      {reducing && <ReducePrice listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
+      {reducing && <ReducePrice market={market.get(reducing.id) ?? null} listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
     </>
   );
 }
@@ -744,7 +754,31 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
 }
 
 /** Lower the asking price: the old one is kept for the ad («سعر مخفّض، بدلاً من …») and the stale clock restarts. */
-function ReducePrice({ listing, onClose, onDone }: { listing: WithId<Listing>; onClose: () => void; onDone: () => void }) {
+const MARKET_TONE: Record<MarketPosition["level"], string> = {
+  high: "bg-red-50 text-red-700 ring-red-200",
+  fair: "bg-saudi-50 text-saudi-700 ring-saudi-200",
+  low: "bg-sky-50 text-sky-700 ring-sky-200",
+};
+
+/** «أعلى من السوق 18%» with how it was worked out in the tooltip. */
+function MarketBadge({ p, onReduce }: { p: MarketPosition; onReduce: () => void }) {
+  const unit = p.perSqm ? "ريال للمتر" : "ريال";
+  const label = p.level === "high" ? `أعلى من السوق ${p.diffPct}%` : p.level === "low" ? `أقل من السوق ${Math.abs(p.diffPct)}%` : "ضمن سعر السوق";
+  const basis = p.source === "market" ? `تحليل السوق (${new Date(p.at!).toLocaleDateString("en-CA")})` : `متوسط ${p.deals} صفقات أغلقتها في الحي`;
+  const title = `سعرك ${p.value.toLocaleString("en-US")} ${unit}، والمعتاد ${p.typical.toLocaleString("en-US")} ${unit}${p.low !== undefined ? ` (من ${p.low.toLocaleString("en-US")} إلى ${p.high!.toLocaleString("en-US")})` : ""} حسب ${basis}`;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5" data-market={p.level}>
+      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${MARKET_TONE[p.level]}`} title={title}>
+        {p.level === "high" ? <TrendingUp className="h-3 w-3" /> : p.level === "low" ? <TrendingDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
+        <span className="num">{label}</span>
+      </span>
+      <span className="text-[11px] text-slate-400">{p.source === "market" ? "حسب تحليل السوق" : `حسب ${p.deals} صفقات لك`}</span>
+      {p.level === "high" && <button className="text-[11px] font-semibold text-red-700 hover:underline" onClick={onReduce} data-market-reduce>تخفيض</button>}
+    </span>
+  );
+}
+
+function ReducePrice({ listing, market, onClose, onDone }: { listing: WithId<Listing>; market?: MarketPosition | null; onClose: () => void; onDone: () => void }) {
   const { cid, company } = useSession();
   const [price, setPrice] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -766,6 +800,14 @@ function ReducePrice({ listing, onClose, onDone }: { listing: WithId<Listing>; o
     <Modal open title="تخفيض السعر" onClose={onClose}>
       <form onSubmit={save} className="space-y-4">
         <p className="text-sm text-slate-500">{adTitle(listing)} · السعر الحالي <Money h={listing.price} />. يظهر السعر القديم في الإعلان بعبارة «سعر مخفّض».</p>
+        {market && market.level === "high" && (() => {
+          const target = Math.round((market.perSqm ? market.typical * (listing.areaSqm || 0) : market.typical) / 1000) * 1000;
+          return target > 0 && target * 100 < listing.price ? (
+            <button type="button" onClick={() => setPrice(String(target))} className="w-full rounded-xl bg-amber-50 px-3 py-2 text-start text-sm text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100" data-market-target>
+              السعر المعتاد في الحي <span className="num font-bold">{target.toLocaleString("en-US")}</span> ريال{market.perSqm ? <> (<span className="num">{market.typical.toLocaleString("en-US")}</span> للمتر)</> : null}. اضغط لاستخدامه.
+            </button>
+          ) : null;
+        })()}
         <div className="flex gap-2">
           {[3, 5, 10].map((p) => <button key={p} type="button" className="btn-ghost flex-1 py-2" onClick={() => cut(p)}>-<span className="num">{p}</span>%</button>)}
         </div>
@@ -1416,8 +1458,8 @@ function useAnalyze() {
   return { busy, err, report, setReport, run };
 }
 
-function QueryForm({ withDistrict, busy, onRun }: { withDistrict: boolean; busy: boolean; onRun: (q: { city: string; district: string; category: string; deal: ListingDeal }) => void }) {
-  const [q, setQ] = useState({ city: "الرياض", district: "", category: "شقة", deal: "sale" as ListingDeal });
+function QueryForm({ withDistrict, busy, onRun, initial }: { withDistrict: boolean; busy: boolean; onRun: (q: { city: string; district: string; category: string; deal: ListingDeal }) => void; initial?: { city: string; district: string; category: string; deal: ListingDeal } }) {
+  const [q, setQ] = useState(initial ?? { city: "الرياض", district: "", category: "شقة", deal: "sale" as ListingDeal });
   return (
     <form className={`card grid gap-3 sm:grid-cols-2 ${withDistrict ? "lg:grid-cols-5" : "lg:grid-cols-4"} lg:items-end`} onSubmit={(e) => { e.preventDefault(); onRun(q); }}>
       <Field label="الصفقة">
@@ -1432,12 +1474,12 @@ function QueryForm({ withDistrict, busy, onRun }: { withDistrict: boolean; busy:
   );
 }
 
-function Prices() {
+function Prices({ initial }: { initial?: { city: string; district: string; category: string; deal: ListingDeal } }) {
   const a = useAnalyze();
   const { rows: history } = useCompanyCollection<MarketReport & { askedAt: number }>("marketReports", [orderBy("askedAt", "desc"), limit(8)]);
   return (
     <div className="space-y-6">
-      <QueryForm withDistrict busy={a.busy} onRun={a.run} />
+      <QueryForm withDistrict busy={a.busy} onRun={a.run} initial={initial} />
       {a.busy && <Researching />}
       <ErrorNote text={a.err} />
       {a.report && !a.busy && <ReportView r={a.report} onRefresh={() => a.run({ ...a.report!, fresh: true })} />}
