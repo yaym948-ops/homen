@@ -14,6 +14,7 @@ import { settlePendingSubPayments, subscriptionReminders } from "./subscription"
 import { isReadOnly } from "./core/subscription";
 import { getConfig, sendTemplate, sendText } from "./whatsapp";
 import { inboundRef, type InboundMedia } from "./receipts";
+import { portalSnapshot, samePortal, type TenantPortal } from "./core/portal";
 
 
 // ---------------------------------------------------------------- contracts
@@ -54,7 +55,28 @@ export const onContractUpdated = onDocumentUpdated("companies/{cid}/contracts/{c
   const after = event.data?.after.data() as Contract | undefined;
   if (!before || !after || before.status !== "active" || after.status === "active") return;
   await col(event.params.cid, "units").doc(after.unitId).update({ status: "vacant" });
+  if (after.portalToken) await refreshPortal(event.params.cid, event.params.contractId);
 });
+
+/** Rewrite the tenant's portal copy from the contract and its installments (only if something changed). */
+export async function refreshPortal(cid: string, contractId: string): Promise<void> {
+  try {
+    const cSnap = await col(cid, "contracts").doc(contractId).get();
+    const contract = cSnap.data() as Contract | undefined;
+    if (!contract?.portalToken) return;
+    const [insts, companySnap] = await Promise.all([
+      col(cid, "installments").where("contractId", "==", contractId).get(),
+      db.collection("companies").doc(cid).get(),
+    ]);
+    const company = (companySnap.data() ?? {}) as Company;
+    const next = portalSnapshot(cid, contractId, contract, insts.docs.map((d) => ({ id: d.id, ...(d.data() as Installment) })), company, todayRiyadh(), Date.now());
+    const ref = db.collection("tenantPortals").doc(contract.portalToken);
+    const cur = (await ref.get()).data() as TenantPortal | undefined;
+    if (!samePortal(cur, next)) await ref.set(JSON.parse(JSON.stringify(next)));
+  } catch (e) {
+    logger.warn("portal refresh failed", { cid, contractId, e: String(e) });
+  }
+}
 
 // ---------------------------------------------------------------- receipts and invoices
 
@@ -72,6 +94,7 @@ export const onInstallmentPaid = onDocumentUpdated("companies/{cid}/installments
   const { cid, id } = event.params;
   const token = after.invoiceToken || randomBytes(12).toString("base64url");
   if (!after.invoiceToken) await event.data!.after.ref.update({ invoiceToken: token });
+  await refreshPortal(cid, after.contractId);
   const snap = await db.collection("companies").doc(cid).get();
   const company = snap.data() as Company | undefined;
   if (!company || company.suspended || isReadOnly(company.subscription) || company.paymentReceipts === false) return;

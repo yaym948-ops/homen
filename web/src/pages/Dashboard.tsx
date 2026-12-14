@@ -1,6 +1,7 @@
+import { PORTAL_REQUEST_LABEL, type PortalRequest } from "../../../functions/src/core/portal";
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { AlertTriangle, CalendarClock, DoorOpen, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, Radar, SearchCheck, UserPlus, Users, Wallet } from "lucide-react";
+import { Wrench, AlertTriangle, CalendarClock, DoorOpen, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, Radar, SearchCheck, UserPlus, Users, Wallet } from "lucide-react";
 import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
 import { Badge, Money, Ring, Stat } from "../components/ui";
@@ -131,6 +132,30 @@ function GettingStarted() {
 }
 
 /** Clients with a matching listing they have not been sent yet. */
+/** New requests tenants sent from their portal pages (staff only: the collection is not readable by others). */
+function PortalRequestsBanner() {
+  const { profile } = useSession();
+  return profile?.role === "admin" || profile?.role === "agent" ? <PortalRequestsList /> : null;
+}
+function PortalRequestsList() {
+  const { rows } = useCompanyCollection<PortalRequest>("portalRequests", [where("status", "==", "new")]);
+  if (!rows.length) return null;
+  const list = [...rows].sort((a, b) => b.at - a.at);
+  return (
+    <section className="mb-6 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-950" data-portal-banner>
+      <div className="mb-2 flex items-center gap-2 font-semibold"><Wrench className="h-5 w-5 shrink-0 text-sky-600" /><span><span className="num">{rows.length}</span> {rows.length === 1 ? "طلب جديد من مستأجر" : "طلبات جديدة من المستأجرين"}</span></div>
+      <ul className="space-y-1.5 text-sm">
+        {list.slice(0, 4).map((r) => (
+          <li key={r.id}><Link to={`/contracts/${r.contractId}`} className="flex items-center justify-between gap-3 rounded-xl bg-white/70 px-3 py-2 hover:bg-white">
+            <span className="min-w-0 truncate"><span className="font-semibold">{PORTAL_REQUEST_LABEL[r.kind] ?? r.kind}</span> · {r.tenantName.split(/\s+/)[0]} · {r.unitName} — <span className="text-sky-800/80">{r.text}</span></span>
+            <span className="shrink-0 text-xs font-semibold">فتح ←</span>
+          </Link></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function LeadMatches() {
   const ov = useZoneOverrides();
   const { rows: listings } = useCompanyCollection<Listing>("listings", [where("status", "==", "active")]);
@@ -150,6 +175,7 @@ function LeadMatches() {
   const stale = listings.filter((l) => isStale(l, now, staleDays));
   return (
     <>
+    <PortalRequestsBanner />
     {requests.length > 0 && (
       <Link to="/broker?tab=leads&show=office" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-[#E9C873] bg-gradient-to-l from-[#FBF3DC] to-[#F6E7BD] p-4 text-ink-900 shadow-sm transition hover:brightness-105" data-office-requests-banner>
         <span className="flex items-center gap-3 font-semibold"><span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-[#E9C873]"><SearchCheck className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-rose-500" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-rose-500" /></span><span><span className="num">{requests.length}</span> {requests.length === 1 ? "طلب جديد" : "طلبات جديدة"} من صفحة المكتب · {requests.slice(0, 2).map((x) => x.name.split(/\s+/)[0]).join("، ")}{requests.length > 2 ? "…" : ""}</span></span>

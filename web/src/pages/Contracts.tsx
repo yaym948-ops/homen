@@ -4,7 +4,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { Archive, BadgeCheck, MessageCircleQuestion, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User, Wallet } from "lucide-react";
+import { Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircle, Archive, BadgeCheck, MessageCircleQuestion, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User, Wallet } from "lucide-react";
 import { db, errorText, storage } from "../lib/firebase";
 import {
   diffDays,
@@ -29,6 +29,8 @@ import { PayModal } from "./Payments";
 import { renewalDates } from "../../../functions/src/core/dates";
 import { InvoiceButton } from "../components/Invoice";
 import { ReadDocButton } from "../components/ReadDoc";
+import { closePortal, openPortal, portalUrl, syncPortal } from "../lib/portal";
+import { PORTAL_REQUEST_LABEL, portalInvite, type PortalRequest } from "../../../functions/src/core/portal";
 import type { ContractDraft } from "../../../functions/src/core/docread";
 
 const CONTRACT_STATUS = { active: "ساري", ended: "منتهٍ", terminated: "مفسوخ" } as const;
@@ -400,6 +402,13 @@ export function ContractDetail() {
   const contract = contracts.find((c) => c.id === id);
   const { rows: insts } = useCompanyCollection<Installment>("installments", [where("contractId", "==", id), orderBy("seq")], [id]);
   const [pay, setPay] = useState<(Installment & { id: string }) | null>(null);
+  // Keep the tenant's portal copy in step with what the office sees.
+  const portalKey = contract?.portalToken ? JSON.stringify([contract, insts.map((i) => [i.id, i.status, i.paidAt, i.paidAmount, i.extendedUntil, i.invoiceToken])]) : "";
+  useEffect(() => {
+    if (!portalKey || !contract || !insts.length) return;
+    syncPortal(cid, id, company, { contract, insts }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [portalKey]);
   if (!contract) return <p className="text-slate-500">جارٍ التحميل…</p>;
   const today = todayRiyadh();
   const paidInsts = insts.filter((i) => i.status === "paid");
@@ -527,6 +536,7 @@ export function ContractDetail() {
               {contract.ejarNumber && <div className="flex items-start gap-2"><Hash className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" /><dt className="text-slate-500">رقم إيجار:</dt><dd className="num font-semibold">{contract.ejarNumber}</dd></div>}
             </dl>
           </section>
+          <PortalCard cid={cid} id={id} contract={contract} insts={insts} />
           {(contract.renewalAskedAt || contract.renewalAnswer) && <RenewalCard contract={contract} />}
           <section className="card space-y-3">
             <h2 className="font-bold">التحصيل والفواتير</h2>
@@ -542,6 +552,63 @@ export function ContractDetail() {
       </div>
       <PayModal inst={pay} onClose={() => setPay(null)} />
     </div>
+  );
+}
+
+/** The tenant's own page: create the link, send it on WhatsApp, stop it; and the requests sent from it. */
+function PortalCard({ cid, id, contract, insts }: { cid: string; id: string; contract: Contract; insts: (Installment & { id: string })[] }) {
+  const { company } = useSession();
+  const { rows: requests } = useCompanyCollection<PortalRequest>("portalRequests", [where("contractId", "==", id), orderBy("at", "desc")], [id]);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const token = contract.portalToken;
+  const url = token ? portalUrl(token) : "";
+  async function run(f: () => Promise<unknown>) { setBusy(true); try { await f(); } catch (e) { alert(errorText(e)); } finally { setBusy(false); } }
+  const invite = (t: string) => `https://wa.me/${contract.tenantPhone}?text=${encodeURIComponent(portalInvite({ tenantName: contract.tenantName, unitName: contract.unitName, office: { name: company?.displayName || company?.name || "المكتب" } }, portalUrl(t)))}`;
+  return (
+    <section className="card space-y-3" data-portal-card>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-bold"><DoorOpen className="h-5 w-5 text-brand-600" /> صفحة المستأجر</h2>
+        {token && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700">مفعّلة</span>}
+      </div>
+      {!token ? (
+        <>
+          <p className="text-sm text-slate-500">رابط خاص يرى فيه المستأجر عقده ودفعاته وفواتيره، ويرسل منه طلبات الصيانة والاستفسارات، بلا تسجيل دخول.</p>
+          <button className="btn-primary w-full" disabled={busy || !insts.length} onClick={() => { const w = window.open("about:blank", "_blank"); if (w) w.opener = null; run(async () => { try { const t = await openPortal(cid, id, contract, insts, company); if (w) w.location.href = invite(t); } catch (e) { w?.close(); throw e; } }); }} data-portal-open>
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />} إنشاء الرابط وإرساله للمستأجر
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2 ring-1 ring-slate-200/70">
+            <span className="num min-w-0 flex-1 truncate text-xs text-slate-600" dir="ltr" data-portal-url>{url}</span>
+            <button className="rounded-lg p-1.5 text-slate-500 hover:bg-white" title="نسخ" aria-label="نسخ الرابط" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />}</button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <a className="btn-saudi flex-1 justify-center text-sm" href={invite(token)} target="_blank" rel="noreferrer" data-portal-send-wa><MessageCircle className="h-4 w-4" /> إرسال واتساب</a>
+            <a className="btn-ghost text-sm" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> معاينة</a>
+          </div>
+          <button className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50" disabled={busy} onClick={() => confirm("إيقاف الرابط؟ لن يعمل الرابط القديم، ويمكنك إنشاء رابط جديد لاحقاً.") && run(() => closePortal(cid, id, token))} data-portal-close>إيقاف الرابط</button>
+        </>
+      )}
+      {requests.length > 0 && (
+        <div className="space-y-2 border-t border-slate-100 pt-3" data-portal-requests>
+          <h3 className="text-sm font-bold">طلبات المستأجر</h3>
+          {requests.slice(0, 8).map((r) => (
+            <div key={r.id} className={`rounded-xl p-2.5 text-sm ring-1 ${r.status === "new" ? "bg-amber-50 ring-amber-200" : "bg-slate-50 ring-slate-200/70"}`} data-portal-request-item={r.status}>
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold">{PORTAL_REQUEST_LABEL[r.kind] ?? r.kind}</span>
+                <span className="num text-slate-400">{new Date(r.at).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" })}</span>
+              </div>
+              <p className="mt-1 whitespace-pre-line text-slate-700">{r.text}</p>
+              <div className="mt-1.5 flex justify-end">
+                <button className="text-xs font-semibold text-brand-700 hover:underline" onClick={() => updateDoc(doc(db, "companies", cid, "portalRequests", r.id), { status: r.status === "new" ? "done" : "new" }).catch((e) => alert(errorText(e)))} data-portal-request-toggle>{r.status === "new" ? "تمت المعالجة ✓" : "إعادة فتح"}</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 

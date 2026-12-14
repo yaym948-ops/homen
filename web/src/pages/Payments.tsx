@@ -10,6 +10,7 @@ import { AlertTriangle, CheckCircle2, Clock, Gavel, Wallet } from "lucide-react"
 import { call, db, errorText } from "../lib/firebase";
 import { INSTALLMENT_STATUS, addDays, diffDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
+import { syncPortal } from "../lib/portal";
 import { useSession } from "../lib/session";
 
 const FILTERS: { key: string; label: string; statuses: InstallmentStatus[] }[] = [
@@ -174,7 +175,7 @@ function Row({ i, today, onPay }: { i: WithId<Installment>; today: string; onPay
 }
 
 export function PayModal({ inst, onClose }: { inst: WithId<Installment> | null; onClose: () => void }) {
-  const { cid } = useSession();
+  const { cid, company } = useSession();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -188,6 +189,7 @@ export function PayModal({ inst, onClose }: { inst: WithId<Installment> | null; 
         paidAmount: amount ? toHalalas(amount) : inst.amount,
         paymentNote: note,
       });
+      syncPortal(cid, inst.contractId, company).catch(() => {});
       setAmount("");
       setNote("");
       onClose();

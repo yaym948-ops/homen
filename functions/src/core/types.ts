@@ -147,6 +147,8 @@ export interface Contract {
   vat?: boolean;
   /** Imported mid-term: the first N installments were collected before homeN and are recorded as paid. */
   paidCount?: number;
+  /** Secret of the tenant's portal page (/t/{token}); unset when the office has not shared one. */
+  portalToken?: string | null;
   /** When the tenant was asked on WhatsApp whether they want to renew (server only). */
   renewalAskedAt?: number;
   /** The tenant's answer to that question, from the template buttons (server only). */
