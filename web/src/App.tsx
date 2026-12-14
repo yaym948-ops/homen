@@ -25,6 +25,7 @@ import { Units } from "./pages/Units";
 import { OwnerDetail, Owners } from "./pages/Owners";
 import { Broker } from "./pages/Broker";
 import { PublicListingPage } from "./pages/BrokerPublic";
+import { OfficePage } from "./pages/OfficePublic";
 import { AdminCare } from "./pages/AdminCare";
 import { Subscription, SubscriptionPaid } from "./pages/Subscription";
 import { AdminSubscriptions } from "./pages/AdminSubscriptions";
@@ -95,6 +96,7 @@ export function App() {
     <Routes>
       {/* Public services landing page (QR in each unit) */}
       <Route path="/l/:key" element={<PublicListingPage />} />
+      <Route path="/o/:cid" element={<OfficePage />} />
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />
       <Route path="/invoice/:cid/:id/:token" element={<PublicInvoice />} />

@@ -55,6 +55,7 @@ import { normalizePhone, toHalalas, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useZoneOverrides, Zones } from "./BrokerZones";
+import { officeUrl } from "./OfficePublic";
 
 const TABS = [
   { key: "listings", label: "العروض", icon: Megaphone },
@@ -244,6 +245,8 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   return (
     <>
       <Commissions listings={listings} leads={leads} onFollow={onFollow} onStale={() => setShow("stale")} />
+      <NewMatches listings={listings} leads={leads} />
+      <OfficeLink listings={listings} />
       <VacancySuggestions listings={listings} autoUnit={autoUnit} onList={(p) => { setPrefill(p); setEdit("new"); }} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
@@ -456,6 +459,82 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
 }
 
 const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "" };
+
+/** Days a new (or newly reduced) listing keeps alerting about clients it suits. */
+const NEW_MATCH_DAYS = 14;
+
+/** New listings that suit clients who have not been sent them yet, each client one tap from WhatsApp. */
+function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[] }) {
+  const ov = useZoneOverrides();
+  const { cid, company } = useSession();
+  const [open, setOpen] = useState(true);
+  const since = Date.now() - NEW_MATCH_DAYS * 86_400_000;
+  const rows = listings
+    .filter((l) => l.status === "active" && Math.max(l.createdAt, l.repricedAt ?? 0) >= since)
+    .map((l) => ({ l, who: leads.filter((x) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)) }))
+    .filter((r) => r.who.length);
+  if (!rows.length) return null;
+  const total = rows.reduce((n, r) => n + r.who.length, 0);
+  const sent = (lead: WithId<LeadDoc>, l: WithId<Listing>) =>
+    updateDoc(doc(db, "companies", cid!, "leads", lead.id), { sentListings: arrayUnion(l.id), contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) }).catch(() => undefined);
+  return (
+    <section className="card relative mb-4 overflow-hidden border-saudi-200 p-0" data-new-matches>
+      <span className="absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-[#E9C873] to-saudi-500" aria-hidden="true" />
+      <button className="flex w-full items-center justify-between gap-3 p-4 text-start" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="flex items-center gap-3">
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-saudi-50 text-saudi-700"><Users className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-[#E9C873]" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-[#D9B45A]" /></span>
+          <span>
+            <span className="block font-bold">عروض جديدة تناسب عملاءك</span>
+            <span className="block text-xs text-slate-500"><span className="num">{total}</span> {total === 1 ? "عميل" : "عملاء"} لم يصلهم عرض جديد يطابق طلبهم</span>
+          </span>
+        </span>
+        <span className="text-xs font-semibold text-brand-700">{open ? "إخفاء" : "عرض"}</span>
+      </button>
+      {open && (
+        <ul className="divide-y divide-slate-100 border-t border-slate-100">
+          {rows.map(({ l, who }) => (
+            <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-new-match={l.id}>
+              <span className="min-w-0 flex-1 text-sm"><span className="font-semibold">{l.category} في {l.district}</span> <span className="text-slate-500">· <Money h={l.price} /></span>{isReduced(l) && <span className="ms-1.5 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}</span>
+              <span className="flex flex-wrap gap-1.5">
+                {who.slice(0, 6).map((lead) => (
+                  <a key={lead.id} href={leadWhatsAppUrl(lead.phone, leadMessage(l, lead, company?.displayName, ov))} target="_blank" rel="noreferrer" onClick={() => sent(lead, l)} data-send-match
+                    className="inline-flex items-center gap-1.5 rounded-full bg-saudi-500 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
+                    <MessageCircle className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"}
+                  </a>
+                ))}
+                {who.length > 6 && <span className="num self-center text-xs text-slate-500">+{who.length - 6}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** The office's public catalogue link: every published listing, with filters for visitors. */
+function OfficeLink({ listings }: { listings: Listing[] }) {
+  const { cid } = useSession();
+  const [copied, setCopied] = useState(false);
+  const n = listings.filter((l) => l.published && l.status === "active").length;
+  if (!cid || !listings.length) return null;
+  const url = officeUrl(cid);
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70" data-office-link>
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900"><Globe className="h-5 w-5" /></span>
+        <div className="min-w-0">
+          <div className="text-sm font-bold">صفحة عروض مكتبك</div>
+          <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}</div>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => undefined); }} data-office-copy><Copy className="h-3.5 w-3.5" /> {copied ? "نُسخ" : "نسخ الرابط"}</button>
+        <a className="btn-primary px-3 py-1.5 text-xs" href={url} target="_blank" rel="noreferrer" data-office-open><ExternalLink className="h-3.5 w-3.5" /> فتح</a>
+      </div>
+    </div>
+  );
+}
 
 /** Zone and class chips on a listing. */
 function PlaceTags({ l }: { l: Listing }) {
@@ -976,7 +1055,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const SendLink = ({ lead, listing }: { lead: WithId<LeadDoc>; listing: WithId<Listing> }) => {
     const done = lead.sentListings?.includes(listing.id);
     return (
-      <a className={done ? "btn-ghost px-3 py-1.5 text-xs" : "btn-saudi px-3 py-1.5 text-xs"} href={leadWhatsAppUrl(lead.phone, leadMessage(listing, lead, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => sent(lead, listing)}>
+      <a className={done ? "btn-ghost px-3 py-1.5 text-xs" : "btn-saudi px-3 py-1.5 text-xs"} href={leadWhatsAppUrl(lead.phone, leadMessage(listing, lead, company?.displayName, company?.districtZones))} target="_blank" rel="noreferrer" onClick={() => sent(lead, listing)}>
         <MessageCircle className="h-3.5 w-3.5" /> {done ? "أُرسل · إرسال مجدداً" : "إرسال على واتساب"}
       </a>
     );
@@ -1324,7 +1403,7 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
   const [aiErr, setAiErr] = useState<string | null>(null);
   const link = listing?.published ? publicUrl(cid!, listing.id) : "";
   const withLink = (t: string) => (link && !t.includes(link) ? `${t}\n\nالصور والتفاصيل: ${link}` : t);
-  const build = (l: Listing) => ({ whatsapp: withLink(adText(l, "whatsapp", company?.displayName)), instagram: adText(l, "instagram", company?.displayName), x: withLink(adText(l, "x", company?.displayName)) });
+  const build = (l: Listing) => ({ whatsapp: withLink(adText(l, "whatsapp", company?.displayName, company?.districtZones)), instagram: adText(l, "instagram", company?.displayName, company?.districtZones), x: withLink(adText(l, "x", company?.displayName, company?.districtZones)) });
   const templates = () => listing && setTexts(build(listing));
   async function improve() {
     setAi("busy");

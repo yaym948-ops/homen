@@ -41,10 +41,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-dashed border-slate-300/80 bg-white/60 px-6 py-12 text-center text-sm leading-relaxed text-slate-500">
-      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 ring-1 ring-brand-100" aria-hidden="true">
+    <div className="empty-star relative overflow-hidden rounded-[20px] border border-dashed border-slate-300/80 bg-white/60 px-6 py-12 text-center text-sm leading-relaxed text-slate-500">
+      <span className="relative mx-auto mb-4 flex h-14 w-14 rotate-45 items-center justify-center rounded-2xl bg-brand-50 ring-1 ring-[#E9C873]/50" aria-hidden="true"><span className="-rotate-45">
         <Mark variant="line" tone="color" className="h-8 w-8" />
-      </span>
+      </span></span>
       <div className="mx-auto max-w-md">{children}</div>
     </div>
   );
@@ -75,9 +75,9 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-900/40 p-4 backdrop-blur-[2px] sm:items-center" onMouseDown={onClose}>
-      <div className={`w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-900/5`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="-mx-6 -mt-6 mb-5 flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 className="text-lg font-bold">{title}</h2>
+      <div className={`modal-in w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-[22px] bg-white p-6 shadow-2xl ring-1 ring-slate-900/5`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="relative -mx-6 -mt-6 mb-5 flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <h2 className="flex items-center gap-2.5 text-lg font-bold"><span className="h-2 w-2 rotate-45 bg-[#C9A227]" aria-hidden="true" />{title}</h2>
           <button className="rounded-lg px-2 py-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" onClick={onClose} aria-label="إغلاق">✕</button>
         </div>
         {children}

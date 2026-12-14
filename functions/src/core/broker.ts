@@ -141,13 +141,22 @@ export function adHashtags(l: Listing): string[] {
 }
 
 /** Ready-to-post text for one platform. `company` signs the ad. */
-export function adText(l: Listing, platform: AdPlatform, company?: string): string {
+/** "📍 شرق الرياض · فئة أ" for ads; empty when neither is known. */
+export function placeLine(l: Listing, overrides?: ZoneOverrides): string {
+  const z = zoneOf(l, overrides);
+  const parts = [z ? `${z} ${l.city}` : "", l.grade ? `فئة ${l.grade}` : ""].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "";
+}
+
+export function adText(l: Listing, platform: AdPlatform, company?: string, overrides?: ZoneOverrides): string {
+  const place = placeLine(l, overrides);
   const feats = featureList(l.features);
   const sp = specs(l);
   const licence = l.adLicense ? `رقم ترخيص الإعلان: ${l.adLicense}` : "";
   if (platform === "whatsapp") {
     return [
       `🏠 *${adTitle(l)}*`,
+      place ? `📍 ${place}` : "",
       "",
       `💰 السعر: *${priceLine(l)}*`,
       wasLine(l, true),
@@ -166,6 +175,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string): stri
   if (platform === "instagram") {
     return [
       `🏠 ${adTitle(l)}`,
+      place ? `📍 ${place}` : "",
       "",
       `💰 ${priceLine(l)}`,
       wasLine(l, false),
@@ -183,7 +193,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string): stri
       .trim();
   }
   // X: one short post within the character limit; hashtags are dropped first, then features.
-  const head = `🏠 ${adTitle(l)}`;
+  const head = `🏠 ${adTitle(l)}${place ? `\n📍 ${place}` : ""}`;
   const body = [`💰 ${priceLine(l)}`, wasLine(l, false), sp.length ? sp.join(" | ") : "", l.contactPhone ? `📞 ${l.contactPhone}` : "", licence].filter(Boolean);
   const tags = adHashtags(l).slice(0, 3).join(" ");
   const feat = feats.slice(0, 2).join("، ");
@@ -330,9 +340,9 @@ export function matchesLead(l: Listing, lead: Lead, overrides?: ZoneOverrides): 
 }
 
 /** A short personal message to send one listing to one lead, followed by the WhatsApp ad. */
-export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: string): string {
+export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: string, overrides?: ZoneOverrides): string {
   const first = lead.name.trim().split(/\s+/)[0] || "";
-  return `السلام عليكم ${first}،\nعندنا عرض يناسب طلبك:\n\n${adText(l, "whatsapp", company)}`;
+  return `السلام عليكم ${first}،\nعندنا عرض يناسب طلبك:\n\n${adText(l, "whatsapp", company, overrides)}`;
 }
 
 /** WhatsApp link to a lead's own number with the message ready. */

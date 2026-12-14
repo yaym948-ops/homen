@@ -82,3 +82,14 @@ describe("leads by zone and class", () => {
     expect(parseLeadText("أبغى مكتب فئة أ شرق الرياض للإيجار")).toMatchObject({ zones: ["شرق"], grade: "أ" });
   });
 });
+
+import { adText } from "../src/core/broker";
+describe("ad text place line", () => {
+  const l = { deal: "rent", category: "مكتب", city: "الرياض", district: "الروضة", price: 9_000_000, status: "active", grade: "أ", createdAt: 0, createdBy: "x" } as Listing;
+  it("adds zone and class", () => {
+    expect(adText(l, "whatsapp")).toContain("📍 شرق الرياض · فئة أ");
+    expect(adText(l, "instagram", undefined, { الرياض: { الروضة: "غرب" } })).toContain("📍 غرب الرياض · فئة أ");
+    expect(adText(l, "x")).toContain("📍 شرق الرياض");
+    expect(adText({ ...l, city: "أبها", district: "المنهل", grade: undefined }, "whatsapp")).not.toContain("📍");
+  });
+});
