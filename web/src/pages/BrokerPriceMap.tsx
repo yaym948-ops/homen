@@ -47,7 +47,7 @@ export function PriceMap({ listings, onAnalyze }: { listings: WithId<Listing>[];
   const prices = useMemo(() => districtPrices(points, c, deal, category || undefined), [points, c, deal, category]);
   const breaks = useMemo(() => priceBreaks(prices.values()), [prices]);
   const geo = useCityGeo(c);
-  const pz = usePanZoom(c, geo);
+  const pz = usePanZoom(c, geo, (n) => prices.has(fold(n)));
   const [hover, setHover] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const unit = metricFor(deal) === "sqm" ? "ريال / م²" : "ريال سنوياً";

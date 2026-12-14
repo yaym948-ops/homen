@@ -55,3 +55,41 @@ export function priceBreaks(prices: Iterable<DistrictPrice>, steps = 5): number[
   return [...new Set(out)];
 }
 export const priceStep = (v: number, breaks: number[]) => breaks.filter((b) => v > b).length;
+
+/* ───────── Demand: what clients ask for vs what the office has ───────── */
+
+export interface DemandLead { name?: string; city?: string; deal?: ListingDeal; categories?: string[]; districts?: string[]; zones?: string[]; budgetMax?: number; open: boolean }
+export interface DemandListing { city?: string; deal?: ListingDeal; category?: string; district?: string; active: boolean }
+export interface DistrictDemand { district: string; leads: number; listings: number; names: string[]; budgets: number[] }
+
+/**
+ * Per district of a city: open clients asking for it and the office's active listings there.
+ * A client counts once in every district they named; one with only zones (or no place) counts in
+ * `wide`, since they would take more than one district.
+ */
+export function districtDemand(leads: DemandLead[], listings: DemandListing[], city: string, deal: ListingDeal, category?: string): { map: Map<string, DistrictDemand>; wide: number } {
+  const map = new Map<string, DistrictDemand>();
+  const at = (d: string) => { const k = fold(d); let e = map.get(k); if (!e) map.set(k, e = { district: d.trim().replace(/^حي\s+/, ""), leads: 0, listings: 0, names: [], budgets: [] }); return e; };
+  const inCity = (c?: string) => !!c && fold(c) === fold(city);
+  let wide = 0;
+  for (const l of leads) {
+    if (!l.open || l.deal !== deal || !inCity(l.city)) continue;
+    if (category && l.categories?.length && !l.categories.includes(category)) continue;
+    const ds = [...new Map((l.districts ?? []).filter((d) => d.trim()).map((d) => [fold(d), d])).values()];
+    if (!ds.length) { wide++; continue; }
+    for (const d of ds) { const e = at(d); e.leads++; if (l.name) e.names.push(l.name); if (l.budgetMax) e.budgets.push(l.budgetMax); }
+  }
+  for (const l of listings) {
+    if (!l.active || l.deal !== deal || !inCity(l.city) || !l.district) continue;
+    if (category && l.category !== category) continue;
+    at(l.district).listings++;
+  }
+  return { map, wide };
+}
+
+/** Typical budget of the clients asking for a district (halalas), or undefined. */
+export const medianBudget = (d: DistrictDemand) => (d.budgets.length ? q([...d.budgets].sort((a, b) => a - b), 0.5) : undefined);
+/** Demand class 0–4 from the number of clients (1, 2, 3–4, 5–9, 10+); -1 = nobody asking. */
+export const demandStep = (n: number) => (n <= 0 ? -1 : n === 1 ? 0 : n === 2 ? 1 : n <= 4 ? 2 : n <= 9 ? 3 : 4);
+/** Gap class: -2/-1 more listings than clients, 0 balanced, 1/2 more clients than listings. */
+export const gapStep = (d: Pick<DistrictDemand, "leads" | "listings">) => { const g = d.leads - d.listings; return g === 0 ? 0 : g > 0 ? (g >= 3 ? 2 : 1) : (g <= -3 ? -2 : -1); };

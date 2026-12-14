@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { districtPrices, priceBreaks, priceStep, type PricePoint } from "../src/core/pricemap";
+import { demandStep, districtDemand, districtPrices, gapStep, medianBudget, priceBreaks, priceStep, type PricePoint } from "../src/core/pricemap";
 
 const R = 100; // halalas per riyal
 const sale = (district: string, riyals: number, areaSqm?: number, extra: Partial<PricePoint> = {}): PricePoint =>
@@ -34,5 +34,26 @@ describe("district price map", () => {
     expect(b).toHaveLength(4);
     expect(priceStep(1000, b)).toBe(0); expect(priceStep(10_000, b)).toBe(4);
     expect(priceBreaks([])).toEqual([]);
+  });
+});
+
+describe("district demand map", () => {
+  const lead = (districts: string[], extra: Record<string, unknown> = {}) => ({ name: "ع", city: "الرياض", deal: "rent" as const, categories: [], districts, budgetMax: 50_000_00, open: true, ...extra });
+  it("counts open clients per named district once, and supply beside it", () => {
+    const { map, wide } = districtDemand([
+      lead(["النرجس", "حي النرجس", "الملقا"], { name: "أ" }), lead(["نرجس"], { name: "ب", budgetMax: 70_000_00 }), lead(["النرجس"], { open: false }),
+      lead(["النرجس"], { deal: "sale" }), lead(["النرجس"], { city: "جدة" }), lead([], { zones: ["شمال"] }), lead(["النرجس"], { categories: ["فيلا"] }),
+    ], [{ city: "الرياض", deal: "rent", category: "شقة", district: "النرجس", active: true }, { city: "الرياض", deal: "rent", category: "شقة", district: "العليا", active: true }, { city: "الرياض", deal: "rent", district: "العليا", active: false }], "الرياض", "rent", "شقة");
+    const n = map.get("نرجس")!;
+    expect(n.leads).toBe(2); expect(n.listings).toBe(1); expect(n.names).toEqual(["أ", "ب"]);
+    expect(medianBudget(n)).toBe(60_000_00);
+    expect(map.get("ملقا")!.leads).toBe(1);
+    expect(map.get("عليا")).toMatchObject({ leads: 0, listings: 1 });
+    expect(wide).toBe(1);
+  });
+  it("classes", () => {
+    expect([0, 1, 2, 3, 5, 12].map(demandStep)).toEqual([-1, 0, 1, 2, 3, 4]);
+    expect(gapStep({ leads: 4, listings: 0 })).toBe(2); expect(gapStep({ leads: 2, listings: 1 })).toBe(1);
+    expect(gapStep({ leads: 1, listings: 1 })).toBe(0); expect(gapStep({ leads: 0, listings: 4 })).toBe(-2);
   });
 });

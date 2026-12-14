@@ -43,12 +43,20 @@ function buildGeo(pts: Pt[]) {
 export const useCityGeo = (city: string) => useMemo(() => buildGeo(cityPoints(city)), [city]);
 
 /** Drag to pan, zoom buttons; label sizes that stay constant on screen. */
-export function usePanZoom(city: string, geo: CityGeo | null) {
+export function usePanZoom(city: string, geo: CityGeo | null, focus?: (name: string) => boolean) {
   const [view, setView] = useState<{ city: string; x: number; y: number; w: number; h: number } | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   if (!geo) return null;
-  const v = view?.city === city ? view : { city, ...geo.home };
+  let home = geo.home;
+  // Make sure the districts that carry data are in the opening view.
+  const f = focus ? geo.cells.filter((c) => focus(c.name)) : [];
+  if (f.length) {
+    const x0 = Math.min(home.x, ...f.map((c) => c.x - 2)), y0 = Math.min(home.y, ...f.map((c) => c.y - 2));
+    const x1 = Math.max(home.x + home.w, ...f.map((c) => c.x + 2)), y1 = Math.max(home.y + home.h, ...f.map((c) => c.y + 2));
+    home = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  const v = view?.city === city ? view : { city, ...home };
   const zoom = (f: number) => setView({ city, x: v.x + (v.w * (1 - f)) / 2, y: v.y + (v.h * (1 - f)) / 2, w: v.w * f, h: v.h * f });
   const scale = v.w / 100; // km per 1% of the width: labels and dots keep their size on screen
   function move(e: RPointerEvent) {

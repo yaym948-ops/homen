@@ -64,6 +64,7 @@ import { ContactsImport } from "./BrokerContacts";
 import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
 
+const DemandMap = lazy(() => import("./BrokerDemandMap").then((m) => ({ default: m.DemandMap })));
 const PriceMap = lazy(() => import("./BrokerPriceMap").then((m) => ({ default: m.PriceMap })));
 
 const TABS = [
@@ -127,7 +128,7 @@ export function Broker() {
       {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices listings={listings} initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
-      {tab === "areas" && <Areas listings={listings} />}
+      {tab === "areas" && <Areas listings={listings} leads={leads} />}
       {tab === "market" && <Market leads={leads} initialMatched={params.get("matched") === "1"} onListings={() => go("listings")} />}
       {tab === "zones" && <Zones listings={listings} leads={leads} />}
     </div>
@@ -1880,12 +1881,15 @@ function TopDistricts({ r }: { r: MarketReport }) {
 
 /* ───────── Areas ───────── */
 
-function Areas({ listings }: { listings: WithId<Listing>[] }) {
+function Areas({ listings, leads }: { listings: WithId<Listing>[]; leads: WithId<Lead>[] }) {
   const a = useAnalyze();
   const [deal, setDeal] = useState<ListingDeal>("sale");
   const tally = useMemo(() => districtTally(listings, deal), [listings, deal]);
   return (
     <div className="space-y-6">
+      <Suspense fallback={<div className="card h-[min(70vh,620px)] animate-pulse" />}>
+        <DemandMap listings={listings} leads={leads} />
+      </Suspense>
       <section className="card">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
