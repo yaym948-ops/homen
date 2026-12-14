@@ -46,6 +46,7 @@ import {
   GALLERY_MAX,
   shareUrl,
   type AdPlatform,
+  isOfficeRequest,
   isOfficeSlug,
   RESERVED_SLUGS,
   type Listing,
@@ -85,18 +86,20 @@ export function Broker() {
       <PageHeader title="الوسيط العقاري" subtitle="عروضك، وإعلانات جاهزة للنشر، وتحليل أسعار المناطق" />
       <div className="chips mb-6" data-broker-tabs>
         {TABS.map(({ key, label, icon: Icon }) => {
+          const officeNew = key === "leads" ? leads.filter(isOfficeRequest).length : 0;
           const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => isOpenLead(l.status)).length : key === "viewings" ? viewings.filter((v) => v.status === "scheduled" && new Date(v.at + 3 * 3_600_000).toISOString().slice(0, 10) >= today).length : null;
           return (
             <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
               <Icon className={`h-4 w-4 ${tab === key ? "text-[#E9C873]" : ""}`} /> {label}
               {n !== null && n > 0 && <span className={`num rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>}
+              {key === "leads" && officeNew > 0 && <span className="num relative -ms-0.5 rounded-full bg-rose-500 px-1.5 text-[11px] text-white shadow-sm" title="طلبات جديدة من صفحة المكتب" data-office-new-badge>{officeNew}</span>}
             </button>
           );
         })}
       </div>
       {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
-      {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : "open"} onAll={() => go("leads")} />}
+      {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} />}
@@ -548,13 +551,24 @@ function OfficeSettings({ onClose }: { onClose: () => void }) {
   const { cid, company } = useSession();
   const [slug, setSlug] = useState(company?.officeSlug ?? "");
   const [phone, setPhone] = useState(company?.officePhone ? phoneText(company.officePhone) : company?.phone ?? "");
+  const [info, setInfo] = useState({ about: "", address: "", fal: "", mapUrl: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (!company?.officeSlug) return;
+    getDoc(doc(db, "offices", company.officeSlug)).then((d) => {
+      const x = d.data();
+      if (x) setInfo({ about: x.about ?? "", address: x.address ?? "", fal: x.fal ?? "", mapUrl: x.mapUrl ?? "" });
+    }).catch(() => undefined);
+  }, [company?.officeSlug]);
 
   async function save() {
     if (!cid) return;
     setError("");
     const s = slug.trim().toLowerCase();
+    const mapUrl = info.mapUrl.trim();
+    if (mapUrl && !/^https:\/\/\S+$/.test(mapUrl)) return setError("رابط الموقع يبدأ بـ https://، انسخه من خرائط Google.");
+    const fal = info.fal.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/\D/g, "");
     const p = phone.trim() ? normalizePhone(phone) : "";
     if (s && (!isOfficeSlug(s) || RESERVED_SLUGS.includes(s))) return setError("الاسم من ٣ إلى ٣٠ حرفاً إنجليزياً صغيراً أو رقماً أو شرطة، مثل alnakheel");
     if (p === null) return setError("رقم الواتساب غير صحيح.");
@@ -567,7 +581,7 @@ function OfficeSettings({ onClose }: { onClose: () => void }) {
       }
       const b = writeBatch(db);
       if (old && old !== s) b.delete(doc(db, "offices", old));
-      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", updatedAt: Date.now() });
+      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", about: info.about.trim().slice(0, 400), address: info.address.trim().slice(0, 150), fal: fal.slice(0, 15), mapUrl, updatedAt: Date.now() });
       b.update(doc(db, "companies", cid), { officeSlug: s || deleteField(), officePhone: p || deleteField() });
       await b.commit();
       onClose();
@@ -590,6 +604,15 @@ function OfficeSettings({ onClose }: { onClose: () => void }) {
         <Field label="رقم واتساب المكتب" hint="يظهر زر واتساب عائم في الصفحة.">
           <input className="input" dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} data-office-phone-input />
         </Field>
+        <div className={`space-y-3 rounded-2xl bg-sand-50 p-3 ring-1 ring-slate-200/70 ${slug ? "" : "opacity-60"}`}>
+          <div className="text-sm font-bold">نبذة وموقع المكتب {!slug && <span className="text-xs font-normal text-slate-500">· تظهر بعد اختيار اسم الرابط</span>}</div>
+          <Field label="نبذة قصيرة"><textarea className="input min-h-[4.5rem]" maxLength={400} disabled={!slug} placeholder="مثال: مكتب متخصص في شقق وفلل شمال الرياض منذ ٢٠١٠" value={info.about} onChange={(e) => setInfo({ ...info, about: e.target.value })} data-office-about-input /></Field>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="العنوان"><input className="input" maxLength={150} disabled={!slug} placeholder="الرياض، حي الياسمين، طريق أنس بن مالك" value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} data-office-address-input /></Field>
+            <Field label="رقم رخصة فال"><input className="input num" dir="ltr" inputMode="numeric" maxLength={15} disabled={!slug} value={info.fal} onChange={(e) => setInfo({ ...info, fal: e.target.value })} data-office-fal-input /></Field>
+          </div>
+          <Field label="رابط الموقع على الخريطة" hint="من خرائط Google: مشاركة ← نسخ الرابط."><input className="input" dir="ltr" maxLength={300} disabled={!slug} placeholder="https://maps.app.goo.gl/..." value={info.mapUrl} onChange={(e) => setInfo({ ...info, mapUrl: e.target.value })} data-office-map-input /></Field>
+        </div>
         {error && <ErrorNote text={error} />}
         <div className="flex justify-end gap-2">
           <button className="btn-ghost" onClick={onClose}>إلغاء</button>
@@ -1083,11 +1106,11 @@ type LeadDoc = Lead & { sentListings?: string[] };
 const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 
-function Leads({ leads, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow"; onAll: () => void }) {
+function Leads({ leads, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow" | "office"; onAll: () => void }) {
   const ov = useZoneOverrides();
   const { cid, company } = useSession();
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
-  const [show, setShow] = useState<"open" | "follow" | "closed">(initialShow);
+  const [show, setShow] = useState<"open" | "follow" | "office" | "closed">(initialShow);
   const [openId, setOpenId] = useState<string | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<LeadFormState> | undefined>(undefined);
@@ -1101,7 +1124,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const focusList = listingId ? listingId.split(",").map((id) => listings.find((l) => l.id === id)).filter((l): l is WithId<Listing> => !!l) : [];
   const focus = focusList.length === 1 ? focusList[0] : undefined;
   const multi = focusList.length > 1;
-  const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : (s === "closed") === !isOpenLead(x.status));
+  const inTab = (x: LeadDoc, s: typeof show) => (s === "follow" ? needsFollowUp(x, now) : s === "office" ? isOfficeRequest(x) : (s === "closed") === !isOpenLead(x.status));
   // Search by name or phone (05…, 5…, 9665…) across all tabs.
   const term = q.trim();
   const digits = term.replace(/\D/g, "").replace(/^0/, "").replace(/^966/, "");
@@ -1147,9 +1170,9 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
           </div>
         ) : (
           <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
-            {(["open", "follow", "closed"] as const).map((s) => (
-              <button key={s} onClick={() => { setShow(s); setStage(null); }} className={`rounded-lg px-3 py-1.5 transition ${show === s && !stage ? "bg-ink-900 text-white" : s === "follow" && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
-                {s === "open" ? "يبحثون الآن" : s === "follow" ? "يحتاج متابعة" : "مُغلق"} <span className="num">({leads.filter((x) => inTab(x, s)).length})</span>
+            {(["open", "follow", "office", "closed"] as const).filter((s) => s !== "office" || show === "office" || leads.some(isOfficeRequest)).map((s) => (
+              <button key={s} onClick={() => { setShow(s); setStage(null); }} data-lead-tab={s} className={`rounded-lg px-3 py-1.5 transition ${show === s && !stage ? "bg-ink-900 text-white" : (s === "follow" || s === "office") && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+                {s === "open" ? "يبحثون الآن" : s === "follow" ? "يحتاج متابعة" : s === "office" ? "طلبات الصفحة" : "مُغلق"} <span className="num">({leads.filter((x) => inTab(x, s)).length})</span>
               </button>
             ))}
           </div>
@@ -1168,7 +1191,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
         </div>
       )}
       {!loading && rows.length === 0 ? (
-        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : stage ? `لا عملاء في مرحلة «${LEAD_STAGE[stage].label}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
+        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : stage ? `لا عملاء في مرحلة «${LEAD_STAGE[stage].label}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "office" ? "لا طلبات جديدة من صفحة المكتب. تختفي الطلبات من هنا بعد التواصل مع أصحابها." : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
       ) : (
         <div className="space-y-3">
           {rows.map((lead) => {

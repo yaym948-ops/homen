@@ -123,15 +123,22 @@ service cloud.firestore {
 
     // Public office page names (/o/{slug}) → company; one name per office, chosen by its admin.
     match /offices/{slug} {
+      function officeInfo() {
+        let d = request.resource.data;
+        return (!('about' in d) || (d.about is string && d.about.size() <= 400))
+          && (!('address' in d) || (d.address is string && d.address.size() <= 150))
+          && (!('fal' in d) || (d.fal is string && d.fal.matches('^[0-9]{0,15}$')))
+          && (!('mapUrl' in d) || (d.mapUrl is string && d.mapUrl.size() <= 300 && d.mapUrl.matches('^(https://[^ ]+)?$')));
+      }
       allow read: if true;
       allow create: if hasRole(request.resource.data.cid, ['admin'])
         && slug.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
         && !(slug in ['admin', 'app', 'api', 'login', 'signup', 'homen', 'support', 'help', 'o', 'l'])
-        && request.resource.data.keys().hasOnly(['cid', 'phone', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['cid', 'phone', 'updatedAt', 'about', 'address', 'fal', 'mapUrl']) && officeInfo()
         && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{0,15}$')
         && request.resource.data.updatedAt is int;
       allow update: if hasRole(resource.data.cid, ['admin']) && request.resource.data.cid == resource.data.cid
-        && request.resource.data.keys().hasOnly(['cid', 'phone', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['cid', 'phone', 'updatedAt', 'about', 'address', 'fal', 'mapUrl']) && officeInfo()
         && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{0,15}$');
       allow delete: if hasRole(resource.data.cid, ['admin']);
     }

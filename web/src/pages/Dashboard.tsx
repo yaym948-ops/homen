@@ -1,6 +1,6 @@
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { AlertTriangle, CalendarClock, DoorOpen, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, UserPlus, Users, Wallet } from "lucide-react";
+import { AlertTriangle, CalendarClock, DoorOpen, CheckCircle2, Circle, FilePlus2, Gavel, Megaphone, SearchCheck, UserPlus, Users, Wallet } from "lucide-react";
 import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
 import { Badge, Money, Ring, Stat } from "../components/ui";
@@ -8,7 +8,7 @@ import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, ty
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { vacancies } from "../../../functions/src/core/vacancy";
-import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { isOfficeRequest, matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
 import { useZoneOverrides } from "./BrokerZones";
 
 export function Dashboard() {
@@ -137,6 +137,7 @@ function LeadMatches() {
   const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)));
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
+  const requests = leads.filter(isOfficeRequest);
   const { company } = useSession();
   const { rows: units, loading: lu } = useCompanyCollection<Unit & { listDismissed?: string }>("units");
   const { rows: contracts, loading: lc } = useCompanyCollection<Contract>("contracts");
@@ -146,6 +147,12 @@ function LeadMatches() {
   const stale = listings.filter((l) => isStale(l, now, staleDays));
   return (
     <>
+    {requests.length > 0 && (
+      <Link to="/broker?tab=leads&show=office" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-[#E9C873] bg-gradient-to-l from-[#FBF3DC] to-[#F6E7BD] p-4 text-ink-900 shadow-sm transition hover:brightness-105" data-office-requests-banner>
+        <span className="flex items-center gap-3 font-semibold"><span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-[#E9C873]"><SearchCheck className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-rose-500" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-rose-500" /></span><span><span className="num">{requests.length}</span> {requests.length === 1 ? "طلب جديد" : "طلبات جديدة"} من صفحة المكتب · {requests.slice(0, 2).map((x) => x.name.split(/\s+/)[0]).join("، ")}{requests.length > 2 ? "…" : ""}</span></span>
+        <span className="shrink-0 text-sm font-semibold">تواصل ←</span>
+      </Link>
+    )}
     {vacant.length > 0 && (
       <Link to="/broker" className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-900 transition hover:bg-amber-100" data-vacancy-banner>
         <span className="flex items-center gap-3 font-semibold"><DoorOpen className="h-5 w-5 shrink-0 text-amber-600" /><span><span className="num">{vacant.length}</span> {vacant.length === 1 ? "وحدة تُخلى قريباً أو فارغة" : "وحدات تُخلى قريباً أو فارغة"} · اعرضها للإيجار</span></span>

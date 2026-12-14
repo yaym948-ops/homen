@@ -319,6 +319,9 @@ export interface Lead {
   source?: "office";
 }
 
+/** A visitor's request from the office page that nobody has answered yet. */
+export const isOfficeRequest = (l: Pick<Lead, "source" | "status">) => l.source === "office" && l.status === "new";
+
 /** Public office page name: Latin letters, digits and dashes (homen1.web.app/o/alnakheel). */
 export const isOfficeSlug = (s: string) => /^[a-z0-9][a-z0-9-]{2,29}$/.test(s) && !s.endsWith("-");
 /** Office page names that would clash with app routes or look official. */

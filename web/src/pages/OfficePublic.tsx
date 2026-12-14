@@ -1,5 +1,5 @@
 import { addDoc, collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
-import { BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Ruler, Search, SearchCheck } from "lucide-react";
+import { BadgeCheck, BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { dealLabel, publicKey, type ListingDeal, type PublicListing } from "../../../functions/src/core/broker";
@@ -16,7 +16,7 @@ export const officeUrl = (cid: string, slug?: string) => `${location.origin}/o/$
 /** Public catalogue of an office: every published active listing, with filters for visitors. */
 export function OfficePage() {
   const { cid: param = "" } = useParams();
-  const [office, setOffice] = useState<{ cid: string; phone: string; named: boolean } | undefined>(undefined);
+  const [office, setOffice] = useState<{ cid: string; phone: string; named: boolean; about?: string; address?: string; fal?: string; mapUrl?: string } | undefined>(undefined);
   const [asking, setAsking] = useState(false);
   const [rows, setRows] = useState<PublicListing[] | null | undefined>(undefined);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
@@ -31,10 +31,11 @@ export function OfficePage() {
   useEffect(() => {
     (async () => {
       const named = await getDoc(doc(db, "offices", param)).catch(() => null);
-      if (named?.exists()) return setOffice({ cid: named.data().cid as string, phone: (named.data().phone as string) || "", named: true });
+      const info = (x?: Record<string, unknown>) => ({ phone: (x?.phone as string) || "", about: x?.about as string | undefined, address: x?.address as string | undefined, fal: x?.fal as string | undefined, mapUrl: x?.mapUrl as string | undefined });
+      if (named?.exists()) return setOffice({ cid: named.data().cid as string, named: true, ...info(named.data()) });
       const byCid = await getDocs(query(collection(db, "offices"), where("cid", "==", param), limit(1))).catch(() => null);
       const d = byCid?.docs[0];
-      setOffice({ cid: param, phone: (d?.data().phone as string) || "", named: !!d });
+      setOffice({ cid: param, named: !!d, ...info(d?.data()) });
     })();
   }, [param]);
   const cid = office?.cid ?? "";
@@ -96,8 +97,10 @@ export function OfficePage() {
               <p className="text-sm font-semibold text-[#F1D78C]">عروض عقارية</p>
               <h1 className="truncate text-2xl font-bold !text-white sm:text-4xl" data-office-name>{company || "المكتب العقاري"}</h1>
               <p className="mt-1 text-sm text-white/70"><span className="num">{all.length}</span> عرض متاح · {cities.join("، ")}</p>
+              {office?.fal && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/85 ring-1 ring-white/20" data-office-fal><BadgeCheck className="h-3.5 w-3.5 text-[#F1D78C]" /> رخصة فال <span className="num">{office.fal}</span></p>}
             </div>
           </div>
+          {office?.about && <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/85" data-office-about>{office.about}</p>}
           {(askBtn || waHref) && (
             <div className="mt-6 flex flex-wrap gap-2">
               {askBtn}
@@ -160,6 +163,15 @@ export function OfficePage() {
           <div className="card mt-8 flex flex-wrap items-center justify-between gap-3 p-5" data-office-ask-card>
             <div><div className="font-bold">لم تجد ما تبحث عنه؟</div><div className="text-sm text-slate-500">اترك طلبك، ونرسل لك العروض المناسبة على واتساب فور نزولها.</div></div>
             {askBtn}
+          </div>
+        )}
+        {(office?.address || office?.mapUrl) && (
+          <div className="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5" data-office-location>
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MapPin className="h-5 w-5" /></span>
+              <div><div className="font-bold">موقع المكتب</div><div className="text-sm text-slate-500">{office.address || "على الخريطة"}</div></div>
+            </div>
+            {office.mapUrl && /^https:\/\//.test(office.mapUrl) && <a href={office.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost" data-office-map><Navigation className="h-4 w-4" /> الاتجاهات</a>}
           </div>
         )}
         {extras}
