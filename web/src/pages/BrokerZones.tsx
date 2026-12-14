@@ -108,7 +108,7 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[#F1D78C]"><Compass className="h-4 w-4" /> الأحياء والجهات</div>
             <h2 className="mt-1 text-xl font-bold !text-white sm:text-2xl">كل حي في جهته من المدينة</h2>
-            <p className="mt-1 max-w-xl text-sm text-white/70">يُستخدم هذا التصنيف لفرز العروض ومطابقة العملاء. {canEdit ? MAPPED_CITIES.includes(city) ? "اضغط أي حي لتنقله إلى جهة أخرى أو تحدد فئته (أ، ب، ج). خريطة هذه المدينة مدققة حسب البلديات، وتصنيفك يغلبها دائماً." : "لا خريطة جاهزة لهذه المدينة حتى لا نضع تصنيفاً غير دقيق: الأحياء تظهر من عروضك وعملائك فصنّفها بضغطة، أو الصق قائمة الأحياء الرسمية." : "يعدّله مدير الحساب."}</p>
+            <p className="mt-1 max-w-xl text-sm text-white/70">يُستخدم هذا التصنيف لفرز العروض ومطابقة العملاء. {canEdit ? MAPPED_CITIES.includes(city) ? `اضغط أي حي لتنقله إلى جهة أخرى أو تحدد فئته (أ، ب، ج). ${city === "الرياض" || city === "جدة" ? "خريطة هذه المدينة مدققة حياً حياً حسب جهات البلدية" : "خريطة هذه المدينة محسوبة من حدود الأحياء في العنوان الوطني حسب موقع كل حي من مركز المدينة"}، وتصنيفك يغلبها دائماً.` : "لا خريطة جاهزة لهذه المدينة حتى لا نضع تصنيفاً غير دقيق: الأحياء تظهر من عروضك وعملائك فصنّفها بضغطة، أو الصق قائمة الأحياء الرسمية." : "يعدّله مدير الحساب."}</p>
           </div>
           <label className="block">
             <span className="mb-1 block text-xs text-white/70">المدينة</span>

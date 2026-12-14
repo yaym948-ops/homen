@@ -108,12 +108,20 @@ describe("district classes and all cities", () => {
     const r = districtsFor("الرياض", own);
     expect(r.find((x) => x.district === "الملقا")).toMatchObject({ zone: "شمال", grade: "أ", own: true });
   });
-  it("built-in maps only for audited cities; others are left to the office", () => {
-    expect(MAPPED_CITIES).toEqual(["الرياض", "جدة"]);
+  it("built-in maps only for checked cities; others are left to the office", () => {
+    expect(MAPPED_CITIES).toEqual(["الرياض", "جدة", "الدمام", "الخبر", "الظهران", "مكة المكرمة", "المدينة المنورة"]);
+    expect(zoneOfDistrict("الدمام", "حي الشاطئ الغربي")).toBe("شمال");
+    expect(zoneOfDistrict("الدمام", "العدامة")).toBe("وسط");
+    expect(zoneOfDistrict("الخبر", "الثقبة")).toBe("وسط");
+    expect(zoneOfDistrict("مكة المكرمة", "العزيزية")).toBe("شرق");
+    expect(zoneOfDistrict("مكة", "الزاهر")).toBe(undefined);
+    expect(zoneOfDistrict("المدينة المنورة", "الحرم الشريف")).toBe("وسط");
+    expect(zoneOfDistrict("المدينة المنورة", "ذو الحليفة")).toBe("غرب");
+    expect(zoneOfDistrict("الأحساء", "المبرز")).toBe(undefined);
     expect(SAUDI_CITIES.length).toBeGreaterThan(2);
-    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي")).toBeUndefined();
+    expect(zoneOfDistrict("الأحساء", "الفيصلية")).toBeUndefined();
     expect(zoneOfDistrict("جدة", "النزلة اليمانية")).toBe("جنوب");
-    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي", { الدمام: { "الشاطئ الغربي": "شمال" } })).toBe("شمال");
+    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي", { الدمام: { "الشاطئ الغربي": "غرب" } })).toBe("غرب");
   });
   it("reads a pasted district list in both shapes", () => {
     const r = parseDistrictList("شمال: الشاطئ الغربي، الشاطئ الشرقي\nحي الفيصلية - جنوب\nالعدامة: وسط ب\nالبادية | فئة أ\nكلام غير مفهوم");
