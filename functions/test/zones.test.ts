@@ -90,7 +90,7 @@ describe("ad text place line", () => {
     expect(adText(l, "whatsapp")).toContain("📍 شرق الرياض · فئة أ");
     expect(adText(l, "instagram", undefined, { الرياض: { الروضة: "غرب" } })).toContain("📍 غرب الرياض · فئة أ");
     expect(adText(l, "x")).toContain("📍 شرق الرياض");
-    expect(adText({ ...l, city: "أبها", district: "المنهل", grade: undefined }, "whatsapp")).not.toContain("📍");
+    expect(adText({ ...l, city: "حائل", district: "المنهل", grade: undefined }, "whatsapp")).not.toContain("📍");
   });
 });
 
@@ -109,7 +109,9 @@ describe("district classes and all cities", () => {
     expect(r.find((x) => x.district === "الملقا")).toMatchObject({ zone: "شمال", grade: "أ", own: true });
   });
   it("built-in maps only for checked cities; others are left to the office", () => {
-    expect(MAPPED_CITIES).toEqual(["الرياض", "جدة", "الدمام", "الخبر", "الظهران", "مكة المكرمة", "المدينة المنورة"]);
+    expect(MAPPED_CITIES).toEqual(["الرياض", "جدة", "الدمام", "الخبر", "الظهران", "مكة المكرمة", "المدينة المنورة", "الأحساء", "الطائف", "بريدة", "تبوك", "أبها", "خميس مشيط", "الجبيل", "القطيف", "ينبع"]);
+    expect(zoneOfDistrict("الاحساء", "الكوت")).toBe("وسط");
+    expect(zoneOfDistrict("ابها", "وسط المدينة")).toBe("وسط");
     expect(zoneOfDistrict("الدمام", "حي الشاطئ الغربي")).toBe("شمال");
     expect(zoneOfDistrict("الدمام", "العدامة")).toBe("وسط");
     expect(zoneOfDistrict("الخبر", "الثقبة")).toBe("وسط");
@@ -117,9 +119,9 @@ describe("district classes and all cities", () => {
     expect(zoneOfDistrict("مكة", "الزاهر")).toBe(undefined);
     expect(zoneOfDistrict("المدينة المنورة", "الحرم الشريف")).toBe("وسط");
     expect(zoneOfDistrict("المدينة المنورة", "ذو الحليفة")).toBe("غرب");
-    expect(zoneOfDistrict("الأحساء", "المبرز")).toBe(undefined);
+    expect(zoneOfDistrict("حائل", "المنتزه")).toBe(undefined);
     expect(SAUDI_CITIES.length).toBeGreaterThan(2);
-    expect(zoneOfDistrict("الأحساء", "الفيصلية")).toBeUndefined();
+    expect(zoneOfDistrict("حائل", "الفيصلية")).toBeUndefined();
     expect(zoneOfDistrict("جدة", "النزلة اليمانية")).toBe("جنوب");
     expect(zoneOfDistrict("الدمام", "الشاطئ الغربي", { الدمام: { "الشاطئ الغربي": "غرب" } })).toBe("غرب");
   });
