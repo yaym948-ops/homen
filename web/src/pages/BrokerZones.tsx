@@ -1,11 +1,13 @@
 import { doc, updateDoc } from "firebase/firestore";
-import { ClipboardList, Compass, Plus, RotateCcw, Search, X as XIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { ClipboardList, Compass, LayoutGrid, Map as MapIcon, Plus, RotateCcw, Search, X as XIcon } from "lucide-react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { SAUDI_CITIES, type Lead, type Listing } from "../../../functions/src/core/broker";
 import { GRADES, MAPPED_CITIES, ZONES, districtsFor, encodeOwn, parseDistrictList, type Grade, type Zone, type ZoneOverrides } from "../../../functions/src/core/zones";
 import { ErrorNote } from "../components/ui";
 import { db } from "../lib/firebase";
 import { useSession } from "../lib/session";
+
+const ZoneMap = lazy(() => import("./BrokerZoneMap").then((m) => ({ default: m.ZoneMap })));
 
 /** The company's own district → zone choices (undefined until set). */
 export function useZoneOverrides(): ZoneOverrides | undefined {
@@ -38,13 +40,16 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
   const [picked, setPicked] = useState<string | null>(null);
   const [adding, setAdding] = useState({ name: "", zone: "شمال" as Zone | "" });
   const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState<"map" | "list">("map");
   const [err, setErr] = useState<string | null>(null);
 
   const seen = useMemo(() => [...listings.filter((l) => l.city === city).map((l) => l.district), ...leads.filter((l) => l.city === city).flatMap((l) => l.districts)], [listings, leads, city]);
   const rows = useMemo(() => districtsFor(city, own, seen), [city, own, seen]);
   const term = fold(q);
   const hit = (d: string) => !term || fold(d).includes(term);
-  const pickedRow = rows.find((r) => r.district === picked);
+  const pickedRow = rows.find((r) => r.district === picked) ?? (picked ? { district: picked, own: false } as (typeof rows)[number] : undefined);
+  const hasMap = MAPPED_CITIES.includes(city);
+  const showMap = hasMap && mode === "map";
   const counts = useMemo(() => { const m = new Map<string, number>(); for (const l of listings) if (l.city === city && l.status === "active") m.set(fold(l.district), (m.get(fold(l.district)) ?? 0) + 1); return m; }, [listings, city]);
 
   /** Change a district's zone and/or class; null = back to the built-in map. */
@@ -133,6 +138,14 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
             <button className="btn-primary" disabled={busy || adding.name.trim().length < 2}><Plus className="h-4 w-4" /> إضافة</button>
           </form>
         )}
+        {hasMap && (
+          <div className="inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200 dark:bg-ink-800 dark:ring-white/10" role="tablist" data-zones-view>
+            {([["map", "خريطة", MapIcon], ["list", "قائمة", LayoutGrid]] as const).map(([m, label, Icon]) => (
+              <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} data-zones-mode={m}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${mode === m ? "bg-ink-900 text-white shadow" : "text-slate-500 hover:text-ink-900"}`}><Icon className="h-4 w-4" /> {label}</button>
+            ))}
+          </div>
+        )}
         {canEdit && <button className="btn-ghost" onClick={() => setImporting(!importing)} data-zones-import><ClipboardList className="h-4 w-4" /> الصق قائمة أحياء</button>}
       </div>
       {importing && canEdit && (
@@ -173,6 +186,12 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
         </div>
       )}
 
+      {showMap && (
+        <Suspense fallback={<div className="card h-[min(70vh,620px)] animate-pulse" />}>
+          <ZoneMap city={city} rows={rows} counts={counts} picked={picked} onPick={setPicked} match={hit} canEdit={canEdit} />
+        </Suspense>
+      )}
+      {!showMap && <>
       <div className="relative grid gap-4 md:grid-cols-3 md:grid-rows-[auto_auto_auto]" data-compass>
         <div className="pointer-events-none absolute inset-0 hidden items-center justify-center md:flex" aria-hidden="true">
           <div className="h-[70%] w-px bg-gradient-to-b from-transparent via-[#C9A227]/40 to-transparent" />
@@ -201,7 +220,8 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
           </section>
         );
       })()}
-      <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-[#C9A227]" /> نقطة ذهبية = تصنيف عدّلته أنت. الرقم بجانب الحي = عروضك المعروضة فيه.</p>
+      </>}
+      <p className="mt-4 flex items-center gap-1.5 text-xs text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-[#C9A227]" /> {showMap ? "إطار ذهبي = تصنيف عدّلته أنت. الرقم على الحي = عروضك المعروضة فيه. الأحياء المخططة بلا لون لم تُحدد جهتها بعد." : "نقطة ذهبية = تصنيف عدّلته أنت. الرقم بجانب الحي = عروضك المعروضة فيه."}</p>
     </div>
   );
 }
