@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
 import { adTitle, dealLabel, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal, Money } from "../components/ui";
 import { Mark } from "../components/Logo";
 import { db, errorText } from "../lib/firebase";
@@ -28,6 +29,7 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
   const logo = company?.logoUrl && company.logoUrl.length < 120_000 ? company.logoUrl : undefined;
   const data: Omit<PublicListing, "views"> = JSON.parse(JSON.stringify({
     cid, listingId: id, deal: l.deal, category: l.category, city: l.city, district: l.district, price: l.price,
+    zone: zoneOf(l, company?.districtZones), grade: l.grade || undefined,
     previousPrice: l.previousPrice && l.previousPrice > l.price ? l.previousPrice : undefined,
     areaSqm: l.areaSqm, rooms: l.rooms, baths: l.baths, features: l.features || undefined,
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,
@@ -141,7 +143,7 @@ export function PublicListingPage() {
   const closed = l.status === "closed";
   const title = adTitle(l);
   const wa = l.contactPhone && !closed ? `https://wa.me/${l.contactPhone}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن: ${title}\n${location.href}`)}` : "";
-  const feats = (l.features || "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
+  const feats = (Array.isArray(l.features) ? (l.features as string[]).join("\n") : typeof l.features === "string" ? l.features : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
   const specs: [typeof Maximize2, string][] = [
     ...(l.areaSqm ? [[Maximize2, `${l.areaSqm} م²`] as [typeof Maximize2, string]] : []),
     ...(l.rooms ? [[BedDouble, `${l.rooms} غرف`] as [typeof Maximize2, string]] : []),
@@ -175,7 +177,10 @@ export function PublicListingPage() {
         <section className="card">
           {closed && <div className="mb-3 flex items-center gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600" data-public-closed><CheckCircle2 className="h-4 w-4" />هذا العقار {l.deal === "sale" ? "بيع" : "أُجّر"}. تواصل مع {l.companyName || "المكتب"} لعروض مشابهة.</div>}
           <h1 className="text-xl font-bold leading-snug sm:text-2xl">{title}</h1>
-          <div className="mt-1 flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-4 w-4" />حي {l.district}، {l.city}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-slate-500"><MapPin className="h-4 w-4" />حي {l.district}، {l.city}
+            {l.zone && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800" data-public-zone>{l.zone} {l.city}</span>}
+            {l.grade && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-xs font-semibold text-saudi-700" data-public-grade>فئة {l.grade}</span>}
+          </div>
           <div className="mt-4 flex flex-wrap items-baseline gap-2">
             <span className="text-3xl font-bold tracking-tight text-brand-700"><Money h={l.price} /></span>
             {l.deal === "rent" && <span className="text-sm text-slate-400">سنوياً</span>}

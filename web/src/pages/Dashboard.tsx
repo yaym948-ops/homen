@@ -9,6 +9,7 @@ import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { vacancies } from "../../../functions/src/core/vacancy";
 import { matchesLead, needsFollowUp, isStale, staleDaysOf, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { useZoneOverrides } from "./BrokerZones";
 
 export function Dashboard() {
   const { profile } = useSession();
@@ -23,6 +24,9 @@ export function Dashboard() {
     </div>
   );
 }
+
+/** Today's Hijri date (Umm al-Qura), e.g. «23 جمادى الآخرة 1448 هـ». */
+const hijriToday = () => { try { return new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Riyadh" }).format(new Date()); } catch { return ""; } };
 
 const greeting = () => {
   const h = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Riyadh" }).format(new Date()));
@@ -44,7 +48,7 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
               <span className="text-sm font-semibold text-white/90">{company.displayName}</span>
             </div>
           ) : null}
-          <p className="text-sm font-medium text-white/75">{dateLong(todayRiyadh())}</p>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-white/75">{dateLong(todayRiyadh())}<span className="rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-[#F1D78C] ring-1 ring-[#E9C873]/25" data-hijri>{hijriToday()}</span></p>
           <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-white sm:text-[32px]">{greeting()}{name ? `، ${name}` : ""}</h1>
           {agent && (
             <div className="mt-5 flex flex-wrap gap-2">
@@ -127,9 +131,10 @@ function GettingStarted() {
 
 /** Clients with a matching listing they have not been sent yet. */
 function LeadMatches() {
+  const ov = useZoneOverrides();
   const { rows: listings } = useCompanyCollection<Listing>("listings", [where("status", "==", "active")]);
   const { rows: leads } = useCompanyCollection<Lead & { sentListings?: string[] }>("leads", [where("status", "in", ["new", "contacted", "viewing", "negotiating"])]);
-  const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x) && !x.sentListings?.includes(l.id)));
+  const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)));
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
   const { company } = useSession();

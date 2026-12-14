@@ -1,3 +1,4 @@
+import { zoneOf, type ZoneOverrides } from "./zones";
 /**
  * Real-estate broker tools: listing ads for WhatsApp, Instagram and X, and the district tally of
  * closed deals. Pure functions shared by the web app and the server.
@@ -64,6 +65,9 @@ export interface PublicListing {
   category: string;
   city: string;
   district: string;
+  /** Part of the city and class, shown on the public page. */
+  zone?: string;
+  grade?: string;
   price: number;
   previousPrice?: number;
   areaSqm?: number;
@@ -97,8 +101,8 @@ export function hashtag(s: string): string {
   return t ? `#${t}` : "";
 }
 
-function featureList(f?: string): string[] {
-  return (f || "")
+function featureList(f?: string | string[]): string[] {
+  return (Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "")
     .split(/[\n،,]+/)
     .map((x) => x.trim())
     .filter(Boolean)
@@ -285,6 +289,10 @@ export interface Lead {
   categories: string[];
   /** Wanted districts; empty = anywhere in the city. */
   districts: string[];
+  /** Wanted parts of the city (شمال، شرق…); empty = any. */
+  zones?: string[];
+  /** Wanted class (أ/ب/ج); unset = any. */
+  grade?: string;
   /** Budget in halalas (sale: total, rent: yearly); 0 = no bound. */
   budgetMin: number;
   budgetMax: number;
@@ -309,11 +317,13 @@ export function parseDistricts(s: string): string[] {
 }
 
 /** Whether an active listing fits what a lead is looking for. */
-export function matchesLead(l: Listing, lead: Lead): boolean {
+export function matchesLead(l: Listing, lead: Lead, overrides?: ZoneOverrides): boolean {
   if (l.status !== "active" || !isOpenLead(lead.status)) return false;
   if (l.deal !== lead.deal || norm(l.city) !== norm(lead.city)) return false;
   if (lead.categories.length && !lead.categories.includes(l.category)) return false;
   if (lead.districts.length && !lead.districts.map(norm).includes(norm(l.district))) return false;
+  if (lead.zones?.length) { const z = zoneOf(l, overrides); if (!z || !lead.zones.includes(z)) return false; }
+  if (lead.grade && l.grade !== lead.grade) return false;
   if (lead.budgetMax > 0 && l.price > lead.budgetMax * (1 + BUDGET_STRETCH)) return false;
   if (lead.budgetMin > 0 && l.price < lead.budgetMin) return false;
   return true;

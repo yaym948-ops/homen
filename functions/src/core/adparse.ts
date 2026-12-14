@@ -188,6 +188,8 @@ export interface ParsedLead {
   city?: string;
   categories: string[];
   districts: string[];
+  zones?: string[];
+  grade?: string;
   /** Halalas; 0 = no bound. */
   budgetMin: number;
   budgetMax: number;
@@ -248,7 +250,8 @@ export function parseLeadText(input: string, sender?: string): ParsedLead {
 
   const senderPhone = sender && /^[+\d\s-]{9,}$/.test(sender) ? sender.replace(/\D/g, "").replace(/^966/, "0") : undefined;
   const name = sender && !senderPhone ? sender : undefined;
-  return { deal, ...(ad.city ? { city: ad.city } : {}), categories, districts, budgetMin, budgetMax, ...(ad.contactPhone || senderPhone ? { phone: ad.contactPhone ?? senderPhone } : {}), ...(name ? { name } : {}) };
+  const zone = zoneFromText(text, SAUDI_CITIES);
+  return { deal, ...(ad.city ? { city: ad.city } : {}), categories, districts, ...(zone ? { zones: [zone] } : {}), ...(ad.grade ? { grade: ad.grade } : {}), budgetMin, budgetMax, ...(ad.contactPhone || senderPhone ? { phone: ad.contactPhone ?? senderPhone } : {}), ...(name ? { name } : {}) };
 }
 
 export interface FoundLead { text: string; lead: ParsedLead; missing: ("phone" | "city")[] }

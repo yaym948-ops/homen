@@ -45,3 +45,40 @@ describe("zones", () => {
     expect(parseAdText("فيلا للبيع في أبها")).not.toHaveProperty("zone");
   });
 });
+
+import { districtsFor } from "../src/core/zones";
+import { matchesLead, type Lead, type Listing } from "../src/core/broker";
+import { parseLeadText } from "../src/core/adparse";
+
+describe("company zone overrides", () => {
+  const own = { الرياض: { الملقا: "غرب", "حي الجديد": "جنوب", العليا: "" } };
+  it("overrides the built-in map", () => {
+    expect(zoneOfDistrict("الرياض", "الملقا", own)).toBe("غرب");
+    expect(zoneOfDistrict("الرياض", "الجديد", own)).toBe("جنوب");
+    expect(zoneOfDistrict("الرياض", "العليا", own)).toBeUndefined();
+    expect(zoneOfDistrict("الرياض", "النسيم", own)).toBe("شرق");
+    expect(zoneOf({ city: "الرياض", district: "الملقا" }, own)).toBe("غرب");
+  });
+  it("lists districts for a city", () => {
+    const r = districtsFor("الرياض", own, ["حي التجربة"]);
+    expect(r.find((x) => x.district === "الملقا")).toMatchObject({ zone: "غرب", builtIn: "شمال", own: true });
+    expect(r.find((x) => x.district === "الجديد")).toMatchObject({ zone: "جنوب", own: true });
+    expect(r.find((x) => x.district === "التجربة")).toMatchObject({ own: false });
+    expect(districtsFor("أبها")).toEqual([]);
+  });
+});
+
+describe("leads by zone and class", () => {
+  const l = { deal: "rent", category: "مكتب", city: "الرياض", district: "الروضة", price: 9_000_000, status: "active", grade: "أ" } as Listing;
+  const lead = { name: "س", phone: "0500000000", deal: "rent", city: "الرياض", categories: [], districts: [], budgetMin: 0, budgetMax: 0, status: "new" } as unknown as Lead;
+  it("filters by zone and class", () => {
+    expect(matchesLead(l, { ...lead, zones: ["شرق"] })).toBe(true);
+    expect(matchesLead(l, { ...lead, zones: ["شمال"] })).toBe(false);
+    expect(matchesLead(l, { ...lead, zones: ["شمال"] }, { الرياض: { الروضة: "شمال" } })).toBe(true);
+    expect(matchesLead(l, { ...lead, grade: "أ" })).toBe(true);
+    expect(matchesLead(l, { ...lead, grade: "ب" })).toBe(false);
+  });
+  it("reads them from a request", () => {
+    expect(parseLeadText("أبغى مكتب فئة أ شرق الرياض للإيجار")).toMatchObject({ zones: ["شرق"], grade: "أ" });
+  });
+});

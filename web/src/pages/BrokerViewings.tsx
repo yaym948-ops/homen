@@ -30,6 +30,7 @@ import { phoneText } from "../lib/format";
 import type { WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { publicUrl } from "./BrokerPublic";
+import { useZoneOverrides } from "./BrokerZones";
 
 export const LEAD_STAGE: Record<LeadStatus, { label: string; tone: string; bar: string }> = {
   new: { label: "جديد", tone: "bg-brand-50 text-brand-800", bar: "bg-brand-400" },
@@ -135,10 +136,11 @@ export function Pipeline({ leads, stage, onStage }: { leads: Lead[]; stage: Lead
 const tomorrow = () => riyadhDay(Date.now() + 86_400_000);
 
 export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRow; listings: ListingRow[]; viewing?: ViewingRow; onClose: () => void }) {
+  const ov = useZoneOverrides();
   const { cid, user, profile, company } = useSession();
   const options = useMemo(() => {
     const active = listings.filter((l) => l.status === "active" && l.deal === lead.deal);
-    const fit = active.filter((l) => matchesLead(l, lead));
+    const fit = active.filter((l) => matchesLead(l, lead, ov));
     return [...fit, ...active.filter((l) => !fit.includes(l))].map((l) => ({ l, fit: fit.includes(l) }));
   }, [listings, lead]);
   const sentIds = (lead as LeadRow & { sentListings?: string[] }).sentListings ?? [];

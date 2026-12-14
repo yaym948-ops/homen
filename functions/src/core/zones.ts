@@ -36,10 +36,37 @@ const INDEX: Record<string, Map<string, Zone>> = Object.fromEntries(Object.entri
   return [fold(city), m];
 }));
 
-/** Zone of a known district in Riyadh or Jeddah, else undefined. */
-export function zoneOfDistrict(city: string | undefined, district: string | undefined): Zone | undefined {
+/**
+ * A company's own district classification: city → district → zone ("" = no zone).
+ * Kept on the company doc (districtZones); it overrides the built-in map.
+ */
+export type ZoneOverrides = Record<string, Record<string, string>>;
+
+const isZone = (z: unknown): z is Zone => typeof z === "string" && (ZONES as readonly string[]).includes(z);
+
+/** Zone of a district: the company's own choice first, then the built-in Riyadh / Jeddah map. */
+export function zoneOfDistrict(city: string | undefined, district: string | undefined, overrides?: ZoneOverrides): Zone | undefined {
   if (!city || !district) return undefined;
+  const own = overrides && Object.entries(overrides).find(([c]) => fold(c) === fold(city))?.[1];
+  if (own) {
+    const hit = Object.entries(own).find(([d]) => key(d) === key(district));
+    if (hit) return isZone(hit[1]) ? hit[1] : undefined;
+  }
   return INDEX[fold(city)]?.get(key(district));
+}
+
+/** Cities with a built-in district map. */
+export const MAPPED_CITIES = Object.keys(MAP);
+
+/** Districts to show for a city in the settings: built-in, then the company's own, then any seen in its data. */
+export function districtsFor(city: string, overrides: ZoneOverrides = {}, seen: string[] = []): { district: string; zone?: Zone; builtIn?: Zone; own: boolean }[] {
+  const out = new Map<string, { district: string; zone?: Zone; builtIn?: Zone; own: boolean }>();
+  const builtIn = MAP[city] ?? Object.entries(MAP).find(([c]) => fold(c) === fold(city))?.[1];
+  if (builtIn) for (const z of ZONES) for (const d of builtIn[z].split(" ")) { const name = d.replace(/_/g, " "); out.set(key(name), { district: name, zone: z, builtIn: z, own: false }); }
+  const own = Object.entries(overrides).find(([c]) => fold(c) === fold(city))?.[1] ?? {};
+  for (const [d, z] of Object.entries(own)) { const k = key(d); const prev = out.get(k); out.set(k, { district: prev?.district ?? d.trim().replace(/^حي\s+/, ""), zone: isZone(z) ? z : undefined, builtIn: prev?.builtIn, own: true }); }
+  for (const d of seen) { const name = d.trim().replace(/^حي\s+/, ""); if (name && !out.has(key(name))) out.set(key(name), { district: name, own: false }); }
+  return [...out.values()];
 }
 
 const L = "\\p{L}";
@@ -84,9 +111,9 @@ export function gradeFromText(input: string): Grade | undefined {
 }
 
 /** A listing's zone: the one set on it, else from its district. */
-export function zoneOf(l: { zone?: string; city?: string; district?: string }): Zone | undefined {
-  if (l.zone && (ZONES as readonly string[]).includes(l.zone)) return l.zone as Zone;
-  return zoneOfDistrict(l.city, l.district);
+export function zoneOf(l: { zone?: string; city?: string; district?: string }, overrides?: ZoneOverrides): Zone | undefined {
+  if (isZone(l.zone)) return l.zone;
+  return zoneOfDistrict(l.city, l.district, overrides);
 }
 
 export const ZONE_LABEL: Record<Zone, string> = { شمال: "الشمال", جنوب: "الجنوب", شرق: "الشرق", غرب: "الغرب", وسط: "الوسط" };

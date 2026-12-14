@@ -96,7 +96,7 @@ const ACCENT = {
 
 export function Stat({ label, value, tone = "text-slate-900", hint, icon: Icon, accent = "brand" }: { label: string; value: ReactNode; tone?: string; hint?: string; icon?: LucideIcon; accent?: keyof typeof ACCENT }) {
   return (
-    <div className="card relative min-w-0 overflow-hidden max-sm:p-4">
+    <div className="stat-tile card card-hover relative min-w-0 overflow-hidden max-sm:p-4">
       {Icon ? (
         <span className={`absolute end-4 top-4 hidden h-9 w-9 sm:flex items-center justify-center rounded-xl ring-1 sm:end-5 sm:top-5 ${ACCENT[accent]}`} aria-hidden="true"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
       ) : (

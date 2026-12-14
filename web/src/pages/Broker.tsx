@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { ArrowDownUp, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
+import { ArrowDownUp, Compass, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
@@ -54,6 +54,7 @@ import { call, db, errorText } from "../lib/firebase";
 import { normalizePhone, toHalalas, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
+import { useZoneOverrides, Zones } from "./BrokerZones";
 
 const TABS = [
   { key: "listings", label: "العروض", icon: Megaphone },
@@ -62,6 +63,7 @@ const TABS = [
   { key: "ads", label: "الإعلانات", icon: Share2 },
   { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
   { key: "areas", label: "المناطق الأكثر مبيعاً", icon: MapPin },
+  { key: "zones", label: "الأحياء والجهات", icon: Compass },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -82,8 +84,8 @@ export function Broker() {
         {TABS.map(({ key, label, icon: Icon }) => {
           const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => isOpenLead(l.status)).length : key === "viewings" ? viewings.filter((v) => v.status === "scheduled" && new Date(v.at + 3 * 3_600_000).toISOString().slice(0, 10) >= today).length : null;
           return (
-            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "bg-brand-600 text-white shadow-sm shadow-brand-600/30" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
-              <Icon className="h-4 w-4" /> {label}
+            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
+              <Icon className={`h-4 w-4 ${tab === key ? "text-[#E9C873]" : ""}`} /> {label}
               {n !== null && n > 0 && <span className={`num rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>}
             </button>
           );
@@ -95,6 +97,7 @@ export function Broker() {
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} />}
+      {tab === "zones" && <Zones listings={listings} leads={leads} />}
     </div>
   );
 }
@@ -196,6 +199,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
 type ListingSort = "new" | "oldest" | "priceHigh" | "priceLow";
 
 function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, onAd, onLeads, onFollow, onCompare }: { onCompare: (l: Listing) => void; autoUnit?: string; onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
+  const ov = useZoneOverrides();
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
   const [closing, setClosing] = useState<WithId<Listing> | null>(null);
@@ -228,7 +232,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   const setView = (v: "cards" | "list") => { setViewState(v); try { localStorage.setItem("homen.listingView", v); } catch { /* private mode */ } };
   const shownPrice = (l: Listing) => (l.status === "closed" ? l.closedPrice ?? l.price : l.price);
   const rows = listings
-    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!city || l.city === city) && (!zone || zoneOf(l) === zone) && (!grade || l.grade === grade) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
+    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!city || l.city === city) && (!zone || zoneOf(l, ov) === zone) && (!grade || l.grade === grade) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
     .sort((a, b) => (sort === "priceHigh" ? shownPrice(b) - shownPrice(a) : sort === "priceLow" ? shownPrice(a) - shownPrice(b) : sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
@@ -295,7 +299,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
           <div className="chips items-center" role="group" aria-label="الجهة" data-zone-filter>
             <span className="text-xs font-semibold text-slate-500">الجهة</span>
             {["", ...ZONES].map((z) => {
-              const n = z ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && zoneOf(l) === z).length : 0;
+              const n = z ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && zoneOf(l, ov) === z).length : 0;
               if (z && !n && zone !== z) return null;
               return <button key={z || "all"} data-zone={z || "all"} aria-pressed={zone === z} onClick={() => setZone(z)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${zone === z ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{z || "الكل"}{z && <span className="num ms-1 opacity-60">{n}</span>}</button>;
             })}
@@ -325,7 +329,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                 const Icon = CATEGORY_ICON[l.category] ?? Building;
                 const n = daysOnMarket(l, now);
                 const stale = isStale(l, now, staleDays);
-                const matches = leads.filter((x) => matchesLead(l, x)).length;
+                const matches = leads.filter((x) => matchesLead(l, x, ov)).length;
                 return (
                   <tr key={l.id} className="border-t border-slate-100 align-middle hover:bg-slate-50/70" data-listing-row>
                     <td className="td">
@@ -422,7 +426,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                   {l.baths ? <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1"><Bath className="h-3.5 w-3.5 text-slate-400" /><span className="num">{l.baths}</span> دورات مياه</span> : null}
                 </div>
               )}
-              {(() => { const n = leads.filter((x) => matchesLead(l, x)).length; return n > 0 && (
+              {(() => { const n = leads.filter((x) => matchesLead(l, x, ov)).length; return n > 0 && (
                 <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>
                   <Users className="h-3.5 w-3.5" /> <span className="num">{n}</span> {n === 1 ? "عميل يناسبه هذا العرض" : "عملاء يناسبهم هذا العرض"}
                 </button>
@@ -442,8 +446,8 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
         </div>
         )
       )}
-      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
-      {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
+      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x, ov))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
+      {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x, ov))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} onContract={(l) => { setClosing(null); setContracting(l); }} />}
       {contracting && <ToContract listing={contracting} leads={leads} onClose={() => setContracting(null)} />}
       {reducing && <ReducePrice market={market.get(reducing.id) ?? null} listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
@@ -455,7 +459,8 @@ const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "ال
 
 /** Zone and class chips on a listing. */
 function PlaceTags({ l }: { l: Listing }) {
-  const z = zoneOf(l);
+  const ov = useZoneOverrides();
+  const z = zoneOf(l, ov);
   if (!z && !l.grade) return null;
   return (
     <span className="inline-flex gap-1" data-place-tags>
@@ -634,6 +639,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
 }
 
 function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void; onSaved?: (id: string, l: Listing) => void }) {
+  const ov = useZoneOverrides();
   const { cid, user, profile, company } = useSession();
   const [f, setF] = useState(() =>
     listing
@@ -692,7 +698,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
     if (data.commissionPct === undefined) delete data.commissionPct;
     if (f.unitId) data.unitId = f.unitId;
-    const z = f.zone || zoneOfDistrict(f.city, f.district);
+    const z = f.zone || zoneOfDistrict(f.city, f.district, ov);
     if (z) data.zone = z; else if (listing?.zone) data.zone = deleteField();
     if (f.grade) data.grade = f.grade; else if (listing?.grade) data.grade = deleteField();
     if (photo) data.thumb = photo.thumb;
@@ -782,7 +788,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         <div className="grid grid-cols-2 gap-3 sm:contents">
         <Field label="الجهة في المدينة">
           <select className="input" value={f.zone} onChange={set("zone")} data-form-zone>
-            <option value="">{zoneOfDistrict(f.city, f.district) ? `تلقائي من الحي: ${zoneOfDistrict(f.city, f.district)}` : "غير محددة"}</option>
+            <option value="">{zoneOfDistrict(f.city, f.district, ov) ? `تلقائي من الحي: ${zoneOfDistrict(f.city, f.district, ov)}` : "غير محددة"}</option>
             {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
           </select>
         </Field>
@@ -934,6 +940,7 @@ const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 
 function Leads({ leads, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow"; onAll: () => void }) {
+  const ov = useZoneOverrides();
   const { cid, company } = useSession();
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
   const [show, setShow] = useState<"open" | "follow" | "closed">(initialShow);
@@ -955,8 +962,8 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const term = q.trim();
   const digits = term.replace(/\D/g, "").replace(/^0/, "").replace(/^966/, "");
   const found = (x: LeadDoc) => x.name.includes(term) || (digits.length >= 3 && x.phone.includes(digits)) || (x.notes ?? "").includes(term);
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : stage ? leads.filter((x) => x.status === stage) : leads.filter((x) => inTab(x, show));
-  const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x))).length : 0;
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x, ov)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x, ov))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : stage ? leads.filter((x) => x.status === stage) : leads.filter((x) => inTab(x, show));
+  const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x, ov))).length : 0;
   const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
   async function sent(lead: WithId<LeadDoc>, listing: WithId<Listing>) {
@@ -1021,7 +1028,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
       ) : (
         <div className="space-y-3">
           {rows.map((lead) => {
-            const matches = (multi ? focusList : listings).filter((l) => matchesLead(l, lead));
+            const matches = (multi ? focusList : listings).filter((l) => matchesLead(l, lead, ov));
             const expanded = openId === lead.id || !!focus || ((!!added || multi) && openId !== `-${lead.id}`);
             return (
               <article key={lead.id} className={`card relative overflow-hidden ${!isOpenLead(lead.status) ? "opacity-80" : ""}`} data-lead>
@@ -1039,6 +1046,8 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                       <span className={`inline-flex items-center rounded-lg px-2 py-1 font-semibold ${lead.deal === "sale" ? "bg-brand-50 text-brand-800" : "bg-saudi-50 text-saudi-700"}`}>{dealLabel(lead.deal)}</span>
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600">{(() => { const I = CATEGORY_ICON[lead.categories[0]] ?? Building; return <I className="h-3.5 w-3.5 text-slate-400" />; })()}{lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"}</span>
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><MapPin className="h-3.5 w-3.5 text-slate-400" />{lead.districts.length ? lead.districts.join("، ") : "أي حي"} · {lead.city}</span>
+                      {!!lead.zones?.length && <span className="rounded-lg bg-amber-50 px-2 py-1 font-semibold text-amber-800" data-lead-zone-tag>{lead.zones.join(" أو ")} {lead.city}</span>}
+                      {lead.grade && <span className="rounded-lg bg-saudi-50 px-2 py-1 font-semibold text-saudi-700" data-lead-grade-tag>فئة {lead.grade}</span>}
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><Coins className="h-3.5 w-3.5 text-slate-400" /><span className="num">{budgetText(lead)}</span></span>
                     </div>
                     {lead.notes && <p className="mt-2 rounded-lg bg-sand-50 px-2.5 py-1.5 text-xs text-slate-500">{lead.notes}</p>}
@@ -1095,11 +1104,12 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   );
 }
 
-type LeadFormState = { name: string; phone: string; deal: ListingDeal; city: string; categories: string[]; districts: string; budgetMin: string; budgetMax: string; notes: string; status: LeadStatus };
+type LeadFormState = { name: string; phone: string; deal: ListingDeal; city: string; categories: string[]; districts: string; zones: string[]; grade: string; budgetMin: string; budgetMax: string; notes: string; status: LeadStatus };
 
 function leadToForm(l: ParsedLead, text: string): Partial<LeadFormState> {
   return {
     deal: l.deal, categories: l.categories, districts: l.districts.join("، "), ...(l.city ? { city: l.city } : {}),
+    zones: l.zones ?? [], grade: l.grade ?? "",
     ...(l.name ? { name: l.name } : {}), ...(l.phone ? { phone: l.phone } : {}),
     budgetMin: l.budgetMin ? String(l.budgetMin / 100) : "", budgetMax: l.budgetMax ? String(l.budgetMax / 100) : "",
     notes: text.trim().replace(/\s+/g, " ").slice(0, 300),
@@ -1113,7 +1123,7 @@ function LeadTextImport({ leads, onClose, onUse, onAdded }: { leads: Lead[]; onC
   const many = useMemo(() => findRequests(text), [text]);
   const l = useMemo(() => parseLeadText(text), [text]);
   const chips: [string, string | undefined][] = [
-    ["يبحث عن", dealLabel(l.deal)], ["النوع", l.categories.join(" أو ") || undefined], ["الأحياء", l.districts.join("، ") || undefined],
+    ["يبحث عن", dealLabel(l.deal)], ["النوع", l.categories.join(" أو ") || undefined], ["الأحياء", l.districts.join("، ") || undefined], ["الجهة", l.zones?.join(" أو ") || undefined], ["الفئة", l.grade ? `فئة ${l.grade}` : undefined],
     ["المدينة", l.city], ["الميزانية", budgetLabel(l) || undefined], ["الجوال", l.phone],
   ];
   const useful = l.categories.length || l.districts.length || l.budgetMax;
@@ -1166,7 +1176,7 @@ function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]
         const ref = doc(collection(db, "companies", cid!, "leads"));
         ids.push(ref.id);
         b.set(ref, {
-          name: l.name || "عميل من واتساب", phone: r.phone, deal: l.deal, city: l.city, categories: l.categories, districts: l.districts,
+          name: l.name || "عميل من واتساب", phone: r.phone, deal: l.deal, city: l.city, categories: l.categories, districts: l.districts, ...(l.zones?.length ? { zones: l.zones } : {}), ...(l.grade ? { grade: l.grade } : {}),
           budgetMin: l.budgetMin, budgetMax: l.budgetMax, notes: r.text.replace(/\s+/g, " ").slice(0, 300), status: "new", createdAt: now, createdBy: user!.uid,
         });
       }
@@ -1218,6 +1228,7 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
   const [f, setF] = useState(() => ({
     name: lead?.name ?? "", phone: phoneText(lead?.phone), deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
     categories: lead?.categories ?? ([] as string[]), districts: lead?.districts.join("، ") ?? "",
+    zones: lead?.zones ?? ([] as string[]), grade: lead?.grade ?? "",
     budgetMin: lead?.budgetMin ? String(lead.budgetMin / 100) : "", budgetMax: lead?.budgetMax ? String(lead.budgetMax / 100) : "",
     notes: lead?.notes ?? "", status: lead?.status ?? ("new" as LeadStatus),
     ...(lead ? {} : prefill),
@@ -1232,7 +1243,7 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
     const budgetMin = f.budgetMin.trim() ? toHalalas(f.budgetMin) : 0;
     const budgetMax = f.budgetMax.trim() ? toHalalas(f.budgetMax) : 0;
     if (budgetMin < 0 || budgetMax < 0 || (budgetMax && budgetMin > budgetMax)) return setErr("الميزانية غير صحيحة");
-    const data = { name: f.name.trim(), phone, deal: f.deal, city: f.city.trim(), categories: f.categories, districts: parseDistricts(f.districts), budgetMin, budgetMax, notes: f.notes.trim(), status: f.status };
+    const data = { name: f.name.trim(), phone, deal: f.deal, city: f.city.trim(), categories: f.categories, districts: parseDistricts(f.districts), zones: f.zones, grade: f.grade, budgetMin, budgetMax, notes: f.notes.trim(), status: f.status };
     setBusy(true);
     setErr(null);
     try {
@@ -1263,6 +1274,18 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
         </div>
         <div className="sm:col-span-2">
           <Field label="الأحياء المطلوبة" hint="افصل بينها بفاصلة. فارغ = أي حي في المدينة"><input className="input" value={f.districts} onChange={(e) => setF({ ...f, districts: e.target.value })} placeholder="النرجس، الملقا" /></Field>
+        </div>
+        <div>
+          <span className="label">الجهة <span className="font-normal text-slate-400">(بدون = أي جهة)</span></span>
+          <div className="flex flex-wrap gap-1.5" data-lead-zones>
+            {ZONES.map((z) => <button type="button" key={z} data-zone={z} aria-pressed={f.zones.includes(z)} onClick={() => setF({ ...f, zones: f.zones.includes(z) ? f.zones.filter((x) => x !== z) : [...f.zones, z] })} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.zones.includes(z) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{z}</button>)}
+          </div>
+        </div>
+        <div>
+          <span className="label">الفئة</span>
+          <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold" data-lead-grade>
+            {["", ...GRADES].map((g) => <button type="button" key={g || "any"} data-grade={g || "any"} onClick={() => setF({ ...f, grade: g })} className={`flex-1 rounded-lg py-1.5 ${f.grade === g ? "bg-white text-ink-900 shadow-sm" : "text-slate-500"}`}>{g || "أي فئة"}</button>)}
+          </div>
         </div>
         <Field label={f.deal === "sale" ? "الميزانية من (ريال)" : "الإيجار السنوي من (ريال)"}><input className="input num" inputMode="decimal" value={f.budgetMin} onChange={(e) => setF({ ...f, budgetMin: e.target.value })} /></Field>
         <Field label="إلى (ريال)" hint="نقترح ما يزيد عليها حتى 10% للتفاوض"><input className="input num" inputMode="decimal" value={f.budgetMax} onChange={(e) => setF({ ...f, budgetMax: e.target.value })} /></Field>
@@ -1393,6 +1416,7 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { 
 
 /** A square 1080×1080 ad card drawn in the browser (optionally over a photo from the device; nothing is uploaded). */
 function AdImage({ listing, listingId, company, onImage, onDownload }: { listing: Listing; listingId: string; company: string; onImage: (b: Blob | null) => void; onDownload: () => void }) {
+  const ov = useZoneOverrides();
   const { cid } = useSession();
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -1455,7 +1479,7 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
       ctx.fillStyle = "#fff"; ctx.font = font(700, 84);
       ctx.fillText(`${listing.category} في ${listing.district}`, W - P, y, W - 2 * P);
       y += 66; ctx.font = font(500, 40); ctx.fillStyle = "#9FE5E1";
-      ctx.fillText(listing.city, W - P, y);
+      { const z = zoneOf(listing, ov); ctx.fillText([z ? `${z} ${listing.city}` : listing.city, listing.grade && `فئة ${listing.grade}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P); }
       y += 110; ctx.font = font(700, 92); ctx.fillStyle = "#fff";
       ctx.fillText(`${riyalText(listing.price)} ريال${listing.deal === "rent" ? " / سنوياً" : ""}`, W - P, y, W - 2 * P);
       if (isReduced(listing)) {

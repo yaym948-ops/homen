@@ -1,6 +1,6 @@
 import { LogOut, Menu, X } from "lucide-react";
 import { useState, Fragment } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { ROLE_LABEL, isReadOnly } from "../lib/format";
 import { setReadOnlyHint } from "../lib/firebase";
 import { SubscriptionBanner } from "../pages/Subscription";
@@ -13,6 +13,7 @@ export { ADMIN_NAV, type NavItem };
 export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode }) {
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
+  const { pathname } = useLocation();
   const SIDE = "sidebar text-white";
   const nav = (
     <nav className="flex flex-col gap-0.5">
@@ -95,7 +96,7 @@ export function Shell({ items, who, sub, badge, banner }: { items: NavItem[]; wh
         </div>
       )}
       <main className="app-main min-w-0 flex-1 px-4 py-6 sm:px-10 sm:py-10">
-        <div className="mx-auto max-w-6xl">{banner}<Outlet /></div>
+        <div className="mx-auto max-w-6xl">{banner}<div key={pathname} className="page-enter"><Outlet /></div></div>
       </main>
     </div>
   );

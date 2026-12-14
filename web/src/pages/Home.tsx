@@ -48,6 +48,13 @@ const FAQ = [
 
 export function Home() {
   const [contact, setContact] = useState<Contact>({});
+  useEffect(() => {
+    const els = document.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
   useEffect(() => { getDoc(doc(db, "platform", "public")).then((s) => s.exists() && setContact(s.data() as Contact)).catch(() => undefined); }, []);
   const wa = contact.phone ? `https://wa.me/${contact.phone.replace(/\D/g, "")}?text=${encodeURIComponent("السلام عليكم، أرغب في عرض لنظام homeN")}` : "";
   const demoHref = wa || (contact.email ? `mailto:${contact.email}?subject=${encodeURIComponent("طلب عرض homeN")}` : "#contact");
@@ -113,7 +120,9 @@ export function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-8" data-home-steps>
+      <CityStrip />
+
+      <section className="reveal mx-auto max-w-6xl px-4 py-20 sm:px-8" data-reveal data-home-steps>
         <div className="text-center">
           <span className="eyebrow">كيف يعمل</span>
           <h2 className="mt-2 text-3xl font-bold">ثلاث خطوات وتبدأ المتابعة</h2>
@@ -137,7 +146,7 @@ export function Home() {
       <AdSortDemo />
       <SaduRule />
 
-      <section className="bg-sand-50" data-home-wa>
+      <section className="reveal bg-sand-50" data-reveal data-home-wa>
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-8 lg:grid-cols-2">
           <div>
             <span className="eyebrow">الواتساب يعمل عنك</span>
@@ -161,7 +170,7 @@ export function Home() {
         </div>
       </section>
 
-      <section id="pm" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-8">
+      <section id="pm" className="reveal mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-8" data-reveal>
         <span className="eyebrow">لشركات إدارة الأملاك</span>
         <h2 className="mt-2 text-3xl font-bold">من العقد إلى كشف المالك، في مكان واحد</h2>
         <p className="mt-3 max-w-2xl text-slate-500">أنشئ العقد فيُولد جدول دفعاته، ويتولى homeN التذكير والمتابعة، وتبقى أنت على اطلاع من لوحة واحدة.</p>
@@ -197,7 +206,7 @@ export function Home() {
         </div>
       </section>
 
-      <section id="faq" className="mx-auto max-w-3xl scroll-mt-20 px-4 py-20 sm:px-8" data-home-faq>
+      <section id="faq" className="reveal mx-auto max-w-3xl scroll-mt-20 px-4 py-20 sm:px-8" data-reveal data-home-faq>
         <div className="text-center">
           <span className="eyebrow">أسئلة شائعة</span>
           <h2 className="mt-2 text-3xl font-bold">قبل أن تبدأ</h2>
@@ -249,6 +258,17 @@ function SaduRule() {
   return <div className="mx-auto max-w-6xl px-4 sm:px-8" aria-hidden="true"><div className="sadu h-2 opacity-80" /></div>;
 }
 
+/** An endless strip of the cities homeN works in, separated by small gold diamonds. */
+function CityStrip() {
+  const cities = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الأحساء", "الطائف", "بريدة", "تبوك", "أبها", "حائل", "جازان", "نجران", "ينبع", "الجبيل"];
+  const row = (k: string) => <div key={k} className="flex shrink-0 items-center gap-8 pe-8">{cities.map((c) => <span key={c} className="flex items-center gap-8 whitespace-nowrap text-sm font-semibold text-slate-400"><span>{c}</span><span className="h-1.5 w-1.5 rotate-45 bg-[#C9A227]/70" aria-hidden="true" /></span>)}</div>;
+  return (
+    <div className="border-b border-slate-200/70 py-5" aria-label="مدن المملكة" data-city-strip>
+      <div className="marquee overflow-hidden" dir="ltr"><div className="flex w-max">{row("a")}{row("b")}</div></div>
+    </div>
+  );
+}
+
 /** Behind the hero: soft teal and gold light, the Najdi weave, and a slowly turning eight-point star. */
 function HeroArt() {
   const star = "M50 0 61 25 86 14 75 39 100 50 75 61 86 86 61 75 50 100 39 75 14 86 25 61 0 50 25 39 14 14 39 25Z";
@@ -283,7 +303,7 @@ function AdSortDemo() {
     ["المساحة", p.areaSqm ? `${p.areaSqm} م²` : undefined, "bg-slate-100 text-slate-700 ring-1 ring-slate-200"],
   ];
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[1fr_1.15fr]" data-home-demo>
+    <section className="reveal mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[1fr_1.15fr]" data-reveal data-home-demo>
       <div>
         <span className="eyebrow">للوسيط العقاري · جرّبها الآن</span>
         <h2 className="mt-3 text-3xl font-bold leading-[1.35]">الصق نص العرض،<br />ويُفرز وحده</h2>
