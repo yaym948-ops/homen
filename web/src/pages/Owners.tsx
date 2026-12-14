@@ -41,6 +41,7 @@ export function Owners() {
   const [params, setParams] = useSearchParams();
   const [edit, setEditState] = useState<WithId<OwnerAccount> | "new" | null>(params.get("new") === "1" ? "new" : null);
   const setEdit = (v: WithId<OwnerAccount> | "new" | null) => { setEditState(v); if (!v && params.has("new")) setParams({}, { replace: true }); };
+  useEffect(() => { if (params.get("new") === "1") setEditState("new"); }, [params]);
   const unassigned = properties.filter((p) => !p.ownerId || !owners.some((o) => o.id === p.ownerId));
   const { rows: units } = useCompanyCollection<Unit>("units");
   const { rows: allExpenses } = useCompanyCollection<Expense>("expenses");

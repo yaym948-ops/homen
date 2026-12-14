@@ -1,5 +1,5 @@
 import { doc, updateDoc, where } from "firebase/firestore";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Badge, Empty, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
 import { BedDouble, Building2, CalendarDays, DoorOpen, Home, KeyRound, MapPin, Percent, Phone, Ruler, Search, User } from "lucide-react";
 import { RemindButton } from "../components/RemindButton";
@@ -79,12 +79,15 @@ export function Units() {
   // ?new=1 (from «ابدأ هنا») opens the new-property form straight away.
   const [params] = useSearchParams();
   const [propOpen, setPropOpen] = useState(params.get("new") === "1");
+  useEffect(() => { if (params.get("new") === "1") setPropOpen(true); }, [params]);
   const [unitFor, setUnitFor] = useState<string | null>(null);
   // This month's installments due so far, for each property's collection ring.
   const today = todayRiyadh();
   const { rows: monthDue } = useCompanyCollection<Installment>("installments", [where("dueDate", ">=", today.slice(0, 8) + "01"), where("dueDate", "<=", today)], [today]);
 
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(params.get("q") || "");
+  const qParam = params.get("q");
+  useEffect(() => { if (qParam !== null) setQ(qParam); }, [qParam]);
   const { rows: activeContracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
   const contractOf = (unitId: string) => activeContracts.filter((c) => c.unitId === unitId).sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
   const [detail, setDetail] = useState<WithId<Unit> | null>(null);

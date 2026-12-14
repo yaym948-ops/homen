@@ -45,6 +45,7 @@ export function Contracts() {
   const [params, setParams] = useSearchParams();
   const [open, setOpenState] = useState(params.get("new") === "1");
   const setOpen = (v: boolean) => { setOpenState(v); if (!v && (params.has("new") || params.has("renew"))) setParams({}, { replace: true }); };
+  useEffect(() => { if (params.get("new") === "1") setOpenState(true); }, [params]);
   const [q, setQ] = useState("");
   const [show, setShow] = useState<"active" | "soon" | "done" | "all">("active");
   // Renewal answers (the WhatsApp question): ?renewal=yes|no|pending from the dashboard alert.

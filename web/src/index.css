@@ -242,3 +242,18 @@
 .pin-drop { animation: pin-drop 4s cubic-bezier(.2,.8,.2,1) infinite; }
 @keyframes pin-drop { 0% { translate: 0 -30px; opacity: 0; } 18%, 85% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fan-card, .dash-flow, .clock-hand, .broadcast, .draw-line, .pin-drop { animation: none; } .draw-line { stroke-dasharray: none; } }
+
+/* ───────── Quick search, mobile tab bar, quick-add sheet ───────── */
+.palette-in { animation: palette-in .22s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes palette-in { from { opacity: 0; transform: translateY(-8px) scale(.985); } }
+.kbd { @apply inline-flex min-w-[1.25rem] items-center justify-center rounded border border-slate-200 bg-slate-50 px-1 font-sans text-[10px] font-semibold text-slate-500; }
+.dark .kbd { border-color: rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: rgba(255,255,255,.6); }
+.sheet-in { animation: sheet-in .28s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes sheet-in { from { transform: translateY(100%); } }
+.fade-in { animation: fade-in .2s ease both; }
+@keyframes fade-in { from { opacity: 0; } }
+.tabbar { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+@media (max-width: 1023.98px) { .app-main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); } }
+@media (prefers-reduced-motion: reduce) { .palette-in, .sheet-in, .fade-in { animation: none; } }
+.inbox-list:empty { display: none; }
+.inbox-list:not(:empty) + .inbox-empty { display: none; }
