@@ -157,6 +157,8 @@ service cloud.firestore {
                   && request.resource.data.commissionPct >= 0 && request.resource.data.commissionPct <= 10))
           && (!('previousPrice' in request.resource.data) || request.resource.data.previousPrice is int)
           && (!('repricedAt' in request.resource.data) || request.resource.data.repricedAt is int)
+          && (!('zone' in request.resource.data) || request.resource.data.zone in ['شمال', 'جنوب', 'شرق', 'غرب', 'وسط'])
+          && (!('grade' in request.resource.data) || request.resource.data.grade in ['أ', 'ب', 'ج'])
           && (!('thumb' in request.resource.data)
               || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 90000
                   && request.resource.data.thumb.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));

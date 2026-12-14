@@ -3,12 +3,17 @@
  * Pure and rule based: no AI, works offline. Anything it misses the broker fills in the form.
  */
 import { LISTING_CATEGORIES, SAUDI_CITIES, type ListingDeal } from "./broker";
+import { gradeFromText, zoneFromText, zoneOfDistrict, type Grade, type Zone } from "./zones";
 
 export interface ParsedAd {
   deal?: ListingDeal;
   category?: string;
   city?: string;
   district?: string;
+  /** Part of the city: from the text ("شرق الرياض") or the district. */
+  zone?: Zone;
+  /** Class: "فئة أ", "درجة أولى". */
+  grade?: Grade;
   /** Halalas. */
   price?: number;
   areaSqm?: number;
@@ -21,7 +26,7 @@ export interface ParsedAd {
 
 /** Field keys found, in form order (for the "we found…" summary). */
 export const PARSED_LABELS: Record<keyof ParsedAd, string> = {
-  deal: "نوع الصفقة", category: "نوع العقار", city: "المدينة", district: "الحي", price: "السعر", areaSqm: "المساحة",
+  deal: "نوع الصفقة", category: "نوع العقار", city: "المدينة", district: "الحي", zone: "الجهة", grade: "الفئة", price: "السعر", areaSqm: "المساحة",
   rooms: "الغرف", baths: "دورات المياه", contactPhone: "الجوال", adLicense: "رقم الترخيص", features: "المميزات",
 };
 
@@ -74,6 +79,12 @@ export function parseAdText(input: string): ParsedAd {
     d = words.slice(0, cityAt > 0 ? Math.min(cityAt, 3) : 3).join(" ").replace(/[^\p{L}\s]/gu, "").trim();
     if (d.length >= 2) out.district = d;
   }
+
+  // Zone and class.
+  const zone = zoneFromText(text, SAUDI_CITIES) ?? zoneOfDistrict(out.city, out.district);
+  if (zone) out.zone = zone;
+  const grade = gradeFromText(text);
+  if (grade) out.grade = grade;
 
   // Phone: Saudi mobile, any spacing.
   const pm = text.match(/(?:\+?966|00966|(?<!\d)0)\s?5(?:[\s-]?\d){8}(?!\d)/);

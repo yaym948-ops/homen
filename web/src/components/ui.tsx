@@ -25,7 +25,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
       <span className="sadu pointer-events-none absolute -bottom-[4.5px] start-0 w-20 sm:w-28" aria-hidden="true" />
       <div className="flex min-w-0 items-center gap-3.5">
         {Icon && (
-          <span className="page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(15,154,150,0.7)] sm:h-12 sm:w-12" aria-hidden="true">
+          <span className="page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-[#0B5654] text-white shadow-[0_10px_22px_-10px_rgba(11,86,84,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] ring-1 ring-[#E9C873]/40 sm:h-12 sm:w-12" aria-hidden="true">
             <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" strokeWidth={1.9} />
           </span>
         )}

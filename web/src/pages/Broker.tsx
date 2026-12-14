@@ -9,6 +9,7 @@ import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePic
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
 import { listingKey } from "../../../functions/src/core/brokerimport";
+import { GRADES, ZONES, zoneOf, zoneOfDistrict } from "../../../functions/src/core/zones";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
   COMMISSION_DEFAULTS,
@@ -216,13 +217,18 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   const staleCount = listings.filter((l) => isStale(l, now, staleDays)).length;
   const [q, setQ] = useState("");
   const [deal, setDeal] = useState<"all" | ListingDeal>("all");
+  const [city, setCity] = useState("");
+  const [zone, setZone] = useState("");
+  const [grade, setGrade] = useState("");
   const term = q.trim();
+  const cities = useMemo(() => [...new Set(listings.map((l) => l.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar")), [listings]);
+  const filtered = !!(city || zone || grade);
   const [sort, setSort] = useState<ListingSort>("new");
   const [view, setViewState] = useState<"cards" | "list">(() => { try { return localStorage.getItem("homen.listingView") === "list" ? "list" : "cards"; } catch { return "cards"; } });
   const setView = (v: "cards" | "list") => { setViewState(v); try { localStorage.setItem("homen.listingView", v); } catch { /* private mode */ } };
   const shownPrice = (l: Listing) => (l.status === "closed" ? l.closedPrice ?? l.price : l.price);
   const rows = listings
-    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
+    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!city || l.city === city) && (!zone || zoneOf(l) === zone) && (!grade || l.grade === grade) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
     .sort((a, b) => (sort === "priceHigh" ? shownPrice(b) - shownPrice(a) : sort === "priceLow" ? shownPrice(a) - shownPrice(b) : sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
@@ -275,8 +281,38 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
           </div>
         </div>
       )}
-      {!loading && rows.length === 0 && (term || deal !== "all") ? (
-        <Empty>{term ? `لا عرض يطابق «${term}» هنا.` : `لا عروض ${deal === "sale" ? "بيع" : "إيجار"} هنا.`}</Empty>
+      {listings.length > 0 && (
+        <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-white/70 p-2.5 ring-1 ring-slate-200/70" data-sort-filters>
+          {cities.length > 1 && (
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+              <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+              <select className="input w-auto py-1.5 text-sm" value={city} onChange={(e) => setCity(e.target.value)} aria-label="المدينة" data-city-filter>
+                <option value="">كل المدن</option>
+                {cities.map((c) => <option key={c} value={c}>{c} ({listings.filter((l) => inTab(l, show) && l.city === c).length})</option>)}
+              </select>
+            </label>
+          )}
+          <div className="chips items-center" role="group" aria-label="الجهة" data-zone-filter>
+            <span className="text-xs font-semibold text-slate-500">الجهة</span>
+            {["", ...ZONES].map((z) => {
+              const n = z ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && zoneOf(l) === z).length : 0;
+              if (z && !n && zone !== z) return null;
+              return <button key={z || "all"} data-zone={z || "all"} aria-pressed={zone === z} onClick={() => setZone(z)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${zone === z ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{z || "الكل"}{z && <span className="num ms-1 opacity-60">{n}</span>}</button>;
+            })}
+          </div>
+          <div className="chips items-center" role="group" aria-label="الفئة" data-grade-filter>
+            <span className="text-xs font-semibold text-slate-500">الفئة</span>
+            {["", ...GRADES].map((g) => {
+              const n = g ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && l.grade === g).length : 0;
+              if (g && !n && grade !== g) return null;
+              return <button key={g || "all"} data-grade={g || "all"} aria-pressed={grade === g} onClick={() => setGrade(g)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${grade === g ? "bg-saudi-500 text-white ring-saudi-500" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{g ? `فئة ${g}` : "الكل"}{g && <span className="num ms-1 opacity-60">{n}</span>}</button>;
+            })}
+          </div>
+          {filtered && <button className="ms-auto text-xs font-semibold text-brand-700 hover:underline" onClick={() => { setCity(""); setZone(""); setGrade(""); }} data-clear-filters>مسح الفرز</button>}
+        </div>
+      )}
+      {!loading && rows.length === 0 && (term || deal !== "all" || filtered) ? (
+        <Empty>{term ? `لا عرض يطابق «${term}» هنا.` : filtered ? "لا عروض بهذا الفرز هنا." : `لا عروض ${deal === "sale" ? "بيع" : "إيجار"} هنا.`}</Empty>
       ) : !loading && rows.length === 0 ? (
         <Empty>{show === "stale" ? `لا عروض قديمة. كل عروض البيع أحدث من ${staleDays.sale} يوماً وعروض الإيجار أحدث من ${staleDays.rent} يوماً.` : show === "active" ? "لا عروض بعد. أضف عرضك الأول لتجهّز إعلانه بضغطة." : "لا صفقات مغلقة بعد. عند البيع أو التأجير اضغط «تمت الصفقة» ليدخل العرض في تحليل المناطق."}</Empty>
       ) : (
@@ -299,6 +335,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                           <div className="flex flex-wrap items-center gap-1.5 font-bold">{l.category} في {l.district}
                             <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                             {l.status === "active" && isReduced(l) && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
+                            <PlaceTags l={l} />
                           </div>
                           <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
                           {l.status === "active" && market.get(l.id) && <div className="mt-1"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div>}
@@ -361,7 +398,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
               ); })()}
               <div className="flex flex-1 flex-col p-5">
               <h3 className="font-bold">{l.category} في {l.district}</h3>
-              <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}</p>
+              <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} /></p>
               <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <button className="mt-1 text-xs font-semibold text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button>)}
               {l.status === "active" && isReduced(l) && <div className="text-xs font-semibold text-red-700" data-reduced><TrendingDown className="inline h-3.5 w-3.5" /> سعر مخفّض، كان <span className="line-through"><Money h={l.previousPrice!} /></span></div>}
@@ -414,7 +451,19 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "" };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "" };
+
+/** Zone and class chips on a listing. */
+function PlaceTags({ l }: { l: Listing }) {
+  const z = zoneOf(l);
+  if (!z && !l.grade) return null;
+  return (
+    <span className="inline-flex gap-1" data-place-tags>
+      {z && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-zone-tag>{z} {l.city}</span>}
+      {l.grade && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700" data-grade-tag>فئة {l.grade}</span>}
+    </span>
+  );
+}
 
 type ListingFormState = typeof emptyForm;
 
@@ -422,7 +471,7 @@ type ListingFormState = typeof emptyForm;
 function parsedToForm(p: ParsedAd): Partial<ListingFormState> {
   const out: Partial<ListingFormState> = {};
   if (p.deal) out.deal = p.deal;
-  for (const k of ["category", "city", "district", "features", "contactPhone", "adLicense"] as const) if (p[k]) out[k] = p[k]!;
+  for (const k of ["category", "city", "district", "features", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k]) out[k] = p[k]!;
   if (p.price) out.price = String(p.price / 100);
   for (const k of ["areaSqm", "rooms", "baths"] as const) if (p[k]) out[k] = String(p[k]);
   return out;
@@ -536,7 +585,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
         for (const { r } of chosen.slice(i, i + 400)) {
           const p = r.p;
           const data: Record<string, unknown> = { deal: p.deal, category: p.category, city: p.city, district: p.district, price: p.price, status: "active", createdAt: now, createdBy: user!.uid, createdByName: profile?.name ?? "" };
-          for (const k of ["areaSqm", "rooms", "baths", "features", "contactPhone", "adLicense"] as const) if (p[k] != null) data[k] = p[k];
+          for (const k of ["areaSqm", "rooms", "baths", "features", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k] != null) data[k] = p[k];
           const ref = doc(collection(db, "companies", cid!, "listings"));
           b.set(ref, data);
           added.push([ref.id, data as unknown as Listing]);
@@ -568,7 +617,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
             <li key={i} className={`flex items-start gap-3 p-3 text-sm ${ready ? "" : "bg-slate-50"}`} data-bulk-row={ready ? "ready" : r.dup ? "dup" : "missing"}>
               <input type="checkbox" className="mt-1 h-4 w-4 accent-brand-600" disabled={!ready} checked={ready && !off.has(i)} onChange={(e) => { const n = new Set(off); e.target.checked ? n.delete(i) : n.add(i); setOff(n); }} aria-label="إضافة هذا الإعلان" />
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{[r.p.category, r.p.deal && dealLabel(r.p.deal), r.p.district && `في ${r.p.district}`, r.p.city].filter(Boolean).join(" ") || "إعلان"}{r.p.price ? <> · <Money h={r.p.price} /></> : null}</div>
+                <div className="font-semibold">{[r.p.category, r.p.deal && dealLabel(r.p.deal), r.p.district && `في ${r.p.district}`, r.p.city].filter(Boolean).join(" ") || "إعلان"}{(r.p.zone || r.p.grade) && <span className="ms-1.5 inline-flex gap-1 align-middle text-[11px]" data-bulk-tags>{r.p.zone && <span className="rounded-full bg-slate-100 px-1.5 text-slate-600">{r.p.zone}</span>}{r.p.grade && <span className="rounded-full bg-saudi-50 px-1.5 text-saudi-700">فئة {r.p.grade}</span>}</span>}{r.p.price ? <> · <Money h={r.p.price} /></> : null}</div>
                 <div className="mt-0.5 truncate text-xs text-slate-400">{r.text.replace(/\s+/g, " ").slice(0, 110)}</div>
                 {r.dup && <div className="mt-1 text-xs font-semibold text-slate-500">موجود مسبقاً</div>}
                 {!r.dup && r.missing.length > 0 && <div className="mt-1 text-xs font-semibold text-amber-700">ناقص: {r.missing.map((k) => REQ_LABEL[k]).join("، ")}</div>}
@@ -588,7 +637,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   const { cid, user, profile, company } = useSession();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "" }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "" }
       : { ...emptyForm, contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -643,6 +692,9 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
     if (data.commissionPct === undefined) delete data.commissionPct;
     if (f.unitId) data.unitId = f.unitId;
+    const z = f.zone || zoneOfDistrict(f.city, f.district);
+    if (z) data.zone = z; else if (listing?.zone) data.zone = deleteField();
+    if (f.grade) data.grade = f.grade; else if (listing?.grade) data.grade = deleteField();
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
     if (galleryReady) data.gallery = gallery.map((g) => g.id);
@@ -726,6 +778,21 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
           <input className="input" list="sa-cities" value={f.city} onChange={set("city")} required />
         </Field>
         <Field label="الحي"><input className="input" value={f.district} onChange={set("district")} placeholder="مثل: الملقا" required /></Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3 sm:contents">
+        <Field label="الجهة في المدينة">
+          <select className="input" value={f.zone} onChange={set("zone")} data-form-zone>
+            <option value="">{zoneOfDistrict(f.city, f.district) ? `تلقائي من الحي: ${zoneOfDistrict(f.city, f.district)}` : "غير محددة"}</option>
+            {ZONES.map((z) => <option key={z} value={z}>{z}</option>)}
+          </select>
+        </Field>
+        <Field label="الفئة">
+          <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold" role="group" aria-label="الفئة" data-form-grade>
+            {["", ...GRADES].map((g) => (
+              <button type="button" key={g || "none"} data-grade={g || "none"} onClick={() => setF({ ...f, grade: g })} className={`flex-1 rounded-lg py-1.5 ${f.grade === g ? "bg-white text-ink-900 shadow-sm" : "text-slate-500"}`}>{g || "—"}</button>
+            ))}
+          </div>
+        </Field>
         </div>
         <Field label={f.deal === "sale" ? "السعر (ريال)" : "الإيجار السنوي (ريال)"}><input className="input num" inputMode="decimal" value={f.price} onChange={set("price")} required /></Field>
         <div className="grid grid-cols-3 gap-3 sm:col-span-2">

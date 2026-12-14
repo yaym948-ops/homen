@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { Ring, ThemeToggle } from "../components/ui";
-import { Building } from "../components/Building";
+import { parseAdText, type ParsedAd } from "../../../functions/src/core/adparse";
 import { db } from "../lib/firebase";
 import { LegalLinks } from "./Legal";
 import { PeriodToggle, PlanCard, useCompanyPlans, useSubPricing } from "./Subscription";
@@ -69,24 +69,24 @@ export function Home() {
         </div>
       </header>
 
-      <section className="building-scene relative overflow-hidden text-white" data-home-hero>
-        <HeroNight />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 pb-44 pt-16 sm:px-8 sm:pb-56 sm:pt-24 lg:grid-cols-[1.1fr_1fr]">
+      <section className="hero-dusk relative overflow-hidden text-white" data-home-hero>
+        <HeroArt />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-24 pt-16 sm:px-8 sm:pb-32 sm:pt-24 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold ring-1 ring-white/25"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> منصة سعودية لإدارة الأملاك والإيجار القصير</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-semibold text-[#F1D78C] ring-1 ring-[#E9C873]/30"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> منصة سعودية لإدارة الأملاك والإيجار القصير</span>
             <h1 className="mt-5 text-4xl !text-white font-bold leading-[1.3] sm:text-5xl sm:leading-[1.25]">
-              أملاكك تُدار بهدوء،<br />والتحصيل يجري <span className="relative whitespace-nowrap text-amber-200">في وقته<span className="sadu absolute inset-x-0 -bottom-3 h-2" aria-hidden="true" /></span>.
+              أملاكك تُدار بهدوء،<br />والتحصيل يجري <span className="gold-text relative whitespace-nowrap">في وقته<span className="sadu-gold absolute inset-x-0 -bottom-3 h-[6px]" aria-hidden="true" /></span>.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-white/85">
+            <p className="mt-7 max-w-xl text-lg leading-8 text-white/75">
               homeN يتابع دفعات الإيجار عنك على الواتساب، ويعطيك ولمُلّاكك صورة واضحة عن كل ريال، ويشغّل تنظيف وحدات الإيجار القصير بعد خروج كل ضيف.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/login?signup=1" className="btn bg-amber-300 px-6 py-3 text-base text-[#3b2410] shadow-lg shadow-amber-500/30 hover:bg-amber-200" data-home-signup>ابدأ التجربة المجانية</Link>
-              <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="btn px-6 py-3 text-base text-white ring-1 ring-white/40 hover:bg-white/10"><MessageCircle className="h-5 w-5" /> اطلب عرضاً</a>
+              <Link to="/login?signup=1" className="btn-gold px-6 py-3 text-base" data-home-signup>ابدأ التجربة المجانية</Link>
+              <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="btn px-6 py-3 text-base text-white ring-1 ring-white/25 hover:bg-white/10"><MessageCircle className="h-5 w-5" /> اطلب عرضاً</a>
             </div>
-            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/85">
+            <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70">
               {[<><span className="num">{TRIAL_DAYS}</span> يوماً مجاناً</>, "بلا بطاقة", "عربي بالكامل", "بياناتك داخل المملكة"].map((t, i) => (
-                <li key={i} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-white" aria-hidden="true" />{t}</li>
+                <li key={i} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#E9C873]" aria-hidden="true" />{t}</li>
               ))}
             </ul>
           </div>
@@ -134,7 +134,7 @@ export function Home() {
       </section>
 
       <SaduRule />
-      <OccupancyDemo />
+      <AdSortDemo />
       <SaduRule />
 
       <section className="bg-sand-50" data-home-wa>
@@ -233,7 +233,7 @@ export function Home() {
       </section>
 
       <footer className="relative mt-6 border-t-0 bg-sand-50">
-        <div className="najdi-parapet absolute inset-x-0 -top-4 h-4 opacity-90" aria-hidden="true" />
+        <div className="sadu absolute inset-x-0 top-0 h-1.5 rounded-none opacity-80" aria-hidden="true" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-slate-400 sm:px-8">
           <Logo size="text-lg" />
           <LegalLinks />
@@ -249,61 +249,67 @@ function SaduRule() {
   return <div className="mx-auto max-w-6xl px-4 sm:px-8" aria-hidden="true"><div className="sadu h-2 opacity-80" /></div>;
 }
 
-/** Riyadh at night behind the hero: crescent, stars, and Najdi buildings whose windows light up. */
-function HeroNight() {
-  const towers = [
-    { x: "2%", w: 92, cols: 3, rows: 4 }, { x: "12%", w: 120, cols: 4, rows: 6 }, { x: "25%", w: 80, cols: 2, rows: 3 },
-    { x: "62%", w: 104, cols: 3, rows: 5 }, { x: "74%", w: 140, cols: 4, rows: 8 }, { x: "89%", w: 96, cols: 3, rows: 4 },
-  ];
-  let k = 0;
-  const lit = (i: number) => (i * 7 + 3) % 10 < 7;
+/** Behind the hero: soft teal and gold light, the Najdi weave, and a slowly turning eight-point star. */
+function HeroArt() {
+  const star = "M50 0 61 25 86 14 75 39 100 50 75 61 86 86 61 75 50 100 39 75 14 86 25 61 0 50 25 39 14 14 39 25Z";
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      {Array.from({ length: 40 }, (_, i) => <span key={i} className="sky-star" style={{ insetInlineStart: `${(i * 37) % 100}%`, top: `${(i * 53) % 55}%`, animationDelay: `${(i % 7) * 0.6}s`, opacity: 0.25 + ((i * 13) % 10) / 14 }} />)}
-      <svg className="absolute end-[6%] top-[8%] hidden h-14 w-14 sm:block text-amber-100 drop-shadow-[0_0_20px_rgba(255,230,170,.5)]" viewBox="0 0 24 24"><path fill="currentColor" d="M15.5 2.5a9.5 9.5 0 1 0 6 16.9A8 8 0 0 1 15.5 2.5Z" /></svg>
-      <div className="absolute inset-x-0 bottom-0 h-40 sm:h-52">
-        {towers.map((t, ti) => (
-          <div key={ti} className="absolute bottom-6 opacity-95 max-sm:[&:nth-child(n+4)]:hidden" style={{ insetInlineStart: t.x, width: t.w }}>
-            <div className="najdi-parapet h-3" />
-            <div className="facade px-2.5 pt-2" style={{ filter: "brightness(.72) saturate(.9)" }}>
-              <div className="grid gap-x-2 gap-y-2.5 pb-2" style={{ gridTemplateColumns: `repeat(${t.cols}, 1fr)` }}>
-                {Array.from({ length: t.cols * t.rows }, () => { const i = k++; return <span key={i} className={`mx-auto block h-5 w-[70%] rounded-[2px] ${lit(i) ? "win-lit win-mini" : "win-dark win-mini"}`} style={{ animationDelay: `${0.3 + (i % 17) * 0.18}s` }} />; })}
-              </div>
-            </div>
-          </div>
-        ))}
-        <svg className="absolute bottom-0 h-16 w-full text-[#c99a62]" viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0 50C150 20 260 40 380 34s230-30 360-12 260 30 460 0v58H0z" /><path fill="#a8773f" opacity=".7" d="M0 66c180-18 320-4 480-10s300-26 460-8 200 14 260 6v26H0z" /></svg>
-      </div>
+      <div className="najdi-light absolute inset-0 opacity-70" />
+      <svg className="star-spin absolute -end-24 -top-24 h-[420px] w-[420px] text-[#E9C873] opacity-[0.07] sm:-end-16 sm:-top-28 sm:h-[560px] sm:w-[560px]" viewBox="0 0 100 100"><path d={star} fill="none" stroke="currentColor" strokeWidth=".6" /><path d={star} fill="none" stroke="currentColor" strokeWidth=".4" transform="rotate(22.5 50 50) scale(.72) translate(19.5 19.5)" /><circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" strokeWidth=".5" /></svg>
+      <svg className="absolute -bottom-40 -start-32 h-[380px] w-[380px] text-brand-300 opacity-[0.06]" viewBox="0 0 100 100"><path d={star} fill="currentColor" /></svg>
+      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-l from-transparent via-[#E9C873]/40 to-transparent" />
     </div>
   );
 }
 
-/** Try it: click a window to rent or vacate a unit and watch the occupancy change. */
-function OccupancyDemo() {
-  const names = ["شقة 1", "شقة 2", "شقة 3", "شقة 4", "شقة 5", "شقة 6", "شقة 7", "شقة 8", "شقة 9", "محل 1", "محل 2", "محل 3"];
-  const start = [1, 1, 0, 1, 1, 1, 0, 1, 1, 1, 0, 1];
-  const [st, setSt] = useState(start);
-  const units = names.map((name, i) => ({ id: `d${i}`, name, propertyId: "demo", code: "", mode: "long" as const, status: st[i] ? ("rented" as const) : ("vacant" as const) }));
-  const occ = Math.round((st.filter(Boolean).length / st.length) * 100);
-  const tenants = ["سالم", "نورة", "", "فهد", "ريم", "خالد", "", "منيرة", "عبدالله", "مقهى الديرة", "", "صيدلية النخيل"];
+const SAMPLES = [
+  "للإيجار مكتب فئة أ شرق الرياض\nحي الروضة، مساحة 120 م2\nالسعر 90 ألف ريال سنوياً\nللتواصل 0551234567",
+  "فيلا للبيع في جدة حي أبحر الشمالية\n5 غرف و6 دورات مياه\nالمساحة 400 م\nبسعر 2.5 مليون",
+  "شقة للإيجار درجة أولى في الرياض حي النرجس\nغرفتين وحمامين\nالإيجار 45,000 ريال",
+];
+
+/** Paste an ad and watch it sort itself: deal, type, city, zone, district, class, price. */
+function AdSortDemo() {
+  const [text, setText] = useState(SAMPLES[0]);
+  const p: ParsedAd = parseAdText(text);
+  const chips: [string, string | undefined, string][] = [
+    ["الصفقة", p.deal && (p.deal === "sale" ? "للبيع" : "للإيجار"), "bg-ink-900 text-white"],
+    ["النوع", p.category, "bg-brand-50 text-brand-800 ring-1 ring-brand-200"],
+    ["المدينة", p.city, "bg-brand-50 text-brand-800 ring-1 ring-brand-200"],
+    ["الجهة", p.zone && `${p.zone}${p.city ? " " + p.city : ""}`, "bg-amber-50 text-amber-800 ring-1 ring-amber-200"],
+    ["الحي", p.district, "bg-slate-100 text-slate-700 ring-1 ring-slate-200"],
+    ["الفئة", p.grade && `فئة ${p.grade}`, "bg-saudi-50 text-saudi-700 ring-1 ring-saudi-200"],
+    ["السعر", p.price ? `${(p.price / 100).toLocaleString("en-US")} ريال` : undefined, "bg-slate-100 text-slate-700 ring-1 ring-slate-200"],
+    ["المساحة", p.areaSqm ? `${p.areaSqm} م²` : undefined, "bg-slate-100 text-slate-700 ring-1 ring-slate-200"],
+  ];
   return (
     <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-20 sm:px-8 lg:grid-cols-[1fr_1.15fr]" data-home-demo>
       <div>
-        <span className="eyebrow">جرّبها الآن</span>
-        <h2 className="mt-2 text-3xl font-bold">كل عقار مبنى، وكل وحدة نافذة</h2>
-        <p className="mt-3 max-w-xl leading-7 text-slate-500">النوافذ المضاءة وحدات مؤجرة، والمطفأة شاغرة تنتظر مستأجراً. هكذا ترى أملاكك في homeN كل ليلة. اضغط أي نافذة لتؤجرها أو تخليها.</p>
-        <div className="mt-8 flex items-center gap-5">
-          <div className="relative">
-            <Ring pct={occ} className="h-24 w-24" track="rgb(var(--slate-200))" color="#0F9A96" width={9} label={`${occ}%`} />
-            <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold" data-demo-occ>{occ}%</span>
-          </div>
-          <div className="text-sm text-slate-500">
-            <div><span className="num font-bold text-ink-900">{st.filter(Boolean).length}</span> مؤجرة · <span className="num font-bold text-amber-700">{st.filter((x) => !x).length}</span> شاغرة</div>
-            <div className="mt-1">والوحدات الشاغرة تُقترح عليك لتعرضها للإيجار مباشرة.</div>
+        <span className="eyebrow">للوسيط العقاري · جرّبها الآن</span>
+        <h2 className="mt-3 text-3xl font-bold leading-[1.35]">الصق نص العرض،<br />ويُفرز وحده</h2>
+        <p className="mt-3 max-w-xl leading-7 text-slate-500">من رسالة واتساب أو إعلان في حراج: يقرأ homeN نوع الصفقة والعقار والمدينة والجهة (شمال، شرق، غرب…) والفئة (أ، ب) والسعر، ثم تفرز عروضك بها بضغطة.</p>
+        <div className="mt-6 flex flex-wrap gap-2">
+          {SAMPLES.map((t, i) => (
+            <button key={i} onClick={() => setText(t)} className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ring-1 transition ${text === t ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`} data-demo-sample={i}>مثال {i + 1}</button>
+          ))}
+        </div>
+      </div>
+      <div className="relative">
+        <div className="absolute -inset-4 -z-10 rounded-[32px] bg-gradient-to-br from-brand-100/70 via-transparent to-amber-100/60 blur-2xl dark:opacity-30" aria-hidden="true" />
+        <div className="card p-0">
+          <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-3 text-xs font-semibold text-slate-500"><FileText className="h-4 w-4" aria-hidden="true" /> نص الإعلان</div>
+          <textarea className="block h-36 w-full resize-none bg-transparent px-5 py-4 text-sm leading-7 outline-none" value={text} onChange={(e) => setText(e.target.value)} aria-label="نص الإعلان" data-demo-text />
+          <div className="rounded-b-[20px] border-t border-dashed border-slate-200 bg-slate-50/70 px-5 py-4">
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-saudi-700"><Sparkles className="h-4 w-4" aria-hidden="true" /> فُرز تلقائياً</div>
+            <ul className="flex flex-wrap gap-2" data-demo-chips>
+              {chips.filter(([, v]) => v).map(([k, v, c]) => (
+                <li key={k} className={`chip-in rounded-xl px-3 py-1.5 text-sm font-semibold ${c}`} data-demo-chip={k}><span className="me-1 text-[11px] font-medium opacity-60">{k}</span>{v}</li>
+              ))}
+              {!chips.some(([, v]) => v) && <li className="text-sm text-slate-400">اكتب نص إعلان ليظهر الفرز هنا</li>}
+            </ul>
           </div>
         </div>
       </div>
-      <Building id="demo" name="عمارة الديرة" units={units} tenantOf={(id) => tenants[Number(id.slice(1))] || undefined} onPick={(u) => setSt((s) => s.map((v, i) => (`d${i}` === u.id ? (v ? 0 : 1) : v)))} />
     </section>
   );
 }
@@ -324,13 +330,13 @@ function HeroMock() {
         </div>
         <div className="mt-4 flex items-center gap-5">
           <div className="relative">
-            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.2)" color="#fff" width={9} label="86%" />
+            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#E9C873" width={9} label="86%" />
             <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold">86%</span>
           </div>
           <div className="grid flex-1 grid-cols-2 gap-3 text-sm">
             <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">المحصّل</div><div className="num mt-1 font-bold">184,500</div></div>
             <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">المتأخر</div><div className="num mt-1 font-bold">12,000</div></div>
-            <div className="col-span-2 rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">الإشغال</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/20"><div className="h-full w-[92%] rounded-full bg-white" /></div></div>
+            <div className="col-span-2 rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">الإشغال</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[92%] rounded-full bg-gradient-to-l from-[#F1D78C] to-brand-300" /></div></div>
           </div>
         </div>
         <ul className="mt-4 space-y-2">
@@ -342,7 +348,10 @@ function HeroMock() {
           ))}
         </ul>
       </div>
-      <div className="absolute -bottom-6 -left-3 w-56 rounded-2xl rounded-bl-md bg-[#fff] p-3 text-[13px] leading-6 text-[#111b21] shadow-2xl sm:-left-8">
+      <div className="float-slow absolute -top-6 -right-2 hidden items-center gap-2 rounded-2xl bg-white px-3 py-2 text-[12px] font-semibold text-ink-900 shadow-2xl sm:flex sm:-right-8" data-home-chip>
+        <span className="rounded-lg bg-ink-900 px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
+      </div>
+      <div className="float-slow absolute -bottom-6 -left-3 w-56 rounded-2xl rounded-bl-md bg-[#fff] p-3 text-[13px] leading-6 text-[#111b21] shadow-2xl sm:-left-8">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#008069]"><MessageCircle className="h-3.5 w-3.5" /> واتساب</div>
         تم استلام إيصالكم للدفعة 2، شكراً لكم.
         <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-[#667781]"><span className="num">9:41</span><CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" /></div>

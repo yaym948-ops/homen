@@ -4,16 +4,17 @@
 
 @layer base {
   body { @apply bg-sand-50 text-ink-900 antialiased; font-feature-settings: "kern"; }
+  :focus-visible { outline-color: #0F9A96; }
   h1, h2, h3 { letter-spacing: -0.01em; }
   h1, h2, h3 { @apply text-ink-900; }
   ::selection { @apply bg-brand-100 text-ink-900; }
 }
 
 @layer components {
-  .card { @apply min-w-0 rounded-2xl border border-slate-200/60 bg-white p-5 shadow-[0_1px_2px_rgba(10,31,31,0.04),0_8px_24px_-12px_rgba(10,31,31,0.08)]; }
-  .card-hover { @apply transition hover:-translate-y-0.5 hover:border-slate-300/70 hover:shadow-[0_2px_4px_rgba(10,31,31,0.05),0_16px_32px_-16px_rgba(10,31,31,0.16)]; }
+  .card { @apply min-w-0 rounded-[20px] border border-slate-200/70 bg-white p-5 shadow-[0_1px_0_rgba(255,255,255,0.9)_inset,0_1px_2px_rgba(10,31,31,0.04),0_12px_32px_-18px_rgba(10,31,31,0.14)]; }
+  .card-hover { @apply transition duration-300 hover:-translate-y-0.5 hover:border-[#D9B45A]/40 hover:shadow-[0_2px_4px_rgba(10,31,31,0.05),0_22px_40px_-20px_rgba(10,31,31,0.25)]; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-ink-900 text-white shadow-[0_1px_2px_rgba(10,31,31,0.2),inset_0_1px_0_rgba(255,255,255,0.08)] hover:bg-ink-700; }
+  .btn-primary { @apply btn bg-ink-900 bg-gradient-to-b from-ink-700 to-ink-900 text-white shadow-[0_1px_2px_rgba(10,31,31,0.25),0_6px_16px_-8px_rgba(10,31,31,0.5),inset_0_1px_0_rgba(255,255,255,0.1)] hover:from-ink-800 hover:to-ink-950; }
   .btn-brand { @apply btn bg-brand-600 text-white shadow-[0_1px_2px_rgba(10,31,31,0.15)] hover:bg-brand-700; }
   .btn-saudi { @apply btn bg-saudi-500 text-white hover:bg-saudi-600; }
   .btn-ghost { @apply btn border border-slate-200 bg-white text-slate-700 shadow-[0_1px_2px_rgba(10,31,31,0.04)] hover:border-slate-300 hover:bg-slate-50; }
@@ -37,7 +38,8 @@
     table.stack .td:first-child, table.stack .td.full { grid-column: 1 / -1; }
     table.stack .td:last-child:not([data-label]) { @apply col-span-2 border-t border-dashed border-slate-200 pt-3 text-start; }
   }
-  .eyebrow { @apply text-xs font-semibold uppercase tracking-wider text-saudi-500; }
+  .eyebrow { @apply inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-saudi-500; }
+  .eyebrow::before { content: ""; @apply h-1.5 w-1.5 rotate-45 bg-[#C9A227]; }
 }
 
 /* ───────── Dark mode (dashboard only; the Shell adds .dark on <html>) ───────── */
@@ -53,6 +55,8 @@
   .dark .bg-ink-900 { background-color: #12302f; }
   .dark .ring-ink-900 { --tw-ring-color: #12302f; }
   .dark .btn-primary { background-color: #0F9A96; }
+  .dark .btn-primary { background-image: none; }
+  .dark .bg-white\/70 { background-color: rgb(13 27 27 / 0.7); }
   .dark .btn-primary:hover { background-color: #0B7B78; }
   .dark .najdi.bg-ink-900 { background-color: #0a2423; box-shadow: inset 0 0 0 1px rgb(var(--slate-200)); }
   .dark tbody tr:hover { background-color: rgb(var(--slate-50) / 0.6); }
@@ -84,18 +88,54 @@
   .card, section { break-inside: avoid; box-shadow: none !important; }
 }
 
-/* Turquoise sidebar: the logo door / N go deep green on turquoise, light green on the dark teal. */
-.sidebar { --logo-door: #00391C; }
-.dark .sidebar { --logo-door: #5DBB87; }
-.dark .sidebar .bg-white { background-color: rgb(255 255 255 / 0.14); }
-.sidebar .logo-panel { background-color: #fff; }
-.dark .sidebar .logo-panel { background-color: #0d1b1b; }
+/* ───────── App shell: a deep teal-ink sidebar with a Najdi weave and a gold accent ───────── */
+.sidebar {
+  --logo-door: #5DBB87;
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgb(25 179 174 / 0.28), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgb(201 162 39 / 0.14), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28' viewBox='0 0 48 28'%3E%3Cpath d='M0 28 12 14 24 28M24 28 36 14 48 28M12 14 24 0 36 14' fill='none' stroke='%23fff' stroke-opacity='.035' stroke-width='1.2'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #0B3533 0%, #082826 55%, #061C1B 100%);
+}
+.dark .sidebar { background-color: #061615; }
+.nav-active {
+  background: linear-gradient(90deg, rgb(255 255 255 / 0.04), rgb(255 255 255 / 0.12));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 24px -14px rgb(0 0 0 / 0.6);
+}
+.nav-active::before {
+  content: ""; position: absolute; inset-block: 10px; inset-inline-start: 0; width: 3px; border-radius: 0 4px 4px 0;
+  background: linear-gradient(180deg, #F1D78C, #C9A227);
+  box-shadow: 0 0 12px rgb(233 200 115 / 0.6);
+}
+[dir="rtl"] .nav-active::before { border-radius: 4px 0 0 4px; }
+/* Gold Sadu rule (light-on-dark). */
+.sadu-gold {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6'%3E%3Cpath d='M0 6 4 0l4 6 4-6 4 6' fill='none' stroke='%23E9C873' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x center / 16px 6px;
+  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
+}
+/* Page canvas: warm sand with a faint weave fading down from the top. */
+.app-main {
+  background:
+    radial-gradient(70% 40% at 80% -5%, rgb(25 179 174 / 0.09), transparent 70%),
+    radial-gradient(50% 30% at 10% -5%, rgb(201 162 39 / 0.07), transparent 70%);
+}
+.dark .app-main { background: radial-gradient(70% 40% at 80% -5%, rgb(25 179 174 / 0.08), transparent 70%); }
+
+/* Brand heroes ([data-hero]): deep teal with a gold glow and the Najdi weave. */
+[data-hero] {
+  background-image:
+    radial-gradient(60% 90% at 0% 0%, rgb(233 200 115 / 0.22), transparent 60%),
+    radial-gradient(70% 120% at 100% 100%, rgb(25 179 174 / 0.45), transparent 60%),
+    linear-gradient(135deg, #0E7A77 0%, #0B5654 50%, #083B3A 100%) !important;
+  box-shadow: 0 24px 48px -28px rgb(8 59 58 / 0.85) !important;
+}
 
 /* The user box on the sidebar: frosted glass, raised off the turquoise. */
 .glass-card {
-  background: linear-gradient(160deg, rgb(255 255 255 / 0.26), rgb(255 255 255 / 0.08));
-  border: 1px solid rgb(255 255 255 / 0.35);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 12px 28px -12px rgb(4 40 39 / 0.55);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0.03));
+  border: 1px solid rgb(255 255 255 / 0.10);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.10), 0 12px 28px -12px rgb(0 0 0 / 0.55);
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
@@ -105,71 +145,10 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 12px 28px -12px rgb(0 0 0 / 0.7);
 }
 
-/* Home hero: keeps its white button and a deeper gradient in dark mode. */
-.dark [data-hero] { background-image: linear-gradient(135deg, #0f6f6c, #0a3d3b); }
+/* Heroes keep their white button in dark mode. */
+.dark [data-hero] { background-image: radial-gradient(60% 90% at 0% 0%, rgb(233 200 115 / 0.14), transparent 60%), linear-gradient(135deg, #0c5654, #072827) !important; }
 .dark [data-hero] .bg-white { background-color: #fff; }
 .dark [data-hero] .text-brand-800 { color: #0b5552; }
-
-/* ───────── Building view: a Najdi facade at dusk, one window per unit ───────── */
-.building-scene {
-  background:
-    radial-gradient(120% 70% at 85% 0%, rgb(255 196 120 / 0.18), transparent 60%),
-    linear-gradient(180deg, #0b1d33 0%, #12344a 45%, #1f5560 78%, #2c6a63 100%);
-}
-.sky-star { position: absolute; width: 2px; height: 2px; border-radius: 9999px; background: #fff; animation: twinkle 3.5s ease-in-out infinite; }
-@keyframes twinkle { 50% { opacity: 0.15; } }
-.sand-ground { background: linear-gradient(180deg, #c99a62, #a8773f); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.18); }
-/* Mud-brick facade with fine horizontal courses. */
-.facade {
-  background:
-    repeating-linear-gradient(180deg, transparent 0 13px, rgb(90 55 25 / 0.07) 13px 14px),
-    linear-gradient(180deg, #e2bf8c, #cf9f66);
-  box-shadow: inset -10px 0 18px -10px rgb(70 40 15 / 0.45), inset 0 -8px 16px -10px rgb(70 40 15 / 0.4), 0 18px 30px -18px rgb(0 0 0 / 0.6);
-}
-/* Najdi crenellations (الشرفات) along the roof. */
-.najdi-parapet {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='16' viewBox='0 0 20 16'%3E%3Cpath d='M0 16V9l5-6 5 6 5-6 5 6v7z' fill='%23d9b27c'/%3E%3Cpath d='M8.5 12 10 10l1.5 2z' fill='%237a4a22' fill-opacity='.55'/%3E%3C/svg%3E") repeat-x bottom / auto 100%;
-}
-.najdi-door {
-  display: block; width: 34px; height: 46px; border-radius: 3px 3px 0 0;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M0 10 6 2l6 8' fill='none' stroke='%23f3d9a8' stroke-opacity='.55' stroke-width='1.2'/%3E%3C/svg%3E") repeat center / 12px 10px,
-    linear-gradient(90deg, #6b3f1d, #8a552a 50%, #6b3f1d);
-  box-shadow: inset 0 0 0 2px #4a2a12, 0 0 0 3px #e7c896;
-}
-.win {
-  position: relative; display: block; aspect-ratio: 5 / 8; width: 100%; margin-top: 12px;
-  border-radius: 3px; outline: none; transition: transform .15s ease, filter .15s ease;
-  box-shadow: 0 0 0 2px #8a5a2b, inset 0 0 0 1px rgb(0 0 0 / 0.25);
-}
-button.win { cursor: pointer; }
-button.win:hover, button.win:focus-visible { transform: translateY(-2px); filter: brightness(1.12); }
-button.win:focus-visible { box-shadow: 0 0 0 2px #8a5a2b, 0 0 0 5px #fff; }
-/* A wooden beam line between floors. */
-.floor { border-bottom: 3px solid rgb(122 74 34 / 0.22); margin-bottom: 4px; }
-/* Small triangular vent above each window, a Najdi signature. */
-.win-vent { position: absolute; inset-inline: 30%; top: -9px; height: 6px; background: #7a4a22; opacity: .55; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
-.win-pane { position: absolute; inset: 0; border-radius: 3px; background: linear-gradient(90deg, transparent calc(50% - 1px), rgb(70 40 15 / 0.55) calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)), linear-gradient(180deg, transparent calc(40% - 1px), rgb(70 40 15 / 0.55) calc(40% - 1px) calc(40% + 1px), transparent calc(40% + 1px)); }
-.win-lit { background: radial-gradient(120% 90% at 50% 30%, #fff4cf, #ffd36e 55%, #f2a93b); animation: light-on .7s ease both; }
-.win-lit:not(.legend-dot):not(.win-mini) { box-shadow: 0 0 0 2px #8a5a2b, 0 0 18px 2px rgb(255 196 90 / 0.55); }
-.win-dark { background: linear-gradient(160deg, #1a3a44 0%, #0e2229 60%, #183640 100%); }
-.win-dark .win-pane::after { content: ""; position: absolute; inset: 0; background: linear-gradient(125deg, transparent 30%, rgb(255 255 255 / 0.08) 45%, transparent 55%); }
-.win-maint { background: radial-gradient(120% 90% at 50% 30%, #ffd2a8, #f08a3c); opacity: .9; animation: light-on .7s ease both; }
-.win-clean { background: radial-gradient(120% 90% at 50% 30%, #e6f9ff, #7fd3f0); animation: light-on .7s ease both; }
-.win-wall { background: transparent; box-shadow: none; }
-.win-wall .win-pane, .win-wall .win-vent { display: none; }
-.win-mini { box-shadow: 0 0 0 1px #8a5a2b; animation: none; }
-.win-mini.win-lit { box-shadow: 0 0 0 1px #8a5a2b, 0 0 6px rgb(255 196 90 / 0.7); }
-.legend-dot { display: inline-block; width: 9px; height: 11px; border-radius: 2px; animation: none; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4); }
-@keyframes light-on { 0% { filter: brightness(.25) saturate(.3); } 40% { filter: brightness(1.15); } 55% { filter: brightness(.6); } 100% { filter: none; } }
-.win-tip {
-  pointer-events: none; position: absolute; bottom: calc(100% + 10px); left: 50%; z-index: 20; transform: translate(-50%, 4px);
-  white-space: nowrap; border-radius: 10px; background: rgb(10 31 31 / 0.92); padding: 6px 10px; font-size: 11px; color: #fff; text-align: center;
-  opacity: 0; transition: opacity .12s ease, transform .12s ease; box-shadow: 0 8px 20px -8px rgb(0 0 0 / 0.6);
-}
-button.win:hover .win-tip, button.win:focus-visible .win-tip { opacity: 1; transform: translate(-50%, 0); }
-@media (prefers-reduced-motion: reduce) { .win-lit, .win-maint, .win-clean, .sky-star { animation: none; } }
 
 /* Al Sadu weave (السدو): a woven stripe used as an accent rule. */
 .sadu {
@@ -179,3 +158,22 @@ button.win:hover .win-tip, button.win:focus-visible .win-tip { opacity: 1; trans
     linear-gradient(90deg, #0F9A96, #006C35 50%, #0F9A96);
   border-radius: 9999px;
 }
+
+/* ───────── Landing hero: Najdi dusk ───────── */
+.hero-dusk {
+  background:
+    radial-gradient(50% 70% at 85% 10%, rgb(233 200 115 / 0.16), transparent 65%),
+    radial-gradient(60% 80% at 5% 100%, rgb(25 179 174 / 0.30), transparent 65%),
+    linear-gradient(160deg, #0B3C3A 0%, #082826 50%, #051716 100%);
+}
+.gold-text { background: linear-gradient(90deg, #F6E3A8, #E9C873 45%, #C9A227); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@layer components {
+  .btn-gold { @apply btn text-[#2B1D05] shadow-[0_10px_28px_-10px_rgba(233,200,115,0.7),inset_0_1px_0_rgba(255,255,255,0.5)] hover:brightness-105; background: linear-gradient(180deg, #F3DC97, #D9B45A); }
+}
+.star-spin { animation: star-spin 90s linear infinite; }
+@keyframes star-spin { to { transform: rotate(360deg); } }
+.float-slow { animation: float-slow 6s ease-in-out infinite; }
+@keyframes float-slow { 50% { transform: translateY(-6px); } }
+.chip-in { animation: chip-in .35s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes chip-in { from { opacity: 0; transform: translateY(4px) scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .star-spin, .float-slow, .chip-in { animation: none; } }

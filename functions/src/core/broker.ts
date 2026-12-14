@@ -14,6 +14,10 @@ export interface Listing {
   category: string;
   city: string;
   district: string;
+  /** Part of the city (شمال/جنوب/شرق/غرب/وسط); when unset it is derived from the district. */
+  zone?: string;
+  /** Class: أ / ب / ج. */
+  grade?: string;
   /** Asking price in halalas: the total for a sale, the yearly rent for a lease. */
   price: number;
   areaSqm?: number;

@@ -1,8 +1,7 @@
 import { addDoc, collection, doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { BedDouble, Building2, CalendarDays, DoorOpen, Home, KeyRound, List, MapPin, Percent, Phone, Ruler, Search, User } from "lucide-react";
-import { Building } from "../components/Building";
+import { BedDouble, Building2, CalendarDays, DoorOpen, Home, KeyRound, MapPin, Percent, Phone, Ruler, Search, User } from "lucide-react";
 import { RemindButton } from "../components/RemindButton";
 import { db, errorText } from "../lib/firebase";
 import { FREQUENCY_LABEL, INSTALLMENT_STATUS, canAddUnits, dateLong, diffDays, phoneText, todayRiyadh, type Contract, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
@@ -95,8 +94,6 @@ export function Units() {
   const { rows: activeContracts } = useCompanyCollection<Contract>("contracts", [where("status", "==", "active")]);
   const contractOf = (unitId: string) => activeContracts.filter((c) => c.unitId === unitId).sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
   const [detail, setDetail] = useState<WithId<Unit> | null>(null);
-  const [view, setViewState] = useState<"building" | "list">(() => { try { return localStorage.getItem("homen.unitsView") === "list" ? "list" : "building"; } catch { return "building"; } });
-  const setView = (v: "building" | "list") => { setViewState(v); try { localStorage.setItem("homen.unitsView", v); } catch { /* private mode */ } };
   const rented = units.filter((u) => u.status === "rented").length;
   const vacant = units.filter((u) => u.status === "vacant").length;
   const occ = units.length ? Math.round((rented / units.length) * 100) : 0;
@@ -120,11 +117,6 @@ export function Units() {
             <Stat label="شاغرة" value={<span className="num">{vacant}</span>} tone={vacant ? "text-amber-700" : "text-slate-900"} hint={vacant ? "جاهزة للتأجير" : "لا توجد وحدات شاغرة"} icon={KeyRound} accent="amber" />
           </div>
           <div className="mb-5 flex flex-wrap items-center gap-3">
-          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" role="group" aria-label="طريقة العرض" data-units-view>
-            {([["building", "المبنى", Building2], ["list", "القائمة", List]] as const).map(([k, label, I]) => (
-              <button key={k} onClick={() => setView(k)} aria-pressed={view === k} data-view={k} className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 transition ${view === k ? "bg-ink-900 text-white" : "text-slate-500 hover:text-ink-900"}`}><I className="h-4 w-4" /> {label}</button>
-            ))}
-          </div>
           {properties.length > 1 && (
             <label className="relative block min-w-[14rem] max-w-sm flex-1">
               <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
@@ -159,8 +151,7 @@ export function Units() {
                   <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
                 </div>
               </div>
-              {list.length > 0 && view === "building" && <Building id={p.id} name={p.name} units={list} tenantOf={(uid) => contractOf(uid)?.tenantName} onPick={setDetail} />}
-              {list.length > 0 && view === "list" && (
+              {list.length > 0 && (
                 <div className="mb-4" data-occupancy>
                   <div className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-slate-100">
                     {counts.map(([k, n]) => <span key={k} className={STATUS[k].bar} style={{ width: `${(n / list.length) * 100}%` }} title={`${STATUS[k].label}: ${n}`} />)}
@@ -172,7 +163,7 @@ export function Units() {
               )}
               {list.length === 0 ? (
                 <button type="button" onClick={() => setUnitFor(p.id)} className="w-full rounded-2xl border-2 border-dashed border-slate-200 py-6 text-sm text-slate-400 transition hover:border-brand-300 hover:text-brand-700">لا توجد وحدات بعد — أضف أول وحدة</button>
-              ) : view === "list" && (
+              ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-units>
                   {list.map((u) => (
                     <li key={u.id} className="relative overflow-hidden rounded-2xl bg-slate-50/70 p-4 ring-1 ring-slate-200/70 transition hover:bg-white hover:ring-brand-200" data-unit>
