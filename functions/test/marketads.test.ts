@@ -75,3 +75,26 @@ describe("office reply", () => {
     expect(officeReply(lead, [])).toContain("نبحث لك الآن عن شقة للإيجار في الرياض");
   });
 });
+
+import { marketClientMessage, marketToListing, unsentMarketMatches } from "../src/core/marketads";
+describe("market ads to clients and own listings", () => {
+  const ad = { ...findMarketAds("للإيجار شقة في حي الملقا شمال الرياض ٣ غرف السعر 60 ألف سنوي للتواصل 0551112233\nhttps://sa.aqar.fm/ad/1")[0].ad, status: "new" as const, via: "paste" as const, createdAt: 0, createdBy: "u" };
+  it("message hides the advertiser", () => {
+    const t = marketClientMessage(ad, { name: "ريم علي" }, "الديار");
+    expect(t).toContain("السلام عليكم ريم");
+    expect(t).toContain("شقة للإيجار في الملقا");
+    expect(t).toContain("60,000 ريال سنوياً");
+    expect(t).not.toContain("0551112233");
+    expect(t).not.toContain("aqar");
+  });
+  it("own listing drops the advertiser phone", () => {
+    const l = marketToListing(ad, "u1", "7200000001", 5)!;
+    expect(l).toMatchObject({ deal: "rent", category: "شقة", district: "الملقا", price: 6000000, adLicense: "7200000001", status: "active", createdBy: "u1", createdAt: 5 });
+    expect(l.contactPhone).toBeUndefined();
+  });
+  it("unsent matches skip leads already sent", () => {
+    const lead = { id: "L1", name: "س", phone: "1", deal: "rent" as const, city: "الرياض", categories: [], districts: [], budgetMin: 0, budgetMax: 0, status: "new" as const, createdAt: 0, createdBy: "x" };
+    expect(unsentMarketMatches([ad], [lead], (l, x) => matchesLead(l, x))).toHaveLength(1);
+    expect(unsentMarketMatches([{ ...ad, sentTo: ["L1"] }], [lead], (l, x) => matchesLead(l, x))).toHaveLength(0);
+  });
+});

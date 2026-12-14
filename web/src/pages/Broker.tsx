@@ -106,7 +106,7 @@ export function Broker() {
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} />}
-      {tab === "market" && <Market leads={leads} />}
+      {tab === "market" && <Market leads={leads} initialMatched={params.get("matched") === "1"} onListings={() => go("listings")} />}
       {tab === "zones" && <Zones listings={listings} leads={leads} />}
     </div>
   );

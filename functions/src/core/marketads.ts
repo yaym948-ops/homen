@@ -1,5 +1,6 @@
 import { findAds, parseAdText, type ParsedAd } from "./adparse";
-import type { Listing, ListingDeal } from "./broker";
+import { dealLabel, type Lead, type Listing, type ListingDeal } from "./broker";
+import { gradeOf, zoneOf, type ZoneOverrides } from "./zones";
 
 /**
  * Market ads: offers by other advertisers that the broker brings in from listing sites by hand
@@ -135,4 +136,42 @@ export function readClip(hash: string): { text: string; url?: string } | null {
   } catch {
     return null;
   }
+}
+
+/** A market ad described to a client: no advertiser link, phone or site, so contact stays with the office. */
+export function marketClientMessage(a: Pick<MarketAd, "deal" | "category" | "city" | "district" | "zone" | "grade" | "price" | "areaSqm" | "rooms" | "baths">, lead: Pick<Lead, "name">, company?: string, overrides?: ZoneOverrides): string {
+  const first = lead.name.trim().split(/\s+/)[0] || "";
+  const l = { city: a.city ?? "", district: a.district ?? "", zone: a.zone, grade: a.grade };
+  const z = zoneOf(l, overrides);
+  const g = gradeOf(l, overrides);
+  const lines = [
+    `🏠 ${a.category ?? "عقار"}${a.deal ? ` ${dealLabel(a.deal)}` : ""}${a.district ? ` في ${a.district}` : ""}`,
+    z || g ? `📍 ${[z && `${z} ${a.city ?? ""}`.trim(), g && `فئة ${g}`].filter(Boolean).join(" · ")}` : a.city ? `📍 ${a.city}` : "",
+    a.price ? `💰 ${(a.price / 100).toLocaleString("en-US")} ريال${a.deal === "rent" ? " سنوياً" : ""}` : "",
+    [a.areaSqm && `${a.areaSqm} م²`, a.rooms && `${a.rooms} غرف`, a.baths && `${a.baths} دورات مياه`].filter(Boolean).join(" · "),
+  ].filter(Boolean);
+  return `السلام عليكم ${first}،\nعندنا عرض قد يناسب طلبك:\n\n${lines.join("\n")}\n\nإن أعجبك نرتب لك المعاينة.${company ? `\n${company}` : ""}`;
+}
+
+/** The office's own listing made from a market ad once the owner agreed; never carries the advertiser's phone. */
+export function marketToListing(a: MarketAd, by: string, adLicense?: string, now = Date.now()): Listing | null {
+  if (!a.deal || !a.category || !a.city || !a.price) return null;
+  const l: Listing = {
+    deal: a.deal as ListingDeal, category: a.category, city: a.city, district: a.district ?? "", price: a.price,
+    ...(a.zone ? { zone: a.zone } : {}), ...(a.grade ? { grade: a.grade } : {}),
+    ...(a.areaSqm ? { areaSqm: a.areaSqm } : {}), ...(a.rooms ? { rooms: a.rooms } : {}), ...(a.baths ? { baths: a.baths } : {}),
+    ...(a.features ? { features: a.features } : {}), ...(adLicense ? { adLicense } : {}),
+    status: "active", createdAt: now, createdBy: by,
+  };
+  return l;
+}
+
+/** New market ads that fit an open client and were not sent to them yet. */
+export function unsentMarketMatches<T extends MarketAd & { sentTo?: string[] }>(ads: T[], leads: (Lead & { id: string })[], matches: (l: Listing, lead: Lead) => boolean): { ad: T; leads: (Lead & { id: string })[] }[] {
+  return ads.flatMap((ad) => {
+    const l = ad.status === "new" ? marketAsListing(ad) : null;
+    if (!l) return [];
+    const who = leads.filter((x) => !ad.sentTo?.includes(x.id) && matches(l, x));
+    return who.length ? [{ ad, leads: who }] : [];
+  });
 }

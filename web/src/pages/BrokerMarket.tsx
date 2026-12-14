@@ -1,10 +1,10 @@
-import { collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
-import { Bookmark, ClipboardPaste, Copy, ExternalLink, Loader2, MessageCircle, Radar, Sparkles, Trash2, Users, X as XIcon } from "lucide-react";
+import { addDoc, arrayUnion, collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
+import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Copy, ExternalLink, Loader2, MessageCircle, Radar, Sparkles, Trash2, Users, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dealLabel, isOpenLead, LISTING_CATEGORIES, matchesLead, SAUDI_CITIES, type Lead, type ListingDeal } from "../../../functions/src/core/broker";
-import { clipBookmarklet, findMarketAds, marketAsListing, readClip, SOURCE_LABEL, type MarketAd, type MarketAdStatus, type MarketAdVia, type MarketFound } from "../../../functions/src/core/marketads";
+import { clipBookmarklet, findMarketAds, marketAsListing, marketClientMessage, marketToListing, readClip, SOURCE_LABEL, type MarketAd, type MarketAdStatus, type MarketAdVia, type MarketFound } from "../../../functions/src/core/marketads";
 import { GRADES, ZONES, gradeOf, zoneOf } from "../../../functions/src/core/zones";
-import { Empty, ErrorNote, Field, Money } from "../components/ui";
+import { Empty, ErrorNote, Field, Modal, Money } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
 import { normalizePhone } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
@@ -23,7 +23,7 @@ function SourceChip({ s }: { s: string }) {
 }
 
 /** Other advertisers' offers brought in from listing sites, matched with the office's clients. */
-export function Market({ leads }: { leads: WithId<Lead>[] }) {
+export function Market({ leads, initialMatched = false, onListings }: { leads: WithId<Lead>[]; initialMatched?: boolean; onListings?: () => void }) {
   const { cid, user } = useSession();
   const ov = useZoneOverrides();
   const { rows: ads, loading } = useCompanyCollection<MarketAd>("marketAds", [orderBy("createdAt", "desc")]);
@@ -34,7 +34,7 @@ export function Market({ leads }: { leads: WithId<Lead>[] }) {
   const [zone, setZone] = useState("");
   const [grade, setGrade] = useState("");
   const [deal, setDeal] = useState<"" | ListingDeal>("");
-  const [onlyMatched, setOnlyMatched] = useState(false);
+  const [onlyMatched, setOnlyMatched] = useState(initialMatched);
 
   // The browser button opens /broker?tab=market#clip=… with the page the broker was viewing.
   useEffect(() => {
@@ -122,15 +122,16 @@ export function Market({ leads }: { leads: WithId<Lead>[] }) {
         <Empty>{ads.length === 0 ? "لا عروض سوق بعد. الصق إعلانات من عقار أو حراج، أو استخدم زر المتصفح." : "لا عروض بهذا الفرز."}</Empty>
       ) : (
         <ul className="grid gap-4 lg:grid-cols-2" data-market-list>
-          {rows.map((a) => <MarketCard key={a.id} a={a} matches={matchesOf(a)} />)}
+          {rows.map((a) => <MarketCard key={a.id} a={a} matches={matchesOf(a)} onListings={onListings} />)}
         </ul>
       )}
     </div>
   );
 }
 
-function MarketCard({ a, matches }: { a: WithId<MarketAd>; matches: WithId<Lead>[] }) {
-  const { cid } = useSession();
+function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?: string[]; listingId?: string }>; matches: WithId<Lead>[]; onListings?: () => void }) {
+  const { cid, company } = useSession();
+  const [converting, setConverting] = useState(false);
   const ov = useZoneOverrides();
   const [more, setMore] = useState(false);
   const l = { ...a, city: a.city ?? "", district: a.district ?? "" };
@@ -159,17 +160,85 @@ function MarketCard({ a, matches }: { a: WithId<MarketAd>; matches: WithId<Lead>
         </div>
         {matches.length > 0 && <span className="shrink-0 rounded-xl bg-emerald-50 px-2.5 py-1 text-center text-xs font-bold text-emerald-700 ring-1 ring-emerald-200" title={matches.map((m) => m.name).join("، ")} data-market-match-count><span className="num block text-base">{matches.length}</span>عميل</span>}
       </div>
-      {matches.length > 0 && <p className="mt-2 text-xs text-emerald-700" data-market-match-names>يناسب: {matches.slice(0, 4).map((m) => m.name).join("، ")}{matches.length > 4 ? "…" : ""}</p>}
+      {matches.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs" data-market-match-names>
+          <span className="text-emerald-700">يناسب:</span>
+          {matches.slice(0, 6).map((m) => {
+            const sent = a.sentTo?.includes(m.id);
+            const href = `https://wa.me/${m.phone.replace(/\D/g, "")}?text=${encodeURIComponent(marketClientMessage(a, m, company?.displayName || company?.name, ov))}`;
+            return (
+              <a key={m.id} href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ring-1 ${sent ? "bg-slate-50 text-slate-500 ring-slate-200" : "bg-emerald-50 text-emerald-800 ring-emerald-200 hover:bg-emerald-100"}`}
+                onClick={() => {
+                  void updateDoc(ref, { sentTo: arrayUnion(m.id) });
+                  void updateDoc(doc(db, "companies", cid!, "leads", m.id), { contactedAt: Date.now(), ...(m.status === "new" ? { status: "contacted" } : {}) });
+                }} title="أرسل له العرض بدون رابط المعلن" data-market-send={m.id}>
+                {sent ? <Check className="h-3 w-3" /> : <Send className="h-3 w-3" />}{m.name.split(/\s+/)[0]}
+              </a>
+            );
+          })}
+          {matches.length > 6 && <span className="text-slate-400">+{matches.length - 6}</span>}
+        </div>
+      )}
       <p className={`mt-2 whitespace-pre-line text-sm text-slate-600 ${more ? "" : "line-clamp-2"}`}>{a.text}</p>
       {a.text.length > 120 && <button className="text-xs font-semibold text-brand-700" onClick={() => setMore(!more)}>{more ? "أقل" : "النص كاملاً"}</button>}
       <div className="mt-3 flex flex-wrap gap-2">
         {ask && a.status !== "dismissed" && <a className="btn-primary px-3 py-1.5 text-xs" href={ask} target="_blank" rel="noreferrer" onClick={() => { if (a.status === "new") void set("contacted"); }} data-market-ask><MessageCircle className="h-3.5 w-3.5" /> اسأل المعلن</a>}
         {a.url && <a className="btn-ghost px-3 py-1.5 text-xs" href={a.url} target="_blank" rel="noopener noreferrer nofollow" data-market-open><ExternalLink className="h-3.5 w-3.5" /> الإعلان</a>}
+        {a.listingId ? <button className="btn-ghost px-3 py-1.5 text-xs text-emerald-700" onClick={onListings} data-market-converted><Check className="h-3.5 w-3.5" /> صار من عروضك</button>
+          : a.status !== "dismissed" && marketAsListing(a) && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setConverting(true)} data-market-convert><PlusCircle className="h-3.5 w-3.5" /> أضف لعروضي</button>}
         {a.status === "new" && !ask && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => set("contacted")} data-market-contacted>تواصلت</button>}
         {a.status !== "dismissed" ? <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => set("dismissed")} data-market-dismiss><XIcon className="h-3.5 w-3.5" /> استبعاد</button> : <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => set("new")} data-market-restore>إرجاع</button>}
         <button className="btn-ghost ms-auto px-2 py-1.5 text-xs text-slate-400 hover:text-red-600" onClick={() => { if (confirm("حذف هذا العرض من القائمة؟")) void deleteDoc(ref); }} aria-label="حذف" data-market-delete><Trash2 className="h-3.5 w-3.5" /></button>
       </div>
+      {converting && <ConvertModal a={a} onClose={() => setConverting(false)} onDone={() => { setConverting(false); onListings?.(); }} />}
     </li>
+  );
+}
+
+/** Market ad → own listing, once the owner agreed: a brokerage mandate is required by REGA before advertising. */
+function ConvertModal({ a, onClose, onDone }: { a: WithId<MarketAd>; onClose: () => void; onDone: () => void }) {
+  const { cid, user } = useSession();
+  const [mandate, setMandate] = useState(false);
+  const [license, setLicense] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function go() {
+    if (!cid || !user) return;
+    const lic = license.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/\D/g, "");
+    const l = marketToListing(a, user.uid, lic || undefined);
+    if (!l) return setError("ينقص العرض نوع الصفقة أو النوع أو المدينة أو السعر.");
+    setBusy(true);
+    try {
+      const r = await addDoc(collection(db, "companies", cid, "listings"), JSON.parse(JSON.stringify(l)));
+      await updateDoc(doc(db, "companies", cid, "marketAds", a.id), { status: "contacted", listingId: r.id });
+      onDone();
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal open title="أضف لعروضي" onClose={onClose}>
+      <div className="space-y-4" data-convert-form>
+        <div className="rounded-xl bg-sand-50 p-3 text-sm">
+          <div className="font-bold">{titleOf(a)}</div>
+          <div className="text-slate-500">{a.price ? <Money h={a.price} /> : null}{a.areaSqm ? <> · <span className="num">{a.areaSqm}</span> م²</> : null}</div>
+          <p className="mt-1 text-xs text-slate-400">يُنقل الوصف والسعر والمكان. لا يُنقل جوال المعلن ولا رابطه؛ أضف الصور ورقم التواصل من تعديل العرض.</p>
+        </div>
+        <label className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200">
+          <input type="checkbox" className="mt-1" checked={mandate} onChange={(e) => setMandate(e.target.checked)} data-convert-mandate />
+          <span>لدي <b>تفويض وساطة</b> أو اتفاق مكتوب مع المالك لتسويق هذا العقار. نظام الوساطة العقارية لا يسمح بالإعلان عن عقار بدون تفويض من مالكه.</span>
+        </label>
+        <Field label="رقم ترخيص الإعلان (من الهيئة العامة للعقار)" hint="مطلوب قبل نشر الإعلان، ويمكنك إضافته لاحقاً.">
+          <input className="input num" dir="ltr" inputMode="numeric" value={license} onChange={(e) => setLicense(e.target.value)} data-convert-license />
+        </Field>
+        {error && <ErrorNote text={error} />}
+        <div className="flex justify-end gap-2">
+          <button className="btn-ghost" onClick={onClose}>إلغاء</button>
+          <button className="btn-gold" disabled={!mandate || busy} onClick={go} data-convert-save>{busy && <Loader2 className="h-4 w-4 animate-spin" />} أضف إلى عروضي</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
