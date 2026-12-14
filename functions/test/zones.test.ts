@@ -94,7 +94,7 @@ describe("ad text place line", () => {
   });
 });
 
-import { gradeOf, gradeOfDistrict, MAPPED_CITIES } from "../src/core/zones";
+import { gradeOf, gradeOfDistrict, MAPPED_CITIES, parseDistrictList } from "../src/core/zones";
 import { SAUDI_CITIES } from "../src/core/broker";
 describe("district classes and all cities", () => {
   const own = { الرياض: { الملقا: "|أ", العليا: "غرب|ب", الشفا: "" } };
@@ -108,10 +108,20 @@ describe("district classes and all cities", () => {
     const r = districtsFor("الرياض", own);
     expect(r.find((x) => x.district === "الملقا")).toMatchObject({ zone: "شمال", grade: "أ", own: true });
   });
-  it("every Saudi city in the list has a map", () => {
-    for (const c of SAUDI_CITIES) expect(MAPPED_CITIES).toContain(c);
-    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي")).toBe("شمال");
-    expect(zoneOfDistrict("مكة المكرمة", "العزيزية")).toBe("شرق");
+  it("built-in maps only for audited cities; others are left to the office", () => {
+    expect(MAPPED_CITIES).toEqual(["الرياض", "جدة"]);
+    expect(SAUDI_CITIES.length).toBeGreaterThan(2);
+    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي")).toBeUndefined();
+    expect(zoneOfDistrict("جدة", "النزلة اليمانية")).toBe("جنوب");
+    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي", { الدمام: { "الشاطئ الغربي": "شمال" } })).toBe("شمال");
+  });
+  it("reads a pasted district list in both shapes", () => {
+    const r = parseDistrictList("شمال: الشاطئ الغربي، الشاطئ الشرقي\nحي الفيصلية - جنوب\nالعدامة: وسط ب\nالبادية | فئة أ\nكلام غير مفهوم");
+    expect(r.rows).toEqual([
+      { district: "الشاطئ الغربي", zone: "شمال" }, { district: "الشاطئ الشرقي", zone: "شمال" },
+      { district: "الفيصلية", zone: "جنوب" }, { district: "العدامة", zone: "وسط", grade: "ب" }, { district: "البادية", grade: "أ" },
+    ]);
+    expect(r.skipped).toEqual(["كلام غير مفهوم"]);
   });
   it("matching by district class", () => {
     const l = { deal: "rent", category: "مكتب", city: "الرياض", district: "الملقا", price: 1, status: "active" } as Listing;

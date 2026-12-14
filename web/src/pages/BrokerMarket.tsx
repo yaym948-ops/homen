@@ -1,5 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
-import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Copy, ExternalLink, Loader2, MessageCircle, Radar, Sparkles, Trash2, Users, X as XIcon } from "lucide-react";
+import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, MessageCircle, Radar, Sparkles, Trash2, Users, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dealLabel, isOpenLead, LISTING_CATEGORIES, matchesLead, SAUDI_CITIES, type Lead, type ListingDeal } from "../../../functions/src/core/broker";
 import { clipBookmarklet, findMarketAds, marketAsListing, marketClientMessage, marketToListing, readClip, SOURCE_LABEL, type MarketAd, type MarketAdStatus, type MarketAdVia, type MarketFound } from "../../../functions/src/core/marketads";
@@ -20,6 +20,28 @@ const titleOf = (a: Pick<MarketAd, "category" | "deal" | "district" | "city">) =
 
 function SourceChip({ s }: { s: string }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${SOURCE_TONE[s] ?? SOURCE_TONE.other}`} data-market-source={s}>{SOURCE_LABEL[s as keyof typeof SOURCE_LABEL] ?? "أخرى"}</span>;
+}
+
+/** The phone's share menu (installed app) sends ?title&text&url here; hand it to the market tab as a clip. */
+export function ShareTarget() {
+  useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const t = [q.get("text") ?? "", q.get("url") ?? ""].filter(Boolean).join("\n");
+    const clip = encodeURIComponent(JSON.stringify({ t, u: q.get("url") ?? (t.match(/https?:\/\/\S+/)?.[0] ?? ""), h: q.get("title") ?? "" }));
+    location.replace(`/broker?tab=market#clip=${clip}`);
+  }, []);
+  return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
+}
+
+/** Text the broker copied (an ad's words or just its link) → a clip like the browser button's. */
+async function clipboardClip(): Promise<{ text: string; url?: string } | null> {
+  try {
+    const t = (await navigator.clipboard.readText()).trim();
+    if (!t) return null;
+    return { text: t.slice(0, 3200), url: t.match(/https?:\/\/\S+/)?.[0] };
+  } catch {
+    return null;
+  }
 }
 
 /** Other advertisers' offers brought in from listing sites, matched with the office's clients. */
@@ -67,26 +89,34 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
 
   return (
     <div data-market>
-      <div className="hero-dusk relative mb-5 overflow-hidden rounded-3xl p-6 text-white shadow-lg" data-hero>
+      <div className="hero-dusk relative mb-5 overflow-hidden rounded-[28px] p-6 text-white shadow-lg sm:p-8" data-hero>
         <div className="najdi-light pointer-events-none absolute inset-0 opacity-60" />
-        <div className="relative flex flex-wrap items-end justify-between gap-4">
-          <div className="max-w-xl">
-            <p className="flex items-center gap-1.5 text-sm font-semibold text-[#F1D78C]"><Radar className="h-4 w-4" /> عروض السوق</p>
-            <h2 className="mt-1 text-2xl font-bold !text-white">عروض غيرك، مفروزة ومطابقة لعملائك</h2>
-            <p className="mt-1 text-sm text-white/75">اجلب إعلانات عقار وحراج وبيوت وغيرها: الصقها، أو أرسلها من المتصفح بضغطة، أو دع الذكاء الاصطناعي يبحث لك. تبقى هنا لك وحدك ولا تُنشر في صفحة مكتبك.</p>
+        <RadarArt ads={ads} />
+        <div className="relative max-w-xl">
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#F1D78C]"><Radar className="h-4 w-4" /> عروض السوق</p>
+          <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-3xl">كل إعلان تراه في السوق،<br /><span className="gold-text">مفروز ومطابق لعملائك</span></h2>
+          <p className="mt-2 text-sm text-white/75">انسخ أو شارك أي إعلان من عقار وحراج وبيوت، ويتولى homeN الباقي: المدينة والحي والجهة والسعر والعملاء المناسبون. تبقى لك وحدك ولا تُنشر.</p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <button className="btn-gold" onClick={async () => { const c = await clipboardClip(); if (c) setClip(c); else setPanel("paste"); }} data-market-clipboard><ClipboardPaste className="h-4 w-4" /> الصق من الحافظة</button>
+            {matchedCount > 0 && <button className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" onClick={() => { setShow("new"); setOnlyMatched(true); }} data-market-matched><Users className="h-4 w-4" /> <span className="num">{matchedCount}</span> تناسب عملاءك</button>}
           </div>
-          {matchedCount > 0 && <button className="btn-gold" onClick={() => { setShow("new"); setOnlyMatched(true); }} data-market-matched><Users className="h-4 w-4" /> <span className="num">{matchedCount}</span> تناسب عملاءك</button>}
+          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-xs text-white/70" data-market-stats>
+            <span><span className="num text-base font-bold text-white">{ads.filter((a) => a.status === "new").length}</span> جديد</span>
+            <span><span className="num text-base font-bold text-white">{ads.filter((a) => a.status === "contacted").length}</span> تواصلت</span>
+            <span><span className="num text-base font-bold text-white">{new Set(ads.map((a) => a.source)).size}</span> مصادر</span>
+          </div>
         </div>
       </div>
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         {([
-          ["paste", ClipboardPaste, "الصق إعلانات", "إعلان أو عشرات دفعة واحدة، ويُفرز كل واحد"],
-          ["button", Bookmark, "زر المتصفح", "أرسل الإعلان الذي تشاهده بضغطة"],
-          ["ai", Sparkles, "ابحث بالذكاء الاصطناعي", "يقترح إعلانات منشورة تناسب طلبك"],
-        ] as const).map(([k, Icon, t, d]) => (
-          <button key={k} onClick={() => setPanel(panel === k ? "" : k)} className={`card card-hover flex items-start gap-3 p-4 text-start ${panel === k ? "ring-2 ring-[#D9B45A]" : ""}`} data-market-panel={k}>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900"><Icon className="h-5 w-5" /></span>
+          ["button", Smartphone, "شارك من الجوال أو المتصفح", "ثبّت homeN مرة، ثم «مشاركة ← homeN» من أي إعلان", "١"],
+          ["paste", ClipboardPaste, "الصق إعلانات", "إعلان أو عشرات دفعة واحدة، ويُفرز كل واحد", "٢"],
+          ["ai", Sparkles, "ابحث بالذكاء الاصطناعي", "يقترح إعلانات منشورة تناسب طلبك", "٣"],
+        ] as const).map(([k, Icon, t, d, n]) => (
+          <button key={k} onClick={() => setPanel(panel === k ? "" : k)} className={`card card-hover group relative flex items-start gap-3 overflow-hidden p-4 text-start ${panel === k ? "ring-2 ring-[#D9B45A]" : ""}`} data-market-panel={k}>
+            <span className="pointer-events-none absolute -bottom-4 -start-1 text-6xl font-black text-slate-900/[.04]">{n}</span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900 transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
             <span><span className="block font-bold">{t}</span><span className="block text-xs text-slate-500">{d}</span></span>
           </button>
         ))}
@@ -284,25 +314,88 @@ function PastePanel({ keys, onSave }: { keys: Set<string>; onSave: (list: Draft[
   );
 }
 
+/** A radar sweeping over the city; each saved ad is a blip in its source colour. */
+function RadarArt({ ads }: { ads: MarketAd[] }) {
+  const COLORS: Record<string, string> = { aqar: "#34d399", haraj: "#fb923c", deal: "#38bdf8", bayut: "#2dd4bf", wasalt: "#a78bfa", whatsapp: "#4ade80", other: "#e2e8f0" };
+  const blips = ads.slice(0, 24).map((a, i) => {
+    let h = 0; for (const ch of a.key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const ang = (h % 360) * (Math.PI / 180), r = 18 + ((h >> 9) % 70);
+    return { x: 100 + r * Math.cos(ang), y: 100 + r * Math.sin(ang), c: COLORS[a.source] ?? COLORS.other, d: (i % 6) * 0.5 };
+  });
+  return (
+    <div className="pointer-events-none absolute -end-10 top-1/2 hidden h-72 w-72 -translate-y-1/2 opacity-90 sm:block" aria-hidden="true" data-radar>
+      <svg viewBox="0 0 200 200" className="h-full w-full">
+        {[90, 66, 42, 18].map((r) => <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#F1D78C" strokeOpacity=".22" strokeDasharray={r === 90 ? "2 4" : undefined} />)}
+        <path d="M100 8V192M8 100H192" stroke="#F1D78C" strokeOpacity=".14" />
+        {blips.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r="3.2" fill={b.c} className="radar-blip" style={{ animationDelay: `${b.d}s` }} />)}
+      </svg>
+      <div className="radar-sweep absolute inset-[5%] rounded-full" />
+    </div>
+  );
+}
+
+type Device = "android" | "iphone" | "desktop";
+const guessDevice = (): Device => /android/i.test(navigator.userAgent) ? "android" : /iphone|ipad/i.test(navigator.userAgent) ? "iphone" : "desktop";
+
 function ButtonPanel() {
   const ref = useRef<HTMLAnchorElement>(null);
   const code = clipBookmarklet(location.origin);
   const [copied, setCopied] = useState(false);
+  const [device, setDevice] = useState<Device>(guessDevice);
+  const [installed, setInstalled] = useState(() => matchMedia("(display-mode: standalone)").matches);
   // React warns on javascript: links in JSX; set it on the element directly.
-  useEffect(() => { ref.current?.setAttribute("href", code); }, [code]);
+  useEffect(() => { ref.current?.setAttribute("href", code); }, [code, device]);
+  const prompt = (window as unknown as { installPrompt?: { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> } }).installPrompt;
+  const step = (n: string, body: React.ReactNode) => (
+    <li className="flex gap-3"><span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-[#F1D78C]">{n}</span><span className="pt-0.5">{body}</span></li>
+  );
   return (
-    <div className="card mb-5 grid gap-4 p-5 sm:grid-cols-[auto,1fr]" data-market-button>
-      <div className="flex flex-col items-center gap-2">
-        <a ref={ref} className="btn-gold cursor-grab select-none" onClick={(e) => e.preventDefault()} draggable data-market-bookmarklet><Bookmark className="h-4 w-4" /> أرسل إلى homeN</a>
-        <span className="text-[11px] text-slate-400">اسحبه إلى شريط المفضلة</span>
+    <div className="card mb-5 overflow-hidden p-0" data-market-button>
+      <div className="flex gap-1 border-b border-slate-100 bg-sand-50 p-1.5 text-sm font-semibold">
+        {([["android", "أندرويد"], ["iphone", "آيفون"], ["desktop", "الكمبيوتر"]] as const).map(([k, t]) => (
+          <button key={k} onClick={() => setDevice(k)} className={`flex-1 rounded-xl px-3 py-2 transition ${device === k ? "bg-white text-ink-900 shadow-sm" : "text-slate-500 hover:text-ink-900"}`} data-device={k}>{t}</button>
+        ))}
       </div>
-      <ol className="list-decimal space-y-1.5 ps-5 text-sm text-slate-600">
-        <li><b>على الكمبيوتر:</b> اسحب الزر الذهبي إلى شريط المفضلة في المتصفح.</li>
-        <li>افتح أي إعلان في عقار أو حراج أو بيوت، ويمكنك تحديد نص الإعلان فقط.</li>
-        <li>اضغط «أرسل إلى homeN» في المفضلة: تُفتح هذه الصفحة وفيها الإعلان مفروزاً لتحفظه.</li>
-        <li><b>على الجوال:</b> أضف أي صفحة للمفضلة، ثم عدّل رابطها والصق الكود: <button className="font-semibold text-brand-700 underline" onClick={() => navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })} data-market-copy-code><Copy className="inline h-3.5 w-3.5" /> {copied ? "نُسخ" : "نسخ الكود"}</button></li>
-        <li className="text-xs text-slate-400">الزر يقرأ الصفحة التي تفتحها أنت فقط، ولا يدخل المواقع وحده.</li>
-      </ol>
+      <div className="grid gap-5 p-5 sm:grid-cols-[1fr,auto]">
+        <ol className="space-y-3 text-sm text-slate-600">
+          {device === "android" && <>
+            {step("١", <>ثبّت homeN على جوالك {installed ? <b className="text-emerald-700">· مثبّت ✓</b> : prompt ? <button className="btn-gold ms-1 px-3 py-1 text-xs" onClick={async () => { await prompt.prompt(); const r = await prompt.userChoice; if (r.outcome === "accepted") setInstalled(true); }} data-install>تثبيت الآن</button> : <>من قائمة Chrome ⋮ ← <b>تثبيت التطبيق</b>.</>}</>)}
+            {step("٢", <>افتح أي إعلان في تطبيق عقار أو حراج أو بيوت، واضغط <b>مشاركة</b>.</>)}
+            {step("٣", <>اختر <b>homeN</b> من قائمة المشاركة: يفتح الإعلان هنا مفروزاً لتحفظه.</>)}
+          </>}
+          {device === "iphone" && <>
+            {step("١", <>في تطبيق عقار أو حراج اضغط <b>مشاركة ← نسخ</b> (أو انسخ نص الإعلان).</>)}
+            {step("٢", <>افتح homeN واضغط <b>«الصق من الحافظة»</b> في الأعلى. يكفي الرابط أو النص.</>)}
+            {step("٣", <>لأسرع وصول: من Safari اضغط مشاركة ← <b>إضافة إلى الشاشة الرئيسية</b>.</>)}
+          </>}
+          {device === "desktop" && <>
+            {step("١", <>أظهر شريط المفضلة: <span className="num rounded bg-slate-100 px-1.5 font-mono text-xs" dir="ltr">Ctrl + Shift + B</span> (ماك: <span className="num rounded bg-slate-100 px-1.5 font-mono text-xs" dir="ltr">⌘ + Shift + B</span>).</>)}
+            {step("٢", <>اسحب الزر الذهبي وأفلته في شريط المفضلة. مرة واحدة فقط.</>)}
+            {step("٣", <>في أي إعلان اضغط «أرسل إلى homeN» من الشريط، أو حدّد نص الإعلان أولاً.</>)}
+          </>}
+          <li className="text-xs text-slate-400">يُرسل فقط ما تفتحه أنت، ولا يدخل homeN المواقع وحده.</li>
+        </ol>
+        {device === "desktop" ? (
+          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-sand-50 to-white p-4 ring-1 ring-slate-200/70">
+            <div className="flex w-44 items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-[10px] text-slate-400 ring-1 ring-slate-200"><Bookmark className="h-3 w-3" /> شريط المفضلة <span className="bookmark-drop ms-auto h-3 w-12 rounded bg-[#F1D78C]" /></div>
+            <span className="drag-hint text-lg text-slate-300">↑</span>
+            <a ref={ref} className="btn-gold cursor-grab select-none active:cursor-grabbing" onClick={(e) => e.preventDefault()} draggable data-market-bookmarklet><Bookmark className="h-4 w-4" /> أرسل إلى homeN</a>
+            <button className="text-[11px] font-semibold text-brand-700 underline" onClick={() => navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })} data-market-copy-code><Copy className="inline h-3 w-3" /> {copied ? "نُسخ" : "أو انسخ الكود"}</button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-center">
+            <div className="phone-mock relative h-44 w-24 rounded-[22px] bg-ink-900 p-1.5 shadow-xl">
+              <div className="h-full w-full overflow-hidden rounded-[17px] bg-white">
+                <div className="h-8 bg-gradient-to-l from-emerald-400 to-teal-500" />
+                <div className="space-y-1 p-1.5"><div className="h-1.5 w-14 rounded bg-slate-200" /><div className="h-1.5 w-10 rounded bg-slate-200" /></div>
+                <div className="share-sheet absolute inset-x-1.5 bottom-1.5 rounded-b-[17px] rounded-t-xl bg-sand-50 p-1.5 shadow-lg">
+                  <div className="flex justify-around"><span className="h-5 w-5 rounded-lg bg-green-400" /><span className="flex h-5 w-5 items-center justify-center rounded-lg bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-[7px] font-black">hN</span><span className="h-5 w-5 rounded-lg bg-sky-400" /></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

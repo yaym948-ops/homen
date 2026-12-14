@@ -1,8 +1,8 @@
 import { doc, updateDoc } from "firebase/firestore";
-import { Compass, Plus, RotateCcw, Search, X as XIcon } from "lucide-react";
+import { ClipboardList, Compass, Plus, RotateCcw, Search, X as XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { Lead, Listing } from "../../../functions/src/core/broker";
-import { GRADES, MAPPED_CITIES, ZONES, districtsFor, encodeOwn, type Grade, type Zone, type ZoneOverrides } from "../../../functions/src/core/zones";
+import { SAUDI_CITIES, type Lead, type Listing } from "../../../functions/src/core/broker";
+import { GRADES, MAPPED_CITIES, ZONES, districtsFor, encodeOwn, parseDistrictList, type Grade, type Zone, type ZoneOverrides } from "../../../functions/src/core/zones";
 import { ErrorNote } from "../components/ui";
 import { db } from "../lib/firebase";
 import { useSession } from "../lib/session";
@@ -29,7 +29,10 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
   const { cid, company, profile } = useSession();
   const canEdit = profile?.role === "admin";
   const own = useMemo(() => company?.districtZones ?? {}, [company?.districtZones]);
-  const cities = useMemo(() => [...new Set([...MAPPED_CITIES, ...listings.map((l) => l.city), ...leads.map((l) => l.city), ...Object.keys(own)].filter(Boolean))], [listings, leads, own]);
+  const cities = useMemo(() => [...new Set([...MAPPED_CITIES, ...listings.map((l) => l.city), ...leads.map((l) => l.city), ...Object.keys(own), ...SAUDI_CITIES].filter(Boolean))], [listings, leads, own]);
+  const [importing, setImporting] = useState(false);
+  const [list, setList] = useState("");
+  const parsedList = useMemo(() => parseDistrictList(list), [list]);
   const [city, setCity] = useState(cities[0] ?? "الرياض");
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string | null>(null);
@@ -65,6 +68,24 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
     finally { setBusy(false); }
   }
 
+  /** Many districts at once from a pasted list (e.g. the municipality's); merges into the city's own map. */
+  async function saveMany() {
+    if (!cid || !canEdit || !parsedList.rows.length) return;
+    const cityMap = { ...(own[city] ?? {}) };
+    for (const r of parsedList.rows) {
+      for (const k of Object.keys(cityMap)) if (fold(k) === fold(r.district)) delete cityMap[k];
+      const row = rows.find((x) => fold(x.district) === fold(r.district));
+      const zone = r.zone ?? row?.zone ?? "";
+      const grade = r.grade ?? row?.grade ?? "";
+      if (row?.builtIn && zone === row.builtIn) { if (grade) cityMap[r.district] = `|${grade}`; }
+      else cityMap[r.district] = encodeOwn(zone, grade);
+    }
+    setBusy(true); setErr(null);
+    try { await updateDoc(doc(db, "companies", cid), { districtZones: { ...own, [city]: cityMap } }); setList(""); setImporting(false); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  }
+
   const chip = (r: (typeof rows)[number]) => {
     const n = counts.get(fold(r.district)) ?? 0;
     const sel = picked === r.district;
@@ -87,7 +108,7 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[#F1D78C]"><Compass className="h-4 w-4" /> الأحياء والجهات</div>
             <h2 className="mt-1 text-xl font-bold !text-white sm:text-2xl">كل حي في جهته من المدينة</h2>
-            <p className="mt-1 max-w-xl text-sm text-white/70">يُستخدم هذا التصنيف لفرز العروض ومطابقة العملاء. {canEdit ? "اضغط أي حي لتنقله إلى جهة أخرى أو تحدد فئته (أ، ب، ج)، أو أضف حياً جديداً. خرائط المدن تقريبية فراجعها." : "يعدّله مدير الحساب."}</p>
+            <p className="mt-1 max-w-xl text-sm text-white/70">يُستخدم هذا التصنيف لفرز العروض ومطابقة العملاء. {canEdit ? MAPPED_CITIES.includes(city) ? "اضغط أي حي لتنقله إلى جهة أخرى أو تحدد فئته (أ، ب، ج). خريطة هذه المدينة مدققة حسب البلديات، وتصنيفك يغلبها دائماً." : "لا خريطة جاهزة لهذه المدينة حتى لا نضع تصنيفاً غير دقيق: الأحياء تظهر من عروضك وعملائك فصنّفها بضغطة، أو الصق قائمة الأحياء الرسمية." : "يعدّله مدير الحساب."}</p>
           </div>
           <label className="block">
             <span className="mb-1 block text-xs text-white/70">المدينة</span>
@@ -112,7 +133,28 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
             <button className="btn-primary" disabled={busy || adding.name.trim().length < 2}><Plus className="h-4 w-4" /> إضافة</button>
           </form>
         )}
+        {canEdit && <button className="btn-ghost" onClick={() => setImporting(!importing)} data-zones-import><ClipboardList className="h-4 w-4" /> الصق قائمة أحياء</button>}
       </div>
+      {importing && canEdit && (
+        <div className="card mb-4 space-y-3 p-4" data-zones-import-panel>
+          <div className="text-sm text-slate-600">الصق قائمة أحياء {city} من مصدر رسمي (الأمانة أو البلدية) بأي شكل من هذين:</div>
+          <div className="grid gap-2 text-xs sm:grid-cols-2">
+            <pre className="rounded-xl bg-sand-50 p-2.5 text-slate-600">{"شمال: الشاطئ الغربي، الشاطئ الشرقي\nجنوب: الشعلة، بدر"}</pre>
+            <pre className="rounded-xl bg-sand-50 p-2.5 text-slate-600">{"الفيصلية - جنوب\nالعدامة: وسط ب"}</pre>
+          </div>
+          <textarea className="input min-h-[8rem]" value={list} onChange={(e) => setList(e.target.value)} placeholder="الحي - الجهة [الفئة]" data-zones-import-input />
+          {list.trim() && (
+            <p className="text-sm" data-zones-import-summary>
+              سيُصنَّف <span className="num font-bold">{parsedList.rows.length}</span> حياً في {city}
+              {parsedList.skipped.length > 0 && <span className="text-amber-700"> · لم نفهم <span className="num">{parsedList.skipped.length}</span> سطر: {parsedList.skipped.slice(0, 3).join("، ")}</span>}
+            </p>
+          )}
+          <div className="flex justify-end gap-2">
+            <button className="btn-ghost" onClick={() => setImporting(false)}>إلغاء</button>
+            <button className="btn-gold" disabled={busy || !parsedList.rows.length} onClick={saveMany} data-zones-import-save>حفظ التصنيف</button>
+          </div>
+        </div>
+      )}
       <ErrorNote text={err} />
 
       {pickedRow && canEdit && (

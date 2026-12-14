@@ -216,3 +216,15 @@
   background: radial-gradient(circle at 50% 0%, rgb(233 200 115 / 0.12), transparent 55%);
 }
 @media (prefers-reduced-motion: reduce) { .modal-in { animation: none; } }
+
+/* Market radar: a slow gold sweep with blinking ad blips; phone share-sheet and bookmark hints. */
+.radar-sweep { background: conic-gradient(from 0deg, rgb(241 215 140 / .32), transparent 22%); animation: radar-spin 6s linear infinite; mask: radial-gradient(circle, #000 69%, transparent 70%); }
+@keyframes radar-spin { to { transform: rotate(360deg); } }
+.radar-blip { animation: blip 3s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes blip { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.25); } }
+.share-sheet { animation: sheet-up 3.2s cubic-bezier(.2,.8,.2,1) infinite; }
+@keyframes sheet-up { 0%, 25% { transform: translateY(110%); } 45%, 85% { transform: translateY(0); } 100% { transform: translateY(110%); } }
+.drag-hint { animation: drag-hint 1.6s ease-in-out infinite; }
+@keyframes drag-hint { 50% { transform: translateY(-5px); color: #C9A227; } }
+.bookmark-drop { animation: blip 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .radar-sweep, .radar-blip, .share-sheet, .drag-hint, .bookmark-drop { animation: none; } }

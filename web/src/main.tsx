@@ -5,6 +5,10 @@ import { App } from "./App";
 import "./index.css";
 import { SessionProvider } from "./lib/session";
 
+// Installable app: lets the phone share ads from عقار / حراج straight into homeN (share target).
+if ("serviceWorker" in navigator && import.meta.env.PROD) navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); (window as unknown as { installPrompt?: Event }).installPrompt = e; });
+
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter>

@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { ArrowDownUp, Compass, Radar, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
+import { ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
@@ -60,6 +60,7 @@ import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useZoneOverrides, Zones } from "./BrokerZones";
 import { Market } from "./BrokerMarket";
+import { ContactsImport } from "./BrokerContacts";
 import { officeUrl } from "./OfficePublic";
 
 const TABS = [
@@ -1115,6 +1116,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const { cid, company } = useSession();
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
   const [show, setShow] = useState<"open" | "follow" | "office" | "closed">(initialShow);
+  const [importingContacts, setImportingContacts] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<LeadFormState> | undefined>(undefined);
@@ -1182,10 +1184,12 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
           </div>
         )}
         <div className="flex flex-wrap gap-2">
+          <button className="btn-ghost" onClick={() => setImportingContacts(true)} data-contacts-open><Smartphone className="h-4 w-4" /> من جهات الجوال</button>
           <button className="btn-ghost" onClick={() => setFromText(true)}><FileText className="h-4 w-4" /> من نص طلب</button>
           <button className="btn-primary" onClick={() => { setPrefill(undefined); setEdit("new"); }}><Plus className="h-4 w-4" /> عميل جديد</button>
         </div>
       </div>
+      {importingContacts && <ContactsImport known={leads.map((x) => x.phone)} onClose={() => setImportingContacts(false)} onDone={() => { setImportingContacts(false); setShow("open"); setStage(null); }} />}
       {!focus && !multi && !added && !term && leads.length > 0 && <Pipeline leads={leads} stage={stage} onStage={setStage} />}
       {!focus && !multi && !added && leads.length > 0 && (
         <div className="relative mb-4">
