@@ -1,7 +1,7 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
 import { ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
 import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
@@ -64,6 +64,8 @@ import { ContactsImport } from "./BrokerContacts";
 import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
 
+const PriceMap = lazy(() => import("./BrokerPriceMap").then((m) => ({ default: m.PriceMap })));
+
 const TABS = [
   { key: "listings", label: "العروض", icon: Megaphone },
   { key: "leads", label: "العملاء المهتمون", icon: Users },
@@ -124,7 +126,7 @@ export function Broker() {
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
       {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
-      {tab === "prices" && <Prices initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
+      {tab === "prices" && <Prices listings={listings} initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} />}
       {tab === "market" && <Market leads={leads} initialMatched={params.get("matched") === "1"} onListings={() => go("listings")} />}
       {tab === "zones" && <Zones listings={listings} leads={leads} />}
@@ -1764,11 +1766,16 @@ function QueryForm({ withDistrict, busy, onRun, initial }: { withDistrict: boole
   );
 }
 
-function Prices({ initial }: { initial?: { city: string; district: string; category: string; deal: ListingDeal } }) {
+function Prices({ initial, listings }: { initial?: { city: string; district: string; category: string; deal: ListingDeal }; listings: WithId<Listing>[] }) {
   const a = useAnalyze();
+  const top = useRef<HTMLDivElement>(null);
   const { rows: history } = useCompanyCollection<MarketReport & { askedAt: number }>("marketReports", [orderBy("askedAt", "desc"), limit(8)]);
   return (
     <div className="space-y-6">
+      <Suspense fallback={<div className="card h-[min(70vh,620px)] animate-pulse" />}>
+        <PriceMap listings={listings} onAnalyze={(q) => { a.run(q); top.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+      </Suspense>
+      <div ref={top} className="scroll-mt-4" />
       <QueryForm withDistrict busy={a.busy} onRun={a.run} initial={initial} />
       {a.busy && <Researching />}
       <ErrorNote text={a.err} />

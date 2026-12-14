@@ -19,19 +19,9 @@ export function cityPoints(city: string): Pt[] {
 const area = (poly: [number, number][]) => { let a = 0; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) a += (poly[j][0] + poly[i][0]) * (poly[j][1] - poly[i][1]); return Math.abs(a / 2); };
 const quant = (xs: number[], q: number) => { const s = [...xs].sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round(q * (s.length - 1))))]; };
 
-/**
- * The city as a map: one tile per district around its centre point (a Voronoi tiling of the National
- * Address district centres, so tiles approximate the districts, they are not their legal borders),
- * coloured by the side of the city it belongs to. Click a tile to move it.
- */
-export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: {
-  city: string; rows: DistrictRow[]; counts: Map<string, number>; picked: string | null;
-  onPick: (district: string | null) => void; match: (district: string) => boolean; canEdit: boolean;
-}) {
-  const pts = useMemo(() => cityPoints(city), [city]);
-  const byKey = useMemo(() => new Map(rows.map((r) => [fold(r.district), r])), [rows]);
-
-  const geo = useMemo(() => {
+export type CityGeo = NonNullable<ReturnType<typeof buildGeo>>;
+/** Tiles of a city's districts: a Voronoi tiling of their centre points, closed off at the edges. */
+function buildGeo(pts: Pt[]) {
     if (pts.length < 3) return null;
     // Typical spacing between neighbouring districts, to close the outer tiles at a sensible size.
     const nn = pts.map((p) => Math.min(...pts.filter((q) => q !== p).map((q) => Math.hypot(q.x - p.x, q.y - p.y))));
@@ -49,20 +39,18 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
     // Open on the dense part of the city; far-off districts are a zoom-out away.
     const pad = 1.5, x0 = quant(xs, 0.04) - pad, x1 = quant(xs, 0.96) + pad, y0 = quant(ys, 0.04) - pad, y1 = quant(ys, 0.96) + pad;
     return { cells, home: { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }, full: { x: minX, y: minY, w: maxX - minX, h: maxY - minY } };
-  }, [pts]);
+}
+export const useCityGeo = (city: string) => useMemo(() => buildGeo(cityPoints(city)), [city]);
 
+/** Drag to pan, zoom buttons; label sizes that stay constant on screen. */
+export function usePanZoom(city: string, geo: CityGeo | null) {
   const [view, setView] = useState<{ city: string; x: number; y: number; w: number; h: number } | null>(null);
-  const [hover, setHover] = useState<string | null>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const svg = useRef<SVGSVGElement>(null);
   if (!geo) return null;
   const v = view?.city === city ? view : { city, ...geo.home };
   const zoom = (f: number) => setView({ city, x: v.x + (v.w * (1 - f)) / 2, y: v.y + (v.h * (1 - f)) / 2, w: v.w * f, h: v.h * f });
   const scale = v.w / 100; // km per 1% of the width: labels and dots keep their size on screen
-  const fs = scale * 1.35;
-  const shown = (c: { a: number; name: string }) => c.a > c.name.length * 0.6 * fs * fs * 2.4 || picked === c.name || hover === c.name;
-
-  function down(e: RPointerEvent) { drag.current = { x: e.clientX, y: e.clientY, moved: false }; }
   function move(e: RPointerEvent) {
     const d = drag.current; if (!d || !svg.current || !(e.buttons & 1)) return;
     const k = v.w / svg.current.clientWidth, dx = e.clientX - d.x, dy = e.clientY - d.y;
@@ -71,6 +59,47 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
     d.moved = true; d.x = e.clientX; d.y = e.clientY;
     setView({ ...v, x: v.x - dx * k, y: v.y - dy * k });
   }
+  const svgProps = {
+    ref: svg, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}`,
+    className: "block h-[min(70vh,620px)] w-full touch-none select-none bg-[radial-gradient(circle_at_center,#F7F3EA,#EFE8DA)] dark:bg-[radial-gradient(circle_at_center,#163737,#0A1F1F)]",
+    onPointerDown: (e: RPointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, moved: false }; },
+    onPointerMove: move, onPointerUp: () => setTimeout(() => (drag.current = null)),
+  };
+  return { v, scale, fs: scale * 1.35, zoom, setView: (r: { x: number; y: number; w: number; h: number }) => setView({ city, ...r }), svgProps, drag };
+}
+
+/** North arrow and zoom buttons over a map. */
+export function MapChrome({ zoom, onFull }: { zoom: (f: number) => void; onFull: () => void }) {
+  return <>
+    <div className="pointer-events-none absolute end-3 top-3 flex flex-col items-center gap-0.5 rounded-2xl bg-white/85 px-2.5 py-2 text-[11px] font-bold text-ink-900 shadow-sm backdrop-blur dark:bg-ink-900/80 dark:text-white" aria-hidden="true">
+      <span>ش</span><svg width="18" height="22" viewBox="0 0 18 22"><path d="M9 1 L15 20 L9 15 L3 20 Z" fill="#C9A227" /></svg>
+    </div>
+    <div className="absolute end-3 top-[5.5rem] flex flex-col overflow-hidden rounded-xl bg-white/90 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-ink-900/80">
+      <button type="button" className="p-2 hover:bg-black/5" onClick={() => zoom(0.7)} aria-label="تكبير" data-map-zoom-in><Plus className="h-4 w-4" /></button>
+      <button type="button" className="p-2 hover:bg-black/5" onClick={() => zoom(1 / 0.7)} aria-label="تصغير" data-map-zoom-out><Minus className="h-4 w-4" /></button>
+      <button type="button" className="p-2 hover:bg-black/5" onClick={onFull} aria-label="المدينة كاملة" title="المدينة كاملة"><Maximize2 className="h-4 w-4" /></button>
+    </div>
+  </>;
+}
+
+/**
+ * The city as a map: one tile per district around its centre point (a Voronoi tiling of the National
+ * Address district centres, so tiles approximate the districts, they are not their legal borders),
+ * coloured by the side of the city it belongs to. Click a tile to move it.
+ */
+export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: {
+  city: string; rows: DistrictRow[]; counts: Map<string, number>; picked: string | null;
+  onPick: (district: string | null) => void; match: (district: string) => boolean; canEdit: boolean;
+}) {
+  const byKey = useMemo(() => new Map(rows.map((r) => [fold(r.district), r])), [rows]);
+
+  const geo = useCityGeo(city);
+
+  const [hover, setHover] = useState<string | null>(null);
+  const pz = usePanZoom(city, geo);
+  if (!geo || !pz) return null;
+  const { fs, scale, zoom, setView, svgProps, drag } = pz;
+  const shown = (c: { a: number; name: string }) => c.a > c.name.length * 0.6 * fs * fs * 2.4 || picked === c.name || hover === c.name;
   const tally = Object.fromEntries(ZONES.map((z) => [z, 0])) as Record<Zone, number>;
   let none = 0;
   for (const c of geo.cells) { const z = byKey.get(fold(c.name))?.zone; if (z) tally[z]++; else none++; }
@@ -78,8 +107,7 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
 
   return (
     <div className="card relative overflow-hidden p-0" data-zone-map>
-      <svg ref={svg} viewBox={`${v.x} ${v.y} ${v.w} ${v.h}`} className="block h-[min(70vh,620px)] w-full touch-none select-none bg-[radial-gradient(circle_at_center,#F7F3EA,#EFE8DA)] dark:bg-[radial-gradient(circle_at_center,#163737,#0A1F1F)]"
-        onPointerDown={down} onPointerMove={move} onPointerUp={() => setTimeout(() => (drag.current = null))} role="img" aria-label={`خريطة أحياء ${city} حسب الجهة`}>
+      <svg {...svgProps} role="img" aria-label={`خريطة أحياء ${city} حسب الجهة`}>
         <defs>
           <pattern id="zm-hatch" width={scale * 1.2} height={scale * 1.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2={scale * 1.2} stroke="#94A3B8" strokeWidth={scale * 0.25} /></pattern>
         </defs>
@@ -115,14 +143,7 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
         </g>
       </svg>
 
-      <div className="pointer-events-none absolute end-3 top-3 flex flex-col items-center gap-0.5 rounded-2xl bg-white/85 px-2.5 py-2 text-[11px] font-bold text-ink-900 shadow-sm backdrop-blur dark:bg-ink-900/80 dark:text-white" aria-hidden="true">
-        <span>ش</span><svg width="18" height="22" viewBox="0 0 18 22"><path d="M9 1 L15 20 L9 15 L3 20 Z" fill="#C9A227" /></svg>
-      </div>
-      <div className="absolute bottom-12 end-3 flex flex-col overflow-hidden rounded-xl bg-white/90 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-ink-900/80">
-        <button type="button" className="p-2 hover:bg-black/5" onClick={() => zoom(0.7)} aria-label="تكبير" data-map-zoom-in><Plus className="h-4 w-4" /></button>
-        <button type="button" className="p-2 hover:bg-black/5" onClick={() => zoom(1 / 0.7)} aria-label="تصغير" data-map-zoom-out><Minus className="h-4 w-4" /></button>
-        <button type="button" className="p-2 hover:bg-black/5" onClick={() => setView({ city, ...geo.full })} aria-label="المدينة كاملة" title="المدينة كاملة"><Maximize2 className="h-4 w-4" /></button>
-      </div>
+      <MapChrome zoom={zoom} onFull={() => setView(geo.full)} />
       <div className="absolute start-3 top-3 flex max-w-[calc(100%-5rem)] flex-wrap gap-1.5" data-map-legend>
         {ZONES.map((z) => (
           <span key={z} className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink-900 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-ink-900/80 dark:text-white">
