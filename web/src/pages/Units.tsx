@@ -1,12 +1,13 @@
-import { addDoc, collection, doc, updateDoc, where } from "firebase/firestore";
+import { doc, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
+import { Badge, Empty, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
 import { BedDouble, Building2, CalendarDays, DoorOpen, Home, KeyRound, MapPin, Percent, Phone, Ruler, Search, User } from "lucide-react";
 import { RemindButton } from "../components/RemindButton";
-import { db, errorText } from "../lib/firebase";
-import { FREQUENCY_LABEL, INSTALLMENT_STATUS, canAddUnits, dateLong, diffDays, phoneText, todayRiyadh, type Contract, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
+import { db } from "../lib/firebase";
+import { FREQUENCY_LABEL, INSTALLMENT_STATUS, dateLong, diffDays, phoneText, todayRiyadh, type Contract, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
+import { AddUnitsModal, NewPropertyModal } from "./PropertyBulk";
 import { useSession } from "../lib/session";
 
 const STATUS: Record<UnitStatus, { label: string; tone: string; bar: string }> = {
@@ -67,13 +68,6 @@ function PropertyCollection({ name, due }: { name: string; due: Installment[] })
   );
 }
 
-/** Short code for the landing page URL: easy to type, no look-alike letters. */
-function newCode(): string {
-  const a = "abcdefghjkmnpqrstuvwxyz23456789";
-  const bytes = crypto.getRandomValues(new Uint8Array(6));
-  return Array.from(bytes, (b) => a[b % a.length]).join("");
-}
-
 export function landingUrl(cid: string, code: string) {
   return `${window.location.origin}/s/${cid}/${code}`;
 }
@@ -105,7 +99,7 @@ export function Units() {
       <PageHeader
         title="العقارات والوحدات"
         subtitle="العقارات ووحداتها، وحالة كل وحدة"
-        actions={<button className="btn-primary" onClick={() => setPropOpen(true)}>+ عقار جديد</button>}
+        actions={<button className="btn-primary" onClick={() => setPropOpen(true)} data-new-property>+ عقار أو أكثر</button>}
       />
       {!loading && properties.length === 0 && <Empty>ابدأ بإضافة أول عقار، ثم أضف وحداته.</Empty>}
       {properties.length > 0 && (
@@ -148,7 +142,7 @@ export function Units() {
                 </div>
                 <div className="flex items-center gap-3">
                   <PropertyCollection name={p.name} due={monthDue.filter((i) => list.some((u) => u.id === i.unitId))} />
-                  <button className="btn-ghost" onClick={() => setUnitFor(p.id)}>+ وحدة</button>
+                  <button className="btn-ghost" onClick={() => setUnitFor(p.id)} data-add-unit>+ وحدات</button>
                 </div>
               </div>
               {list.length > 0 && (
@@ -162,7 +156,7 @@ export function Units() {
                 </div>
               )}
               {list.length === 0 ? (
-                <button type="button" onClick={() => setUnitFor(p.id)} className="w-full rounded-2xl border-2 border-dashed border-slate-200 py-6 text-sm text-slate-400 transition hover:border-brand-300 hover:text-brand-700">لا توجد وحدات بعد — أضف أول وحدة</button>
+                <button type="button" onClick={() => setUnitFor(p.id)} className="w-full rounded-2xl border-2 border-dashed border-slate-200 py-6 text-sm text-slate-400 transition hover:border-brand-300 hover:text-brand-700">لا توجد وحدات بعد — أضف وحدة أو عمارة كاملة دفعة واحدة</button>
               ) : (
                 <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" data-units>
                   {list.map((u) => (
@@ -212,8 +206,8 @@ export function Units() {
         })}
       </div>
       <UnitDetail unit={detail} contract={detail ? contractOf(detail.id) : undefined} onClose={() => setDetail(null)} />
-      <PropertyForm open={propOpen} onClose={() => setPropOpen(false)} />
-      <UnitForm propertyId={unitFor} count={units.length} onClose={() => setUnitFor(null)} />
+      <NewPropertyModal open={propOpen} onClose={() => setPropOpen(false)} unitTotal={units.length} />
+      <AddUnitsModal key={unitFor ?? "none"} propertyId={unitFor} propertyName={properties.find((p) => p.id === unitFor)?.name} taken={units.filter((u) => u.propertyId === unitFor).map((u) => u.name)} unitTotal={units.length} onClose={() => setUnitFor(null)} />
     </div>
   );
 }
@@ -285,81 +279,3 @@ function UnitDetail({ unit, contract, onClose }: { unit: WithId<Unit> | null; co
     </Modal>
   );
 }
-
-function PropertyForm({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { cid } = useSession();
-  const [f, setF] = useState({ name: "", city: "", district: "" });
-  const [err, setErr] = useState<string | null>(null);
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await addDoc(collection(db, "companies", cid, "properties"), f);
-      setF({ name: "", city: "", district: "" });
-      onClose();
-    } catch (e) {
-      setErr(errorText(e));
-    }
-  }
-  return (
-    <Modal open={open} title="عقار جديد" onClose={onClose}>
-      <form onSubmit={save} className="space-y-3">
-        <Field label="اسم العقار أو المجمع"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="المدينة"><input className="input" value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} /></Field>
-          <Field label="الحي"><input className="input" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></Field>
-        </div>
-        <ErrorNote text={err} />
-        <button className="btn-primary w-full">حفظ</button>
-      </form>
-    </Modal>
-  );
-}
-
-function UnitForm({ propertyId, count, onClose }: { propertyId: string | null; count: number; onClose: () => void }) {
-  const { cid, company, profile } = useSession();
-  const sub = company?.subscription;
-  const full = !canAddUnits(sub, Math.max(count, company?.unitCount ?? 0));
-  const [f, setF] = useState({ name: "", mode: "long", areaSqm: "", bedrooms: "" });
-  const [err, setErr] = useState<string | null>(null);
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    if (full) return;
-    try {
-      const unit: Unit = {
-        propertyId: propertyId!,
-        name: f.name,
-        code: newCode(),
-        mode: f.mode as Unit["mode"],
-        status: "vacant",
-        ...(f.areaSqm ? { areaSqm: Number(f.areaSqm) } : {}),
-        ...(f.bedrooms ? { bedrooms: Number(f.bedrooms) } : {}),
-      };
-      await addDoc(collection(db, "companies", cid, "units"), unit);
-      setF({ name: "", mode: f.mode, areaSqm: "", bedrooms: "" });
-      onClose();
-    } catch (e) {
-      setErr(errorText(e));
-    }
-  }
-  return (
-    <Modal open={!!propertyId} title="وحدة جديدة" onClose={onClose}>
-      {full && (
-        <div className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-          وصلت إلى حد باقتك ({sub?.planName}: حتى <span className="num">{sub?.maxUnits}</span> وحدة).{" "}
-          {profile?.role === "admin" ? <Link to="/subscription" className="font-bold underline">رقِّ الباقة</Link> : "اطلب من مدير الحساب ترقية الباقة."}
-        </div>
-      )}
-      <form onSubmit={save} className="space-y-3">
-        <Field label="اسم الوحدة"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="شقة 12" required /></Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="المساحة م²" hint="تُستخدم في تسعير التنظيف"><input className="input num" type="number" min={0} value={f.areaSqm} onChange={(e) => setF({ ...f, areaSqm: e.target.value })} /></Field>
-          <Field label="غرف النوم"><input className="input num" type="number" min={0} value={f.bedrooms} onChange={(e) => setF({ ...f, bedrooms: e.target.value })} /></Field>
-        </div>
-        <ErrorNote text={err} />
-        <button className="btn-primary w-full" disabled={full}>حفظ</button>
-      </form>
-    </Modal>
-  );
-}
-
-
