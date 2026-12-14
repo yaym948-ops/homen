@@ -5,8 +5,9 @@ import { col, db, getCompany, requireMember, str } from "./admin";
 import { todayRiyadh } from "./core/dates";
 import { normalizePhone } from "./core/messages";
 import { sar } from "./core/schedule";
-import { buildStatement, monthRange, previousMonth, type Expense, type OwnerAccount, type Payout, type Statement } from "./core/statement";
-import type { Company, Installment } from "./core/types";
+import { ownerPortalSnapshot, sameOwnerPortal, type OwnerPortal } from "./core/ownerportal";
+import { buildStatement, feeVatPct, monthRange, previousMonth, type Expense, type OwnerAccount, type Payout, type Statement } from "./core/statement";
+import type { Company, Installment, Property, Unit } from "./core/types";
 import { isReadOnly } from "./core/subscription";
 import { sendTemplate } from "./whatsapp";
 
@@ -14,7 +15,7 @@ const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "ماي�
 export const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
 
 /** Everything needed for one owner's statement for a month. */
-export async function ownerStatement(cid: string, ownerId: string, month: string): Promise<{ owner: OwnerAccount; statement: Statement }> {
+export async function ownerStatement(cid: string, ownerId: string, month: string, company?: Company): Promise<{ owner: OwnerAccount; statement: Statement }> {
   const ownerSnap = await col(cid, "owners").doc(ownerId).get();
   if (!ownerSnap.exists) throw new HttpsError("not-found", "المالك غير موجود");
   const owner = ownerSnap.data() as OwnerAccount;
@@ -33,6 +34,7 @@ export async function ownerStatement(cid: string, ownerId: string, month: string
   const [exp, pay] = await Promise.all([col(cid, "expenses").where("ownerId", "==", ownerId).get(), col(cid, "payouts").where("ownerId", "==", ownerId).get()]);
   const statement = buildStatement({
     feePct: owner.managementFeePct || 0,
+    vatPct: feeVatPct(company ?? ((await db.collection("companies").doc(cid).get()).data() as Company | undefined)),
     ...monthRange(month),
     installments,
     expenses: exp.docs.map((d) => d.data() as Expense),
@@ -41,8 +43,40 @@ export async function ownerStatement(cid: string, ownerId: string, month: string
   return { owner, statement };
 }
 
+/** Rewrite the owner's link copy (/ow/{token}) if it changed. Quiet when the owner has no link. */
+export async function refreshOwnerPortal(cid: string, ownerId: string | undefined): Promise<void> {
+  if (!ownerId) return;
+  try {
+    const owner = (await col(cid, "owners").doc(ownerId).get()).data() as OwnerAccount | undefined;
+    if (!owner?.portalToken) return;
+    const company = (await db.collection("companies").doc(cid).get()).data() as Company | undefined;
+    const props = await col(cid, "properties").where("ownerId", "==", ownerId).get();
+    const properties = props.docs.map((d) => ({ ...(d.data() as Property), id: d.id }));
+    const units: (Unit & { id: string })[] = [];
+    for (let i = 0; i < properties.length; i += 30) {
+      const u = await col(cid, "units").where("propertyId", "in", properties.slice(i, i + 30).map((p) => p.id)).get();
+      u.docs.forEach((d) => units.push({ ...(d.data() as Unit), id: d.id }));
+    }
+    const installments: Installment[] = [];
+    for (let i = 0; i < units.length; i += 30) {
+      const q = await col(cid, "installments").where("unitId", "in", units.slice(i, i + 30).map((u) => u.id)).where("status", "==", "paid").get();
+      q.docs.forEach((d) => installments.push(d.data() as Installment));
+    }
+    const [exp, pay] = await Promise.all([col(cid, "expenses").where("ownerId", "==", ownerId).get(), col(cid, "payouts").where("ownerId", "==", ownerId).get()]);
+    const next = ownerPortalSnapshot({
+      cid, ownerId, owner, office: company ?? {}, vatPct: feeVatPct(company), properties, units, installments,
+      expenses: exp.docs.map((d) => d.data() as Expense), payouts: pay.docs.map((d) => d.data() as Payout), today: todayRiyadh(), now: Date.now(),
+    });
+    const ref = db.collection("ownerPortals").doc(owner.portalToken);
+    const cur = (await ref.get()).data() as OwnerPortal | undefined;
+    if (!sameOwnerPortal(cur, next)) await ref.set(JSON.parse(JSON.stringify(next)));
+  } catch (e) {
+    logger.warn("owner portal refresh failed", { cid, ownerId, e: String(e) });
+  }
+}
+
 async function sendStatement(cid: string, company: Company, ownerId: string, month: string) {
-  const { owner, statement: s } = await ownerStatement(cid, ownerId, month);
+  const { owner, statement: s } = await ownerStatement(cid, ownerId, month, company);
   const to = normalizePhone(owner.phone || "");
   if (!to) return { status: "skipped" as const, error: "لا يوجد جوال صحيح للمالك" };
   return sendTemplate({
@@ -54,7 +88,7 @@ async function sendStatement(cid: string, company: Company, ownerId: string, mon
       company.displayName,
       monthLabel(month),
       sar(s.collected),
-      sar(s.fee + s.expenses),
+      sar(s.fee + s.feeVat + s.expenses),
       sar(s.net),
       sar(s.closing),
       company.phone ? `${company.displayName} — ${company.phone}` : company.displayName,
@@ -84,7 +118,7 @@ export const monthlyOwnerStatements = onSchedule({ schedule: "0 10 1 * *", timeZ
     const owners = await col(c.id, "owners").get();
     for (const o of owners.docs) {
       try {
-        const { statement: s } = await ownerStatement(c.id, o.id, month);
+        const { statement: s } = await ownerStatement(c.id, o.id, month, company);
         if (!s.collected && !s.expenses && !s.payouts && !s.closing) continue;
         await sendStatement(c.id, company, o.id, month);
       } catch (e) {

@@ -113,7 +113,7 @@ function LogoField() {
 
 function CompanySettings() {
   const { company, cid } = useSession();
-  const [f, setF] = useState({ displayName: company?.displayName || "", phone: phoneText(company?.phone?.replace(/^\+/, "")), vatNumber: company?.vatNumber || "", iban: company?.iban || "", receipts: company?.paymentReceipts !== false });
+  const [f, setF] = useState({ displayName: company?.displayName || "", phone: phoneText(company?.phone?.replace(/^\+/, "")), vatNumber: company?.vatNumber || "", iban: company?.iban || "", receipts: company?.paymentReceipts !== false, feeVat: !!company?.feeVat });
   const [ok, setOk] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   async function save(e: React.FormEvent) {
@@ -126,7 +126,7 @@ function CompanySettings() {
     const iban = f.iban.replace(/[\s-]/g, "").toUpperCase();
     if (iban && !/^SA\d{22}$/.test(iban)) return setErr("الآيبان يبدأ بـ SA ويتكون من 24 خانة");
     try {
-      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "", vatNumber, iban, paymentReceipts: f.receipts });
+      await updateDoc(doc(db, "companies", cid), { displayName: f.displayName, phone: p ? `+${p}` : "", vatNumber, iban, paymentReceipts: f.receipts, feeVat: !!vatNumber && f.feeVat });
       setOk(true);
       setTimeout(() => setOk(false), 2000);
     } catch (e) {
@@ -151,6 +151,12 @@ function CompanySettings() {
         <input type="checkbox" checked={f.receipts} onChange={(e) => setF({ ...f, receipts: e.target.checked })} />
         إرسال إيصال واتساب للمستأجر مع رابط الفاتورة عند تسجيل السداد
       </label>
+      {f.vatNumber.replace(/\s/g, "") && (
+        <label className="flex items-center gap-2 text-sm" data-fee-vat>
+          <input type="checkbox" checked={f.feeVat} onChange={(e) => setF({ ...f, feeVat: e.target.checked })} />
+          إضافة ضريبة القيمة المضافة <span className="num">15%</span> على عمولة الإدارة في كشوف الملاك
+        </label>
+      )}
       <ErrorNote text={err} />
       <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
     </form>

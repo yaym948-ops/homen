@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildStatement, fee, monthRange, previousMonth } from "../src/core/statement";
+import { buildStatement, fee, feeVatPct, monthRange, previousMonth } from "../src/core/statement";
 
 const inst = (paidOn: string, amount: number, extra: Record<string, unknown> = {}) => ({
   paidAt: Date.parse(`${paidOn}T10:00:00+03:00`),
@@ -47,6 +47,20 @@ describe("owner statement", () => {
     const june = buildStatement({ ...input, ...monthRange("2026-06") });
     expect(june.opening).toBe(may.closing);
     expect(june.collected).toBe(300_000);
+  });
+
+  it("adds VAT on the fee when the office charges it, and carries it into the balance", () => {
+    expect(feeVatPct({ vatNumber: "310000000000003", feeVat: true })).toBe(15);
+    expect(feeVatPct({ vatNumber: "310000000000003" })).toBe(0);
+    expect(feeVatPct({ feeVat: true })).toBe(0);
+    const input = { feePct: 10, vatPct: 15, installments: [inst("2026-04-20", 300_000), inst("2026-05-03", 300_000)], expenses: [], payouts: [] };
+    const may = buildStatement({ ...input, ...monthRange("2026-05") });
+    expect(may.fee).toBe(30_000);
+    expect(may.feeVat).toBe(4_500);
+    expect(may.net).toBe(265_500);
+    expect(may.opening).toBe(265_500); // April's payment, after fee and its VAT
+    expect(may.closing).toBe(531_000);
+    expect(buildStatement({ ...input, vatPct: 0, ...monthRange("2026-05") }).feeVat).toBe(0);
   });
 
   it("uses the Riyadh day of the payment", () => {

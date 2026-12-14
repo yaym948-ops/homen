@@ -2,7 +2,7 @@ import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDo
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { ReadDocButton, readFile } from "../components/ReadDoc";
 import type { InvoiceDraft } from "../../../functions/src/core/docread";
-import { ArrowLeft, Banknote, Building2, DoorOpen, HandCoins, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Percent, Phone, Plus, Printer, Receipt, ScanText, Search, Trash2, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, Link2, Banknote, Building2, DoorOpen, HandCoins, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Percent, Phone, Plus, Printer, Receipt, ScanText, Search, Trash2, Users, Wallet } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
@@ -10,6 +10,7 @@ import { call, db, errorText, storage } from "../lib/firebase";
 import {
   EXPENSE_CATEGORIES,
   buildStatement,
+  feeVatPct,
   monthRange,
   normalizePhone,
   toHalalas,
@@ -23,6 +24,8 @@ import {
   phoneText,
 } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
+import { closeOwnerPortal, openOwnerPortal, ownerPortalUrl, syncOwnerPortal } from "../lib/ownerPortal";
+import { ownerPortalInvite } from "../../../functions/src/core/ownerportal";
 import { useSession } from "../lib/session";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -31,7 +34,8 @@ const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.s
 /* ───────── Owners list ───────── */
 
 export function Owners() {
-  const { cid } = useSession();
+  const { cid, company } = useSession();
+  const vatPct = feeVatPct(company);
   const { rows: owners, loading } = useCompanyCollection<OwnerAccount>("owners");
   const { rows: properties } = useCompanyCollection<Property>("properties");
   const [params, setParams] = useSearchParams();
@@ -46,7 +50,7 @@ export function Owners() {
   const thisMonth = todayRiyadh().slice(0, 7);
   const balanceOf = (o: WithId<OwnerAccount>) => {
     const ids = new Set(units.filter((u) => properties.some((p) => p.id === u.propertyId && p.ownerId === o.id)).map((u) => u.id));
-    return buildStatement({ feePct: o.managementFeePct || 0, ...monthRange(thisMonth), installments: paidInsts.filter((i) => ids.has(i.unitId)), expenses: allExpenses.filter((e) => e.ownerId === o.id), payouts: allPayouts.filter((x) => x.ownerId === o.id) }).closing;
+    return buildStatement({ feePct: o.managementFeePct || 0, vatPct, ...monthRange(thisMonth), installments: paidInsts.filter((i) => ids.has(i.unitId)), expenses: allExpenses.filter((e) => e.ownerId === o.id), payouts: allPayouts.filter((x) => x.ownerId === o.id) }).closing;
   };
   const [q, setQ] = useState("");
   const term = q.trim();
@@ -141,7 +145,7 @@ export function Owners() {
 }
 
 function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount> | null; properties: WithId<Property>[]; onClose: () => void }) {
-  const { cid } = useSession();
+  const { cid, company } = useSession();
   const [f, setF] = useState({ name: owner?.name || "", phone: phoneText(owner?.phone), iban: owner?.iban || "", fee: String(owner?.managementFeePct ?? 5) });
   const [picked, setPicked] = useState<Set<string>>(new Set(properties.filter((p) => owner && p.ownerId === owner.id).map((p) => p.id)));
   const [err, setErr] = useState<string | null>(null);
@@ -157,7 +161,7 @@ function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount>
     try {
       const data: OwnerAccount = { name: f.name.trim(), phone, iban: f.iban.replace(/\s/g, "").toUpperCase(), managementFeePct: pct, createdAt: owner?.createdAt || Date.now() };
       const id = owner ? owner.id : (await addDoc(collection(db, "companies", cid, "owners"), data)).id;
-      if (owner) await setDoc(doc(db, "companies", cid, "owners", id), data);
+      if (owner) await setDoc(doc(db, "companies", cid, "owners", id), data, { merge: true });
       await Promise.all(
         properties.map((p) => {
           const want = picked.has(p.id);
@@ -166,6 +170,9 @@ function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount>
           return null;
         }),
       );
+      // A moved property changes another owner's statement too.
+      const affected = new Set([id, ...properties.filter((p) => p.ownerId && p.ownerId !== id && picked.has(p.id)).map((p) => p.ownerId!)]);
+      affected.forEach((o) => syncOwnerPortal(cid, o, company, o === id && owner ? { ...owner, ...data } : undefined).catch(() => {}));
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -251,8 +258,8 @@ export function OwnerDetail() {
   const units = allUnits.filter((u) => propIds.has(u.propertyId));
   const installments = usePaidInstallments(units.map((u) => u.id));
   const s = useMemo(
-    () => buildStatement({ feePct: owner?.managementFeePct || 0, ...monthRange(month), installments, expenses, payouts }),
-    [owner?.managementFeePct, month, installments, expenses, payouts],
+    () => buildStatement({ feePct: owner?.managementFeePct || 0, vatPct: feeVatPct(company), ...monthRange(month), installments, expenses, payouts }),
+    [owner?.managementFeePct, company, month, installments, expenses, payouts],
   );
   const { from, to } = monthRange(month);
   const monthExpenses = expenses.filter((e) => e.date >= from && e.date <= to).sort((a, b) => a.date.localeCompare(b.date));
@@ -275,6 +282,15 @@ export function OwnerDetail() {
     await deleteDoc(doc(db, "companies", cid, kind, rowId)).catch((e) => setMsg(errorText(e)));
   }
 
+  // Keep the owner's link current while the office works on this page.
+  const linkKey = owner?.portalToken ? [owner.managementFeePct, feeVatPct(company), company?.displayName, ...installments.map((i) => `${i.id}:${i.paidAmount ?? i.amount}:${i.paidAt}`).sort(), ...expenses.map((e) => `${e.id}:${e.amount}:${e.date}`).sort(), ...payouts.map((p) => `${p.id}:${p.amount}:${p.date}`).sort(), ...units.map((u) => `${u.id}:${u.status}`).sort()].join("|") : "";
+  useEffect(() => {
+    if (!linkKey || !owner) return;
+    const t = setTimeout(() => syncOwnerPortal(cid, id, company, owner).catch(() => {}), 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkKey]);
+
   if (!owner) return <div className="text-sm text-slate-400">…</div>;
   const neg = (h: number) => (h ? <span className="text-red-700"><Money h={-h} /></span> : <Money h={0} />);
   return (
@@ -293,6 +309,7 @@ export function OwnerDetail() {
         </div>
       </div>
       {msg && <p className="no-print rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{msg}</p>}
+      <OwnerLinkBar cid={cid} id={id} owner={owner} hasProperties={properties.length > 0} />
 
       <article className="card space-y-6 print:p-0">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
@@ -300,7 +317,7 @@ export function OwnerDetail() {
             <div className="eyebrow">كشف حساب مالك</div>
             <h1 className="mt-1 text-2xl font-bold">{owner.name}</h1>
             <div className="mt-1 text-sm text-slate-500">
-              {properties.map((p) => p.name).join("، ") || "بلا عقارات"} · العمولة <span className="num">{owner.managementFeePct || 0}%</span> من المحصّل
+              {properties.map((p) => p.name).join("، ") || "بلا عقارات"} · العمولة <span className="num">{owner.managementFeePct || 0}%</span> من المحصّل{s.vatPct ? <> + ضريبة <span className="num">{s.vatPct}%</span></> : null}
             </div>
             {owner.iban && <div className="num mt-1 text-xs text-slate-400">IBAN {owner.iban}</div>}
           </div>
@@ -327,12 +344,13 @@ export function OwnerDetail() {
           ))}
         </div>
 
-        <TrendChart month={month} feePct={owner.managementFeePct || 0} installments={installments} expenses={expenses} payouts={payouts} />
+        <TrendChart month={month} feePct={owner.managementFeePct || 0} vatPct={s.vatPct} installments={installments} expenses={expenses} payouts={payouts} />
 
         <table className="w-full text-sm">
           <tbody>
             <tr><td className="py-1.5">المحصّل من الإيجارات</td><td className="py-1.5 text-end font-semibold"><Money h={s.collected} /></td></tr>
             <tr><td className="py-1.5">عمولة الإدارة (<span className="num">{s.feePct}%</span>)</td><td className="py-1.5 text-end">{neg(s.fee)}</td></tr>
+            {s.vatPct > 0 && <tr data-statement-vat><td className="py-1.5">ضريبة القيمة المضافة على العمولة (<span className="num">{s.vatPct}%</span>){company?.vatNumber && <span className="num ms-1 text-xs text-slate-400">· {company.vatNumber}</span>}</td><td className="py-1.5 text-end">{neg(s.feeVat)}</td></tr>}
             <tr><td className="py-1.5">مصاريف العقارات</td><td className="py-1.5 text-end">{neg(s.expenses)}</td></tr>
             <tr className="border-t border-slate-200 font-bold"><td className="py-2">صافي الشهر</td><td className="py-2 text-end"><Money h={s.net} /></td></tr>
             <tr><td className="py-1.5">المحوّل للمالك خلال الشهر</td><td className="py-1.5 text-end">{neg(s.payouts)}</td></tr>
@@ -370,14 +388,54 @@ export function OwnerDetail() {
   );
 }
 
+/** The owner's private link: create and send on WhatsApp, copy, preview, stop. */
+function OwnerLinkBar({ cid, id, owner, hasProperties }: { cid: string; id: string; owner: WithId<OwnerAccount>; hasProperties: boolean }) {
+  const { company } = useSession();
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const token = owner.portalToken;
+  const url = token ? ownerPortalUrl(token) : "";
+  const phone = normalizePhone(owner.phone || "") || "";
+  const invite = (t: string) => `https://wa.me/${phone}?text=${encodeURIComponent(ownerPortalInvite({ ownerName: owner.name, office: { name: company?.displayName || company?.name || "المكتب" } }, ownerPortalUrl(t)))}`;
+  async function run(f: () => Promise<unknown>) { setBusy(true); try { await f(); } catch (e) { alert(errorText(e)); } finally { setBusy(false); } }
+  return (
+    <section className="no-print flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-l from-brand-50 to-white p-3 ring-1 ring-brand-100 sm:p-4" data-owner-link>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white" aria-hidden="true"><Link2 className="h-5 w-5" /></span>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 font-bold">رابط المالك {token && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700 ring-1 ring-saudi-100">مفعّل</span>}</div>
+        {token ? (
+          <div className="mt-1 flex items-center gap-1.5">
+            <span className="num min-w-0 truncate text-xs text-slate-500" dir="ltr" data-owner-link-url>{url}</span>
+            <button className="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-white" title="نسخ" aria-label="نسخ الرابط" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />}</button>
+          </div>
+        ) : (
+          <p className="mt-0.5 text-xs leading-5 text-slate-500">صفحة خاصة يرى فيها المالك كشفه ورصيده أولاً بأول، تتحدث تلقائياً مع كل سداد ومصروف وتحويل.</p>
+        )}
+      </div>
+      {token ? (
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full [&>*]:max-sm:flex-1">
+          {phone && <a className="btn-saudi justify-center text-sm" href={invite(token)} target="_blank" rel="noreferrer" data-owner-link-wa><MessageCircle className="h-4 w-4" /> إرسال</a>}
+          <a className="btn-ghost justify-center text-sm" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> معاينة</a>
+          <button className="px-2 text-xs font-semibold text-red-600 hover:underline disabled:opacity-50" disabled={busy} onClick={() => confirm("إيقاف رابط المالك؟ لن يعمل الرابط القديم.") && run(() => closeOwnerPortal(cid, id, token))} data-owner-link-close>إيقاف</button>
+        </div>
+      ) : (
+        <button className="btn-primary max-sm:w-full" disabled={busy || !hasProperties} title={hasProperties ? undefined : "اربط المالك بعقاراته أولاً"}
+          onClick={() => { const w = phone ? window.open("about:blank", "_blank") : null; if (w) w.opener = null; run(async () => { try { const t = await openOwnerPortal(cid, id, owner, company); if (w) w.location.href = invite(t); } catch (e) { w?.close(); throw e; } }); }} data-owner-link-open>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Link2 className="h-4 w-4" />} {phone ? "إنشاء الرابط وإرساله" : "إنشاء الرابط"}
+        </button>
+      )}
+    </section>
+  );
+}
+
 /** Collected rent vs expenses for the six months ending at the shown month. */
-function TrendChart({ month, feePct, installments, expenses, payouts }: { month: string; feePct: number; installments: WithId<Installment>[]; expenses: WithId<Expense>[]; payouts: WithId<Payout>[] }) {
+function TrendChart({ month, feePct, vatPct, installments, expenses, payouts }: { month: string; feePct: number; vatPct: number; installments: WithId<Installment>[]; expenses: WithId<Expense>[]; payouts: WithId<Payout>[] }) {
   const months = Array.from({ length: 6 }, (_, k) => {
     const [y, m] = month.split("-").map(Number);
     return new Date(Date.UTC(y, m - 1 - (5 - k), 1)).toISOString().slice(0, 7);
   });
   const data = months.map((ym) => {
-    const st = buildStatement({ feePct, ...monthRange(ym), installments, expenses, payouts });
+    const st = buildStatement({ feePct, vatPct, ...monthRange(ym), installments, expenses, payouts });
     return { ym, collected: st.collected, expenses: st.expenses };
   });
   const max = Math.max(1, ...data.flatMap((d) => [d.collected, d.expenses]));

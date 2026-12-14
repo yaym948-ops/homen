@@ -15,6 +15,8 @@ export interface OwnerAccount {
   /** Management fee, % of collected rent. */
   managementFeePct?: number;
   createdAt?: number;
+  /** The owner's private statement link (/ow/{token}); null once stopped. */
+  portalToken?: string | null;
 }
 
 export const EXPENSE_CATEGORIES = ["صيانة", "كهرباء", "مياه", "نظافة", "مصاعد", "حراسة", "تأمين", "رسوم حكومية", "أخرى"] as const;
@@ -58,11 +60,15 @@ export interface Statement {
   from: ISODate;
   to: ISODate;
   feePct: number;
+  /** VAT on the management fee (0 when the office does not charge it). */
+  vatPct: number;
   opening: Halalas;
   collected: Halalas;
   fee: Halalas;
+  /** VAT charged on the fee. */
+  feeVat: Halalas;
   expenses: Halalas;
-  /** collected − fee − expenses */
+  /** collected − fee − feeVat − expenses */
   net: Halalas;
   payouts: Halalas;
   /** opening + net − payouts: what the company still owes the owner (negative: owner owes). */
@@ -77,6 +83,11 @@ export const riyadhDay = (ms: number): ISODate => new Date(ms + 3 * 3_600_000).t
 
 export const fee = (collected: Halalas, pct: number): Halalas => Math.round((collected * Math.max(0, pct || 0)) / 100);
 
+/** Saudi VAT rate. */
+export const VAT_PCT = 15;
+/** VAT the office adds to its management fee: only a VAT-registered office that turned it on. */
+export const feeVatPct = (c: { vatNumber?: string; feeVat?: boolean } | null | undefined): number => (c?.vatNumber && c.feeVat ? VAT_PCT : 0);
+
 export const paidDay = (i: Pick<Installment, "paidAt" | "dueDate">): ISODate => (i.paidAt ? riyadhDay(i.paidAt) : i.dueDate);
 const paidAmount = (i: Pick<Installment, "paidAmount" | "amount">) => i.paidAmount ?? i.amount;
 
@@ -87,6 +98,8 @@ const paidAmount = (i: Pick<Installment, "paidAmount" | "amount">) => i.paidAmou
  */
 export function buildStatement(input: {
   feePct: number;
+  /** VAT % on the fee (see feeVatPct). */
+  vatPct?: number;
   from: ISODate;
   to: ISODate;
   installments: Pick<Installment, "paidAt" | "dueDate" | "paidAmount" | "amount" | "status" | "unitName" | "tenantName" | "seq" | "count">[];
@@ -94,13 +107,16 @@ export function buildStatement(input: {
   payouts: Pick<Payout, "date" | "amount" | "method" | "reference">[];
 }): Statement {
   const { feePct, from, to } = input;
+  const vatPct = Math.max(0, input.vatPct || 0);
+  /** Fee and its VAT for one payment, each rounded per payment so periods add up exactly. */
+  const charge = (amount: Halalas) => { const f = fee(amount, feePct); return f + fee(f, vatPct); };
   const paid = input.installments.filter((i) => i.status === "paid" && paidDay(i) <= to);
   const exps = input.expenses.filter((e) => e.date <= to);
   const pays = input.payouts.filter((p) => p.date <= to);
   const before = (d: ISODate) => d < from;
 
   // Fee is charged per payment, so the opening balance and the period add up exactly.
-  const netOf = (rows: typeof paid) => rows.reduce((a, i) => a + paidAmount(i) - fee(paidAmount(i), feePct), 0);
+  const netOf = (rows: typeof paid) => rows.reduce((a, i) => a + paidAmount(i) - charge(paidAmount(i)), 0);
   const opening =
     netOf(paid.filter((i) => before(paidDay(i)))) -
     exps.filter((e) => before(e.date)).reduce((a, e) => a + e.amount, 0) -
@@ -112,17 +128,20 @@ export function buildStatement(input: {
 
   const collected = inPaid.reduce((a, i) => a + paidAmount(i), 0);
   const feeSum = inPaid.reduce((a, i) => a + fee(paidAmount(i), feePct), 0);
+  const vatSum = inPaid.reduce((a, i) => a + fee(fee(paidAmount(i), feePct), vatPct), 0);
   const expenses = inExp.reduce((a, e) => a + e.amount, 0);
   const payouts = inPay.reduce((a, p) => a + p.amount, 0);
-  const net = collected - feeSum - expenses;
+  const net = collected - feeSum - vatSum - expenses;
   const METHOD = { transfer: "تحويل بنكي", cash: "نقداً", cheque: "شيك" } as const;
   return {
     from,
     to,
     feePct,
+    vatPct,
     opening,
     collected,
     fee: feeSum,
+    feeVat: vatSum,
     expenses,
     net,
     payouts,

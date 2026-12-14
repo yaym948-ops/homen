@@ -27,6 +27,7 @@ import { Broker } from "./pages/Broker";
 import { PublicListingPage } from "./pages/BrokerPublic";
 import { OfficePage } from "./pages/OfficePublic";
 import { TenantPortalPage } from "./pages/TenantPortal";
+import { OwnerPortalPage } from "./pages/OwnerPortal";
 import { ShareTarget } from "./pages/BrokerMarket";
 import { AdminCare } from "./pages/AdminCare";
 import { Subscription, SubscriptionPaid } from "./pages/Subscription";
@@ -100,6 +101,7 @@ export function App() {
       <Route path="/l/:key" element={<PublicListingPage />} />
       <Route path="/o/:cid" element={<OfficePage />} />
       <Route path="/t/:token" element={<TenantPortalPage />} />
+      <Route path="/ow/:token" element={<OwnerPortalPage />} />
       <Route path="/share" element={<ShareTarget />} />
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />

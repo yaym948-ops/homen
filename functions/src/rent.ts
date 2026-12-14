@@ -15,6 +15,7 @@ import { isReadOnly } from "./core/subscription";
 import { getConfig, sendTemplate, sendText } from "./whatsapp";
 import { inboundRef, type InboundMedia } from "./receipts";
 import { portalSnapshot, samePortal, type TenantPortal } from "./core/portal";
+import { refreshOwnerPortal } from "./owners";
 
 
 // ---------------------------------------------------------------- contracts
@@ -95,6 +96,8 @@ export const onInstallmentPaid = onDocumentUpdated("companies/{cid}/installments
   const token = after.invoiceToken || randomBytes(12).toString("base64url");
   if (!after.invoiceToken) await event.data!.after.ref.update({ invoiceToken: token });
   await refreshPortal(cid, after.contractId);
+  const unit = (await col(cid, "units").doc(after.unitId).get()).data() as { propertyId?: string } | undefined;
+  if (unit?.propertyId) await refreshOwnerPortal(cid, ((await col(cid, "properties").doc(unit.propertyId).get()).data() as { ownerId?: string } | undefined)?.ownerId);
   const snap = await db.collection("companies").doc(cid).get();
   const company = snap.data() as Company | undefined;
   if (!company || company.suspended || isReadOnly(company.subscription) || company.paymentReceipts === false) return;

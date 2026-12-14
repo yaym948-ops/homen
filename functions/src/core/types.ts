@@ -58,6 +58,8 @@ export interface Company {
   subscription?: CompanySubscription;
   /** VAT registration number (15 digits): enables tax invoices for contracts marked as subject to VAT. */
   vatNumber?: string;
+  /** Add VAT (15%) to the management fee in owner statements (needs vatNumber). */
+  feeVat?: boolean;
   /** Where tenants transfer rent; shown on their invoices. */
   iban?: string;
   /** Days before an active broker listing counts as stale, by deal (defaults: STALE_DAYS in core/broker.ts). */

@@ -11,6 +11,7 @@ import { call, db, errorText } from "../lib/firebase";
 import { INSTALLMENT_STATUS, addDays, diffDays, toHalalas, todayRiyadh, type ExtensionRequest, type Installment, type InstallmentStatus, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { syncPortal } from "../lib/portal";
+import { ownerOfUnit, syncOwnerPortal } from "../lib/ownerPortal";
 import { useSession } from "../lib/session";
 
 const FILTERS: { key: string; label: string; statuses: InstallmentStatus[] }[] = [
@@ -190,6 +191,7 @@ export function PayModal({ inst, onClose }: { inst: WithId<Installment> | null; 
         paymentNote: note,
       });
       syncPortal(cid, inst.contractId, company).catch(() => {});
+      ownerOfUnit(cid, inst.unitId).then((o) => syncOwnerPortal(cid, o, company)).catch(() => {});
       setAmount("");
       setNote("");
       onClose();
