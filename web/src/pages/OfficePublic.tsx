@@ -1,18 +1,23 @@
-import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
-import { BedDouble, Loader2, MapPin, Ruler, Search } from "lucide-react";
+import { addDoc, collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
+import { BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Ruler, Search, SearchCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { dealLabel, publicKey, type ListingDeal, type PublicListing } from "../../../functions/src/core/broker";
 import { GRADES, ZONES } from "../../../functions/src/core/zones";
+import { LISTING_CATEGORIES } from "../../../functions/src/core/broker";
 import { Mark } from "../components/Logo";
-import { Money } from "../components/ui";
-import { db } from "../lib/firebase";
+import { ErrorNote, Field, Modal, Money } from "../components/ui";
+import { db, errorText } from "../lib/firebase";
+import { normalizePhone, toHalalas } from "../lib/format";
 
-export const officeUrl = (cid: string) => `${location.origin}/o/${cid}`;
+/** The office page link: by its chosen name when it has one, else by the company id. */
+export const officeUrl = (cid: string, slug?: string) => `${location.origin}/o/${slug || cid}`;
 
 /** Public catalogue of an office: every published active listing, with filters for visitors. */
 export function OfficePage() {
-  const { cid = "" } = useParams();
+  const { cid: param = "" } = useParams();
+  const [office, setOffice] = useState<{ cid: string; phone: string; named: boolean } | undefined>(undefined);
+  const [asking, setAsking] = useState(false);
   const [rows, setRows] = useState<PublicListing[] | null | undefined>(undefined);
   const [thumbs, setThumbs] = useState<Record<string, string>>({});
   const [deal, setDeal] = useState<"" | ListingDeal>("");
@@ -22,7 +27,20 @@ export function OfficePage() {
   const [category, setCategory] = useState("");
   const [q, setQ] = useState("");
 
+  // "/o/alnakheel" (a chosen name) or "/o/<company id>"; either way find the WhatsApp number.
   useEffect(() => {
+    (async () => {
+      const named = await getDoc(doc(db, "offices", param)).catch(() => null);
+      if (named?.exists()) return setOffice({ cid: named.data().cid as string, phone: (named.data().phone as string) || "", named: true });
+      const byCid = await getDocs(query(collection(db, "offices"), where("cid", "==", param), limit(1))).catch(() => null);
+      const d = byCid?.docs[0];
+      setOffice({ cid: param, phone: (d?.data().phone as string) || "", named: !!d });
+    })();
+  }, [param]);
+  const cid = office?.cid ?? "";
+
+  useEffect(() => {
+    if (!cid) return;
     getDocs(query(collection(db, "publicListings"), where("cid", "==", cid), where("status", "==", "active")))
       .then(async (s) => {
         const list = s.docs.map((d) => d.data() as PublicListing).sort((a, b) => b.updatedAt - a.updatedAt);
@@ -42,17 +60,28 @@ export function OfficePage() {
   const term = q.trim();
   const shown = all.filter((l) => (!deal || l.deal === deal) && (!city || l.city === city) && (!zone || l.zone === zone) && (!grade || l.grade === grade) && (!category || l.category === category) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""}`.includes(term)));
   const company = all[0]?.companyName || "";
+  const phone = office?.phone || all.find((l) => l.contactPhone)?.contactPhone || "";
+  const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`السلام عليكم، أتواصل من صفحة عروض ${company || "المكتب"}\n${location.href}`)}` : "";
+  const extras = (
+    <>
+      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-office-wa><MessageCircle className="h-7 w-7" /></a>}
+      {office?.named && <AskModal open={asking} onClose={() => setAsking(false)} cid={cid} company={company} cities={[...new Set(all.map((l) => l.city))]} />}
+    </>
+  );
+  const askBtn = office?.named ? <button className="btn-gold" onClick={() => setAsking(true)} data-office-ask><SearchCheck className="h-4 w-4" /> أبحث عن عقار</button> : null;
   const logo = all.find((l) => l.companyLogo)?.companyLogo;
   const zonesHere = ZONES.filter((z) => all.some((l) => l.zone === z && (!city || l.city === city)));
   const gradesHere = GRADES.filter((g) => all.some((l) => l.grade === g));
   const pill = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
 
-  if (rows === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
+  if (rows === undefined || office === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
   if (rows === null || rows.length === 0) return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center" data-office-empty>
       <Mark className="h-12 w-12" />
       <h1 className="text-xl font-bold">لا عروض منشورة الآن</h1>
-      <p className="text-sm text-slate-500">عُد لاحقاً، أو تواصل مع المكتب مباشرة.</p>
+      <p className="text-sm text-slate-500">{askBtn ? "أخبرنا بما تبحث عنه ونرسل لك ما يناسبك فور توفره." : "عُد لاحقاً، أو تواصل مع المكتب مباشرة."}</p>
+      {askBtn}
+      {extras}
     </div>
   );
 
@@ -69,6 +98,12 @@ export function OfficePage() {
               <p className="mt-1 text-sm text-white/70"><span className="num">{all.length}</span> عرض متاح · {cities.join("، ")}</p>
             </div>
           </div>
+          {(askBtn || waHref) && (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {askBtn}
+              {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" data-office-wa-hero><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+            </div>
+          )}
           <span className="sadu-gold absolute inset-x-4 bottom-6 h-[6px] opacity-60 sm:inset-x-8" aria-hidden="true" />
         </div>
       </header>
@@ -92,7 +127,12 @@ export function OfficePage() {
           </div>
         </div>
 
-        {shown.length === 0 ? <p className="py-16 text-center text-slate-500">لا عروض بهذا الفرز.</p> : (
+        {shown.length === 0 ? (
+          <div className="py-16 text-center text-slate-500">
+            <p>لا عروض بهذا الفرز.</p>
+            {askBtn && <p className="mt-3 text-sm">لم تجد ما تريد؟ <button className="font-bold text-brand-700 underline" onClick={() => setAsking(true)} data-office-ask-empty>أخبرنا بطلبك</button> ونرسل لك ما يناسبك.</p>}
+          </div>
+        ) : (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" data-office-list>
             {shown.map((l) => {
               const key = publicKey(l.cid, l.listingId);
@@ -116,8 +156,88 @@ export function OfficePage() {
             })}
           </ul>
         )}
+        {askBtn && shown.length > 0 && (
+          <div className="card mt-8 flex flex-wrap items-center justify-between gap-3 p-5" data-office-ask-card>
+            <div><div className="font-bold">لم تجد ما تبحث عنه؟</div><div className="text-sm text-slate-500">اترك طلبك، ونرسل لك العروض المناسبة على واتساب فور نزولها.</div></div>
+            {askBtn}
+          </div>
+        )}
+        {extras}
         <p className="mt-10 text-center text-xs text-slate-400">يعمل بواسطة <a href="/" className="font-semibold text-brand-700">homeN</a></p>
       </main>
     </div>
+  );
+}
+
+/** «أبحث عن عقار»: a visitor leaves what they want; it lands in the office's clients as a new request. */
+function AskModal({ open, onClose, cid, company, cities }: { open: boolean; onClose: () => void; cid: string; company: string; cities: string[] }) {
+  const [f, setF] = useState({ name: "", phone: "", deal: "rent" as ListingDeal, city: cities[0] ?? "", category: "", zones: [] as string[], grade: "", budget: "", notes: "", website: "" });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [done, setDone] = useState(false);
+  const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
+  const pill = (on: boolean) => `rounded-full px-3 py-1 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`;
+
+  async function send() {
+    setError("");
+    const phone = normalizePhone(f.phone) ?? "";
+    if (f.name.trim().length < 2) return setError("اكتب اسمك.");
+    if (!/^[0-9]{9,15}$/.test(phone)) return setError("رقم الجوال غير صحيح.");
+    if (f.website) return setDone(true); // filled by bots only
+    setBusy(true);
+    try {
+      await addDoc(collection(db, "companies", cid, "leads"), {
+        name: f.name.trim().slice(0, 60), phone, deal: f.deal, city: f.city.trim().slice(0, 40),
+        categories: f.category ? [f.category] : [], districts: [], zones: f.zones, grade: f.grade,
+        budgetMin: 0, budgetMax: f.budget ? toHalalas(f.budget) : 0, notes: f.notes.trim().slice(0, 500),
+        status: "new", createdAt: Date.now(), createdBy: "public", source: "office",
+      });
+      setDone(true);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open={open} title="أبحث عن عقار" onClose={onClose}>
+      {done ? (
+        <div className="space-y-3 py-6 text-center" data-ask-done>
+          <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" />
+          <div className="text-lg font-bold">وصل طلبك</div>
+          <p className="text-sm text-slate-500">سيتواصل معك {company || "المكتب"} بالعروض المناسبة.</p>
+          <button className="btn-primary" onClick={onClose}>تم</button>
+        </div>
+      ) : (
+        <div className="space-y-3" data-ask-form>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => set({ name: e.target.value })} data-ask-name /></Field>
+            <Field label="الجوال (واتساب)"><input className="input" dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={f.phone} onChange={(e) => set({ phone: e.target.value })} data-ask-phone /></Field>
+          </div>
+          <div className="chips">
+            {(["rent", "sale"] as const).map((d) => <button key={d} type="button" className={pill(f.deal === d)} onClick={() => set({ deal: d })} data-ask-deal={d}>{d === "rent" ? "إيجار" : "شراء"}</button>)}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="المدينة"><input className="input" list="ask-cities" value={f.city} onChange={(e) => set({ city: e.target.value })} data-ask-city /><datalist id="ask-cities">{cities.map((c) => <option key={c} value={c} />)}</datalist></Field>
+            <Field label="نوع العقار"><select className="input" value={f.category} onChange={(e) => set({ category: e.target.value })} data-ask-category><option value="">أي نوع</option>{LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
+          </div>
+          <Field label="الجهة المفضلة">
+            <div className="chips">{ZONES.map((z) => <button key={z} type="button" className={pill(f.zones.includes(z))} onClick={() => set({ zones: f.zones.includes(z) ? f.zones.filter((x) => x !== z) : [...f.zones, z] })} data-ask-zone={z}>{z}</button>)}</div>
+          </Field>
+          <Field label="الفئة">
+            <div className="chips">{["", ...GRADES].map((g) => <button key={g || "any"} type="button" className={pill(f.grade === g)} onClick={() => set({ grade: g })} data-ask-grade={g || "any"}>{g ? `فئة ${g}` : "أي فئة"}</button>)}</div>
+          </Field>
+          <Field label={f.deal === "rent" ? "أقصى إيجار سنوي (ريال)" : "أقصى ميزانية (ريال)"}><input className="input num" inputMode="numeric" value={f.budget} onChange={(e) => set({ budget: e.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace(/\D/g, "") })} data-ask-budget /></Field>
+          <Field label="ملاحظات"><textarea className="input min-h-[4rem]" maxLength={500} placeholder="مثال: ٣ غرف، قريب من مدرسة" value={f.notes} onChange={(e) => set({ notes: e.target.value })} data-ask-notes /></Field>
+          <input className="hidden" tabIndex={-1} autoComplete="off" value={f.website} onChange={(e) => set({ website: e.target.value })} aria-hidden="true" />
+          {error && <ErrorNote text={error} />}
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-slate-400">يصل طلبك للمكتب فقط، ويتواصل معك على واتساب.</p>
+            <button className="btn-gold" disabled={busy} onClick={send} data-ask-send>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} أرسل الطلب</button>
+          </div>
+        </div>
+      )}
+    </Modal>
   );
 }

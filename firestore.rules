@@ -121,10 +121,25 @@ service cloud.firestore {
       }
     }
 
+    // Public office page names (/o/{slug}) → company; one name per office, chosen by its admin.
+    match /offices/{slug} {
+      allow read: if true;
+      allow create: if hasRole(request.resource.data.cid, ['admin'])
+        && slug.matches('^[a-z0-9][a-z0-9-]{1,28}[a-z0-9]$')
+        && !(slug in ['admin', 'app', 'api', 'login', 'signup', 'homen', 'support', 'help', 'o', 'l'])
+        && request.resource.data.keys().hasOnly(['cid', 'phone', 'updatedAt'])
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{0,15}$')
+        && request.resource.data.updatedAt is int;
+      allow update: if hasRole(resource.data.cid, ['admin']) && request.resource.data.cid == resource.data.cid
+        && request.resource.data.keys().hasOnly(['cid', 'phone', 'updatedAt'])
+        && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{0,15}$');
+      allow delete: if hasRole(resource.data.cid, ['admin']);
+    }
+
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
-      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts', 'iban', 'brokerStaleDays', 'districtZones'])
+      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'paymentReceipts', 'iban', 'brokerStaleDays', 'districtZones', 'officeSlug', 'officePhone'])
         && (!('logoUrl' in request.resource.data) || request.resource.data.logoUrl == resource.data.get('logoUrl', null) || request.resource.data.logoUrl == ''
             || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 100000
                 && request.resource.data.logoUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')))
@@ -177,6 +192,23 @@ service cloud.firestore {
       // Interested buyers and tenants (broker leads); budgets in halalas.
       match /leads/{id} {
         allow read: if staff(cid);
+        // A visitor's request from the public office page («أبحث عن عقار»): new, marked, small, nothing else.
+        allow create: if get(/databases/$(database)/documents/companies/$(cid)).data.get('officeSlug', '') != ''
+            && writable(cid)
+            && request.resource.data.keys().hasOnly(['name', 'phone', 'deal', 'city', 'categories', 'districts', 'zones', 'grade', 'budgetMin', 'budgetMax', 'notes', 'status', 'createdAt', 'createdBy', 'source'])
+            && request.resource.data.source == 'office' && request.resource.data.createdBy == 'public' && request.resource.data.status == 'new'
+            && request.resource.data.deal in ['sale', 'rent']
+            && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60
+            && request.resource.data.phone is string && request.resource.data.phone.matches('^[0-9]{9,15}$')
+            && request.resource.data.city is string && request.resource.data.city.size() <= 40
+            && request.resource.data.categories is list && request.resource.data.categories.size() <= 6
+            && request.resource.data.districts is list && request.resource.data.districts.size() <= 8
+            && request.resource.data.zones is list && request.resource.data.zones.size() <= 5
+            && request.resource.data.grade in ['', 'أ', 'ب', 'ج']
+            && request.resource.data.budgetMin is int && request.resource.data.budgetMin >= 0
+            && request.resource.data.budgetMax is int && request.resource.data.budgetMax >= 0
+            && request.resource.data.notes is string && request.resource.data.notes.size() <= 500
+            && request.resource.data.createdAt is int;
         allow delete: if staff(cid) && writable(cid);
         allow create, update: if staff(cid) && writable(cid)
           && request.resource.data.deal in ['sale', 'rent']

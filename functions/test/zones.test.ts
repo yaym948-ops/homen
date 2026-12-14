@@ -64,7 +64,7 @@ describe("company zone overrides", () => {
     expect(r.find((x) => x.district === "الملقا")).toMatchObject({ zone: "غرب", builtIn: "شمال", own: true });
     expect(r.find((x) => x.district === "الجديد")).toMatchObject({ zone: "جنوب", own: true });
     expect(r.find((x) => x.district === "التجربة")).toMatchObject({ own: false });
-    expect(districtsFor("أبها")).toEqual([]);
+    expect(districtsFor("العلا")).toEqual([]);
   });
 });
 
@@ -91,5 +91,45 @@ describe("ad text place line", () => {
     expect(adText(l, "instagram", undefined, { الرياض: { الروضة: "غرب" } })).toContain("📍 غرب الرياض · فئة أ");
     expect(adText(l, "x")).toContain("📍 شرق الرياض");
     expect(adText({ ...l, city: "أبها", district: "المنهل", grade: undefined }, "whatsapp")).not.toContain("📍");
+  });
+});
+
+import { gradeOf, gradeOfDistrict, MAPPED_CITIES } from "../src/core/zones";
+import { SAUDI_CITIES } from "../src/core/broker";
+describe("district classes and all cities", () => {
+  const own = { الرياض: { الملقا: "|أ", العليا: "غرب|ب", الشفا: "" } };
+  it("class only keeps built-in zone", () => {
+    expect(zoneOfDistrict("الرياض", "الملقا", own)).toBe("شمال");
+    expect(gradeOfDistrict("الرياض", "الملقا", own)).toBe("أ");
+    expect(zoneOfDistrict("الرياض", "العليا", own)).toBe("غرب");
+    expect(gradeOf({ city: "الرياض", district: "العليا" }, own)).toBe("ب");
+    expect(gradeOf({ grade: "ج", city: "الرياض", district: "العليا" }, own)).toBe("ج");
+    expect(zoneOfDistrict("الرياض", "الشفا", own)).toBeUndefined();
+    const r = districtsFor("الرياض", own);
+    expect(r.find((x) => x.district === "الملقا")).toMatchObject({ zone: "شمال", grade: "أ", own: true });
+  });
+  it("every Saudi city in the list has a map", () => {
+    for (const c of SAUDI_CITIES) expect(MAPPED_CITIES).toContain(c);
+    expect(zoneOfDistrict("الدمام", "الشاطئ الغربي")).toBe("شمال");
+    expect(zoneOfDistrict("مكة المكرمة", "العزيزية")).toBe("شرق");
+  });
+  it("matching by district class", () => {
+    const l = { deal: "rent", category: "مكتب", city: "الرياض", district: "الملقا", price: 1, status: "active" } as Listing;
+    const lead = { name: "س", phone: "0", deal: "rent", city: "الرياض", categories: [], districts: [], budgetMin: 0, budgetMax: 0, status: "new", grade: "أ" } as unknown as Lead;
+    expect(matchesLead(l, lead)).toBe(false);
+    expect(matchesLead(l, lead, own)).toBe(true);
+  });
+});
+
+import { isOfficeSlug } from "../src/core/broker";
+describe("office page name", () => {
+  it("accepts short latin names and rejects the rest", () => {
+    expect(isOfficeSlug("alnakheel")).toBe(true);
+    expect(isOfficeSlug("diyar-re")).toBe(true);
+    expect(isOfficeSlug("ab")).toBe(false);
+    expect(isOfficeSlug("-abc")).toBe(false);
+    expect(isOfficeSlug("abc-")).toBe(false);
+    expect(isOfficeSlug("Abc")).toBe(false);
+    expect(isOfficeSlug("الديار")).toBe(false);
   });
 });

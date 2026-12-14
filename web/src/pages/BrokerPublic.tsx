@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
 import { adTitle, dealLabel, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
-import { zoneOf } from "../../../functions/src/core/zones";
+import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal, Money } from "../components/ui";
 import { Mark } from "../components/Logo";
 import { db, errorText } from "../lib/firebase";
@@ -29,7 +29,7 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
   const logo = company?.logoUrl && company.logoUrl.length < 120_000 ? company.logoUrl : undefined;
   const data: Omit<PublicListing, "views"> = JSON.parse(JSON.stringify({
     cid, listingId: id, deal: l.deal, category: l.category, city: l.city, district: l.district, price: l.price,
-    zone: zoneOf(l, company?.districtZones), grade: l.grade || undefined,
+    zone: zoneOf(l, company?.districtZones), grade: gradeOf(l, company?.districtZones),
     previousPrice: l.previousPrice && l.previousPrice > l.price ? l.previousPrice : undefined,
     areaSqm: l.areaSqm, rooms: l.rooms, baths: l.baths, features: l.features || undefined,
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,

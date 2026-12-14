@@ -9,7 +9,7 @@ import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePic
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
 import { listingKey } from "../../../functions/src/core/brokerimport";
-import { GRADES, ZONES, zoneOf, zoneOfDistrict } from "../../../functions/src/core/zones";
+import { GRADES, ZONES, gradeOf, zoneOf, zoneOfDistrict } from "../../../functions/src/core/zones";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader } from "../components/ui";
 import {
   COMMISSION_DEFAULTS,
@@ -46,6 +46,8 @@ import {
   GALLERY_MAX,
   shareUrl,
   type AdPlatform,
+  isOfficeSlug,
+  RESERVED_SLUGS,
   type Listing,
   type ListingDeal,
   type MarketReport,
@@ -233,7 +235,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   const setView = (v: "cards" | "list") => { setViewState(v); try { localStorage.setItem("homen.listingView", v); } catch { /* private mode */ } };
   const shownPrice = (l: Listing) => (l.status === "closed" ? l.closedPrice ?? l.price : l.price);
   const rows = listings
-    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!city || l.city === city) && (!zone || zoneOf(l, ov) === zone) && (!grade || l.grade === grade) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
+    .filter((l) => inTab(l, show) && (deal === "all" || l.deal === deal) && (!city || l.city === city) && (!zone || zoneOf(l, ov) === zone) && (!grade || gradeOf(l, ov) === grade) && (!term || `${l.category} ${l.district} ${l.city} ${l.features ?? ""} ${l.adLicense ?? ""}`.includes(term)))
     .sort((a, b) => (sort === "priceHigh" ? shownPrice(b) - shownPrice(a) : sort === "priceLow" ? shownPrice(a) - shownPrice(b) : sort === "oldest" ? a.createdAt - b.createdAt : b.createdAt - a.createdAt));
   async function remove(l: WithId<Listing>) {
     if (!confirm(`حذف العرض «${adTitle(l)}»؟`)) return;
@@ -310,7 +312,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
           <div className="chips items-center" role="group" aria-label="الفئة" data-grade-filter>
             <span className="text-xs font-semibold text-slate-500">الفئة</span>
             {["", ...GRADES].map((g) => {
-              const n = g ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && l.grade === g).length : 0;
+              const n = g ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && gradeOf(l, ov) === g).length : 0;
               if (g && !n && grade !== g) return null;
               return <button key={g || "all"} data-grade={g || "all"} aria-pressed={grade === g} onClick={() => setGrade(g)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${grade === g ? "bg-saudi-500 text-white ring-saudi-500" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{g ? `فئة ${g}` : "الكل"}{g && <span className="num ms-1 opacity-60">{n}</span>}</button>;
             })}
@@ -514,25 +516,87 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
 
 /** The office's public catalogue link: every published listing, with filters for visitors. */
 function OfficeLink({ listings }: { listings: Listing[] }) {
-  const { cid } = useSession();
+  const { cid, company, profile } = useSession();
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
   const n = listings.filter((l) => l.published && l.status === "active").length;
   if (!cid || !listings.length) return null;
-  const url = officeUrl(cid);
+  const slug = company?.officeSlug;
+  const url = officeUrl(cid, slug);
+  const admin = profile?.role === "admin";
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70" data-office-link>
       <div className="flex min-w-0 items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900"><Globe className="h-5 w-5" /></span>
         <div className="min-w-0">
-          <div className="text-sm font-bold">صفحة عروض مكتبك</div>
-          <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}</div>
+          <div className="text-sm font-bold">صفحة عروض مكتبك {slug && <span className="num ms-1 rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600" dir="ltr" data-office-slug>/o/{slug}</span>}</div>
+          <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}{!slug && admin && " · اختر اسماً للرابط ليظهر زر «أبحث عن عقار»"}</div>
         </div>
       </div>
       <div className="flex gap-2">
+        {admin && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setEditing(true)} data-office-settings><Pencil className="h-3.5 w-3.5" /> {slug ? "الرابط والواتساب" : "اسم الرابط"}</button>}
         <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => undefined); }} data-office-copy><Copy className="h-3.5 w-3.5" /> {copied ? "نُسخ" : "نسخ الرابط"}</button>
         <a className="btn-primary px-3 py-1.5 text-xs" href={url} target="_blank" rel="noreferrer" data-office-open><ExternalLink className="h-3.5 w-3.5" /> فتح</a>
       </div>
+      {editing && <OfficeSettings onClose={() => setEditing(false)} />}
     </div>
+  );
+}
+
+/** The office page's name (/o/alnakheel) and WhatsApp number; the name also turns on visitor requests. */
+function OfficeSettings({ onClose }: { onClose: () => void }) {
+  const { cid, company } = useSession();
+  const [slug, setSlug] = useState(company?.officeSlug ?? "");
+  const [phone, setPhone] = useState(company?.officePhone ? phoneText(company.officePhone) : company?.phone ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save() {
+    if (!cid) return;
+    setError("");
+    const s = slug.trim().toLowerCase();
+    const p = phone.trim() ? normalizePhone(phone) : "";
+    if (s && (!isOfficeSlug(s) || RESERVED_SLUGS.includes(s))) return setError("الاسم من ٣ إلى ٣٠ حرفاً إنجليزياً صغيراً أو رقماً أو شرطة، مثل alnakheel");
+    if (p === null) return setError("رقم الواتساب غير صحيح.");
+    setBusy(true);
+    try {
+      const old = company?.officeSlug;
+      if (s && s !== old) {
+        const taken = await getDoc(doc(db, "offices", s));
+        if (taken.exists() && taken.data().cid !== cid) { setBusy(false); return setError("هذا الاسم محجوز لمكتب آخر، جرّب غيره."); }
+      }
+      const b = writeBatch(db);
+      if (old && old !== s) b.delete(doc(db, "offices", old));
+      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", updatedAt: Date.now() });
+      b.update(doc(db, "companies", cid), { officeSlug: s || deleteField(), officePhone: p || deleteField() });
+      await b.commit();
+      onClose();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open title="رابط صفحة المكتب" onClose={onClose}>
+      <div className="space-y-4" data-office-form>
+        <Field label="اسم الرابط" hint="حروف إنجليزية صغيرة وأرقام وشرطة. يفعّل زر «أبحث عن عقار» في الصفحة.">
+          <div className="flex items-center gap-1 rounded-xl bg-sand-50 ps-3 ring-1 ring-slate-200" dir="ltr">
+            <span className="shrink-0 text-xs text-slate-400">{location.host}/o/</span>
+            <input className="input border-0 bg-transparent ps-0 shadow-none ring-0" placeholder="alnakheel" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))} maxLength={30} data-office-slug-input />
+          </div>
+        </Field>
+        <Field label="رقم واتساب المكتب" hint="يظهر زر واتساب عائم في الصفحة.">
+          <input className="input" dir="ltr" inputMode="tel" placeholder="05XXXXXXXX" value={phone} onChange={(e) => setPhone(e.target.value)} data-office-phone-input />
+        </Field>
+        {error && <ErrorNote text={error} />}
+        <div className="flex justify-end gap-2">
+          <button className="btn-ghost" onClick={onClose}>إلغاء</button>
+          <button className="btn-primary" disabled={busy} onClick={save} data-office-save>{busy && <Loader2 className="h-4 w-4 animate-spin" />} حفظ</button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -540,11 +604,12 @@ function OfficeLink({ listings }: { listings: Listing[] }) {
 function PlaceTags({ l }: { l: Listing }) {
   const ov = useZoneOverrides();
   const z = zoneOf(l, ov);
-  if (!z && !l.grade) return null;
+  const g = gradeOf(l, ov);
+  if (!z && !g) return null;
   return (
     <span className="inline-flex gap-1" data-place-tags>
       {z && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-zone-tag>{z} {l.city}</span>}
-      {l.grade && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700" data-grade-tag>فئة {l.grade}</span>}
+      {g && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700" data-grade-tag>فئة {g}</span>}
     </span>
   );
 }
@@ -1117,7 +1182,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${lead.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold">{lead.name}</h3>
+                      <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded-full bg-[#F1D78C]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
                       <StagePicker lead={lead} onLost={() => setLosing(lead)} />
                     </div>
                     <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
@@ -1558,7 +1623,7 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
       ctx.fillStyle = "#fff"; ctx.font = font(700, 84);
       ctx.fillText(`${listing.category} في ${listing.district}`, W - P, y, W - 2 * P);
       y += 66; ctx.font = font(500, 40); ctx.fillStyle = "#9FE5E1";
-      { const z = zoneOf(listing, ov); ctx.fillText([z ? `${z} ${listing.city}` : listing.city, listing.grade && `فئة ${listing.grade}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P); }
+      { const z = zoneOf(listing, ov); ctx.fillText([z ? `${z} ${listing.city}` : listing.city, gradeOf(listing, ov) && `فئة ${gradeOf(listing, ov)}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P); }
       y += 110; ctx.font = font(700, 92); ctx.fillStyle = "#fff";
       ctx.fillText(`${riyalText(listing.price)} ريال${listing.deal === "rent" ? " / سنوياً" : ""}`, W - P, y, W - 2 * P);
       if (isReduced(listing)) {

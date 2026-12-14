@@ -1,4 +1,4 @@
-import { zoneOf, type ZoneOverrides } from "./zones";
+import { gradeOf, zoneOf, type ZoneOverrides } from "./zones";
 /**
  * Real-estate broker tools: listing ads for WhatsApp, Instagram and X, and the district tally of
  * closed deals. Pure functions shared by the web app and the server.
@@ -144,7 +144,8 @@ export function adHashtags(l: Listing): string[] {
 /** "📍 شرق الرياض · فئة أ" for ads; empty when neither is known. */
 export function placeLine(l: Listing, overrides?: ZoneOverrides): string {
   const z = zoneOf(l, overrides);
-  const parts = [z ? `${z} ${l.city}` : "", l.grade ? `فئة ${l.grade}` : ""].filter(Boolean);
+  const g = gradeOf(l, overrides);
+  const parts = [z ? `${z} ${l.city}` : "", g ? `فئة ${g}` : ""].filter(Boolean);
   return parts.length ? parts.join(" · ") : "";
 }
 
@@ -314,7 +315,14 @@ export interface Lead {
   contactedAt?: number;
   createdAt: number;
   createdBy: string;
+  /** "office": sent by a visitor from the public office page («أبحث عن عقار»). */
+  source?: "office";
 }
+
+/** Public office page name: Latin letters, digits and dashes (homen1.web.app/o/alnakheel). */
+export const isOfficeSlug = (s: string) => /^[a-z0-9][a-z0-9-]{2,29}$/.test(s) && !s.endsWith("-");
+/** Office page names that would clash with app routes or look official. */
+export const RESERVED_SLUGS = ["admin", "app", "api", "login", "signup", "homen", "support", "help", "o", "l"];
 
 /** How far above the budget a listing may be priced and still be suggested (negotiation room). */
 export const BUDGET_STRETCH = 0.1;
@@ -333,7 +341,7 @@ export function matchesLead(l: Listing, lead: Lead, overrides?: ZoneOverrides): 
   if (lead.categories.length && !lead.categories.includes(l.category)) return false;
   if (lead.districts.length && !lead.districts.map(norm).includes(norm(l.district))) return false;
   if (lead.zones?.length) { const z = zoneOf(l, overrides); if (!z || !lead.zones.includes(z)) return false; }
-  if (lead.grade && l.grade !== lead.grade) return false;
+  if (lead.grade && gradeOf(l, overrides) !== lead.grade) return false;
   if (lead.budgetMax > 0 && l.price > lead.budgetMax * (1 + BUDGET_STRETCH)) return false;
   if (lead.budgetMin > 0 && l.price < lead.budgetMin) return false;
   return true;
