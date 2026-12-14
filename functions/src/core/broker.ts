@@ -356,6 +356,17 @@ export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: stri
   return `السلام عليكم ${first}،\nعندنا عرض يناسب طلبك:\n\n${adText(l, "whatsapp", company, overrides)}`;
 }
 
+/** First answer to a request from the office page: thanks, then up to 3 fitting listings (with links) or a promise to send. */
+export function officeReply(lead: Pick<Lead, "name" | "deal" | "city" | "categories">, matches: { l: Listing; link?: string }[], company?: string): string {
+  const first = lead.name.trim().split(/\s+/)[0] || "";
+  const head = `السلام عليكم ${first}،\nشكراً لطلبك من صفحة ${company || "مكتبنا"}.`;
+  if (!matches.length) {
+    return `${head}\nنبحث لك الآن عن ${lead.categories[0] ?? "عقار"} ${dealLabel(lead.deal)} في ${lead.city}، ونرسل لك ما يناسبك فور توفره.`;
+  }
+  const lines = matches.slice(0, 3).map(({ l, link }) => `• ${l.category} في ${l.district} · ${(l.price / 100).toLocaleString("en-US")} ريال${l.deal === "rent" ? " سنوياً" : ""}${link ? `\n${link}` : ""}`);
+  return `${head}\nهذه عروض تناسب ما تبحث عنه:\n\n${lines.join("\n\n")}\n\nأي واحد يناسبك نرتب لك معاينة؟`;
+}
+
 /** WhatsApp link to a lead's own number with the message ready. */
 export function leadWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;

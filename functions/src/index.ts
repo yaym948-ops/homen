@@ -49,4 +49,5 @@ export { readDocument, adminSaveAiKey } from "./docread";
 export { onReceiptReceived, decidePaymentClaim } from "./receipts";
 export { reconcileBank, confirmBankLine } from "./bank";
 export { analyzeMarket } from "./market";
+export { searchMarketAds } from "./marketsearch";
 export { improveAd } from "./adwrite";

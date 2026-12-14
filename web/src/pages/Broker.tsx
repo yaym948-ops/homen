@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { ArrowDownUp, Compass, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
+import { ArrowDownUp, Compass, Radar, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
@@ -47,6 +47,7 @@ import {
   shareUrl,
   type AdPlatform,
   isOfficeRequest,
+  officeReply,
   isOfficeSlug,
   RESERVED_SLUGS,
   type Listing,
@@ -58,11 +59,13 @@ import { normalizePhone, toHalalas, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { useZoneOverrides, Zones } from "./BrokerZones";
+import { Market } from "./BrokerMarket";
 import { officeUrl } from "./OfficePublic";
 
 const TABS = [
   { key: "listings", label: "العروض", icon: Megaphone },
   { key: "leads", label: "العملاء المهتمون", icon: Users },
+  { key: "market", label: "عروض السوق", icon: Radar },
   { key: "viewings", label: "المعاينات", icon: CalendarClock },
   { key: "ads", label: "الإعلانات", icon: Share2 },
   { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
@@ -103,6 +106,7 @@ export function Broker() {
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} />}
+      {tab === "market" && <Market leads={leads} />}
       {tab === "zones" && <Zones listings={listings} leads={leads} />}
     </div>
   );
@@ -1228,6 +1232,11 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-follow={late ? "due" : "ok"}>
                           <span className={late ? "font-semibold text-amber-700" : "text-slate-400"}>{lead.contactedAt ? `آخر تواصل ${when}` : `أُضيف ${when} ولم يُتواصل معه`}</span>
                           {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, followUpMessage(lead, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => logContact(lead)}><MessageCircle className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
+                          {isOfficeRequest(lead) && (() => {
+                            const picks = matches.slice(0, 3);
+                            const text = officeReply(lead, picks.map((l) => ({ l, link: l.published ? publicUrl(cid!, l.id) : undefined })), company?.displayName || company?.name);
+                            return <a className="btn-gold px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => void updateDoc(doc(db, "companies", cid!, "leads", lead.id), { ...touched(lead), ...(picks.length ? { sentListings: arrayUnion(...picks.map((l) => l.id)) } : {}) })} data-office-reply><MessageCircle className="h-3.5 w-3.5" /> رد جاهز{picks.length ? ` بـ${picks.length} عروض` : ""}</a>;
+                          })()}
                           <button className="font-semibold text-brand-700 hover:underline" onClick={() => logContact(lead)}>تواصلت معه</button>
                           <button className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline" onClick={() => setBooking(lead)} data-book-viewing><CalendarPlus className="h-3.5 w-3.5" /> حجز معاينة</button>
                         </div>

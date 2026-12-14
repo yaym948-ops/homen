@@ -196,6 +196,19 @@ service cloud.firestore {
           && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
           && request.resource.data.updatedAt is int;
       }
+      // Market ads: other advertisers' offers the broker brought in (pasted, clipped or AI-found); never public.
+      match /marketAds/{id} {
+        allow read, delete: if staff(cid);
+        allow create, update: if staff(cid) && writable(cid)
+          && request.resource.data.text is string && request.resource.data.text.size() <= 3300
+          && request.resource.data.key is string && request.resource.data.key.size() <= 600
+          && request.resource.data.source in ['aqar', 'haraj', 'deal', 'bayut', 'wasalt', 'whatsapp', 'other']
+          && request.resource.data.via in ['paste', 'clip', 'ai']
+          && request.resource.data.status in ['new', 'contacted', 'dismissed']
+          && (!('price' in request.resource.data) || request.resource.data.price is int)
+          && (!('url' in request.resource.data) || (request.resource.data.url is string && request.resource.data.url.size() <= 400 && request.resource.data.url.matches('^https?://.+')))
+          && (request.method == 'update' || request.resource.data.createdBy == request.auth.uid);
+      }
       // Interested buyers and tenants (broker leads); budgets in halalas.
       match /leads/{id} {
         allow read: if staff(cid);
