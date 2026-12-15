@@ -1,10 +1,11 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
+import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
 import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
+import { LeadListChips, ListPicker, ListsBar, useLeadLists } from "./BrokerLists";
 import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePicker, Viewings, nextViewingOf, type ViewingRow } from "./BrokerViewings";
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
@@ -34,6 +35,9 @@ import {
   marketPosition,
   type MarketPosition,
   isOpenLead,
+  LEAD_SORTS,
+  sortLeads,
+  type LeadSort,
   type Viewing,
   parseDistricts,
   type Lead,
@@ -1148,6 +1152,11 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const [stage, setStage] = useState<LeadStatus | null>(null);
   const [booking, setBooking] = useState<WithId<LeadDoc> | null>(null);
   const [losing, setLosing] = useState<WithId<LeadDoc> | null>(null);
+  const { rows: lists } = useLeadLists();
+  const [listId, setListId] = useState<string | null>(null);
+  const [tagging, setTagging] = useState<string | null>(null);
+  const [sort, setSortState] = useState<LeadSort>(() => { try { const v = localStorage.getItem("homen:leadSort"); return LEAD_SORTS.some((x) => x.key === v) ? (v as LeadSort) : "recent"; } catch { return "recent"; } });
+  const setSort = (v: LeadSort) => { setSortState(v); try { localStorage.setItem("homen:leadSort", v); } catch { /* private mode */ } };
   const now = Date.now();
   const focusList = listingId ? listingId.split(",").map((id) => listings.find((l) => l.id === id)).filter((l): l is WithId<Listing> => !!l) : [];
   const focus = focusList.length === 1 ? focusList[0] : undefined;
@@ -1157,7 +1166,8 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const term = q.trim();
   const digits = term.replace(/\D/g, "").replace(/^0/, "").replace(/^966/, "");
   const found = (x: LeadDoc) => x.name.includes(term) || (digits.length >= 3 && x.phone.includes(digits)) || (x.notes ?? "").includes(term);
-  const rows = focus ? leads.filter((x) => matchesLead(focus, x, ov)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x, ov))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : stage ? leads.filter((x) => x.status === stage) : leads.filter((x) => inTab(x, show));
+  const rows = focus ? leads.filter((x) => matchesLead(focus, x, ov)) : multi ? leads.filter((x) => focusList.some((l) => matchesLead(l, x, ov))) : added ? leads.filter((x) => added.includes(x.id)) : term ? leads.filter(found) : listId ? leads.filter((x) => x.lists?.includes(listId)) : stage ? leads.filter((x) => x.status === stage) : leads.filter((x) => inTab(x, show));
+  const sorted = focus || multi || added ? rows : sortLeads(rows, sort, (id) => nextViewingOf(viewings, id)?.at);
   const addedWithMatches = added ? rows.filter((x) => listings.some((l) => matchesLead(l, x, ov))).length : 0;
   const touched = (lead: WithId<LeadDoc>) => ({ contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) });
 
@@ -1199,7 +1209,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
         ) : (
           <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
             {(["open", "follow", "office", "closed"] as const).filter((s) => s !== "office" || show === "office" || leads.some(isOfficeRequest)).map((s) => (
-              <button key={s} onClick={() => { setShow(s); setStage(null); }} data-lead-tab={s} className={`rounded-lg px-3 py-1.5 transition ${show === s && !stage ? "bg-ink-900 text-white" : (s === "follow" || s === "office") && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
+              <button key={s} onClick={() => { setShow(s); setStage(null); setListId(null); }} data-lead-tab={s} className={`rounded-lg px-3 py-1.5 transition ${show === s && !stage && !listId ? "bg-ink-900 text-white" : (s === "follow" || s === "office") && leads.some((x) => inTab(x, s)) ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
                 {s === "open" ? "يبحثون الآن" : s === "follow" ? "يحتاج متابعة" : s === "office" ? "طلبات الصفحة" : "مُغلق"} <span className="num">({leads.filter((x) => inTab(x, s)).length})</span>
               </button>
             ))}
@@ -1212,19 +1222,29 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
         </div>
       </div>
       {importingContacts && <ContactsImport known={leads.map((x) => x.phone)} onClose={() => setImportingContacts(false)} onDone={() => { setImportingContacts(false); setShow("open"); setStage(null); }} />}
-      {!focus && !multi && !added && !term && leads.length > 0 && <Pipeline leads={leads} stage={stage} onStage={setStage} />}
+      {!focus && !multi && !added && !term && leads.length > 0 && <Pipeline leads={leads} stage={stage} onStage={(s) => { setStage(s); setListId(null); }} />}
+      {!focus && !multi && !added && leads.length > 0 && <ListsBar leads={leads} lists={lists} active={term ? null : listId} onPick={(id) => { setListId(id); setStage(null); setQ(""); }} />}
       {!focus && !multi && !added && leads.length > 0 && (
-        <div className="relative mb-4">
-          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input className="input ps-9" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم العميل أو جواله" aria-label="بحث العملاء" data-lead-search />
-          {term && <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"><span className="num">{rows.length}</span> نتيجة في كل العملاء</span>}
+        <div className="mb-4 flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input className="input ps-9" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث باسم العميل أو جواله" aria-label="بحث العملاء" data-lead-search />
+            {term && <span className="absolute end-3 top-1/2 -translate-y-1/2 text-xs text-slate-400"><span className="num">{rows.length}</span> نتيجة في كل العملاء</span>}
+          </div>
+          <label className="relative shrink-0">
+            <span className="sr-only">ترتيب العملاء</span>
+            <ArrowDownUp className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <select className="input w-auto ps-9 pe-8 text-sm" value={sort} onChange={(e) => setSort(e.target.value as LeadSort)} data-lead-sort>
+              {LEAD_SORTS.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+            </select>
+          </label>
         </div>
       )}
       {!loading && rows.length === 0 ? (
-        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : stage ? `لا عملاء في مرحلة «${LEAD_STAGE[stage].label}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "office" ? "لا طلبات جديدة من صفحة المكتب. تختفي الطلبات من هنا بعد التواصل مع أصحابها." : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
+        <Empty>{term && !focus && !multi && !added ? `لا عميل باسم أو جوال «${term}».` : listId ? "لا عملاء في هذه القائمة بعد. اضغط زر القوائم على بطاقة أي عميل لإضافته." : stage ? `لا عملاء في مرحلة «${LEAD_STAGE[stage].label}».` : focus ? "لا عملاء يناسبهم هذا العرض حالياً." : show === "follow" ? `تواصلت مع كل عملائك خلال آخر ${FOLLOW_UP_DAYS} أيام.` : show === "office" ? "لا طلبات جديدة من صفحة المكتب. تختفي الطلبات من هنا بعد التواصل مع أصحابها." : show === "open" ? "سجّل من يبحث عن عقار: نوعه وحيّه وميزانيته، ويقترح النظام عليه العروض المناسبة تلقائياً." : "لا عملاء مغلقين."}</Empty>
       ) : (
         <div className="space-y-3">
-          {rows.map((lead) => {
+          {sorted.map((lead) => {
             const matches = (multi ? focusList : listings).filter((l) => matchesLead(l, lead, ov));
             const expanded = openId === lead.id || !!focus || ((!!added || multi) && openId !== `-${lead.id}`);
             return (
@@ -1237,6 +1257,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded-full bg-[#F1D78C]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
                       <StagePicker lead={lead} onLost={() => setLosing(lead)} />
+                      <LeadListChips lead={lead} lists={lists} />
                     </div>
                     <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
                     <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs" data-wants aria-label={`يريد ${lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} ${dealLabel(lead.deal)} في ${lead.districts.length ? lead.districts.join("، ") : "أي حي"}`}>
@@ -1276,6 +1297,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                         <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
+                    <button className={`rounded-lg p-1.5 hover:bg-slate-100 ${lead.lists?.length ? "text-brand-600" : "text-slate-400 hover:text-ink-900"}`} onClick={() => setTagging(lead.id)} aria-label="القوائم" title="أضفه إلى قائمة" data-lead-lists-btn><Tags className="h-4 w-4" /></button>
                     <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(lead)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
                     <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" onClick={() => remove(lead)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
                   </div>
@@ -1300,6 +1322,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
       )}
       {edit && <LeadForm lead={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={prefill ? (id) => setAdded([id]) : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
       {booking && <BookViewing lead={booking} listings={listings} onClose={() => setBooking(null)} />}
+      {tagging && leads.some((x) => x.id === tagging) && <ListPicker lead={leads.find((x) => x.id === tagging)!} lists={lists} onClose={() => setTagging(null)} />}
       {losing && <LostModal lead={losing} onClose={() => setLosing(null)} />}
       {fromText && <LeadTextImport leads={leads} onAdded={(ids) => { setFromText(false); setAdded(ids); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
     </>

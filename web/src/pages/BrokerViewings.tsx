@@ -1,8 +1,9 @@
 // Broker client stages and property viewings (المعاينات): book a viewing with a client, send the
 // confirmation and reminder on WhatsApp, record what happened, and move the client along.
-import { collection, deleteField, doc, updateDoc, writeBatch } from "firebase/firestore";
-import { CalendarCheck, CalendarClock, CalendarPlus, CheckCircle2, Clock, MessageCircle, Phone, ThumbsDown, ThumbsUp, UserX, XCircle, HelpCircle } from "lucide-react";
-import { useMemo, useState } from "react";
+import { collection, deleteDoc, deleteField, doc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { BellRing, CalendarCheck, CalendarCheck2, CalendarClock, CalendarPlus, Copy, Smartphone, CheckCircle2, Clock, MessageCircle, Phone, ThumbsDown, ThumbsUp, UserX, XCircle, HelpCircle } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { buildIcs, googleCalendarUrl, viewingEvent } from "../../../functions/src/core/vcal";
 import {
   LOST_REASONS,
   adTitle,
@@ -150,7 +151,8 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
   const [notes, setNotes] = useState(viewing?.notes ?? "");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [saved, setSaved] = useState<Viewing | null>(null);
+  const [saved, setSaved] = useState<(Viewing & { id: string }) | null>(null);
+  const [cal, setCal] = useState(false);
   const listing = listings.find((l) => l.id === listingId);
 
   async function save(e: React.FormEvent) {
@@ -169,11 +171,12 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
       };
       const b = writeBatch(db);
       if (viewing) b.update(doc(db, "companies", cid!, "viewings", viewing.id), { listingId: data.listingId, listingTitle: data.listingTitle, at, notes: notes.trim() ? data.notes : deleteField(), remindedAt: deleteField() });
-      else b.set(doc(collection(db, "companies", cid!, "viewings")), data);
+      const ref = viewing ? doc(db, "companies", cid!, "viewings", viewing.id) : doc(collection(db, "companies", cid!, "viewings"));
+      if (!viewing) b.set(ref, data);
       const stage = advanceStage(lead.status, "viewing");
       b.update(doc(db, "companies", cid!, "leads", lead.id), { status: stage, contactedAt: Date.now() });
       await b.commit();
-      setSaved(data);
+      setSaved({ ...data, id: ref.id });
     } catch (e2) {
       setErr(errorText(e2));
     } finally {
@@ -181,6 +184,7 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
     }
   }
 
+  if (saved && cal) return <AddToCalendar v={saved} listings={listings} onClose={onClose} />;
   if (saved) {
     const link = listing?.published ? publicUrl(cid!, listing.id) : undefined;
     return (
@@ -194,6 +198,7 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
           <p className="text-sm text-slate-500">أرسل للعميل تأكيد الموعد، وسيظهر لك تذكير يوم المعاينة في تبويب «المعاينات».</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <a className="btn-saudi" href={leadWhatsAppUrl(lead.phone, viewingMessage(saved, company?.displayName, link))} target="_blank" rel="noreferrer" onClick={onClose} data-viewing-confirm><MessageCircle className="h-4 w-4" /> إرسال التأكيد على واتساب</a>
+            <button className="btn-ghost" onClick={() => setCal(true)} data-viewing-booked-cal><CalendarPlus className="h-4 w-4" /> أضفه لتقويمي</button>
             <button className="btn-ghost" onClick={onClose}>لاحقاً</button>
           </div>
         </div>
@@ -287,6 +292,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
   const [showPast, setShowPast] = useState(false);
   const [outcomeOf, setOutcomeOf] = useState<ViewingRow | null>(null);
   const [moving, setMoving] = useState<ViewingRow | null>(null);
+  const [calOf, setCalOf] = useState<ViewingRow | null>(null);
   const leadOf = (v: Viewing) => leads.find((x) => x.id === v.leadId);
   const thumbOf = (v: Viewing) => listings.find((l) => l.id === v.listingId)?.thumb;
   const set = (v: ViewingRow, status: ViewingStatus) => updateDoc(doc(db, "companies", cid!, "viewings", v.id), { status });
@@ -329,6 +335,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
                   <MessageCircle className="h-3.5 w-3.5" /> {remindedToday ? "ذُكّر · مجدداً" : "تذكير"}
                 </a>
               )}
+              {when !== "pending" && <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => setCalOf(v)} data-viewing-cal><CalendarPlus className="h-3.5 w-3.5" /> للتقويم</button>}
               <button className="btn-primary px-2.5 py-1.5 text-xs" onClick={() => setOutcomeOf(v)} data-viewing-done><CheckCircle2 className="h-3.5 w-3.5" /> تمت</button>
               <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => set(v, "noshow")} data-viewing-noshow><UserX className="h-3.5 w-3.5" /> لم يحضر</button>
               {lead && <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => setMoving(v)} data-viewing-move><Clock className="h-3.5 w-3.5" /> تغيير</button>}
@@ -353,6 +360,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
 
   return (
     <div className="space-y-4" data-viewings>
+      <CalendarSyncCard />
       <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         {[
           { label: "اليوم", value: g.today.length, sub: g.today[0] ? `الأولى ${timeText(g.today[0].at)}` : "لا معاينات" },
@@ -376,6 +384,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
       )}
       {!g.today.length && !g.upcoming.length && !g.pending.length && <Empty>لا معاينات قادمة. احجز معاينة من بطاقة أي عميل.</Empty>}
       {outcomeOf && <OutcomeModal v={outcomeOf} lead={leadOf(outcomeOf)} onClose={() => setOutcomeOf(null)} />}
+      {calOf && <AddToCalendar v={calOf} listings={listings} onClose={() => setCalOf(null)} />}
       {moving && leadOf(moving) && <BookViewing lead={leadOf(moving)!} listings={listings} viewing={moving} onClose={() => setMoving(null)} />}
     </div>
   );
@@ -392,3 +401,132 @@ export function LeadViewingLine({ v }: { v: ViewingRow }) {
   );
 }
 
+
+/* ───────── Phone calendar ───────── */
+
+const placeOf = (listings: ListingRow[], id: string) => { const l = listings.find((x) => x.id === id); return l ? { district: l.district, city: l.city } : undefined; };
+
+/** Saves one viewing as a .ics file: the phone offers to add it to its calendar, with an alert an hour before. */
+function downloadIcs(ics: string, name: string) {
+  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export function AddToCalendar({ v, listings, onClose }: { v: Viewing & { id: string }; listings: ListingRow[]; onClose: () => void }) {
+  const { cid } = useSession();
+  const l = listings.find((x) => x.id === v.listingId);
+  const event = viewingEvent(v, placeOf(listings, v.listingId), { alarmMinutes: 60, ...(l?.published ? { link: publicUrl(cid!, l.id) } : {}) });
+  return (
+    <Modal open title="إضافة الموعد إلى التقويم" onClose={onClose}>
+      <div className="space-y-3" data-add-calendar>
+        <div className="rounded-2xl bg-violet-50 p-3.5 text-sm text-violet-900 ring-1 ring-violet-100">
+          <div className="font-bold">{v.listingTitle}</div>
+          <div className="mt-0.5 text-violet-700">{v.leadName} · {dayText(v.at, Date.now())} الساعة <span className="num">{timeText(v.at)}</span></div>
+        </div>
+        <button className="flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-start ring-1 ring-slate-200 transition hover:ring-brand-300" onClick={() => { downloadIcs(buildIcs([event], { name: "معاينات" }), `homen-viewing-${riyadhDay(v.at)}.ics`); onClose(); }} data-cal-ics>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-white"><Smartphone className="h-5 w-5" /></span>
+          <span><span className="block font-semibold">تقويم الجوال</span><span className="text-xs text-slate-500">آيفون، سامسونج وغيرها — يفتح الموعد لتضيفه بلمسة</span></span>
+        </button>
+        <a className="flex w-full items-center gap-3 rounded-2xl bg-white p-3.5 text-start ring-1 ring-slate-200 transition hover:ring-brand-300" href={googleCalendarUrl(event)} target="_blank" rel="noreferrer" onClick={onClose} data-cal-google>
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1a73e8] text-white"><CalendarPlus className="h-5 w-5" /></span>
+          <span><span className="block font-semibold">تقويم Google</span><span className="text-xs text-slate-500">أندرويد أو حساب Google</span></span>
+        </a>
+        <p className="flex items-center gap-1.5 text-xs text-slate-500"><BellRing className="h-3.5 w-3.5" /> يتضمن جوال العميل ورابط واتساب، وتنبيهاً قبل الموعد بساعة.</p>
+      </div>
+    </Modal>
+  );
+}
+
+const newToken = () => { const a = new Uint8Array(32); crypto.getRandomValues(a); const c = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"; return Array.from(a, (x) => c[x % c.length]).join(""); };
+
+/** A private calendar link: the phone subscribes once and every viewing appears and updates by itself. */
+function CalendarSyncCard() {
+  const { cid, user } = useSession();
+  const [feed, setFeed] = useState<{ token: string; scope: "all" | "mine" } | null | undefined>(undefined);
+  const [scope, setScope] = useState<"all" | "mine">("all");
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!user) return;
+    getDocs(query(collection(db, "calendarFeeds"), where("uid", "==", user.uid)))
+      .then((s) => { const d = s.docs.find((x) => x.data().cid === cid); setFeed(d ? { token: d.id, scope: d.data().scope } : null); })
+      .catch(() => setFeed(null));
+  }, [user, cid]);
+  const host = location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "homen1.web.app" : location.host;
+  const https = feed ? `https://${host}/cal/${feed.token}.ics` : "";
+  const webcal = https.replace(/^https:/, "webcal:");
+  async function create() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const token = newToken();
+      await setDoc(doc(db, "calendarFeeds", token), { cid, uid: user!.uid, scope, createdAt: Date.now() });
+      setFeed({ token, scope });
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function stop() {
+    if (!feed || !confirm("إيقاف رابط التقويم؟ ستختفي المعاينات من التقويم المشترك في الجوال.")) return;
+    await deleteDoc(doc(db, "calendarFeeds", feed.token)).catch((e) => setErr(errorText(e)));
+    setFeed(null);
+  }
+  if (feed === undefined) return null;
+  return (
+    <section className="card relative overflow-hidden" data-cal-sync>
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-sm"><CalendarCheck2 className="h-5 w-5" /></span>
+        <div className="min-w-0 flex-1">
+          <h2 className="font-bold">{feed ? "المعاينات مربوطة بتقويمك" : "اربط المعاينات بتقويم جوالك"}</h2>
+          <p className="text-xs text-slate-500">{feed ? <>كل معاينة تُحجز أو تتغير تظهر في التقويم تلقائياً{feed.scope === "mine" ? " (معايناتك فقط)" : ""}.</> : "اشتراك واحد، وكل موعد جديد أو تغيير يصل إلى تقويم الجوال وحده، مع جوال العميل في تفاصيله."}</p>
+        </div>
+        {!feed && !open && <button className="btn-primary" onClick={() => setOpen(true)} data-cal-start><CalendarCheck2 className="h-4 w-4" /> ربط التقويم</button>}
+        {feed && !open && <button className="btn-ghost" onClick={() => setOpen(true)} data-cal-show>طريقة الإضافة</button>}
+      </div>
+      {open && !feed && (
+        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 fade-in">
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="أي المعاينات">
+            {([["all", "كل معاينات المكتب"], ["mine", "معايناتي فقط"]] as const).map(([k, label]) => (
+              <button key={k} type="button" role="radio" aria-checked={scope === k} onClick={() => setScope(k)} className={`rounded-xl px-3 py-2.5 text-sm font-semibold ring-1 transition ${scope === k ? "bg-violet-50 text-violet-800 ring-violet-300" : "bg-white text-slate-600 ring-slate-200"}`} data-cal-scope={k}>{label}</button>
+            ))}
+          </div>
+          <ErrorNote text={err} />
+          <button className="btn-primary w-full justify-center" disabled={busy} onClick={create} data-cal-create>إنشاء رابط التقويم</button>
+        </div>
+      )}
+      {open && feed && (
+        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4 fade-in" data-cal-links>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <a className="flex items-center gap-3 rounded-2xl bg-ink-900 p-3.5 text-white transition hover:bg-ink-800" href={webcal} data-cal-webcal>
+              <Smartphone className="h-5 w-5 shrink-0" />
+              <span><span className="block text-sm font-semibold">آيفون وماك</span><span className="text-xs text-white/70">اضغط ثم «اشتراك»</span></span>
+            </a>
+            <a className="flex items-center gap-3 rounded-2xl bg-[#1a73e8] p-3.5 text-white transition hover:brightness-110" href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(webcal)}`} target="_blank" rel="noreferrer" data-cal-gsub>
+              <CalendarPlus className="h-5 w-5 shrink-0" />
+              <span><span className="block text-sm font-semibold">أندرويد (تقويم Google)</span><span className="text-xs text-white/80">يُضاف لحسابك ويظهر في الجوال</span></span>
+            </a>
+          </div>
+          <div className="flex items-center gap-2 rounded-xl bg-slate-50 p-2 ring-1 ring-slate-200/70">
+            <span className="num min-w-0 flex-1 truncate text-xs text-slate-600" dir="ltr" data-cal-url>{https}</span>
+            <button className="btn-ghost px-2.5 py-1 text-xs" onClick={() => { navigator.clipboard?.writeText(https).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}><Copy className="h-3.5 w-3.5" /> {copied ? "نُسخ" : "نسخ"}</button>
+          </div>
+          <p className="text-xs text-slate-500">الرابط خاص بك، لا تشاركه. يحدّث الجوال التقويم المشترك كل ساعة تقريباً؛ للموعد العاجل استخدم زر «للتقويم» على المعاينة.</p>
+          <div className="flex justify-between">
+            <button className="text-xs font-semibold text-red-600 hover:underline" onClick={stop} data-cal-stop>إيقاف الرابط</button>
+            <button className="text-xs font-semibold text-slate-500 hover:underline" onClick={() => setOpen(false)}>إخفاء</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

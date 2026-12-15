@@ -8,6 +8,7 @@
     "ignore": ["firebase.json", "**/.*"],
     "rewrites": [
       { "source": "/api/whatsapp", "function": { "functionId": "whatsappWebhook", "region": "me-central2" } },
+      { "source": "/cal/**", "function": { "functionId": "viewingsCalendar", "region": "me-central2" } },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [{ "source": "**", "headers": [{ "key": "X-Frame-Options", "value": "SAMEORIGIN" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }] }]

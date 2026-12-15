@@ -3,10 +3,12 @@ import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "fire
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircle, Archive, BadgeCheck, MessageCircleQuestion, CalendarClock, CalendarDays, Check, CircleDollarSign, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User, Wallet } from "lucide-react";
+import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
+import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircle, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User } from "lucide-react";
 import { db, errorText, storage } from "../lib/firebase";
 import {
+  AR_MONTHS,
+  monthLabel,
   diffDays,
   FREQUENCY_LABEL,
   INSTALLMENT_STATUS,
@@ -67,6 +69,15 @@ export function Contracts() {
     { key: "done", label: "منتهية ومفسوخة", n: rows.length - active.length },
     { key: "all", label: "الكل", n: rows.length },
   ] as const;
+  // Overdue money per contract, for a flag on each card.
+  const { rows: overdue } = useCompanyCollection<Installment>("installments", [where("status", "in", ["late", "warned", "execution"])]);
+  const lateBy = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const i of overdue) m.set(i.contractId, (m.get(i.contractId) ?? 0) + i.amount);
+    return m;
+  }, [overdue]);
+  const [endMonth, setEndMonth] = useState("");
+  const shown = endMonth && !term ? rows.filter((c) => c.status === "active" && c.endDate.slice(0, 7) === endMonth) : list;
   return (
     <div>
       <PageHeader
@@ -74,27 +85,23 @@ export function Contracts() {
         subtitle="ارفع العقد، ويُنشئ النظام جدول الدفعات ويذكّر المستأجر تلقائياً"
         actions={<button className="btn-primary" onClick={() => setOpen(true)}><FilePlus2 className="h-4 w-4" /> رفع عقد</button>}
       />
-      {rows.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-contract-stats>
-          <Stat label="عقود سارية" icon={FileText} value={<span className="num">{active.length}</span>} />
-          <Stat label="قيمتها السنوية" icon={Wallet} accent="saudi" value={<Money h={yearly} />} tone="text-saudi-600" />
-          <Stat label="تنتهي خلال 60 يوماً" icon={CalendarClock} accent={rows.some(isSoon) ? "amber" : "slate"} value={<span className="num">{rows.filter(isSoon).length}</span>} tone={rows.some(isSoon) ? "text-amber-700" : "text-slate-900"} hint="جهّز التجديد أو الإخلاء" />
-          <Stat label="منتهية ومفسوخة" icon={Archive} accent="slate" value={<span className="num">{rows.length - active.length}</span>} />
-        </div>
-      )}
+      {rows.length > 0 && <Portfolio active={active} yearly={yearly} ended={rows.length - active.length} lateCount={lateBy.size} today={today} month={endMonth} onMonth={(m) => { setEndMonth(m === endMonth ? "" : m); setQ(""); }} />}
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="chips flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-contract-tabs>
-          {tabs.map((t) => (
-            <button key={t.key} onClick={() => { setShow(t.key); pickRen(""); }} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${show === t.key && !term && !ren ? "bg-ink-900 text-white" : t.key === "soon" && t.n ? "text-amber-700 hover:text-ink-900" : "text-slate-500 hover:text-ink-900"}`}>
-              {t.label} <span className="num">({t.n})</span>
-            </button>
-          ))}
+        <div className="chips flex max-w-full gap-1 rounded-2xl bg-white p-1 text-sm font-semibold shadow-sm ring-1 ring-slate-200/80" data-contract-tabs>
+          {tabs.map((t) => {
+            const on = show === t.key && !term && !ren && !endMonth;
+            return (
+              <button key={t.key} onClick={() => { setShow(t.key); pickRen(""); setEndMonth(""); }} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 transition ${on ? "bg-ink-900 text-white shadow-sm" : t.key === "soon" && t.n ? "text-amber-700 hover:bg-slate-50" : "text-slate-500 hover:bg-slate-50 hover:text-ink-900"}`}>
+                {t.label} <span className={`num rounded-full px-1.5 text-[11px] leading-5 ${on ? "bg-white/15" : t.key === "soon" && t.n ? "bg-amber-50" : "bg-slate-100"}`}>{t.n}</span>
+              </button>
+            );
+          })}
         </div>
         {asked.length > 0 && (
-          <div className="chips flex items-center rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200" data-renewal-filter>
+          <div className="chips flex max-w-full items-center gap-1 rounded-2xl bg-white p-1 text-sm font-semibold shadow-sm ring-1 ring-slate-200/80" data-renewal-filter>
             <span className="flex items-center gap-1 whitespace-nowrap px-2 text-xs text-slate-500"><MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden="true" /> التجديد:</span>
             {([["yes", "يرغب", "text-saudi-700"], ["no", "لا يرغب", "text-rose-700"], ["pending", "لم يرد", "text-slate-500"]] as const).map(([k, label, tone]) => (
-              <button key={k} data-renewal-chip={k} onClick={() => pickRen(ren === k ? "" : k)} className={`whitespace-nowrap rounded-lg px-3 py-1.5 transition ${ren === k && !term ? "bg-ink-900 text-white" : `${tone} hover:text-ink-900`}`}>
+              <button key={k} data-renewal-chip={k} onClick={() => { pickRen(ren === k ? "" : k); setEndMonth(""); }} className={`whitespace-nowrap rounded-xl px-3 py-2 transition ${ren === k && !term ? "bg-ink-900 text-white" : `${tone} hover:bg-slate-50`}`}>
                 {label} <span className="num">({renCount(k)})</span>
               </button>
             ))}
@@ -105,41 +112,58 @@ export function Contracts() {
           <input className="input ps-9" type="search" placeholder="بحث بالاسم أو الوحدة أو الجوال أو رقم إيجار" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
       </div>
+      {endMonth && !term && (
+        <div className="mb-4 flex items-center gap-2 text-sm fade-in" data-end-month>
+          <span className="text-slate-500">تنتهي في</span>
+          <button className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-800 ring-1 ring-amber-200" onClick={() => setEndMonth("")}>{monthLabel(endMonth)} <X className="h-3.5 w-3.5" aria-label="إلغاء" /></button>
+        </div>
+      )}
       {!loading && rows.length === 0 ? (
         <Empty>لا توجد عقود بعد. أضف الوحدات أولاً ثم ارفع العقود.</Empty>
-      ) : !loading && list.length === 0 ? (
+      ) : !loading && shown.length === 0 ? (
         <Empty>{term ? `لا عقد يطابق «${term}».` : ren ? "لا عقود سارية بهذا الرد." : show === "soon" ? "لا عقود تنتهي خلال 60 يوماً." : "لا عقود هنا."}</Empty>
       ) : (
-        <ul className="space-y-3" data-contracts>
-          {list.map((c) => {
+        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2" data-contracts>
+          {shown.map((c) => {
             const days = Math.max(1, diffDays(c.startDate, c.endDate) + 1);
             const gone = Math.min(days, Math.max(0, diffDays(c.startDate, today) + 1));
             const pct = Math.round((gone / days) * 100);
             const left = diffDays(today, c.endDate);
             const soon = isSoon(c);
+            const owed = lateBy.get(c.id);
+            const ended = c.status !== "active";
             return (
               <li key={c.id}>
-                <Link to={`/contracts/${c.id}`} className={`card card-hover group flex flex-wrap items-center gap-x-5 gap-y-3 p-4 sm:p-5 ${c.status !== "active" ? "opacity-75" : ""}`} data-contract>
-                  <div className="flex min-w-0 flex-1 basis-60 items-center gap-3">
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${c.status !== "active" ? "from-slate-300 to-slate-400" : soon ? "from-amber-400 to-amber-500" : "from-brand-400 to-brand-600"}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
-                    <div className="min-w-0">
+                <Link to={`/contracts/${c.id}`} className={`card card-hover group flex h-full flex-col gap-4 p-4 sm:p-5 ${ended ? "opacity-75" : ""}`} data-contract>
+                  <div className="flex items-start gap-3">
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${ended ? "from-slate-300 to-slate-400" : soon ? "from-amber-400 to-amber-500" : "from-brand-400 to-brand-600"}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
+                    <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-ink-900 group-hover:text-brand-700">{c.tenantName}</div>
-                      <div className="truncate text-xs text-slate-500"><span className="num">{phoneText(c.tenantPhone)}</span> · {c.unitName}{c.ownerName && <> · المالك: {c.ownerName}</>}</div>
+                      <div className="truncate text-xs text-slate-500">{c.unitName} · <span className="num">{phoneText(c.tenantPhone)}</span>{c.ownerName && <> · المالك: {c.ownerName}</>}</div>
+                    </div>
+                    <div className="shrink-0 text-end">
+                      <div className="font-bold"><Money h={c.totalAmount} /></div>
+                      <div className="text-[11px] text-slate-500">{FREQUENCY_LABEL[c.frequency]}</div>
                     </div>
                   </div>
-                  <div className="min-w-0 max-sm:basis-full sm:w-56">
-                    <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                      <span>من <span className="num">{c.startDate}</span> إلى <span className="num">{c.endDate}</span></span>
+                  <div>
+                    <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span>من <span className="num">{c.startDate}</span></span>
+                      <span className={`font-semibold ${soon ? "text-amber-700" : ended ? "text-slate-400" : "text-slate-600"}`}>{ended ? CONTRACT_STATUS[c.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</span>
+                      <span>إلى <span className="num">{c.endDate}</span></span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${c.status !== "active" ? "bg-slate-300" : soon ? "bg-amber-400" : "bg-brand-400"}`} style={{ width: `${pct}%` }} /></div>
-                    <div className={`mt-1 text-[11px] ${soon ? "font-semibold text-amber-700" : "text-slate-400"}`}>{c.status !== "active" ? CONTRACT_STATUS[c.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</div>
+                    <div className="relative mt-1.5 h-1.5 rounded-full bg-slate-100">
+                      <div className={`h-full rounded-full ${ended ? "bg-slate-300" : soon ? "bg-gradient-to-l from-amber-400 to-amber-300" : "bg-gradient-to-l from-brand-500 to-brand-300"}`} style={{ width: `${pct}%` }} />
+                      {!ended && pct > 0 && pct < 100 && <span className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 translate-x-1/2 rounded-full border-2 border-white shadow ${soon ? "bg-amber-500" : "bg-brand-600"}`} style={{ insetInlineStart: `${pct}%` }} aria-hidden="true" />}
+                    </div>
                   </div>
-                  <div className="text-end max-sm:text-start">
-                    <div className="font-bold"><Money h={c.totalAmount} /></div>
-                    <div className="text-xs text-slate-500">{FREQUENCY_LABEL[c.frequency]}</div>
-                  </div>
-                  {c.renewalAnswer && <span data-renewal-badge><Badge tone={c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب بالتجديد"}</Badge></span>}
-                  <Badge tone={c.status !== "active" ? "bg-slate-100 text-slate-500" : soon ? "bg-amber-50 text-amber-800" : "bg-saudi-50 text-saudi-700"}>{c.status === "active" && soon ? "ينتهي قريباً" : CONTRACT_STATUS[c.status]}</Badge>
+                  {(owed || c.renewalAnswer || soon || ended) && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {owed ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-100" data-contract-late><AlertTriangle className="h-3 w-3" aria-hidden="true" /> متأخر <Money h={owed} /></span> : null}
+                      {c.renewalAnswer && <span data-renewal-badge><Badge tone={c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب بالتجديد"}</Badge></span>}
+                      {(soon || ended) && <Badge tone={ended ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-800"}>{ended ? CONTRACT_STATUS[c.status] : "ينتهي قريباً"}</Badge>}
+                    </div>
+                  )}
                 </Link>
               </li>
             );
@@ -148,6 +172,57 @@ export function Contracts() {
       )}
       <ContractForm open={open} unitId={params.get("unit") || ""} renewFrom={rows.find((c) => c.id === params.get("renew"))} onClose={() => setOpen(false)} />
     </div>
+  );
+}
+
+/** Portfolio at a glance: active leases, their yearly value, and when they run out over the next 12 months. */
+function Portfolio({ active, yearly, ended, lateCount, today, month, onMonth }: { active: Contract[]; yearly: number; ended: number; lateCount: number; today: string; month: string; onMonth: (m: string) => void }) {
+  const months = Array.from({ length: 12 }, (_, k) => {
+    const d = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 + k, 1));
+    return d.toISOString().slice(0, 7);
+  });
+  const per = months.map((m) => active.filter((c) => c.endDate.slice(0, 7) === m).length);
+  const max = Math.max(1, ...per);
+  const soonLimit = addDays(today, 60).slice(0, 7);
+  return (
+    <section className="mb-6 grid grid-cols-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-28px_rgba(15,23,42,0.35)] ring-1 ring-slate-200/70 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]" data-contract-stats>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-slate-100 p-5 max-lg:border-b sm:p-6 lg:grid-cols-1 lg:border-e">
+        <div>
+          <div className="text-[13px] font-semibold text-slate-500">عقود سارية</div>
+          <div className="num mt-1 text-[34px] font-bold leading-none tracking-tight text-ink-900">{active.length}</div>
+          <div className="mt-1.5 text-xs text-slate-500">{lateCount ? <span className="font-semibold text-amber-700"><span className="num">{lateCount}</span> عليها متأخرات</span> : "لا متأخرات"} · <span className="num">{ended}</span> منتهية</div>
+        </div>
+        <div>
+          <div className="text-[13px] font-semibold text-slate-500">قيمتها السنوية</div>
+          <div className="mt-1 text-2xl font-bold tracking-tight text-saudi-700"><Money h={yearly} /></div>
+          <div className="mt-1.5 text-xs text-slate-500">≈ <Money h={Math.round(yearly / 12)} /> شهرياً</div>
+        </div>
+      </div>
+      <div className="min-w-0 p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="font-bold">متى تنتهي العقود</h2>
+          <span className="text-xs text-slate-500">اضغط شهراً لعرض عقوده</span>
+        </div>
+        <div className="mt-4">
+          <div className="flex items-end gap-1 sm:gap-1.5" data-expiry-chart>
+            {months.map((m, k) => {
+              const n = per[k];
+              const near = m <= soonLimit;
+              const on = month === m;
+              return (
+                <button key={m} type="button" disabled={!n} onClick={() => onMonth(m)} aria-pressed={on} aria-label={`${monthLabel(m)}: ${n} عقد`} className="group flex min-w-0 flex-1 flex-col items-center gap-1.5 disabled:cursor-default" data-expiry-month={m}>
+                  <span className={`num text-xs font-bold ${n ? near ? "text-amber-700" : "text-ink-900" : "text-transparent"}`}>{n}</span>
+                  <span className="flex h-24 w-full items-end justify-center rounded-lg bg-slate-50 px-1 sm:rounded-xl sm:px-1.5 dark:bg-white/5">
+                    <span className={`w-full max-w-[1.75rem] rounded-t-lg rounded-b-sm transition ${n ? near ? "bg-amber-400" : "bg-brand-500 group-hover:bg-brand-600" : "bg-slate-200"} ${on ? "ring-2 ring-ink-900 ring-offset-2" : ""}`} style={{ height: n ? `${Math.max(14, (n / max) * 100)}%` : "4px" }} />
+                  </span>
+                  <span className={`whitespace-nowrap text-[10px] ${k % 2 ? "max-sm:invisible" : ""} ${on ? "font-bold text-ink-900" : "text-slate-500"}`}>{AR_MONTHS[Number(m.slice(5, 7)) - 1]}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -444,44 +519,54 @@ export function ContractDetail() {
         }
       />
 
-      <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-contract-hero>
-        <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="relative flex flex-wrap items-center justify-between gap-6">
-          <div className="min-w-0 flex-1 basis-full md:basis-80">
-            <div className="flex items-center gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-xl font-bold text-brand-700 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+      <section className="relative mb-6 overflow-hidden rounded-[28px] bg-ink-900 p-5 text-white shadow-[0_24px_48px_-28px_rgba(4,40,39,0.9)] sm:p-7" data-hero data-contract-hero>
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_100%_0%,rgba(25,179,174,0.5),transparent_60%),radial-gradient(60%_90%_at_0%_100%,rgba(217,180,90,0.2),transparent_60%)]" aria-hidden="true" />
+        <div className="najdi-light pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+        <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3.5">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F1D78C] to-[#D9B45A] text-xl font-bold text-ink-900 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
               <div className="min-w-0">
-                <div className="truncate text-xl font-bold text-white">{contract.tenantName}</div>
-                <div className="text-sm text-white/80">{contract.unitName} · <a className="num hover:underline" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>
+                <div className="truncate text-xl font-bold text-white sm:text-2xl">{contract.tenantName}</div>
+                <div className="text-sm text-white/70">{contract.unitName} · <a className="num hover:text-white" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>
               </div>
-              <span className={`ms-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${!active ? "bg-white/15 text-white" : soon ? "bg-amber-300 text-amber-950" : "bg-white text-brand-800"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
+              <span className={`ms-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${!active ? "bg-white/10 text-white/80 ring-1 ring-white/15" : soon ? "bg-amber-300 text-amber-950" : "bg-saudi-400/20 text-[#7FE0B0] ring-1 ring-saudi-300/30"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
             </div>
-            <div className="mt-5 max-w-xl" data-contract-period>
-              <div className="flex justify-between text-xs text-white/80"><span className="num">{contract.startDate}</span><span className="num">{contract.endDate}</span></div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-white/20"><div className={`h-full rounded-full ${soon ? "bg-amber-300" : "bg-white"}`} style={{ width: `${(gone / span) * 100}%` }} /></div>
-              <div className="mt-1.5 text-sm font-semibold text-white">{!active ? CONTRACT_STATUS[contract.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</div>
+            <div className="mt-6 max-w-2xl" data-contract-period>
+              <div className="flex justify-between text-xs text-white/60"><span>من <span className="num">{contract.startDate}</span></span><span>إلى <span className="num">{contract.endDate}</span></span></div>
+              <div className="relative mt-2 h-2 rounded-full bg-white/10">
+                <div className={`h-full rounded-full ${soon ? "bg-gradient-to-l from-amber-300 to-amber-200" : "bg-gradient-to-l from-brand-300 to-brand-500"}`} style={{ width: `${(gone / span) * 100}%` }} />
+                {active && gone > 0 && gone < span && <span className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 translate-x-1/2 rounded-full border-2 border-ink-900 bg-white shadow" style={{ insetInlineStart: `${(gone / span) * 100}%` }} aria-hidden="true" />}
+              </div>
+              <div className="mt-2 text-sm font-semibold text-white">{!active ? CONTRACT_STATUS[contract.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</div>
             </div>
           </div>
-          <div className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 backdrop-blur max-md:w-full">
+          <div className="flex items-center gap-4 rounded-3xl bg-white/[0.07] p-4 ring-1 ring-white/12 backdrop-blur-md max-lg:w-full sm:p-5">
             <div className="relative h-20 w-20 shrink-0">
-              <Ring pct={pct} className="h-20 w-20" track="rgba(255,255,255,0.2)" color="#fff" width={9} label={`محصّل ${pct}%`} />
-              <span className="num absolute inset-0 flex items-center justify-center text-lg font-bold text-white">{pct}%</span>
+              <Ring pct={pct} className="h-20 w-20" track="rgba(255,255,255,0.12)" color="#E9C873" width={9} label={`محصّل ${pct}%`} />
+              <span className="num absolute inset-0 flex items-center justify-center text-lg font-bold text-[#F1D78C]">{pct}%</span>
             </div>
             <div>
-              <div className="text-xs text-white/75">المحصّل من قيمة العقد</div>
-              <div className="mt-0.5 text-lg font-bold text-white"><Money h={paid} /></div>
-              <div className="text-xs text-white/75">من <Money h={contract.totalAmount} /></div>
+              <div className="text-xs font-semibold text-white/60">المحصّل من قيمة العقد</div>
+              <div className="mt-0.5 text-xl font-bold text-white"><Money h={paid} /></div>
+              <div className="text-xs text-white/60">من <Money h={contract.totalAmount} /></div>
             </div>
           </div>
         </div>
+        <div className="relative mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl bg-white/10 ring-1 ring-white/10 sm:grid-cols-4" data-contract-kpis>
+          {[
+            { label: "قيمة العقد", v: <Money h={contract.totalAmount} /> },
+            { label: "المتبقي", v: <Money h={Math.max(0, contract.totalAmount - paid)} /> },
+            { label: "الدفعات المسددة", v: <><span className="num">{paidInsts.length}</span> <span className="text-sm font-semibold text-white/50">من <span className="num">{insts.length}</span></span></> },
+            { label: "متأخرة", v: late.length ? <span className="text-amber-300"><Money h={late.reduce((a, i) => a + i.amount, 0)} /></span> : <span className="text-white/50">لا شيء</span> },
+          ].map((k) => (
+            <div key={k.label} className="bg-ink-900/60 px-4 py-3">
+              <div className="text-[11px] font-medium text-white/55">{k.label}</div>
+              <div className="mt-0.5 truncate text-base font-bold text-white sm:text-lg">{k.v}</div>
+            </div>
+          ))}
+        </div>
       </section>
-
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4" data-contract-kpis>
-        <Stat label="قيمة العقد" value={<Money h={contract.totalAmount} />} icon={CircleDollarSign} />
-        <Stat label="المحصّل" value={<Money h={paid} />} tone="text-saudi-700" icon={BadgeCheck} accent="saudi" />
-        <Stat label="المتبقي" value={<Money h={Math.max(0, contract.totalAmount - paid)} />} icon={Wallet} accent="slate" />
-        <Stat label="الدفعات المسددة" value={<><span className="num">{paidInsts.length}</span> <span className="text-base font-semibold text-slate-400">من <span className="num">{insts.length}</span></span></>} hint={late.length ? `${late.length} متأخرة` : undefined} tone={late.length ? "text-amber-700" : "text-slate-900"} icon={CalendarClock} accent={late.length ? "amber" : "brand"} />
-      </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <section className="card p-0" data-installments>

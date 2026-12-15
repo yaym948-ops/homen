@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
 import { Badge, Money, Stat } from "../components/ui";
-import { INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
+import { AR_MONTHS, INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
 import { useCompanyCollection } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { vacancies } from "../../../functions/src/core/vacancy";
@@ -15,7 +15,7 @@ import { useZoneOverrides } from "./BrokerZones";
 import { unsentMarketMatches, type MarketAd } from "../../../functions/src/core/marketads";
 import { openPalette } from "../components/CommandPalette";
 
-const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+const MONTHS = AR_MONTHS;
 
 export function Dashboard() {
   const { profile } = useSession();

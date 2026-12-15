@@ -317,6 +317,44 @@ export interface Lead {
   createdBy: string;
   /** "office": sent by a visitor from the public office page («أبحث عن عقار»). */
   source?: "office";
+  /** Ids of the broker's own lists (leadLists) the client is in. */
+  lists?: string[];
+}
+
+/* ───────── Client lists (قوائم العملاء) ───────── */
+
+export const LIST_COLORS = ["brand", "gold", "rose", "violet", "sky", "green", "slate"] as const;
+export type LeadListColor = (typeof LIST_COLORS)[number];
+/** companies/{cid}/leadLists/{id}: a group the broker sorts clients into (مميزون، مستثمرون…). */
+export interface LeadList {
+  name: string;
+  color: LeadListColor;
+  createdAt: number;
+}
+export const MAX_LISTS = 20;
+
+export type LeadSort = "recent" | "contact" | "budget" | "viewing" | "name";
+export const LEAD_SORTS: { key: LeadSort; label: string }[] = [
+  { key: "recent", label: "الأحدث إضافة" },
+  { key: "contact", label: "الأقدم تواصلاً" },
+  { key: "viewing", label: "أقرب معاينة" },
+  { key: "budget", label: "الأعلى ميزانية" },
+  { key: "name", label: "الاسم" },
+];
+
+/** Orders clients for the list; `nextViewing` gives a client's next booked viewing (ms), if any. */
+export function sortLeads<T extends Pick<Lead, "name" | "createdAt" | "contactedAt" | "budgetMax" | "budgetMin"> & { id: string }>(rows: T[], by: LeadSort, nextViewing?: (id: string) => number | undefined): T[] {
+  const r = [...rows];
+  const budget = (x: T) => x.budgetMax || x.budgetMin || 0;
+  if (by === "recent") r.sort((a, b) => b.createdAt - a.createdAt);
+  else if (by === "contact") r.sort((a, b) => (a.contactedAt ?? a.createdAt) - (b.contactedAt ?? b.createdAt));
+  else if (by === "budget") r.sort((a, b) => budget(b) - budget(a));
+  else if (by === "name") r.sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  else if (by === "viewing") {
+    const at = (x: T) => nextViewing?.(x.id) ?? Infinity;
+    r.sort((a, b) => at(a) - at(b) || b.createdAt - a.createdAt);
+  }
+  return r;
 }
 
 /** A visitor's request from the office page that nobody has answered yet. */

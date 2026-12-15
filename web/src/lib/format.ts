@@ -14,6 +14,11 @@ export const phoneText = (p?: string | null) => (!p ? "" : p.startsWith("9665") 
 export const dateLong = (iso: string) =>
   new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
 
+/** Gregorian month names as used in Saudi Arabia (index 0 = January). */
+export const AR_MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+/** «ديسمبر 2026» for "2026-12" or a full ISO date. */
+export const monthLabel = (iso: string) => `${AR_MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+
 export const toHalalas = (sarValue: string | number) => Math.round(Number(sarValue) * 100);
 
 export const INSTALLMENT_STATUS: Record<InstallmentStatus, { label: string; tone: string }> = {
