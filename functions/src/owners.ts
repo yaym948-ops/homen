@@ -6,10 +6,11 @@ import { todayRiyadh } from "./core/dates";
 import { normalizePhone } from "./core/messages";
 import { sar } from "./core/schedule";
 import { ownerPortalSnapshot, sameOwnerPortal, type OwnerPortal } from "./core/ownerportal";
-import { buildStatement, feeVatPct, monthRange, previousMonth, type Expense, type OwnerAccount, type Payout, type Statement } from "./core/statement";
+import { buildStatement, feeVatPct, monthRange, previousMonth, statementHasActivity, type Expense, type OwnerAccount, type Payout, type Statement } from "./core/statement";
 import type { Company, Installment, Property, Unit } from "./core/types";
 import { isReadOnly } from "./core/subscription";
 import { sendTemplate } from "./whatsapp";
+import { appUrl } from "./mail";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 export const monthLabel = (ym: string) => `${MONTHS[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`;
@@ -75,11 +76,14 @@ export async function refreshOwnerPortal(cid: string, ownerId: string | undefine
   }
 }
 
-async function sendStatement(cid: string, company: Company, ownerId: string, month: string) {
+async function sendStatement(cid: string, company: Company, ownerId: string, month: string, by: "auto" | "manual") {
   const { owner, statement: s } = await ownerStatement(cid, ownerId, month, company);
   const to = normalizePhone(owner.phone || "");
   if (!to) return { status: "skipped" as const, error: "لا يوجد جوال صحيح للمالك" };
-  return sendTemplate({
+  // With a live link, the message points to the full statement (refreshed first) instead of the office's phone.
+  if (owner.portalToken) await refreshOwnerPortal(cid, ownerId);
+  const contact = company.phone ? `${company.displayName} — ${company.phone}` : company.displayName;
+  const r = await sendTemplate({
     companyId: cid,
     to,
     kind: "owner_statement",
@@ -91,9 +95,11 @@ async function sendStatement(cid: string, company: Company, ownerId: string, mon
       sar(s.fee + s.feeVat + s.expenses),
       sar(s.net),
       sar(s.closing),
-      company.phone ? `${company.displayName} — ${company.phone}` : company.displayName,
+      owner.portalToken ? `${appUrl()}/ow/${owner.portalToken}` : contact,
     ],
   });
+  if (r.status === "sent") await col(cid, "owners").doc(ownerId).set({ statementSent: { month, at: Date.now(), by } }, { merge: true });
+  return r;
 }
 
 /** Sends one owner's monthly summary now (from the owner's statement page). */
@@ -102,7 +108,7 @@ export const sendOwnerStatement = onCall(async (req) => {
   const month = str(req.data?.month, "month", 7);
   if (!/^\d{4}-\d{2}$/.test(month)) throw new HttpsError("invalid-argument", "الشهر غير صحيح");
   const company = await getCompany(me.companyId);
-  const r = await sendStatement(me.companyId, company, str(req.data?.ownerId, "ownerId", 128), month);
+  const r = await sendStatement(me.companyId, company, str(req.data?.ownerId, "ownerId", 128), month, "manual");
   if (r.status === "skipped") throw new HttpsError("failed-precondition", r.error || "الواتساب غير مربوط");
   if (r.status === "failed") throw new HttpsError("internal", `تعذّر الإرسال: ${r.error}`);
   return { ok: true };
@@ -118,9 +124,11 @@ export const monthlyOwnerStatements = onSchedule({ schedule: "0 10 1 * *", timeZ
     const owners = await col(c.id, "owners").get();
     for (const o of owners.docs) {
       try {
+        // Once per owner per month: a statement the office already sent by hand is not sent again.
+        if ((o.data() as OwnerAccount).statementSent?.month === month) continue;
         const { statement: s } = await ownerStatement(c.id, o.id, month, company);
-        if (!s.collected && !s.expenses && !s.payouts && !s.closing) continue;
-        await sendStatement(c.id, company, o.id, month);
+        if (!statementHasActivity(s)) continue;
+        await sendStatement(c.id, company, o.id, month, "auto");
       } catch (e) {
         logger.warn("Owner statement failed", { cid: c.id, ownerId: o.id, error: String(e) });
       }

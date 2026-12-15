@@ -17,6 +17,8 @@ export interface OwnerAccount {
   createdAt?: number;
   /** The owner's private statement link (/ow/{token}); null once stopped. */
   portalToken?: string | null;
+  /** The last monthly statement sent: which month, when, and how (the 1st-of-month job or the office by hand). */
+  statementSent?: { month: string; at: number; by: "auto" | "manual" };
 }
 
 export const EXPENSE_CATEGORIES = ["صيانة", "كهرباء", "مياه", "نظافة", "مصاعد", "حراسة", "تأمين", "رسوم حكومية", "أخرى"] as const;
@@ -169,4 +171,29 @@ export function monthRange(ym: string): { from: ISODate; to: ISODate } {
 export function previousMonth(day: ISODate): string {
   const [y, m] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7);
+}
+
+/** Did this statement month see anything worth telling the owner? */
+export const statementHasActivity = (s: Statement) => !!(s.collected || s.expenses || s.payouts || s.closing);
+
+/**
+ * The monthly statement as a WhatsApp message the office sends by hand: the month's figures and,
+ * when the owner has one, the link to the full live statement.
+ */
+export function ownerStatementText(p: { ownerName: string; office: string; month: string; s: Statement; url?: string }): string {
+  const riyal = (h: Halalas) => `${(h / 100).toLocaleString("en-US", { minimumFractionDigits: h % 100 ? 2 : 0, maximumFractionDigits: 2 })} ريال`;
+  const first = p.ownerName.trim().split(/\s+/)[0] || "";
+  const s = p.s;
+  return [
+    `السلام عليكم ${first}،`,
+    `كشف حساب أملاككم لدى ${p.office} لشهر ${p.month}:`,
+    `• المحصّل من الإيجارات: ${riyal(s.collected)}`,
+    `• العمولة${s.feeVat ? " وضريبتها" : ""} والمصاريف: ${riyal(s.fee + s.feeVat + s.expenses)}`,
+    `• الصافي: ${riyal(s.net)}`,
+    ...(s.payouts ? [`• المحوَّل لكم: ${riyal(s.payouts)}`] : []),
+    `• ${s.closing >= 0 ? "الرصيد المستحق لكم" : "الرصيد المستحق عليكم"}: ${riyal(Math.abs(s.closing))}`,
+    ...(p.url ? ["", `الكشف التفصيلي محدَّث أولاً بأول: ${p.url}`] : []),
+    "",
+    "شكراً لكم.",
+  ].join("\n");
 }

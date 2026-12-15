@@ -1,9 +1,10 @@
 import { RemindButton } from "../components/RemindButton";
 import { doc, orderBy, updateDoc, where } from "firebase/firestore";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { InvoiceButton } from "../components/Invoice";
 import { PaymentClaims } from "../components/PaymentClaims";
+import { AgingReport } from "./Aging";
 import { BankReconcileButton } from "../components/BankReconcile";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
 import { BellRing, Banknote, CheckCircle2, CreditCard, FileCheck2, Landmark, Loader2 } from "lucide-react";
@@ -61,6 +62,11 @@ export function Payments() {
     }
   }
 
+  // Keep the chosen tab visible when the strip scrolls sideways on a phone.
+  useEffect(() => {
+    document.querySelector("[data-payment-tabs] [aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [filter]);
+
   const groups = useMemo(() => groupRows(filter === "paid" ? [...rows].reverse() : rows, today, filter === "paid"), [rows, today, filter]);
 
   return (
@@ -89,8 +95,13 @@ export function Payments() {
             طلبات المهلة <PendingExtCount active={filter === "extensions"} />
           </button>
         )}
+        {staff && (
+          <button role="tab" aria-selected={filter === "aging"} onClick={() => setFilter("aging")} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 transition ${filter === "aging" ? "bg-ink-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-ink-900"}`} data-tab-aging>
+            أعمار المتأخرات
+          </button>
+        )}
       </div>
-      {filter === "extensions" && staff ? <ExtensionsPanel /> : <>
+      {filter === "extensions" && staff ? <ExtensionsPanel /> : filter === "aging" && staff ? <AgingReport unpaid={unpaid} today={today} /> : <>
       {filter === "execution" && rows.length > 0 && (
         <p className="mb-4 flex gap-2 rounded-2xl bg-red-50 p-3.5 text-sm text-red-800 ring-1 ring-red-100">
           <Landmark className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

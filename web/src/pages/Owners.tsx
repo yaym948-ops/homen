@@ -26,6 +26,7 @@ import {
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { closeOwnerPortal, openOwnerPortal, ownerPortalUrl, syncOwnerPortal } from "../lib/ownerPortal";
 import { ownerPortalInvite } from "../../../functions/src/core/ownerportal";
+import { MonthlyStatements } from "./OwnerStatements";
 import { useSession } from "../lib/session";
 
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -70,6 +71,7 @@ export function Owners() {
           <Stat label="متوسط العمولة" value={<span className="num">{Number(avgFee.toFixed(1))}%</span>} hint="من المحصّل" icon={Percent} accent="amber" />
         </div>
       )}
+      <MonthlyStatements owners={owners} properties={properties} units={units} installments={paidInsts} expenses={allExpenses} payouts={allPayouts} vatPct={vatPct} />
       {owners.length > 2 && (
         <label className="relative mb-5 block max-w-sm">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
