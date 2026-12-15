@@ -1,12 +1,13 @@
-import { collection, doc, writeBatch, type DocumentReference } from "firebase/firestore";
+import { addDoc, collection, doc, orderBy, writeBatch, type DocumentReference } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building, Building2, ClipboardPaste, Layers, ListOrdered, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { Building, Building2, Check, ClipboardPaste, Layers, ListOrdered, Loader2, Minus, Plus, Trash2 } from "lucide-react";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
 import { canAddUnits, type Property, type Unit } from "../lib/format";
 import { useSession } from "../lib/session";
-import { MAX_BULK_PROPERTIES, MAX_BULK_UNITS, UNIT_KINDS, layoutCount, parsePropertyLines, unitNames, type PropertyRow, type UnitLayout } from "../../../functions/src/core/bulk";
+import { useCompanyCollection } from "../lib/hooks";
+import { MAX_BULK_PROPERTIES, MAX_BULK_UNITS, MAX_CUSTOM_KINDS, allKinds, cleanKind, isBuiltInKind, kindOfName, layoutCount, parsePropertyLines, unitNames, type PropertyRow, type UnitLayout } from "../../../functions/src/core/bulk";
 import { SAUDI_CITIES } from "../../../functions/src/core/broker";
 
 /** Short code for the landing page URL: easy to type, no look-alike letters. */
@@ -17,6 +18,50 @@ export function newCode(): string {
 }
 
 // ---------------------------------------------------------------- shared bits
+
+/**
+ * Unit kinds: the built-in ones plus any the office has used (معرض، شاليه، ورشة…). A kind that
+ * isn't known yet is saved the first time units of it are added, and offered from then on.
+ */
+export function useUnitKinds() {
+  const { cid } = useSession();
+  const { rows } = useCompanyCollection<{ name: string; createdAt: number }>("unitKinds", [orderBy("createdAt")]);
+  const custom = rows.map((r) => r.name);
+  const kinds = allKinds(custom);
+  async function remember(list: string[]) {
+    const fresh = [...new Set(list.map(cleanKind))].filter((k) => k && !isBuiltInKind(k) && !kinds.includes(k));
+    for (const name of fresh.slice(0, Math.max(0, MAX_CUSTOM_KINDS - custom.length))) {
+      await addDoc(collection(db, "companies", cid, "unitKinds"), { name, createdAt: Date.now() }).catch(() => undefined);
+    }
+  }
+  return { kinds, custom, remember };
+}
+
+/** The kind chips, plus «نوع آخر» to type one the system doesn't have. */
+function KindPicker({ value, onChange, kinds }: { value: string; onChange: (k: string) => void; kinds: string[] }) {
+  const [typing, setTyping] = useState(false);
+  const [text, setText] = useState("");
+  const isNew = !!value && !kinds.includes(value);
+  const take = () => { const k = cleanKind(text); if (k) { onChange(k); setTyping(false); setText(""); } };
+  const chip = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${on ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
+  return (
+    <div className="flex flex-wrap gap-1.5" data-kind-picker>
+      {kinds.map((k) => (
+        <button key={k} type="button" onClick={() => onChange(k)} data-unit-kind={k} className={chip(value === k)}>{k}</button>
+      ))}
+      {isNew && <button type="button" className={chip(true)} data-unit-kind={value}>{value} <span className="ms-1 rounded-full bg-white/15 px-1.5 text-[10px]">جديد</span></button>}
+      {typing ? (
+        <span className="inline-flex items-center gap-1 rounded-full bg-white py-0.5 pe-0.5 ps-3 ring-1 ring-brand-300">
+          <input autoFocus className="w-28 bg-transparent text-sm outline-none" value={text} onChange={(e) => setText(e.target.value)} maxLength={20} placeholder="مثل: معرض" aria-label="نوع جديد"
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); take(); } if (e.key === "Escape") setTyping(false); }} data-unit-kind-input />
+          <button type="button" className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-white disabled:opacity-40" disabled={!cleanKind(text)} onClick={take} aria-label="اعتماد النوع" data-unit-kind-ok><Check className="h-4 w-4" /></button>
+        </span>
+      ) : (
+        <button type="button" onClick={() => setTyping(true)} className="inline-flex items-center gap-1 rounded-full border border-dashed border-brand-300 px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-unit-kind-new><Plus className="h-3.5 w-3.5" /> نوع آخر</button>
+      )}
+    </div>
+  );
+}
 
 interface UnitSpec { kind: string; by: "seq" | "floor"; count: number; start: number; floors: number; perFloor: number; ground: boolean; mode: Unit["mode"]; area: string; bedrooms: string }
 const SPEC0: UnitSpec = { kind: "شقة", by: "seq", count: 4, start: 1, floors: 3, perFloor: 2, ground: false, mode: "long", area: "", bedrooms: "" };
@@ -89,18 +134,13 @@ function Segmented<T extends string>({ value, onChange, options, name }: { value
 }
 
 /** Kind, numbering and shared details for many units, with a drawing of what will be made. */
-function UnitsBuilder({ spec, set, taken = [] }: { spec: UnitSpec; set: (s: UnitSpec) => void; taken?: string[] }) {
+function UnitsBuilder({ spec, set, taken = [], kinds }: { spec: UnitSpec; set: (s: UnitSpec) => void; taken?: string[]; kinds: string[] }) {
   const names = useMemo(() => unitNames(spec.kind, layoutOf(spec), taken), [spec, taken]);
   return (
     <div className="space-y-3" data-units-builder>
       <div>
         <span className="label">نوع الوحدات</span>
-        <div className="chips">
-          {UNIT_KINDS.map((k) => (
-            <button key={k} type="button" onClick={() => set({ ...spec, kind: k })} data-unit-kind={k}
-              className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${spec.kind === k ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{k}</button>
-          ))}
-        </div>
+        <KindPicker value={spec.kind} onChange={(kind) => set({ ...spec, kind })} kinds={kinds} />
       </div>
       <Segmented name="by" value={spec.by} onChange={(by) => set({ ...spec, by })} options={[["seq", "ترقيم متسلسل", <ListOrdered key="i" className="h-4 w-4" />], ["floor", "حسب الأدوار", <Layers key="i" className="h-4 w-4" />]]} />
       {spec.by === "seq" ? (
@@ -203,6 +243,7 @@ function CityInput({ value, onChange, id = "bulk-cities", ...rest }: { value: st
 
 function OneProperty({ onDone }: { onDone: () => void }) {
   const { cid } = useSession();
+  const { kinds, remember } = useUnitKinds();
   const [f, setF] = useState({ name: "", city: "", district: "" });
   const [withUnits, setWithUnits] = useState(true);
   const [spec, setSpec] = useState(SPEC0);
@@ -218,6 +259,7 @@ function OneProperty({ onDone }: { onDone: () => void }) {
       const pRef = doc(collection(db, "companies", cid, "properties"));
       const prop: Property = { name: f.name.trim(), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, "") };
       await writeAll([[pRef, prop], ...names.map((n) => [doc(collection(db, "companies", cid, "units")), unitDoc(pRef.id, n, spec)] as [DocumentReference, object])], () => {});
+      if (names.length) await remember([spec.kind]);
       setF({ name: "", city: f.city, district: "" });
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
@@ -233,7 +275,7 @@ function OneProperty({ onDone }: { onDone: () => void }) {
         <span className="text-sm font-semibold text-brand-900">أضف وحداته الآن</span>
         <input type="checkbox" className="h-4 w-4" checked={withUnits} onChange={(e) => setWithUnits(e.target.checked)} data-with-units />
       </label>
-      {withUnits && <UnitsBuilder spec={spec} set={setSpec} />}
+      {withUnits && <UnitsBuilder spec={spec} set={setSpec} kinds={kinds} />}
       <PlanNote adding={names.length} />
       <ErrorNote text={err} />
       <button className="btn-primary w-full" disabled={busy || !room.ok} data-prop-save>
@@ -249,6 +291,7 @@ const blankRow = (city: string): Row => ({ key: ++rowKey, name: "", city, distri
 
 function ManyProperties({ onDone }: { onDone: () => void }) {
   const { cid } = useSession();
+  const { kinds, custom, remember } = useUnitKinds();
   const [city, setCity] = useState("");
   const [rows, setRows] = useState<Row[]>(() => [blankRow(""), blankRow(""), blankRow("")]);
   const [paste, setPaste] = useState("");
@@ -261,7 +304,7 @@ function ManyProperties({ onDone }: { onDone: () => void }) {
   const upd = (key: number, p: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...p } : r)));
 
   function readPaste() {
-    const got = parsePropertyLines(paste, SAUDI_CITIES, { city });
+    const got = parsePropertyLines(paste, SAUDI_CITIES, { city }, custom);
     if (!got.length) { setErr("لم نجد أسماء عقارات في النص. ضع كل عقار في سطر."); return; }
     setErr(null);
     setRows((rs) => [...rs.filter((r) => r.name.trim()), ...got.map((g) => ({ ...g, key: ++rowKey }))].slice(0, MAX_BULK_PROPERTIES));
@@ -280,6 +323,7 @@ function ManyProperties({ onDone }: { onDone: () => void }) {
     setBusy(`0 / ${writes.length}`);
     try {
       await writeAll(writes, (d) => setBusy(`${d} / ${writes.length}`));
+      await remember(filled.filter((r) => r.units > 0).map((r) => r.kind));
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(null); }
   }
@@ -301,6 +345,7 @@ function ManyProperties({ onDone }: { onDone: () => void }) {
         <div className="hidden grid-cols-[1.4fr_1fr_1fr_5.5rem_6rem_2rem] gap-2 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-500 sm:grid">
           <span>اسم العقار</span><span>المدينة</span><span>الحي</span><span>الوحدات</span><span>النوع</span><span />
         </div>
+        <datalist id="unit-kinds">{kinds.map((k) => <option key={k} value={k} />)}</datalist>
         <ul className="divide-y divide-slate-100" data-many-rows>
           {rows.map((r, i) => (
             <li key={r.key} className="grid grid-cols-6 gap-2 p-3 sm:grid-cols-[1.4fr_1fr_1fr_5.5rem_6rem_2rem] sm:items-center sm:py-2" data-many-row>
@@ -308,9 +353,7 @@ function ManyProperties({ onDone }: { onDone: () => void }) {
               <input className="input col-span-3 sm:col-span-1" list="bulk-cities" value={r.city} onChange={(e) => upd(r.key, { city: e.target.value })} placeholder={city || "المدينة"} aria-label="المدينة" />
               <input className="input col-span-3 sm:col-span-1" value={r.district} onChange={(e) => upd(r.key, { district: e.target.value })} placeholder="الحي" aria-label="الحي" data-row-district />
               <input className="input num col-span-2 sm:col-span-1" inputMode="numeric" value={r.units || ""} onChange={(e) => upd(r.key, { units: Math.min(MAX_BULK_UNITS, Math.max(0, Number(e.target.value.replace(/\D/g, "")) || 0)) })} placeholder="0" aria-label="عدد الوحدات" data-row-units />
-              <select className="input col-span-4 sm:col-span-1" value={r.kind} onChange={(e) => upd(r.key, { kind: e.target.value })} aria-label="نوع الوحدات">
-                {UNIT_KINDS.map((k) => <option key={k}>{k}</option>)}
-              </select>
+              <input className="input col-span-4 sm:col-span-1" list="unit-kinds" value={r.kind} onChange={(e) => upd(r.key, { kind: e.target.value.slice(0, 20) })} onBlur={(e) => upd(r.key, { kind: cleanKind(e.target.value) || "شقة" })} placeholder="شقة" aria-label="نوع الوحدات" data-row-kind />
               <button type="button" className="col-start-6 row-start-1 self-center justify-self-center rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600 sm:col-start-auto sm:row-start-auto" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [blankRow(city)]))} aria-label="حذف الصف"><Trash2 className="h-4 w-4" /></button>
             </li>
           ))}
@@ -336,6 +379,7 @@ function ManyProperties({ onDone }: { onDone: () => void }) {
 export function AddUnitsModal({ propertyId, propertyName, taken, unitTotal, onClose }: { propertyId: string | null; propertyName?: string; taken: string[]; unitTotal: number; onClose: () => void }) {
   knownUnits = unitTotal;
   const { cid } = useSession();
+  const { kinds, remember } = useUnitKinds();
   const [tab, setTab] = useState<"one" | "many">("one");
   const [one, setOne] = useState({ name: "", mode: "long" as Unit["mode"], area: "", bedrooms: "" });
   const [spec, setSpec] = useState(SPEC0);
@@ -350,6 +394,8 @@ export function AddUnitsModal({ propertyId, propertyName, taken, unitTotal, onCl
     try {
       const s = tab === "one" ? one : spec;
       await writeAll(names.map((n) => [doc(collection(db, "companies", cid, "units")), unitDoc(propertyId, n, s)]), () => {});
+      // A single unit teaches its kind from its name: «معرض 3» → معرض.
+      await remember([tab === "one" ? kindOfName(names[0]) : spec.kind]);
       setOne({ ...one, name: "", area: "", bedrooms: "" });
       onClose();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
@@ -367,7 +413,7 @@ export function AddUnitsModal({ propertyId, propertyName, taken, unitTotal, onCl
             </div>
           </>
         ) : (
-          <UnitsBuilder spec={spec} set={setSpec} taken={taken} />
+          <UnitsBuilder spec={spec} set={setSpec} taken={taken} kinds={kinds} />
         )}
         <PlanNote adding={Math.max(1, names.length)} />
         <ErrorNote text={err} />

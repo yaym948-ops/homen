@@ -2,7 +2,7 @@ import { isVatNumber } from "../../../functions/src/core/invoice";
 import { staleDaysOf } from "../../../functions/src/core/broker";
 import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { useEffect, useState, type ReactNode } from "react";
-import { BellRing, Building2, CreditCard, ImagePlus, Loader2, Megaphone, Trash2, Users, type LucideIcon } from "lucide-react";
+import { BellRing, Building2, ImagePlus, Loader2, Megaphone, Trash2, Users, type LucideIcon } from "lucide-react";
 import { logoDataUrl } from "../lib/image";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
@@ -14,7 +14,6 @@ const SECTIONS: readonly (readonly [string, string, LucideIcon, string])[] = [
   ["company", "بيانات الشركة", Building2, "بيانات الشركة"],
   ["reminders", "التذكير والإنذار", BellRing, "مراحل التذكير والإنذار"],
   ["broker", "الوسيط", Megaphone, "الوسيط العقاري"],
-  ["payments", "الدفع الإلكتروني", CreditCard, "الدفع الإلكتروني (ميسّر)"],
   ["team", "فريق العمل", Users, "فريق العمل"],
 ];
 
@@ -30,7 +29,7 @@ export function Settings() {
   }, []);
   return (
     <div>
-      <PageHeader title="الإعدادات" subtitle="بيانات شركتك، ومواعيد التذكير، والدفع، وفريق العمل" />
+      <PageHeader title="الإعدادات" subtitle="بيانات شركتك، ومواعيد التذكير، والوسيط، وفريق العمل" />
       <div className="lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-6">
         <nav className="chips mb-5 lg:sticky lg:top-6 lg:mb-0 lg:flex lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-2xl lg:bg-white lg:p-2 lg:shadow-sm lg:ring-1 lg:ring-slate-200/70" aria-label="أقسام الإعدادات" data-settings-nav>
           {SECTIONS.map(([id, label, Icon]) => (
@@ -44,7 +43,6 @@ export function Settings() {
           <div id="company" className="scroll-mt-24"><CompanySettings /></div>
           <div id="reminders" className="scroll-mt-24"><ReminderSettingsCard /></div>
           <div id="broker" className="scroll-mt-24"><BrokerSettings /></div>
-          <div id="payments" className="scroll-mt-24"><PaymentSettings /></div>
           <div id="team" className="scroll-mt-24"><Team /></div>
         </div>
       </div>
@@ -236,47 +234,6 @@ function BrokerSettings() {
       </div>
       <ErrorNote text={err} />
       <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
-    </form>
-  );
-}
-
-function PaymentSettings() {
-  const { cid } = useSession();
-  const [state, setState] = useState<{ enabled?: boolean; mode?: string } | null>(null);
-  const [f, setF] = useState({ publishableKey: "", secretKey: "" });
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  useEffect(() => onSnapshot(doc(db, "companies", cid, "settings", "payments"), (s) => setState(s.data() || {})), [cid]);
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setErr(null);
-    try {
-      await call("savePaymentKeys")(f);
-      setF({ publishableKey: "", secretKey: "" });
-    } catch (e) {
-      setErr(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form onSubmit={save} className="card space-y-3">
-      <SectionHead
-        id="payments"
-        desc="مدى، فيزا، ماستركارد، Apple Pay. المبالغ تذهب لحساب شركتك في ميسّر مباشرة. المفتاح السري يُحفظ في الخادم ولا يظهر مرة أخرى."
-        aside={state?.enabled ? (
-          <span className="rounded-full bg-saudi-50 px-2.5 py-1 text-xs font-semibold text-saudi-700 ring-1 ring-saudi-100">مفعّل {state.mode === "test" ? "— وضع التجربة" : "— حقيقي"}</span>
-        ) : (
-          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">غير مفعّل</span>
-        )}
-      />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="المفتاح العام (pk_…)"><input className="input num text-start" value={f.publishableKey} onChange={(e) => setF({ ...f, publishableKey: e.target.value.trim() })} required /></Field>
-        <Field label="المفتاح السري (sk_…)"><input className="input num text-start" type="password" value={f.secretKey} onChange={(e) => setF({ ...f, secretKey: e.target.value.trim() })} required autoComplete="off" /></Field>
-      </div>
-      <ErrorNote text={err} />
-      <button className="btn-primary" disabled={busy}>{state?.enabled ? "تحديث المفاتيح" : "تفعيل الدفع"}</button>
     </form>
   );
 }

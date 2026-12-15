@@ -25,7 +25,7 @@ import {
   addDays,
   todayRiyadh,
 } from "../lib/format";
-import { useCompanyCollection } from "../lib/hooks";
+import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { PayModal } from "./Payments";
 import { renewalDates } from "../../../functions/src/core/dates";
@@ -381,8 +381,15 @@ function ContractForm({ open, unitId = "", renewFrom, onClose }: { open: boolean
         </div>
         <Field label="الوحدة">
           <select className="input" value={f.unitId} onChange={(e) => { set("unitId")(e); setOwnerPick(""); }} required>
-            <option value="">اختر وحدة (إيجار طويل)</option>
-            {units.map((u) => <option key={u.id} value={u.id}>{u.name}{u.status === "rented" ? " — مؤجرة" : ""}</option>)}
+            <option value="">{units.length ? "اختر وحدة (إيجار طويل)" : "لا وحدات إيجار طويل بعد"}</option>
+            {/* Grouped by property: «شقة 1» alone is ambiguous across buildings. Vacant units first. */}
+            {[...properties.filter((p) => units.some((u) => u.propertyId === p.id)).sort((a, b) => a.name.localeCompare(b.name, "ar")), ...(units.some((u) => !properties.some((p) => p.id === u.propertyId)) ? [{ id: "", name: "بدون عقار" } as WithId<Property>] : [])].map((p) => (
+              <optgroup key={p.id || "none"} label={p.name}>
+                {units.filter((u) => (p.id ? u.propertyId === p.id : !properties.some((x) => x.id === u.propertyId)))
+                  .sort((a, b) => Number(a.status === "rented") - Number(b.status === "rented") || a.name.localeCompare(b.name, "ar", { numeric: true }))
+                  .map((u) => <option key={u.id} value={u.id}>{u.name}{u.status === "rented" ? " — مؤجرة" : ""}</option>)}
+              </optgroup>
+            ))}
           </select>
         </Field>
         <Field label="المالك" hint={propSel ? `يُربط بعقار «${propSel.name}» وكل وحداته، وتدخل إيجاراتها في كشفه` : "اختر الوحدة أولاً"}>

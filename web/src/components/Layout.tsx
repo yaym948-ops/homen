@@ -1,4 +1,5 @@
 import { FilePlus2, LayoutGrid, LogOut, Megaphone, Menu, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
+import { NajdiSkyline } from "./Najdi";
 import { useEffect, useState, Fragment } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
@@ -69,7 +70,6 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         <div className="relative px-6 pb-5 pt-7">
           <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="light" ar /><ThemeToggle className="rounded-xl p-2 text-white/60 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white" /></div>
           {badge && <span className="mt-2 block w-fit rounded-full bg-[#E9C873]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#E9C873]">{badge}</span>}
-          <span className="sadu-gold absolute inset-x-6 bottom-0 h-[6px] opacity-70" aria-hidden="true" />
         </div>
         {company && (
           <div className="px-4 pt-5">
@@ -81,7 +81,11 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         )}
         <div className={`flex min-h-0 flex-1 flex-col justify-between gap-6 px-4 ${company ? "pb-6 pt-3" : "py-6"}`}>
           <div className="min-h-0 overflow-y-auto">{nav}</div>
-          {footer}
+          <div className="relative isolate">
+            {/* A Najdi skyline rising behind the account card; hidden when the menu needs the room. */}
+            <NajdiSkyline className="pointer-events-none absolute -inset-x-4 bottom-[calc(100%-22px)] -z-10 h-[92px] w-[calc(100%+2rem)] [@media(max-height:860px)]:hidden" />
+            {footer}
+          </div>
         </div>
       </aside>
       <header className={`sticky top-0 z-30 flex items-center justify-between px-4 py-3 shadow-[0_6px_18px_-12px_rgba(4,40,39,0.6)] lg:hidden ${SIDE}`}>
@@ -102,7 +106,10 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
             </div>
             <div className="flex flex-1 flex-col justify-between gap-6 p-4">
               {nav}
-              {footer}
+              <div className="relative isolate mt-16">
+                <NajdiSkyline className="pointer-events-none absolute -inset-x-4 bottom-[calc(100%-22px)] -z-10 h-[84px] w-[calc(100%+2rem)]" />
+                {footer}
+              </div>
             </div>
           </div>
         </div>

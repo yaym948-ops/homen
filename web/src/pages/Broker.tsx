@@ -6,6 +6,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
 import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
 import { LeadListChips, ListActions, ListPicker, ListsBar, useLeadLists } from "./BrokerLists";
+import { useUnitKinds } from "./PropertyBulk";
+import { cleanKind } from "../../../functions/src/core/bulk";
 import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePicker, Viewings, nextViewingOf, type ViewingRow } from "./BrokerViewings";
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
@@ -836,9 +838,15 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
   );
 }
 
+/** Property types to pick from: the standard ones, the office's own, and whatever is already chosen. */
+function categoryOptions(custom: string[], ...chosen: string[]): string[] {
+  return [...new Set([...LISTING_CATEGORIES, ...custom, ...chosen.filter(Boolean)])];
+}
+
 function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void; onSaved?: (id: string, l: Listing) => void }) {
   const ov = useZoneOverrides();
   const { cid, user, profile, company } = useSession();
+  const unitKinds = useUnitKinds();
   const [f, setF] = useState(() =>
     listing
       ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "" }
@@ -921,6 +929,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         for (const old of listing?.gallery || []) if (!gallery.some((g) => g.id === old)) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", old)).catch(() => null);
       }
       if (listing?.published) await resyncIfPublished(cid!, id!, company);
+      if (!(LISTING_CATEGORIES as readonly string[]).includes(f.category)) await unitKinds.remember([f.category]);
       onClose();
     } catch (e) {
       setErr(errorText(e));
@@ -975,7 +984,10 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
           </div>
         </Field>
         <Field label="نوع العقار">
-          <select className="input" value={f.category} onChange={set("category")}>{LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
+          <select className="input" value={f.category} onChange={(e) => { if (e.target.value !== "__new") return setF({ ...f, category: e.target.value }); const k = cleanKind(prompt("اكتب نوع العقار:") ?? ""); if (k) setF({ ...f, category: k }); }} data-listing-category>
+            {categoryOptions(unitKinds.custom, f.category).map((c) => <option key={c}>{c}</option>)}
+            <option value="__new">+ نوع آخر…</option>
+          </select>
         </Field>
         <div className="grid grid-cols-2 gap-3 sm:contents">
         <Field label="المدينة">
@@ -1451,6 +1463,7 @@ function BulkLeads({ found, leads, onDone }: { found: FoundLead[]; leads: Lead[]
 
 function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> | null; prefill?: Partial<LeadFormState>; onClose: () => void; onSaved?: (id: string) => void }) {
   const { cid, user } = useSession();
+  const unitKinds = useUnitKinds();
   const [f, setF] = useState(() => ({
     name: lead?.name ?? "", phone: phoneText(lead?.phone), deal: lead?.deal ?? ("sale" as ListingDeal), city: lead?.city ?? "الرياض",
     categories: lead?.categories ?? ([] as string[]), districts: lead?.districts.join("، ") ?? "",
@@ -1495,7 +1508,7 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
         <div className="sm:col-span-2">
           <span className="label">نوع العقار <span className="font-normal text-slate-400">(بدون اختيار = أي نوع)</span></span>
           <div className="flex flex-wrap gap-2">
-            {LISTING_CATEGORIES.map((c) => <button type="button" key={c} onClick={() => toggle(c)} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.categories.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>)}
+            {categoryOptions(unitKinds.custom, ...f.categories).map((c) => <button type="button" key={c} onClick={() => toggle(c)} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.categories.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>)}
           </div>
         </div>
         <div className="sm:col-span-2">

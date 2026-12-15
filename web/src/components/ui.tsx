@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { Moon, Sun, type LucideIcon } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
@@ -73,8 +74,9 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-900/40 p-4 backdrop-blur-[2px] sm:items-center" onMouseDown={onClose}>
+  // Portalled to <body> so no transformed or clipped ancestor can trap it inside the page.
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-900/40 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:items-center" onMouseDown={onClose}>
       <div className={`modal-in w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-[22px] bg-white p-6 shadow-2xl ring-1 ring-slate-900/5`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="relative -mx-6 -mt-6 mb-5 flex items-center justify-between border-b border-slate-100 px-6 py-4">
           <h2 className="flex items-center gap-2.5 text-lg font-bold"><span className="h-2 w-2 rotate-45 bg-[#C9A227]" aria-hidden="true" />{title}</h2>
@@ -82,7 +84,8 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

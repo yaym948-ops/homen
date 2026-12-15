@@ -1,6 +1,29 @@
 // Adding many properties and units at once: unit naming and pasted lists.
 
 export const UNIT_KINDS = ["شقة", "محل", "مكتب", "فيلا", "دور", "غرفة", "استوديو", "مستودع"] as const;
+/** Most kinds an office may add of its own (معرض، شاليه، ورشة…). */
+export const MAX_CUSTOM_KINDS = 30;
+
+/** A unit kind as typed, tidied: one line, no digits, at most 20 letters; "" when nothing usable is left. */
+export function cleanKind(s: string): string {
+  return s.replace(/[0-9٠-٩#\-_/]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 20).trim();
+}
+
+export const isBuiltInKind = (k: string) => (UNIT_KINDS as readonly string[]).includes(k.trim());
+
+/** The kind in a unit's name: «معرض 3» → «معرض», «شقة G1» → «شقة»; "" for a bare number. */
+export function kindOfName(name: string): string {
+  const words = name.trim().split(/\s+/);
+  while (words.length && /[0-9٠-٩]/.test(words[words.length - 1])) words.pop();
+  return words.length && words.length < name.trim().split(/\s+/).length ? cleanKind(words.join(" ")) : "";
+}
+
+/** Built-in kinds then the office's own, each once. */
+export function allKinds(custom: readonly string[] = []): string[] {
+  const out: string[] = [...UNIT_KINDS];
+  for (const k of custom) { const c = cleanKind(k); if (c && !out.includes(c)) out.push(c); }
+  return out;
+}
 /** Most units one request may create (keeps a slip of the keyboard from making 10,000 units). */
 export const MAX_BULK_UNITS = 500;
 /** Most properties one paste may create. */
@@ -49,7 +72,8 @@ const toLatin = (s: string) => s.replace(AR_DIGITS, (d) => String(d.charCodeAt(0
  * Only the name is needed. A number anywhere after the name is the unit count; a known city or unit
  * kind is recognised wherever it sits, and what is left becomes the district. A header row is skipped.
  */
-export function parsePropertyLines(text: string, cities: readonly string[], defaults: { city?: string; kind?: string } = {}): PropertyRow[] {
+export function parsePropertyLines(text: string, cities: readonly string[], defaults: { city?: string; kind?: string } = {}, custom: readonly string[] = []): PropertyRow[] {
+  const matchKind = (s: string) => matchKindIn(s, custom);
   const rows: PropertyRow[] = [];
   const seen = new Set<string>();
   for (const raw of text.split(/\r?\n/)) {
@@ -64,7 +88,8 @@ export function parsePropertyLines(text: string, cities: readonly string[], defa
       if (!units && /^\d{1,4}$/.test(n.trim())) { units = Number(n.trim()); if (/شق/.test(c)) kind ||= "شقة"; continue; }
       if (!units && /^\d{1,4}\s*\S+$/.test(lat.trim())) {
         const m = lat.trim().match(/^(\d{1,4})\s*(\S+)$/)!;
-        const k = matchKind(m[2]);
+        // «8 محلات» — a count with a word is a count of that kind, even one the system doesn't know yet.
+        const k = matchKind(m[2]) || (/^[\u0600-\u06FF]{2,}$/.test(m[2]) && !cities.some((x) => sameCity(x, m[2])) ? cleanKind(m[2]) : "");
         if (k) { units = Number(m[1]); kind ||= k; continue; }
       }
       const cityHit = cities.find((x) => sameCity(x, c));
@@ -84,10 +109,14 @@ export function parsePropertyLines(text: string, cities: readonly string[], defa
 
 const norm = (s: string) => s.trim().replace(/^ال/, "").replace(/[ةه]$/, "").replace(/[أإآ]/g, "ا");
 const sameCity = (a: string, b: string) => norm(a) === norm(b) || norm(a.split(" ")[0]) === norm(b);
-const PLURAL: Record<string, string> = { شقق: "شقة", محلات: "محل", مكاتب: "مكتب", فلل: "فيلا", فيلات: "فيلا", ادوار: "دور", أدوار: "دور", غرف: "غرفة", استوديوهات: "استوديو", مستودعات: "مستودع" };
-function matchKind(s: string): string {
+const PLURAL: Record<string, string> = {
+  شقق: "شقة", محلات: "محل", مكاتب: "مكتب", فلل: "فيلا", فيلات: "فيلا", ادوار: "دور", أدوار: "دور", غرف: "غرفة", استوديوهات: "استوديو", مستودعات: "مستودع",
+  معارض: "معرض", شاليهات: "شاليه", استراحات: "استراحة", ورش: "ورشة", مخازن: "مخزن", عمائر: "عمارة", اراضي: "أرض", أراضي: "أرض", اجنحة: "جناح", أجنحة: "جناح", دوبلكسات: "دوبلكس", ملاحق: "ملحق",
+};
+function matchKindIn(s: string, custom: readonly string[]): string {
   const t = s.trim();
-  if ((UNIT_KINDS as readonly string[]).includes(t)) return t;
+  const kinds = allKinds(custom);
+  if (kinds.includes(t)) return t;
   if (PLURAL[t]) return PLURAL[t];
-  return (UNIT_KINDS as readonly string[]).find((k) => norm(k) === norm(t)) ?? "";
+  return kinds.find((k) => norm(k) === norm(t)) ?? "";
 }
