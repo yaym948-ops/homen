@@ -3,9 +3,11 @@
 @tailwind utilities;
 
 @layer base {
+  /* One Arabic family throughout, after Habbar's editorial type (Zain: a free modern Naskh-flavoured face). */
+  :root { --font-display: "Zain", system-ui, sans-serif; --font-body: "Zain", system-ui, sans-serif; }
   body { @apply bg-sand-50 text-ink-900 antialiased; font-feature-settings: "kern"; }
   :focus-visible { outline-color: #0F9A96; }
-  h1, h2, h3 { letter-spacing: -0.01em; }
+  h1, h2, h3 { letter-spacing: -0.01em; font-family: var(--font-display); }
   h1, h2, h3 { @apply text-ink-900; }
   ::selection { @apply bg-brand-100 text-ink-900; }
 }
