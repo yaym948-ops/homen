@@ -410,6 +410,22 @@ export function leadWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
 }
 
+/* ───────── One message to a whole list ───────── */
+
+/** Written in a group message, replaced by each client's first name. */
+export const NAME_TOKEN = "{الاسم}";
+
+/** The group message for one client: {الاسم} → first name, no stray space before punctuation. */
+export function personalize(text: string, lead: Pick<Lead, "name">): string {
+  const first = lead.name.trim().split(/\s+/)[0] || "";
+  return text.split(NAME_TOKEN).join(first).replace(/[ \t]+([،,.!؟])/g, "$1").replace(/^[ \t]+/gm, "").trim();
+}
+
+/** Opening lines offered for a group message. */
+export function broadcastTemplate(company?: string): string {
+  return `السلام عليكم ${NAME_TOKEN}،${company ? ` معك ${company}.` : ""}\n`;
+}
+
 /* ───────── Follow-up ───────── */
 
 export const FOLLOW_UP_DAYS = 7;

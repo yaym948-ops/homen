@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
 import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
-import { LeadListChips, ListPicker, ListsBar, useLeadLists } from "./BrokerLists";
+import { LeadListChips, ListActions, ListPicker, ListsBar, useLeadLists } from "./BrokerLists";
 import { BookViewing, LEAD_STAGE, LeadViewingLine, LostModal, Pipeline, StagePicker, Viewings, nextViewingOf, type ViewingRow } from "./BrokerViewings";
 import { BarList } from "../components/charts";
 import { PARSED_LABELS, findAds, findRequests, parseAdText, parseLeadText, type FoundAd, type FoundLead, type ParsedAd, type ParsedLead } from "../../../functions/src/core/adparse";
@@ -1224,6 +1224,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
       {importingContacts && <ContactsImport known={leads.map((x) => x.phone)} onClose={() => setImportingContacts(false)} onDone={() => { setImportingContacts(false); setShow("open"); setStage(null); }} />}
       {!focus && !multi && !added && !term && leads.length > 0 && <Pipeline leads={leads} stage={stage} onStage={(s) => { setStage(s); setListId(null); }} />}
       {!focus && !multi && !added && leads.length > 0 && <ListsBar leads={leads} lists={lists} active={term ? null : listId} onPick={(id) => { setListId(id); setStage(null); setQ(""); }} />}
+      {!focus && !multi && !added && !term && listId && lists.some((l) => l.id === listId) && <ListActions list={lists.find((l) => l.id === listId)!} members={rows} lists={lists} company={company?.displayName} />}
       {!focus && !multi && !added && leads.length > 0 && (
         <div className="mb-4 flex gap-2">
           <div className="relative min-w-0 flex-1">
