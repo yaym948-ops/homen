@@ -21,9 +21,18 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
   const SIDE = "sidebar text-white";
   const nav = (
     <nav className="flex flex-col gap-0.5">
-      {items.map(({ to, label, icon: Icon, group }, i) => (
+      {items.map(({ to, label, icon: Icon, group, soon }, i) => (
         <Fragment key={to}>
         {group && group !== items[i - 1]?.group && <div className="mt-4 flex items-center gap-2 px-3 pb-1.5 text-[11px] font-semibold tracking-wide text-white/45" data-nav-group><span className="h-1 w-1 rotate-45 bg-[#D9B45A]" aria-hidden="true" />{group}</div>}
+        {soon ? (
+          <div className="flex cursor-default items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-medium text-white/45" aria-disabled="true" title="قريباً" data-nav-soon={to}>
+            <Icon className="h-[18px] w-[18px] text-white/35" strokeWidth={1.8} />
+            <span className="flex flex-col leading-tight">
+              <span className="text-[10px] font-semibold text-[#E9C873]/85">قريباً</span>
+              {label}
+            </span>
+          </div>
+        ) : (
         <NavLink
           key={to}
           to={to}
@@ -46,6 +55,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
             </>
           )}
         </NavLink>
+        )}
         </Fragment>
       ))}
     </nav>
@@ -70,6 +80,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         <div className="relative px-6 pb-5 pt-7">
           <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="light" ar /><ThemeToggle className="rounded-xl p-2 text-white/60 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white" /></div>
           {badge && <span className="mt-2 block w-fit rounded-full bg-[#E9C873]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#E9C873]">{badge}</span>}
+          <span className="sadu-gold absolute inset-x-6 bottom-0 h-[6px] opacity-70" aria-hidden="true" />
         </div>
         {company && (
           <div className="px-4 pt-5">
@@ -79,13 +90,13 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
             </button>
           </div>
         )}
-        <div className={`flex min-h-0 flex-1 flex-col justify-between gap-6 px-4 ${company ? "pb-6 pt-3" : "py-6"}`}>
-          <div className="min-h-0 overflow-y-auto">{nav}</div>
-          <div className="relative isolate">
-            {/* A Najdi skyline rising behind the account card; hidden when the menu needs the room. */}
-            <NajdiSkyline className="pointer-events-none absolute -inset-x-4 bottom-[calc(100%-22px)] -z-10 h-[92px] w-[calc(100%+2rem)] [@media(max-height:860px)]:hidden" />
-            {footer}
+        <div className={`flex min-h-0 flex-1 flex-col px-4 ${company ? "pb-6 pt-3" : "py-6"}`}>
+          <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+            {nav}
+            {/* A Najdi skyline after the last item: just above the account card when there is room, scrolled to when not. */}
+            <NajdiSkyline className="pointer-events-none -mx-4 mt-auto h-[84px] w-[calc(100%+2rem)] shrink-0 pt-4" />
           </div>
+          <div className="relative mt-2">{footer}</div>
         </div>
       </aside>
       <header className={`sticky top-0 z-30 flex items-center justify-between px-4 py-3 shadow-[0_6px_18px_-12px_rgba(4,40,39,0.6)] lg:hidden ${SIDE}`}>
@@ -99,24 +110,24 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
           <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-[2px]" onClick={() => setOpen(false)} />
-          <div className={`absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col overflow-y-auto shadow-2xl ${SIDE}`}>
+          <div className={`no-scrollbar absolute inset-y-0 start-0 flex w-[82%] max-w-xs flex-col overflow-y-auto overscroll-contain shadow-2xl ${SIDE}`}>
             <div className="flex items-center justify-between px-4 py-4">
               <Logo size="text-xl" tone="light" ar />
               <button className="rounded-xl p-2.5 text-white ring-1 ring-white/20 hover:bg-white/10" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-5 w-5" /></button>
             </div>
             <div className="flex flex-1 flex-col justify-between gap-6 p-4">
               {nav}
-              <div className="relative isolate mt-16">
-                <NajdiSkyline className="pointer-events-none absolute -inset-x-4 bottom-[calc(100%-22px)] -z-10 h-[84px] w-[calc(100%+2rem)]" />
-                {footer}
+              <div>
+                <NajdiSkyline className="pointer-events-none -mx-4 h-[80px] w-[calc(100%+2rem)]" />
+                <div className="relative mt-2">{footer}</div>
               </div>
             </div>
           </div>
         </div>
       )}
-      {company && <TabBar items={items} canAct={company.canAct} onMore={() => setOpen(true)} onAdd={() => setAdding(true)} />}
+      {company && <TabBar items={items.filter((x) => !x.soon)} canAct={company.canAct} onMore={() => setOpen(true)} onAdd={() => setAdding(true)} />}
       {company && adding && <QuickAdd onClose={() => setAdding(false)} />}
-      {company && <CommandPalette pages={items} canAct={company.canAct} />}
+      {company && <CommandPalette pages={items.filter((x) => !x.soon)} canAct={company.canAct} />}
       <main className="app-main min-w-0 flex-1 px-4 py-6 sm:px-10 sm:py-10">
         <div className="mx-auto max-w-6xl">{banner}<div key={pathname} className="page-enter"><Outlet /></div></div>
       </main>

@@ -26,6 +26,8 @@ export interface NavItem {
   roles?: Role[];
   /** Section heading shown above the first item of each group. */
   group?: string;
+  /** Not built yet: shown in the menu with «قريباً», not clickable, left out of search and the tab bar. */
+  soon?: boolean;
 }
 
 export const COMPANY_NAV: NavItem[] = [
@@ -36,6 +38,7 @@ export const COMPANY_NAV: NavItem[] = [
   { to: "/units", group: "الإيجارات", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
   { to: "/owners", group: "الإيجارات", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
   { to: "/broker", group: "الوساطة", label: "الوسيط العقاري", icon: Megaphone, roles: ["admin", "agent"] },
+  { to: "/care", group: "التشغيل", label: "عقود النظافة والتشغيل", icon: SprayCan, roles: ["admin", "agent"], soon: true },
   { to: "/messages", group: "الإدارة", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },
   { to: "/data", group: "الإدارة", label: "الاستيراد والتصدير", icon: FileSpreadsheet, roles: ["admin", "agent"] },
   { to: "/subscription", group: "الإدارة", label: "الاشتراك", icon: Crown, roles: ["admin"] },

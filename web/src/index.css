@@ -108,6 +108,9 @@
   box-shadow: 0 0 12px rgb(233 200 115 / 0.6);
 }
 [dir="rtl"] .nav-active::before { border-radius: 4px 0 0 4px; }
+/* Scrolls without showing a scrollbar (the side menu). */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 /* Gold Sadu rule (light-on-dark). */
 .sadu-gold {
   background:
