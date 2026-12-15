@@ -4,7 +4,9 @@
 
 @layer base {
   /* Editorial type after Habbar: a heavy geometric display face for headings, its quieter sibling for reading. */
-  @font-face { font-family: "Masmak"; src: url("/fonts/masmak-bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap; }
+  @font-face { font-family: "Masmak"; src: url("/fonts/masmak-bold.woff2") format("woff2"); font-weight: 400 900; font-display: swap;
+    /* Arabic letters only: its comma is drawn Arabic-style, so digits and Latin fall through to Alexandria. */
+    unicode-range: U+0600-0660, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
   :root { --font-display: "Masmak", "Alexandria", "Readex Pro", system-ui, sans-serif; --font-body: "Readex Pro", system-ui, sans-serif; }
   body { @apply bg-sand-50 text-ink-900 antialiased; font-feature-settings: "kern"; }
   :focus-visible { outline-color: #0F9A96; }

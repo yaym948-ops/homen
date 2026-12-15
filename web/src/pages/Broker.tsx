@@ -1678,11 +1678,12 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
     (async () => {
       const c = canvas.current;
       if (!c) return;
-      await Promise.all(["700 80px", "600 40px", "500 32px"].map((w) => document.fonts?.load(`${w} "Alexandria"`).catch(() => null)));
+      await Promise.all([...["700 80px", "600 40px", "500 32px"].map((w) => `${w} "Alexandria"`), '700 84px "Masmak"'].map((f) => document.fonts?.load(f).catch(() => null)));
       const img = photo ? await loadImage(photo).catch(() => null) : null;
       if (stop) return;
       const W = 1080, P = 72, ctx = c.getContext("2d")!;
-      const font = (w: number, s: number) => `${w} ${s}px "Alexandria", system-ui, sans-serif`;
+      // The headline and price take the brand display face (Masmak); everything else stays Alexandria.
+      const font = (w: number, s: number) => (w >= 700 && s >= 80 ? `700 ${s}px "Masmak", "Alexandria", system-ui, sans-serif` : `${w} ${s}px "Alexandria", system-ui, sans-serif`);
       ctx.clearRect(0, 0, W, W);
       if (img) {
         const k = Math.max(W / img.width, W / img.height);
