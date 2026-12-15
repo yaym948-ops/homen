@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Sparkles, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
+import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
@@ -172,7 +172,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
   ];
   return (
     <>
-      <section className="relative mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-commissions>
+      <section className="relative mb-6 overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-7" data-hero data-commissions>
         <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
           <div>
@@ -375,7 +375,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                   <tr key={l.id} className="border-t border-slate-100 align-middle hover:bg-slate-50/70" data-listing-row>
                     <td className="td">
                       <div className="flex items-center gap-3">
-                        {l.thumb ? <img src={l.thumb} alt="" className={`h-10 w-10 shrink-0 rounded-xl object-cover ${l.status === "closed" ? "grayscale" : ""}`} /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white bg-gradient-to-br ${l.status === "closed" ? "from-slate-400 to-slate-500" : l.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`}><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>}
+                        {l.thumb ? <img src={l.thumb} alt="" className={`h-10 w-10 shrink-0 rounded-xl object-cover ${l.status === "closed" ? "grayscale" : ""}`} /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${l.status === "closed" ? "bg-slate-500" : l.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`}><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 font-bold">{l.category} في {l.district}
                             <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
@@ -415,7 +415,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
           {rows.map((l) => (
             <article key={l.id} className="card card-hover group flex flex-col overflow-hidden p-0" data-listing>
               {(() => { const Icon = CATEGORY_ICON[l.category] ?? Building; return (
-              <div className={`relative overflow-hidden bg-gradient-to-br ${l.thumb ? "h-40" : "h-24"} ${l.status === "closed" ? "from-slate-400 to-slate-600" : l.deal === "sale" ? "from-brand-400 to-brand-700" : "from-saudi-300 to-saudi-500"}`} data-cover>
+              <div className={`relative overflow-hidden ${l.thumb ? "h-40" : "h-24"} ${l.status === "closed" ? "bg-slate-500" : l.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`} data-cover>
                 {l.thumb ? (
                   <>
                     <img src={l.thumb} alt="" className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 ${l.status === "closed" ? "grayscale" : ""}`} data-thumb />
@@ -517,10 +517,10 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
     updateDoc(doc(db, "companies", cid!, "leads", lead.id), { sentListings: arrayUnion(l.id), contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) }).catch(() => undefined);
   return (
     <section className="card relative mb-4 overflow-hidden border-saudi-200 p-0" data-new-matches>
-      <span className="absolute inset-y-0 start-0 w-1 bg-gradient-to-b from-[#E9C873] to-saudi-500" aria-hidden="true" />
+      <span className="absolute inset-y-0 start-0 w-1 bg-[#E9C873]" aria-hidden="true" />
       <button className="flex w-full items-center justify-between gap-3 p-4 text-start" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="flex items-center gap-3">
-          <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-saudi-50 text-saudi-700"><Users className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-[#E9C873]" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-[#D9B45A]" /></span>
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-md bg-transparent text-saudi-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><Users className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-[#E9C873]" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-[#D9B45A]" /></span>
           <span>
             <span className="block font-bold">عروض جديدة تناسب عملاءك</span>
             <span className="block text-xs text-slate-500"><span className="num">{total}</span> {total === 1 ? "عميل" : "عملاء"} لم يصلهم عرض جديد يطابق طلبهم</span>
@@ -563,7 +563,7 @@ function OfficeLink({ listings }: { listings: Listing[] }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70" data-office-link>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900"><Globe className="h-5 w-5" /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9C873] text-ink-900"><Globe className="h-5 w-5" /></span>
         <div className="min-w-0">
           <div className="text-sm font-bold">صفحة عروض مكتبك {slug && <span className="num ms-1 rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600" dir="ltr" data-office-slug>/o/{slug}</span>}</div>
           <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}{!slug && admin && " · اختر اسماً للرابط ليظهر زر «أبحث عن عقار»"}</div>
@@ -1265,7 +1265,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                 <span className={`absolute inset-y-0 start-0 w-1 ${!isOpenLead(lead.status) ? "bg-slate-300" : needsFollowUp(lead, now) ? "bg-amber-400" : lead.deal === "sale" ? "bg-brand-400" : "bg-saudi-300"}`} aria-hidden="true" />
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex min-w-0 flex-1 items-start gap-3 max-sm:basis-full">
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${lead.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm ${lead.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded-full bg-[#F1D78C]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
@@ -1320,7 +1320,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                     {matches.map((l) => (
                       <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
                         <span className="flex min-w-0 items-center gap-2.5">
-                          {l.thumb ? <img src={l.thumb} alt="" className="h-10 w-12 shrink-0 rounded-lg object-cover" /> : (() => { const I = CATEGORY_ICON[l.category] ?? Building; return <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-lg text-white bg-gradient-to-br ${l.deal === "sale" ? "from-brand-400 to-brand-600" : "from-saudi-300 to-saudi-500"}`}><I className="h-5 w-5" strokeWidth={1.6} /></span>; })()}
+                          {l.thumb ? <img src={l.thumb} alt="" className="h-10 w-12 shrink-0 rounded-lg object-cover" /> : (() => { const I = CATEGORY_ICON[l.category] ?? Building; return <span className={`flex h-10 w-12 shrink-0 items-center justify-center rounded-lg text-white ${l.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`}><I className="h-5 w-5" strokeWidth={1.6} /></span>; })()}
                           <span>{l.category} في {l.district} · <Money h={l.price} />{l.deal === "rent" && <span className="text-slate-400"> سنوياً</span>}</span>
                         </span>
                         <SendLink lead={lead} listing={l} />
@@ -1613,7 +1613,7 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
           </select>
         </Field>
         <button className="btn-brand" onClick={improve} disabled={ai === "busy"}>
-          {ai === "busy" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} حسّن بالذكاء الاصطناعي
+          {ai === "busy" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} حسّن بالذكاء الاصطناعي
         </button>
         {ai === "done" && <button className="btn-ghost" onClick={() => { templates(); setAi(null); }}>استعادة القالب</button>}
       </div>
@@ -1799,7 +1799,7 @@ function QueryForm({ withDistrict, busy, onRun, initial }: { withDistrict: boole
       <Field label="نوع العقار"><select className="input" value={q.category} onChange={(e) => setQ({ ...q, category: e.target.value })}>{LISTING_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
       <Field label="المدينة"><input className="input" list="sa-cities-q" value={q.city} onChange={(e) => setQ({ ...q, city: e.target.value })} required /></Field>
       {withDistrict && <Field label="الحي"><input className="input" value={q.district} onChange={(e) => setQ({ ...q, district: e.target.value })} placeholder="مثل: النرجس" required /></Field>}
-      <button className="btn-primary h-[42px]" disabled={busy}>{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> يحلّل…</> : <><Sparkles className="h-4 w-4" /> حلّل</>}</button>
+      <button className="btn-primary h-[42px]" disabled={busy}>{busy ? <><Loader2 className="h-4 w-4 animate-spin" /> يحلّل…</> : <><Wand2 className="h-4 w-4" /> حلّل</>}</button>
       <datalist id="sa-cities-q">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
     </form>
   );

@@ -1,5 +1,5 @@
 import { collection, doc, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { AlertTriangle, ArrowDown, ArrowUpCircle, Building2, CalendarClock, Check, Clock, Crown, Gem, Layers, Lock, Printer, Receipt, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUpCircle, Building2, CalendarClock, Check, Clock, Crown, Gem, Layers, Lock, Printer, Receipt, RotateCcw, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, ErrorNote, Modal, PageHeader, Ring } from "../components/ui";
@@ -98,10 +98,10 @@ export function PlanCard({
   const Icon = PLAN_ICONS[Math.min(index, PLAN_ICONS.length - 1)];
   const strong = !!highlight;
   return (
-    <div className={`card relative flex flex-col overflow-hidden ${strong ? "ring-2 ring-brand-400 shadow-[0_20px_40px_-28px_rgba(15,154,150,0.9)]" : current ? "ring-2 ring-saudi-300" : ""}`} data-plan>
-      {strong && <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-brand-400 to-brand-600" aria-hidden="true" />}
+    <div className={`card relative flex flex-col overflow-hidden ${strong ? "ring-2 ring-brand-400" : current ? "ring-2 ring-saudi-300" : ""}`} data-plan>
+      {strong && <div className="absolute inset-x-0 top-0 h-1.5 bg-brand-500" aria-hidden="true" />}
       <div className="flex items-start justify-between gap-3">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${strong ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm" : "bg-slate-50 text-brand-700 ring-1 ring-slate-200"}`} aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
+        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${strong ? "bg-ink-950 text-white shadow-sm" : "bg-slate-50 text-brand-700 ring-1 ring-slate-200"}`} aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
         {highlight && <Badge tone="bg-brand-50 text-brand-700"><span className="inline-flex items-center gap-1"><Crown className="h-3 w-3" />{highlight}</span></Badge>}
         {current && !highlight && <Badge tone="bg-saudi-50 text-saudi-700"><span className="inline-flex items-center gap-1"><Check className="h-3 w-3" />باقتك الحالية</span></Badge>}
       </div>
@@ -151,7 +151,7 @@ export function SubscriptionBanner() {
   if (state === "trial" || left <= 5)
     return (
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-brand-200 bg-brand-50 p-4 text-sm text-ink-800">
-        {state === "trial" ? <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" /> : <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />}
+        {state === "trial" ? <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" /> : <Clock className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />}
         <div>
           {state === "trial" ? <>أنت في التجربة المجانية بكل المزايا</> : <>ينتهي اشتراكك</>}
           {" — "}
@@ -176,7 +176,7 @@ function CurrentCard({ s, units }: { s: CompanySubscription | undefined; units: 
   const warn = state === "grace" || state === "readonly";
   const usage = s.maxUnits != null ? Math.min(100, (units / s.maxUnits) * 100) : 0;
   return (
-    <section className={`relative overflow-hidden rounded-3xl p-5 text-white sm:p-7 ${warn ? "bg-gradient-to-br from-amber-500 to-red-600" : "bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)]"}`} data-hero data-sub-current>
+    <section className={`relative overflow-hidden rounded-3xl p-5 text-white sm:p-7 ${warn ? "bg-red-700" : "bg-ink-950"}`} data-hero data-sub-current>
       <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0 flex-1 basis-full md:basis-72">

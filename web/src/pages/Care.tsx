@@ -1,5 +1,5 @@
 import { collection, onSnapshot, orderBy, query, where } from "firebase/firestore";
-import { ArrowRight, CalendarClock, KeyRound, Plus, ShieldCheck, Sparkles, Wrench } from "lucide-react";
+import { ArrowRight, CalendarClock, KeyRound, Plus, ShieldCheck, SprayCan, Wrench } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
@@ -86,7 +86,7 @@ export function Care() {
       <ErrorNote text={err} />
       {!loading && rows.length === 0 && (
         <div className="card text-center">
-          <Sparkles className="mx-auto h-10 w-10 text-brand-500" />
+          <SprayCan className="mx-auto h-10 w-10 text-brand-500" strokeWidth={1.5} />
           <h2 className="mt-3 text-lg font-bold">احجز عقد نظافة شهري لوحداتك</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-slate-500">اختر الوحدة والباقة، وأضف الصيانة إن أردت (بلاغات غير محدودة، والقطع تُعتمد منك قبل تركيبها). homeN تجدول الزيارات وتنفّذها وتصلك الصور.</p>
           <button className="btn-primary mt-5" onClick={() => setOpen(true)}><Plus className="h-4 w-4" /> عقد جديد</button>

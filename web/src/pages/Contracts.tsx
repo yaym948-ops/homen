@@ -136,7 +136,7 @@ export function Contracts() {
               <li key={c.id}>
                 <Link to={`/contracts/${c.id}`} className={`card card-hover group flex h-full flex-col gap-4 p-4 sm:p-5 ${ended ? "opacity-75" : ""}`} data-contract>
                   <div className="flex items-start gap-3">
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm bg-gradient-to-br ${ended ? "from-slate-300 to-slate-400" : soon ? "from-amber-400 to-amber-500" : "from-brand-400 to-brand-600"}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm ${ended ? "bg-slate-400" : soon ? "bg-amber-500" : "bg-ink-950"}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-ink-900 group-hover:text-brand-700">{c.tenantName}</div>
                       <div className="truncate text-xs text-slate-500">{c.unitName} · <span className="num">{phoneText(c.tenantPhone)}</span>{c.ownerName && <> · المالك: {c.ownerName}</>}</div>
@@ -153,7 +153,7 @@ export function Contracts() {
                       <span>إلى <span className="num">{c.endDate}</span></span>
                     </div>
                     <div className="relative mt-1.5 h-1.5 rounded-full bg-slate-100">
-                      <div className={`h-full rounded-full ${ended ? "bg-slate-300" : soon ? "bg-gradient-to-l from-amber-400 to-amber-300" : "bg-gradient-to-l from-brand-500 to-brand-300"}`} style={{ width: `${pct}%` }} />
+                      <div className={`h-full rounded-full ${ended ? "bg-slate-300" : soon ? "bg-amber-400" : "bg-brand-500"}`} style={{ width: `${pct}%` }} />
                       {!ended && pct > 0 && pct < 100 && <span className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 translate-x-1/2 rounded-full border-2 border-white shadow ${soon ? "bg-amber-500" : "bg-brand-600"}`} style={{ insetInlineStart: `${pct}%` }} aria-hidden="true" />}
                     </div>
                   </div>
@@ -185,7 +185,7 @@ function Portfolio({ active, yearly, ended, lateCount, today, month, onMonth }: 
   const max = Math.max(1, ...per);
   const soonLimit = addDays(today, 60).slice(0, 7);
   return (
-    <section className="mb-6 grid grid-cols-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-28px_rgba(15,23,42,0.35)] ring-1 ring-slate-200/70 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]" data-contract-stats>
+    <section className="mb-6 grid grid-cols-1 overflow-hidden rounded-xl bg-white ring-1 ring-slate-200/70 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]" data-contract-stats>
       <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-slate-100 p-5 max-lg:border-b sm:p-6 lg:grid-cols-1 lg:border-e">
         <div>
           <div className="text-[13px] font-semibold text-slate-500">عقود سارية</div>
@@ -526,13 +526,11 @@ export function ContractDetail() {
         }
       />
 
-      <section className="relative mb-6 overflow-hidden rounded-[28px] bg-ink-900 p-5 text-white shadow-[0_24px_48px_-28px_rgba(4,40,39,0.9)] sm:p-7" data-hero data-contract-hero>
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_100%_0%,rgba(25,179,174,0.5),transparent_60%),radial-gradient(60%_90%_at_0%_100%,rgba(217,180,90,0.2),transparent_60%)]" aria-hidden="true" />
-        <div className="najdi-light pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
+      <section className="relative mb-6 overflow-hidden rounded-2xl bg-ink-900 p-5 text-white sm:p-7" data-hero data-contract-hero>
         <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#F1D78C] to-[#D9B45A] text-xl font-bold text-ink-900 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E9C873] text-xl font-bold text-ink-900 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
               <div className="min-w-0">
                 <div className="truncate text-xl font-bold text-white sm:text-2xl">{contract.tenantName}</div>
                 <div className="text-sm text-white/70">{contract.unitName} · <a className="num hover:text-white" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>
@@ -542,7 +540,7 @@ export function ContractDetail() {
             <div className="mt-6 max-w-2xl" data-contract-period>
               <div className="flex justify-between text-xs text-white/60"><span>من <span className="num">{contract.startDate}</span></span><span>إلى <span className="num">{contract.endDate}</span></span></div>
               <div className="relative mt-2 h-2 rounded-full bg-white/10">
-                <div className={`h-full rounded-full ${soon ? "bg-gradient-to-l from-amber-300 to-amber-200" : "bg-gradient-to-l from-brand-300 to-brand-500"}`} style={{ width: `${(gone / span) * 100}%` }} />
+                <div className={`h-full rounded-full ${soon ? "bg-amber-400" : "bg-brand-500"}`} style={{ width: `${(gone / span) * 100}%` }} />
                 {active && gone > 0 && gone < span && <span className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 translate-x-1/2 rounded-full border-2 border-ink-900 bg-white shadow" style={{ insetInlineStart: `${(gone / span) * 100}%` }} aria-hidden="true" />}
               </div>
               <div className="mt-2 text-sm font-semibold text-white">{!active ? CONTRACT_STATUS[contract.status] : left < 0 ? "انتهت مدته" : left === 0 ? "ينتهي اليوم" : <>باقٍ <span className="num">{left}</span> يوماً</>}</div>

@@ -9,7 +9,7 @@ export function TabHero({ icon: Icon, eyebrow, title, gold, text, stats, actions
   stats: { n: number | string; label: string; tone?: "warn" }[]; actions?: ReactNode; art: HeroArt;
 }) {
   return (
-    <div className="hero-dusk relative mb-5 overflow-hidden rounded-[28px] p-6 text-white shadow-lg sm:p-7" data-hero data-tab-hero={art}>
+    <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-7" data-hero data-tab-hero={art}>
       <div className="najdi-light pointer-events-none absolute inset-0 opacity-50" />
       <div className="pointer-events-none absolute -end-6 top-1/2 hidden h-56 w-64 -translate-y-1/2 sm:block" aria-hidden="true"><Art kind={art} /></div>
       <div className="relative max-w-2xl">

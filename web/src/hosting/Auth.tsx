@@ -1,5 +1,5 @@
 import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword } from "firebase/auth";
-import { Camera, CalendarClock, CreditCard, Sparkles } from "lucide-react";
+import { Camera, CalendarClock, CreditCard, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo, Mark } from "../components/Logo";
@@ -154,7 +154,7 @@ const FEATURES = [
   { icon: CalendarClock, title: "اربط التقويم مرة واحدة", text: "Airbnb وجاذر إن وBooking: كل خروج ضيف يصبح موعد تنظيف تلقائياً." },
   { icon: Camera, title: "صور قبل وبعد", text: "يرفعها فريق التنظيف من الوحدة وتظهر في حسابك فوراً، مع إشعار واتساب." },
   { icon: CreditCard, title: "باقة شهرية أو مرة واحدة", text: "عدد تنظيفات لكل وحدة شهرياً، أو ادفع للتنظيف وقت ما تحتاجه." },
-  { icon: Sparkles, title: "فريق homeN وشركاء معتمدون", text: "فريقنا في كل مدينة، وشركاء تشغيل موثوقون حيث يتوفرون." },
+  { icon: Users, title: "فريق homeN وشركاء معتمدون", text: "فريقنا في كل مدينة، وشركاء تشغيل موثوقون حيث يتوفرون." },
 ];
 
 export function HostShell({ children }: { children: React.ReactNode }) {

@@ -75,7 +75,7 @@ export function AdminSubscriptions() {
         actions={<ExportButton rows={rows ? list : null} name="homen-subscriptions" />}
       />
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-subs-hero>
+      <section className="relative overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-7" data-hero data-subs-hero>
         <div className="najdi-light pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div className="min-w-0">
@@ -105,7 +105,7 @@ export function AdminSubscriptions() {
       {follow.length > 0 && (
         <section className="card" data-subs-followup>
           <div className="mb-3 flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100"><AlertTriangle className="h-[18px] w-[18px]" /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-transparent text-amber-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><AlertTriangle className="h-[18px] w-[18px]" /></span>
             <div>
               <h2 className="font-bold">تحتاج متابعة</h2>
               <p className="text-xs text-slate-500">تنتهي خلال أسبوع، أو انتهت، أو تجاوزت حد وحدات باقتها</p>

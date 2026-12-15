@@ -80,7 +80,7 @@ export function ContactsImport({ known, onClose, onDone }: { known: string[]; on
         {!found && (
           <div className="grid gap-3 sm:grid-cols-2">
             <button className="card card-hover flex items-start gap-3 p-4 text-start disabled:opacity-50" disabled={!canPick} onClick={pick} data-contacts-pick>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900"><BookUser className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9C873] text-ink-900"><BookUser className="h-5 w-5" /></span>
               <span><span className="block font-bold">اختر من جهات الاتصال</span><span className="block text-xs text-slate-500">{canPick ? "حدد من تريد، ولا يُقرأ غيرهم." : "متاح في Chrome على أندرويد. على الآيفون استخدم الملف."}</span></span>
             </button>
             <label className="card card-hover flex cursor-pointer items-start gap-3 p-4" data-contacts-file>

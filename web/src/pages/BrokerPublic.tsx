@@ -153,7 +153,7 @@ export function PublicListingPage() {
     <div className="min-h-screen bg-slate-50 pb-28" data-public-page>
       <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-[rgb(var(--slate-50)/0.9)] backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          {l.companyLogo ? <img src={l.companyLogo} alt="" className="h-9 w-9 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 font-bold text-white">{(l.companyName || "؟").charAt(0)}</span>}
+          {l.companyLogo ? <img src={l.companyLogo} alt="" className="h-9 w-9 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-950 font-bold text-white">{(l.companyName || "؟").charAt(0)}</span>}
           <div className="min-w-0 flex-1 truncate font-bold">{l.companyName}</div>
           <span className={`rounded-full px-3 py-1 text-xs font-semibold ${closed ? "bg-slate-200 text-slate-600" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>
         </div>
@@ -172,7 +172,7 @@ export function PublicListingPage() {
             {photos.length > 1 && <span className="num absolute end-3 top-3 rounded-full bg-black/50 px-2.5 py-1 text-xs text-white">{idx + 1} / {photos.length}</span>}
           </div>
         ) : (
-          <div className="flex aspect-[2/1] items-center justify-center rounded-3xl bg-gradient-to-br from-brand-400 to-brand-700 text-white"><Mark className="h-14 w-14 opacity-80" /></div>
+          <div className="flex aspect-[2/1] items-center justify-center rounded-3xl bg-ink-950 text-white"><Mark className="h-14 w-14 opacity-80" /></div>
         )}
         <section className="card">
           {closed && <div className="mb-3 flex items-center gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600" data-public-closed><CheckCircle2 className="h-4 w-4" />هذا العقار {l.deal === "sale" ? "بيع" : "أُجّر"}. تواصل مع {l.companyName || "المكتب"} لعروض مشابهة.</div>}

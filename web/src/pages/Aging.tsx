@@ -79,7 +79,7 @@ export function AgingReport({ unpaid, today }: { unpaid: WithId<Installment>[]; 
 
   return (
     <div className="space-y-5" data-aging>
-      <section className="overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-28px_rgba(15,23,42,0.35)] ring-1 ring-slate-200/70">
+      <section className="overflow-hidden rounded-xl bg-white ring-1 ring-slate-200/70">
         <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
           <div className="min-w-0">
             <div className="flex items-center gap-1.5 text-[13px] font-semibold text-slate-500"><Hourglass className="h-4 w-4 text-red-500" aria-hidden="true" /> إجمالي المتأخرات</div>

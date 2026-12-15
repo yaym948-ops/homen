@@ -142,7 +142,7 @@ export function OfficePage() {
               return (
                 <li key={key} className="reveal in">
                   <Link to={`/l/${key}`} className="card card-hover group block overflow-hidden p-0" data-office-card>
-                    <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-brand-500 to-[#0B5654]">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-ink-950">
                       {thumbs[key] ? <img src={thumbs[key]} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
                       <span className={`absolute start-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold shadow ${l.deal === "sale" ? "bg-ink-900 text-white" : "bg-saudi-500 text-white"}`}>{dealLabel(l.deal)}</span>
                       {l.grade && <span className="absolute end-3 top-3 rounded-full bg-[#F1D78C] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
@@ -168,7 +168,7 @@ export function OfficePage() {
         {(office?.address || office?.mapUrl) && (
           <div className="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5" data-office-location>
             <div className="flex items-start gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><MapPin className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-brand-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><MapPin className="h-5 w-5" /></span>
               <div><div className="font-bold">موقع المكتب</div><div className="text-sm text-slate-500">{office.address || "على الخريطة"}</div></div>
             </div>
             {office.mapUrl && /^https:\/\//.test(office.mapUrl) && <a href={office.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="btn-ghost" data-office-map><Navigation className="h-4 w-4" /> الاتجاهات</a>}

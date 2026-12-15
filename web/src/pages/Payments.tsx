@@ -176,7 +176,7 @@ function Overview({ unpaid, collected, today, onPick }: { unpaid: Installment[];
     { key: "open", label: "مستحقة الآن", h: sum(due), n: due.length, bar: "bg-brand-500", dot: "bg-brand-500" },
   ];
   return (
-    <section className="mb-6 grid grid-cols-1 overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04),0_18px_40px_-28px_rgba(15,23,42,0.35)] ring-1 ring-slate-200/70 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]" data-payment-stats>
+    <section className="mb-6 grid grid-cols-1 overflow-hidden rounded-xl bg-white ring-1 ring-slate-200/70 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]" data-payment-stats>
       <div className="p-5 sm:p-6">
         <div className="text-[13px] font-semibold text-slate-500">بانتظار التحصيل</div>
         <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -196,7 +196,7 @@ function Overview({ unpaid, collected, today, onPick }: { unpaid: Installment[];
           ))}
         </div>
       </div>
-      <div className="relative flex items-center gap-4 overflow-hidden border-slate-100 bg-gradient-to-br from-saudi-50 to-white p-5 max-lg:border-t sm:p-6 lg:border-s dark:from-saudi-500/10 dark:to-transparent">
+      <div className="relative flex items-center gap-4 overflow-hidden border-slate-100 bg-saudi-50 p-5 max-lg:border-t sm:p-6 lg:border-s dark:from-saudi-500/10 dark:to-transparent">
         <div className="relative h-[88px] w-[88px] shrink-0">
           <Ring pct={pct} className="h-[88px] w-[88px] text-saudi-500" width={9} label={`نسبة تحصيل الشهر ${pct}%`} />
           <span className="num absolute inset-0 flex items-center justify-center text-lg font-bold text-saudi-700">{pct}%</span>

@@ -65,7 +65,7 @@ export function NajdiSkyline({ className = "" }: { className?: string }) {
           const top = GROUND - b.h;
           return (
             <g key={i}>
-              <path d={`${crenels(b.x, b.w, top)} L${b.x + b.w} ${GROUND} L${b.x} ${GROUND} Z`} fill="#0b2321" fillOpacity=".55" />
+              <path d={`${crenels(b.x, b.w, top)} L${b.x + b.w} ${GROUND} L${b.x} ${GROUND} Z`} fill="#0a0a0b" fillOpacity=".55" />
               <path d={openings(b)} />
               {b.tower && <path d={`M${b.x + b.w / 2 - 4} ${GROUND} V${GROUND - 12} Q${b.x + b.w / 2} ${GROUND - 17} ${b.x + b.w / 2 + 4} ${GROUND - 12} V${GROUND}`} />}
             </g>

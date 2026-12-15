@@ -111,7 +111,7 @@ function Stepper({ label, value, onChange, min = 0, max = 999, testid }: { label
   return (
     <label className="block">
       <span className="label">{label}</span>
-      <div className="flex items-center rounded-xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(10,31,31,0.03)]">
+      <div className="flex items-center rounded-xl border border-slate-200 bg-white">
         <button type="button" className="p-2.5 text-slate-500 hover:text-brand-700 disabled:opacity-30" onClick={() => set(value + 1)} disabled={value >= max} aria-label={`زيادة ${label}`}><Plus className="h-4 w-4" /></button>
         <input className="num w-full min-w-0 bg-transparent text-center text-base font-bold outline-none" inputMode="numeric" value={value} onChange={(e) => set(Number(e.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660))))} data-step={testid} />
         <button type="button" className="p-2.5 text-slate-500 hover:text-brand-700 disabled:opacity-30" onClick={() => set(value - 1)} disabled={value <= min} aria-label={`إنقاص ${label}`}><Minus className="h-4 w-4" /></button>
@@ -185,7 +185,7 @@ function Preview({ spec, names, skipped }: { spec: UnitSpec; names: string[]; sk
   }, [names, spec.by]);
   const SHOW = 8;
   return (
-    <div className="rounded-2xl bg-gradient-to-b from-sky-50 to-white p-3 ring-1 ring-sky-100 dark:from-white/5 dark:to-transparent dark:ring-white/10" data-units-preview={names.length}>
+    <div className="rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-100 dark:from-white/5 dark:to-transparent dark:ring-white/10" data-units-preview={names.length}>
       <div className="mb-2 flex items-center justify-between text-xs">
         <span className="font-semibold text-slate-600">سيُضاف <span className="num text-sm font-bold text-ink-900 dark:text-white">{names.length}</span> وحدة</span>
         {skipped > 0 && <span className="text-amber-700" data-units-skipped>تخطّينا <span className="num">{skipped}</span> اسماً موجوداً</span>}

@@ -1,5 +1,5 @@
 import { collection, doc, getDoc, onSnapshot, orderBy, query, setDoc, where } from "firebase/firestore";
-import { Building2, Check, Clock, Copy, KeyRound, Plus, Search, Settings2, ShieldAlert, Sparkles, UserPlus, Users, Wifi, WifiOff } from "lucide-react";
+import { Building2, Check, Clock, Copy, KeyRound, Plus, Search, Settings2, ShieldAlert, UserPlus, Users, Wifi, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { TEMPLATES } from "../../../functions/src/core/messages";
 import { Badge, Empty, ErrorNote, Field, Modal, PageHeader, Stat } from "../components/ui";
@@ -68,7 +68,7 @@ export function AdminCompanies() {
       />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" data-company-stats>
         <Stat label="كل الشركات" icon={Building2} value={<span className="num">{rows?.length ?? "…"}</span>} hint={rows ? `${active} فعّالة` : undefined} />
-        <Stat label="في التجربة المجانية" icon={Sparkles} accent="slate" value={<span className="num">{rows ? n("trial") : "…"}</span>} />
+        <Stat label="في التجربة المجانية" icon={Clock} accent="slate" value={<span className="num">{rows ? n("trial") : "…"}</span>} />
         <Stat label="تنتهي خلال أسبوع أو انتهت" icon={Clock} accent={n("ending") ? "amber" : "slate"} value={<span className="num">{rows ? n("ending") : "…"}</span>} tone={n("ending") ? "text-amber-700" : "text-slate-900"} hint="تحتاج متابعة التجديد" />
         <Stat label="تسجيل ذاتي" icon={UserPlus} accent="saudi" value={<span className="num">{rows ? n("self") : "…"}</span>} tone="text-saudi-600" hint="فتحت حسابها بنفسها" />
       </div>
@@ -100,7 +100,7 @@ export function AdminCompanies() {
                   <tr key={c.id} className={`border-t border-slate-100 transition hover:bg-slate-50/70 ${c.suspended ? "opacity-70" : ""}`} data-company-row>
                     <td className="td">
                       <div className="flex items-center gap-3">
-                        {c.logoUrl ? <img src={c.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white bg-gradient-to-br ${c.suspended ? "from-slate-300 to-slate-400" : "from-brand-400 to-brand-600"}`} aria-hidden="true">{(c.displayName || c.name || "؟").trim().charAt(0)}</span>}
+                        {c.logoUrl ? <img src={c.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${c.suspended ? "bg-slate-400" : "bg-ink-950"}`} aria-hidden="true">{(c.displayName || c.name || "؟").trim().charAt(0)}</span>}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 font-semibold">{c.name}
                             {c.selfSignup && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700" data-self-signup>تسجيل ذاتي</span>}

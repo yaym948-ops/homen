@@ -190,7 +190,7 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
     return (
       <Modal open title="تم حجز المعاينة" onClose={onClose}>
         <div className="space-y-4 text-center" data-viewing-booked>
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-700"><CalendarCheck className="h-7 w-7" /></span>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-md bg-transparent text-violet-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><CalendarCheck className="h-7 w-7" /></span>
           <div>
             <div className="font-bold">{saved.listingTitle}</div>
             <div className="mt-1 text-sm text-slate-500">{lead.name} · <span className="num">{dayText(saved.at, Date.now())}</span> الساعة <span className="num">{timeText(saved.at)}</span></div>
@@ -485,7 +485,7 @@ function CalendarSyncCard() {
   return (
     <section className="card relative overflow-hidden" data-cal-sync>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-violet-700 text-white shadow-sm"><CalendarCheck2 className="h-5 w-5" /></span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500 text-white shadow-sm"><CalendarCheck2 className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <h2 className="font-bold">{feed ? "المعاينات مربوطة بتقويمك" : "اربط المعاينات بتقويم جوالك"}</h2>
           <p className="text-xs text-slate-500">{feed ? <>كل معاينة تُحجز أو تتغير تظهر في التقويم تلقائياً{feed.scope === "mine" ? " (معايناتك فقط)" : ""}.</> : "اشتراك واحد، وكل موعد جديد أو تغيير يصل إلى تقويم الجوال وحده، مع جوال العميل في تفاصيله."}</p>

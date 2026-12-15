@@ -1,5 +1,5 @@
 import { orderBy } from "firebase/firestore";
-import { Map as MapIcon, Sparkles } from "lucide-react";
+import { Map as MapIcon, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LISTING_CATEGORIES, type Listing, type ListingDeal } from "../../../functions/src/core/broker";
 import type { MarketAd } from "../../../functions/src/core/marketads";
@@ -152,7 +152,7 @@ export function PriceMap({ listings, onAnalyze }: { listings: WithId<Listing>[];
         <div className="card flex flex-wrap items-center justify-between gap-3 p-4" data-price-picked>
           {card(picked, sel, true)}
           <button className="btn-primary" onClick={() => onAnalyze({ city: c, district: picked, category: category || (deal === "sale" ? "فيلا" : "شقة"), deal })} data-price-analyze>
-            <Sparkles className="h-4 w-4" /> حلّل سوق هذا الحي
+            <Wand2 className="h-4 w-4" /> حلّل سوق هذا الحي
           </button>
         </div>
       )}

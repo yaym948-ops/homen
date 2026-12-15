@@ -134,7 +134,7 @@ function SignUp({ onSignIn }: { onSignIn: () => void }) {
         <span>أوافق على <Link to="/terms" target="_blank" className="font-semibold text-brand-700">الشروط والأحكام</Link> و<Link to="/privacy" target="_blank" className="font-semibold text-brand-700">سياسة الخصوصية</Link></span>
       </label>
       <ErrorNote text={err} />
-      <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ إنشاء الحساب…" : "ابدأ التجربة المجانية"}</button>
+      <button className="btn-primary h-12 w-full text-base" disabled={busy}>{busy ? "جارٍ إنشاء الحساب…" : "ابدأ التجربة المجانية"}</button>
       <p className="text-center text-sm text-slate-500" data-to-signin>لديك حساب؟ <button type="button" className="font-semibold text-brand-700 hover:text-brand-800" onClick={onSignIn}>تسجيل الدخول</button></p>
     </form>
   );
@@ -192,7 +192,7 @@ function SignIn({ closed }: { closed: boolean }) {
       </Field>
       <ErrorNote text={err} />
       {note && <p className="rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{note}</p>}
-      <button className="btn-primary h-12 w-full text-base shadow-[0_10px_24px_-12px_rgba(10,31,31,0.6)]" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
+      <button className="btn-primary h-12 w-full text-base" disabled={busy}>{busy ? "جارٍ الدخول…" : "دخول"}</button>
       <div className="flex items-center justify-between gap-3 text-sm">
         <label className="flex items-center gap-2 text-slate-600">
           <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={remember} onChange={(e) => setRemember(e.target.checked)} data-remember />
@@ -270,15 +270,15 @@ const FEATURES = [
 function Glimpse() {
   return (
     <div className="pointer-events-none relative h-44 select-none" aria-hidden="true">
-      <div className="absolute end-0 top-0 flex w-60 items-center gap-3 rounded-2xl bg-white/15 p-3.5 ring-1 ring-white/20 backdrop-blur-md [transform:rotate(-2deg)]">
+      <div className="absolute end-0 top-0 flex w-60 items-center gap-3 rounded-md border border-white/20 p-3.5">
         <Ring pct={92} className="h-14 w-14" track="rgba(255,255,255,0.2)" color="#fff" width={10} label="" />
         <div>
           <div className="text-xl font-bold text-white"><span className="num">92%</span></div>
           <div className="text-xs text-white/75">تحصيل هذا الشهر</div>
         </div>
       </div>
-      <div className="absolute bottom-0 start-0 flex w-72 items-center gap-3 rounded-2xl bg-white p-3.5 shadow-[0_24px_48px_-20px_rgba(0,0,0,0.5)] [transform:rotate(1.5deg)]" data-glimpse-toast>
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-saudi-50 text-saudi-600"><CheckCircle2 className="h-5 w-5" /></span>
+      <div className="absolute bottom-0 start-0 flex w-72 items-center gap-3 rounded-md bg-white p-3.5" data-glimpse-toast>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-saudi-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><CheckCircle2 className="h-5 w-5" /></span>
         <div className="min-w-0 text-[#0A1F1F]">
           <div className="text-sm font-bold">وصلت دفعة ومُطابقة تلقائياً</div>
           <div className="truncate text-xs text-[#5b6b6b]">شقة 101 · <span className="num">12,000</span> ر.س · عبر الواتساب</div>
@@ -294,11 +294,11 @@ function Shell({ children }: { children: React.ReactNode }) {
       <main className="relative flex flex-col items-center bg-white lg:justify-center lg:px-8 lg:py-10">
         <ThemeToggle className="absolute end-4 top-4 z-10 rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 max-lg:text-white/80 max-lg:hover:bg-white/10" />
         <Link to="/" className="absolute start-4 top-4 z-10 hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-ink-900 lg:flex" data-back-home><ArrowRight className="h-4 w-4" aria-hidden="true" /> الرئيسية</Link>
-        <div className="relative w-full overflow-hidden rounded-b-[2rem] bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 px-6 pb-10 pt-12 lg:hidden" data-hero>
+        <div className="relative w-full overflow-hidden bg-ink-950 px-6 pb-10 pt-12 lg:hidden" data-hero>
           <div className="najdi-light absolute inset-0" aria-hidden="true" />
           <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-8 -start-6 h-40 w-40 opacity-15" />
           <div className="relative">
-            <Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-3xl" tone="onBrand" ar /></Link>
+            <Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-3xl" tone="light" ar /></Link>
             <p className="mt-4 text-lg font-bold leading-relaxed text-white">أملاكك تُدار بهدوء، والتحصيل يجري في وقته.</p>
           </div>
         </div>
@@ -310,17 +310,17 @@ function Shell({ children }: { children: React.ReactNode }) {
           <LegalLinks className="mt-3 justify-center text-xs text-slate-400" />
         </div>
       </main>
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-900 lg:flex lg:flex-col lg:justify-between lg:p-14" data-hero>
+      <aside className="relative hidden overflow-hidden bg-ink-950 lg:flex lg:flex-col lg:justify-between lg:p-14" data-hero>
         <div className="najdi-light absolute inset-0" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-28 -left-24 opacity-[0.12]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
-        <div className="relative"><Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-4xl" tone="onBrand" ar /></Link></div>
+        <div className="relative"><Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-4xl" tone="light" ar /></Link></div>
         <div className="relative max-w-lg">
-          <span className="inline-flex rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/25">منصة إدارة الأملاك والوساطة</span>
+          <span className="inline-flex border-s-2 border-brand-400 ps-2.5 text-xs font-semibold text-white/80">منصة إدارة الأملاك والوساطة</span>
           <h2 className="mt-4 text-4xl font-bold leading-[1.35] text-white">أملاكك تُدار <span className="underline decoration-white/40 decoration-[6px] underline-offset-[10px]">بهدوء</span>،<br />والتحصيل يجري في وقته.</h2>
           <div className="mt-10"><Glimpse /></div>
           <ul className="mt-10 grid grid-cols-2 gap-3">
             {FEATURES.map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/15 backdrop-blur">
+              <li key={title} className="border-t border-white/20 pt-4">
                 <Icon className="h-5 w-5 text-white" strokeWidth={1.75} />
                 <span className="mt-2.5 block text-sm font-semibold text-white">{title}</span>
                 <span className="mt-1 block text-xs leading-5 text-white/70">{text}</span>

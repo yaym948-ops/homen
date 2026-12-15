@@ -273,7 +273,7 @@ export function DataIO() {
     <div className="space-y-6">
       <PageHeader title="الاستيراد والتصدير" subtitle="انقل بياناتك من Excel أو نزّل نسخة كاملة منها" />
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-7" data-hero data-io-hero>
+      <section className="relative overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-7" data-hero data-io-hero>
         <div className="najdi-light pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
         <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div>

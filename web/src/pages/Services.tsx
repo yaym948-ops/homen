@@ -252,7 +252,7 @@ function Bubble({ m, person, onOpenThread, inThread }: { m: WithId<MessageLog>; 
   return (
     <li className={`flex items-end gap-2.5 ${inbound ? "" : "flex-row-reverse"}`} data-msg={inbound ? "in" : "out"}>
       {!inThread && (
-        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${inbound ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white" : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"}`} aria-hidden="true">
+        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${inbound ? "bg-ink-950 text-white" : "bg-slate-100 text-slate-500 ring-1 ring-slate-200"}`} aria-hidden="true">
           {inbound ? (person?.name.trim().charAt(0) || "؟") : m.auto ? <Bot className="h-4 w-4" /> : <Send className="h-4 w-4" />}
         </span>
       )}

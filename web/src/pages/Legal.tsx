@@ -249,7 +249,7 @@ export function AcceptTerms() {
       <div className="card w-full max-w-lg">
         <Logo size="text-3xl" />
         <div className="mt-6 flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50"><ShieldCheck className="h-6 w-6 text-brand-700" /></span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-md bg-transparent ring-1 ring-inset ring-slate-200 dark:ring-white/15"><ShieldCheck className="h-6 w-6 text-brand-700" /></span>
           <h1 className="text-xl font-bold">{again ? "حدّثنا الشروط وسياسة الخصوصية" : `مرحباً بـ ${company?.displayName || company?.name || "شركتك"} في homeN`}</h1>
         </div>
         <p className="mt-4 leading-7 text-slate-600">

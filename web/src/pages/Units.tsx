@@ -132,7 +132,7 @@ export function Units() {
             <section key={p.id} className="card" data-property>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm" aria-hidden="true"><Building2 className="h-6 w-6" strokeWidth={1.8} /></span>
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-white shadow-sm" aria-hidden="true"><Building2 className="h-6 w-6" strokeWidth={1.8} /></span>
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-bold">{p.name}</h2>
                     {(p.city || p.district) && <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[p.city, p.district].filter(Boolean).join(" — ")}</p>}
@@ -242,7 +242,7 @@ function UnitDetail({ unit, contract, onClose }: { unit: WithId<Unit> | null; co
             <>
               <div className="rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200/70">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-base font-bold text-white" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-base font-bold text-white" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0">
                     <div className="truncate font-bold" data-detail-tenant>{contract.tenantName}</div>
                     <a href={`tel:${phoneText(contract.tenantPhone)}`} className="flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(contract.tenantPhone)}</span></a>

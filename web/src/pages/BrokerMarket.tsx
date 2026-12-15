@@ -1,5 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
-import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, MessageCircle, Radar, Sparkles, Trash2, Users, X as XIcon } from "lucide-react";
+import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, MessageCircle, Radar, Wand2, Trash2, Users, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dealLabel, isOpenLead, LISTING_CATEGORIES, matchesLead, SAUDI_CITIES, type Lead, type ListingDeal } from "../../../functions/src/core/broker";
 import { clipBookmarklet, findMarketAds, marketAsListing, marketClientMessage, marketToListing, readClip, SOURCE_LABEL, type MarketAd, type MarketAdStatus, type MarketAdVia, type MarketFound } from "../../../functions/src/core/marketads";
@@ -89,7 +89,7 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
 
   return (
     <div data-market>
-      <div className="hero-dusk relative mb-5 overflow-hidden rounded-[28px] p-6 text-white shadow-lg sm:p-8" data-hero>
+      <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-8" data-hero>
         <div className="najdi-light pointer-events-none absolute inset-0 opacity-60" />
         <RadarArt ads={ads} />
         <div className="relative max-w-xl">
@@ -112,11 +112,11 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
         {([
           ["button", Smartphone, "شارك من الجوال أو المتصفح", "ثبّت homeN مرة، ثم «مشاركة ← homeN» من أي إعلان", "١"],
           ["paste", ClipboardPaste, "الصق إعلانات", "إعلان أو عشرات دفعة واحدة، ويُفرز كل واحد", "٢"],
-          ["ai", Sparkles, "ابحث بالذكاء الاصطناعي", "يقترح إعلانات منشورة تناسب طلبك", "٣"],
+          ["ai", Wand2, "ابحث بالذكاء الاصطناعي", "يقترح إعلانات منشورة تناسب طلبك", "٣"],
         ] as const).map(([k, Icon, t, d, n]) => (
           <button key={k} onClick={() => setPanel(panel === k ? "" : k)} className={`card card-hover group relative flex items-start gap-3 overflow-hidden p-4 text-start ${panel === k ? "ring-2 ring-[#D9B45A]" : ""}`} data-market-panel={k}>
             <span className="pointer-events-none absolute -bottom-4 -start-1 text-6xl font-black text-slate-900/[.04]">{n}</span>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-ink-900 transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9C873] text-ink-900 transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
             <span><span className="block font-bold">{t}</span><span className="block text-xs text-slate-500">{d}</span></span>
           </button>
         ))}
@@ -376,7 +376,7 @@ function ButtonPanel() {
           <li className="text-xs text-slate-400">يُرسل فقط ما تفتحه أنت، ولا يدخل homeN المواقع وحده.</li>
         </ol>
         {device === "desktop" ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-sand-50 to-white p-4 ring-1 ring-slate-200/70">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-sand-50 p-4 ring-1 ring-slate-200/70">
             <div className="flex w-44 items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-[10px] text-slate-400 ring-1 ring-slate-200"><Bookmark className="h-3 w-3" /> شريط المفضلة <span className="bookmark-drop ms-auto h-3 w-12 rounded bg-[#F1D78C]" /></div>
             <span className="drag-hint text-lg text-slate-300">↑</span>
             <a ref={ref} className="btn-gold cursor-grab select-none active:cursor-grabbing" onClick={(e) => e.preventDefault()} draggable data-market-bookmarklet><Bookmark className="h-4 w-4" /> أرسل إلى homeN</a>
@@ -384,12 +384,12 @@ function ButtonPanel() {
           </div>
         ) : (
           <div className="flex items-center justify-center">
-            <div className="phone-mock relative h-44 w-24 rounded-[22px] bg-ink-900 p-1.5 shadow-xl">
+            <div className="phone-mock relative h-44 w-24 rounded-2xl bg-ink-900 p-1.5 shadow-xl">
               <div className="h-full w-full overflow-hidden rounded-[17px] bg-white">
-                <div className="h-8 bg-gradient-to-l from-emerald-400 to-teal-500" />
+                <div className="h-8 bg-emerald-500" />
                 <div className="space-y-1 p-1.5"><div className="h-1.5 w-14 rounded bg-slate-200" /><div className="h-1.5 w-10 rounded bg-slate-200" /></div>
                 <div className="share-sheet absolute inset-x-1.5 bottom-1.5 rounded-b-[17px] rounded-t-xl bg-sand-50 p-1.5 shadow-lg">
-                  <div className="flex justify-around"><span className="h-5 w-5 rounded-lg bg-green-400" /><span className="flex h-5 w-5 items-center justify-center rounded-lg bg-gradient-to-br from-[#F3DC97] to-[#D9B45A] text-[7px] font-black">hN</span><span className="h-5 w-5 rounded-lg bg-sky-400" /></div>
+                  <div className="flex justify-around"><span className="h-5 w-5 rounded-lg bg-green-400" /><span className="flex h-5 w-5 items-center justify-center rounded-lg bg-[#E9C873] text-[7px] font-black">hN</span><span className="h-5 w-5 rounded-lg bg-sky-400" /></div>
                 </div>
               </div>
             </div>
@@ -453,7 +453,7 @@ function AiPanel({ keys, onSave }: { keys: Set<string>; onSave: (list: Draft[]) 
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-400">يبحث في نتائج البحث العامة فقط، وقد لا يجد كل الإعلانات. راجع كل إعلان قبل التواصل.</p>
-        <button className="btn-primary" disabled={busy} onClick={run} data-ai-run>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy ? "يبحث… (حتى دقيقة)" : "ابحث"}</button>
+        <button className="btn-primary" disabled={busy} onClick={run} data-ai-run>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />} {busy ? "يبحث… (حتى دقيقة)" : "ابحث"}</button>
       </div>
       {error && <ErrorNote text={error} />}
       {found && (found.length === 0 ? <p className="text-sm text-slate-500">لم يجد إعلانات مناسبة الآن. جرّب حياً آخر أو وسّع السعر.</p> : (

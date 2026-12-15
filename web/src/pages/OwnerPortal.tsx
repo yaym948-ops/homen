@@ -62,7 +62,7 @@ export function OwnerPortalPage() {
       </header>
 
       <main className="relative mx-auto -mt-20 max-w-3xl space-y-4 px-4 print:mt-0 sm:px-6">
-        <section className={`relative overflow-hidden rounded-3xl p-5 shadow-xl sm:p-6 ${owed ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white" : "bg-white text-ink-900 ring-2 ring-amber-300"}`} data-owner-balance={p.balance}>
+        <section className={`relative overflow-hidden rounded-3xl p-5 shadow-xl sm:p-6 ${owed ? "bg-ink-950 text-white" : "bg-white text-ink-900 ring-2 ring-amber-300"}`} data-owner-balance={p.balance}>
           <Wallet className="absolute -bottom-6 -start-6 h-32 w-32 opacity-10" aria-hidden="true" />
           <div className={`text-sm font-semibold ${owed ? "text-white/80" : "text-amber-700"}`}>{owed ? "رصيدك لدى المكتب" : "مستحق للمكتب عليك"}</div>
           <div className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl"><Money h={Math.abs(p.balance)} /></div>

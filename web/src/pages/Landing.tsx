@@ -24,7 +24,7 @@ const price = (h: number) => (h / 100).toLocaleString("en-US", { maximumFraction
 
 function Frame({ children, company }: { children: React.ReactNode; company?: string }) {
   return (
-    <div className="min-h-screen bg-gradient-to-b from-brand-50 to-white">
+    <div className="min-h-screen bg-brand-50">
       <div className="mx-auto max-w-xl px-4 py-8">
         {children}
         <p className="mt-10 text-center text-xs text-slate-400">

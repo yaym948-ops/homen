@@ -56,7 +56,7 @@ function SectionHead({ id, desc, aside }: { id: string; desc?: ReactNode; aside?
   const [, , Icon, title] = SECTIONS.find((x) => x[0] === id)!;
   return (
     <div className="mb-1 flex items-start gap-3 border-b border-slate-100 pb-4" data-section-head>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-sm" aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white shadow-sm" aria-hidden="true"><Icon className="h-5 w-5" strokeWidth={1.9} /></span>
       <div className="min-w-0 flex-1">
         <h2 className="font-bold">{title}</h2>
         {desc && <p className="mt-0.5 text-sm text-slate-500">{desc}</p>}

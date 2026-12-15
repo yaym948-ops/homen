@@ -27,7 +27,7 @@ function Section({ title, subtitle, children, action, icon: Icon }: { title: str
     <section className="card break-inside-avoid">
       <div className="mb-5 flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
-          {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100" aria-hidden="true"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>}
+          {Icon && <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-transparent text-brand-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15" aria-hidden="true"><Icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>}
           <div className="min-w-0">
             <h2 className="text-[15px] font-bold">{title}</h2>
             {subtitle && <p className="mt-0.5 text-xs text-slate-400">{subtitle}</p>}
@@ -154,7 +154,7 @@ export function Insights() {
         subtitle={<>{company?.displayName} · {propertyName} · آخر <span className="num">{period}</span> أشهر</>}
         actions={
         <div className="no-print flex flex-wrap items-center gap-2 !whitespace-normal">
-          <div className="flex rounded-xl bg-white p-1 shadow-[0_1px_2px_rgba(10,31,31,0.04)] text-sm font-semibold ring-1 ring-slate-200">
+          <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
             {PERIODS.map((p) => (
               <button key={p} onClick={() => setPeriod(p)} className={`rounded-lg px-3 py-1.5 transition ${period === p ? "bg-ink-900 text-white shadow-sm" : "text-slate-500 hover:text-ink-900"}`}>
                 <span className="num">{p}</span> أشهر
@@ -172,7 +172,7 @@ export function Insights() {
       />
 
       {finance && (
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-8" data-hero data-kpi-panel>
+        <div className="relative overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-8" data-hero data-kpi-panel>
           <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-8">
             <div className="flex items-center gap-4">
@@ -446,7 +446,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
     <div className="space-y-6" data-broker-insights>
       <div className="flex items-end justify-between gap-3 pt-2">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_8px_18px_-8px_rgba(15,154,150,0.7)]" aria-hidden="true"><Megaphone className="h-5 w-5" strokeWidth={1.9} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink-950 text-white" aria-hidden="true"><Megaphone className="h-5 w-5" strokeWidth={1.9} /></span>
           <div>
           <h2 className="text-lg font-bold">الوسيط العقاري</h2>
           <p className="mt-0.5 text-xs text-slate-400">{admin ? "كل وسطاء الشركة" : "عروضك وعملاؤك"} · آخر {months.length} أشهر</p>
@@ -457,7 +457,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
           <div key={k.label} className="card relative max-sm:p-4" data-kpi={k.label}>
-            <span className="absolute end-4 top-4 hidden h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-brand-100 sm:flex sm:end-5 sm:top-5" aria-hidden="true"><k.icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
+            <span className="absolute end-4 top-4 hidden h-9 w-9 items-center justify-center rounded-md bg-transparent text-brand-600 sm:flex sm:end-5 sm:top-5 ring-1 ring-inset ring-slate-200 dark:ring-white/15" aria-hidden="true"><k.icon className="h-[18px] w-[18px]" strokeWidth={1.9} /></span>
             <div className="text-xs font-medium text-slate-500 sm:pe-10">{k.label}</div>
             <div className="mt-1.5 text-[clamp(16px,5.6vw,24px)] font-bold leading-tight sm:text-2xl">{k.text ? k.value : <span className="num">{k.value}</span>}</div>
             <div className="mt-1 truncate text-xs text-slate-400">{k.sub}</div>

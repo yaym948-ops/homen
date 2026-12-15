@@ -104,7 +104,7 @@ export function Owners() {
           return (
             <div key={o.id} className="card card-hover flex flex-col gap-4" data-owner>
               <div className="flex items-start gap-3">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-lg font-bold text-white shadow-sm" aria-hidden="true">{o.name.trim().charAt(0) || "؟"}</span>
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-lg font-bold text-white shadow-sm" aria-hidden="true">{o.name.trim().charAt(0) || "؟"}</span>
                 <div className="min-w-0 flex-1">
                   <Link to={`/owners/${o.id}`} className="block truncate text-lg font-bold hover:text-brand-700">{o.name}</Link>
                   {o.phone && <a href={`tel:${phoneText(o.phone)}`} className="flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(o.phone)}</span></a>}
@@ -339,7 +339,7 @@ export function OwnerDetail() {
             { label: "المحوّل للمالك", h: s.payouts, tone: "text-ink-900", Icon: Banknote },
             { label: "الرصيد المستحق للمالك", h: s.closing, tone: "", Icon: Landmark, strong: true },
           ].map((k) => (
-            <div key={k.label} className={`relative overflow-hidden rounded-2xl p-4 ${k.strong ? "bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-sm print:bg-none print:text-ink-900 print:ring-2 print:ring-brand-600" : "bg-slate-50 ring-1 ring-slate-200/70"}`} data-hero={k.strong ? "" : undefined}>
+            <div key={k.label} className={`relative overflow-hidden rounded-2xl p-4 ${k.strong ? "bg-ink-950 text-white shadow-sm print:bg-none print:text-ink-900 print:ring-2 print:ring-brand-600" : "bg-slate-50 ring-1 ring-slate-200/70"}`} data-hero={k.strong ? "" : undefined}>
               <k.Icon className={`absolute end-3 top-3 h-4 w-4 ${k.strong ? "text-white/70" : "text-slate-300"}`} aria-hidden="true" />
               <div className={`pe-5 text-xs ${k.strong ? "text-white/80 print:text-slate-500" : "text-slate-500"}`}>{k.label}</div>
               <div className={`mt-1.5 text-[clamp(15px,5.2vw,20px)] font-bold leading-tight sm:text-2xl ${k.strong ? (k.h < 0 ? "text-red-100" : "text-white print:text-brand-700") : k.tone}`}><Money h={k.h} /></div>
@@ -402,7 +402,7 @@ function OwnerLinkBar({ cid, id, owner, hasProperties }: { cid: string; id: stri
   const invite = (t: string) => `https://wa.me/${phone}?text=${encodeURIComponent(ownerPortalInvite({ ownerName: owner.name, office: { name: company?.displayName || company?.name || "المكتب" } }, ownerPortalUrl(t)))}`;
   async function run(f: () => Promise<unknown>) { setBusy(true); try { await f(); } catch (e) { alert(errorText(e)); } finally { setBusy(false); } }
   return (
-    <section className="no-print flex flex-wrap items-center gap-3 rounded-2xl bg-gradient-to-l from-brand-50 to-white p-3 ring-1 ring-brand-100 sm:p-4" data-owner-link>
+    <section className="no-print flex flex-wrap items-center gap-3 rounded-2xl bg-brand-50 p-3 ring-1 ring-brand-100 sm:p-4" data-owner-link>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white" aria-hidden="true"><Link2 className="h-5 w-5" /></span>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 font-bold">رابط المالك {token && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700 ring-1 ring-saudi-100">مفعّل</span>}</div>

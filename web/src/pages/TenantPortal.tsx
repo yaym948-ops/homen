@@ -66,7 +66,7 @@ export function TenantPortalPage() {
       <main className="relative mx-auto -mt-16 max-w-3xl space-y-4 px-4 sm:px-6">
         {p.ended && <div className="rounded-2xl bg-slate-800 px-4 py-3 text-sm text-white" data-portal-ended>انتهى هذا العقد. للاستفسار تواصل مع المكتب.</div>}
 
-        <section className={`relative overflow-hidden rounded-3xl p-5 shadow-xl sm:p-6 ${!next ? "bg-saudi-600 text-white" : next.status === "late" ? "bg-gradient-to-br from-amber-400 to-orange-500 text-ink-950" : "bg-white dark:bg-ink-800"}`} data-portal-next={next?.status ?? "done"}>
+        <section className={`relative overflow-hidden rounded-3xl p-5 shadow-xl sm:p-6 ${!next ? "bg-saudi-600 text-white" : next.status === "late" ? "bg-amber-400 text-ink-950" : "bg-white dark:bg-ink-800"}`} data-portal-next={next?.status ?? "done"}>
           {next ? (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>

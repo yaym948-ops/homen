@@ -1,9 +1,8 @@
 import { PORTAL_REQUEST_LABEL, type PortalRequest } from "../../../functions/src/core/portal";
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, Sparkles, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Mark } from "../components/Logo";
 import { Link } from "react-router-dom";
 import { Badge, Money, Stat } from "../components/ui";
 import { AR_MONTHS, INSTALLMENT_STATUS, type Contract, type OwnerAccount, type Property, type Unit, addDays, dateLong, todayRiyadh, type ExtensionRequest, type Installment, type PaymentClaim } from "../lib/format";
@@ -59,10 +58,7 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
   const { company } = useSession();
   const today = todayRiyadh();
   return (
-    <section className="relative mb-6 overflow-hidden rounded-[28px] bg-ink-900 p-5 text-white shadow-[0_24px_48px_-28px_rgba(4,40,39,0.9)] sm:mb-8 sm:p-8" data-hero>
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(90%_120%_at_100%_0%,rgba(25,179,174,0.55),transparent_60%),radial-gradient(60%_90%_at_0%_100%,rgba(217,180,90,0.22),transparent_60%)]" aria-hidden="true" />
-      <div className="najdi-light pointer-events-none absolute inset-0 opacity-70" aria-hidden="true" />
-      <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-14 end-[38%] h-64 w-64 opacity-[0.07] max-lg:hidden" />
+    <section className="relative mb-6 overflow-hidden rounded-2xl bg-ink-900 p-5 text-white sm:mb-8 sm:p-8" data-hero>
       <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
         <div className="min-w-0">
           {company?.logoUrl ? (
@@ -71,13 +67,13 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
               <span className="text-sm font-semibold text-white/90">{company.displayName}</span>
             </div>
           ) : null}
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-white/70">{dateLong(today)}<span className="rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs text-[#F1D78C] ring-1 ring-[#E9C873]/25" data-hijri>{hijriToday()}</span></p>
+          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-white/70">{dateLong(today)}<span className="border-s border-white/25 ps-2 text-xs text-[#E9C873]" data-hijri>{hijriToday()}</span></p>
           <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight !text-white sm:text-[34px]">{greeting()}{name ? `، ${name.split(/\s+/)[0]}` : ""}</h1>
           {agent && (
             <div className="mt-5 flex flex-wrap gap-2 max-sm:hidden" data-hero-actions>
-              <Link to="/contracts?new=1" className="inline-flex items-center gap-2 rounded-xl bg-[#fff] px-4 py-2.5 text-sm font-semibold text-[#0b2321] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><FilePlus2 className="h-4 w-4 text-brand-600" /> عقد جديد</Link>
-              <Link to="/owners?new=1" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
-              <Link to="/broker?new=1" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/15 backdrop-blur transition hover:bg-white/20"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
+              <Link to="/contracts?new=1" className="inline-flex items-center gap-2 rounded-md bg-[#fff] px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-[#E9C873]"><FilePlus2 className="h-4 w-4 text-brand-600" /> عقد جديد</Link>
+              <Link to="/owners?new=1" className="inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white hover:text-ink-950"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
+              <Link to="/broker?new=1" className="inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white hover:text-ink-950"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
               <button type="button" onClick={openPalette} className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"><Search className="h-4 w-4" /> بحث <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans text-[10px] text-white/60">Ctrl K</kbd></button>
             </div>
           )}
@@ -92,7 +88,7 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
 function CollectionMeter() {
   const { rows, loading } = useMonthInstallments();
   const today = todayRiyadh();
-  if (loading) return <div className="h-[148px] rounded-3xl bg-white/[0.06] ring-1 ring-white/10" aria-hidden="true" />;
+  if (loading) return <div className="h-[120px] bg-white/[0.04]" aria-hidden="true" />;
   const amt = (i: Installment) => (i.status === "paid" ? i.paidAmount ?? i.amount : i.amount);
   const total = rows.reduce((a, i) => a + amt(i), 0);
   const paid = rows.filter((i) => i.status === "paid");
@@ -106,7 +102,7 @@ function CollectionMeter() {
     { key: "rest", label: "قادم", n: rest.length, h: sum(rest), cls: "bg-white/20", dot: "bg-white/40" },
   ];
   return (
-    <div className="rounded-3xl bg-white/[0.07] p-4 ring-1 ring-white/12 backdrop-blur-md sm:p-5" data-collection-ring>
+    <div className="border-white/15 pt-4 max-lg:border-t lg:border-s lg:ps-8 lg:pt-0" data-collection-ring>
       <div className="flex items-end justify-between gap-3">
         <div>
           <div className="text-xs font-semibold text-white/60">تحصيل {MONTHS[Number(today.slice(5, 7)) - 1]}</div>
@@ -115,8 +111,8 @@ function CollectionMeter() {
         </div>
         <div className="text-end"><div className="num text-3xl font-bold leading-none text-[#F1D78C] sm:text-4xl">{pct}%</div></div>
       </div>
-      <div className="mt-4 flex h-2.5 gap-1 overflow-hidden rounded-full bg-white/10" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
-        {total > 0 && parts.filter((x) => x.h > 0).map((x) => <span key={x.key} className={`${x.cls} rounded-full transition-all duration-700`} style={{ width: `${(x.h / total) * 100}%` }} />)}
+      <div className="mt-4 flex h-2 gap-0.5 overflow-hidden bg-white/10" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
+        {total > 0 && parts.filter((x) => x.h > 0).map((x) => <span key={x.key} className={`${x.cls} transition-all duration-700`} style={{ width: `${(x.h / total) * 100}%` }} />)}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
         {parts.map((x) => <span key={x.key} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${x.dot}`} aria-hidden="true" />{x.label} <span className="num font-semibold text-white">{x.n}</span></span>)}
@@ -173,18 +169,18 @@ function GettingStarted() {
 
 type Tone = "red" | "amber" | "sky" | "brand" | "gold" | "emerald";
 const TONE: Record<Tone, string> = {
-  red: "bg-red-50 text-red-600 ring-red-100 dark:bg-red-500/15 dark:ring-red-500/20",
-  amber: "bg-amber-50 text-amber-600 ring-amber-100 dark:bg-amber-500/15 dark:ring-amber-500/20",
-  sky: "bg-sky-50 text-sky-600 ring-sky-100 dark:bg-sky-500/15 dark:ring-sky-500/20",
-  brand: "bg-brand-50 text-brand-600 ring-brand-100 dark:bg-brand-500/15 dark:ring-brand-500/20",
-  gold: "bg-[#FBF3DC] text-[#9A7420] ring-[#F1D78C] dark:bg-[#E9C873]/15 dark:text-[#F1D78C] dark:ring-[#E9C873]/25",
-  emerald: "bg-emerald-50 text-emerald-600 ring-emerald-100 dark:bg-emerald-500/15 dark:ring-emerald-500/20",
+  red: "border-red-600 text-red-600 dark:border-red-400 dark:text-red-400",
+  amber: "border-amber-500 text-amber-600 dark:text-amber-400",
+  sky: "border-sky-600 text-sky-600 dark:text-sky-400",
+  brand: "border-brand-600 text-brand-600 dark:text-brand-400",
+  gold: "border-[#C9A227] text-[#9A7420] dark:text-[#F1D78C]",
+  emerald: "border-emerald-600 text-emerald-600 dark:text-emerald-400",
 };
 
 function Row({ to, icon: Icon, tone, title, sub, cta, attr, pulse }: { to: string; icon: LucideIcon; tone: Tone; title: React.ReactNode; sub?: React.ReactNode; cta: string; attr: Record<string, string>; pulse?: boolean }) {
   return (
     <Link to={to} className="group flex items-center gap-3 px-4 py-3.5 transition hover:bg-slate-50/80 dark:hover:bg-white/5" {...attr}>
-      <span className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ${TONE[tone]}`}>
+      <span className={`relative flex h-10 w-9 shrink-0 items-center justify-start border-s-2 ps-2 ${TONE[tone]}`}>
         <Icon className="h-5 w-5" strokeWidth={1.9} />
         {pulse && <><span className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 animate-ping rounded-full bg-rose-500" /><span className="absolute -end-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-ink-900" /></>}
       </span>
@@ -204,7 +200,7 @@ function Inbox({ agent, canSeeExtensions }: { agent: boolean; canSeeExtensions: 
   return (
     <section className="card overflow-hidden p-0" data-inbox>
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 dark:border-white/10">
-        <h2 className="flex items-center gap-2 font-bold"><Sparkles className="h-[18px] w-[18px] text-[#C9A13F]" /> يحتاجك الآن</h2>
+        <h2 className="font-bold">يحتاجك الآن</h2>
       </div>
       <div className="inbox-list divide-y divide-slate-100 dark:divide-white/10">
         <ExecutionRow />
@@ -215,7 +211,7 @@ function Inbox({ agent, canSeeExtensions }: { agent: boolean; canSeeExtensions: 
         {canSeeExtensions && <RenewalRow />}
       </div>
       <div className="inbox-empty flex flex-col items-center px-6 py-10 text-center" data-inbox-empty>
-        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-saudi-50 text-saudi-600 ring-8 ring-saudi-50/50 dark:bg-saudi-500/15"><CheckCircle2 className="h-7 w-7" /></span>
+        <CheckCircle2 className="h-9 w-9 text-saudi-600" strokeWidth={1.5} />
         <p className="mt-4 font-bold">لا شيء ينتظرك</p>
         <p className="mt-1 text-sm text-slate-500">الطلبات والتنبيهات الجديدة تظهر هنا أولاً بأول.</p>
       </div>
@@ -290,7 +286,7 @@ function RenewalRow() {
   if (!open.length) return null;
   return (
     <div className="flex items-center gap-3 px-4 py-3.5" data-renewal-alert>
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ring-1 ${TONE.emerald}`}><RefreshCw className="h-5 w-5" strokeWidth={1.9} /></span>
+      <span className={`flex h-10 w-9 shrink-0 items-center justify-start border-s-2 ps-2 ${TONE.emerald}`}><RefreshCw className="h-5 w-5" strokeWidth={1.9} /></span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">ردود المستأجرين على سؤال التجديد</span>
         <span className="mt-1 flex flex-wrap gap-2 text-xs">

@@ -1,5 +1,5 @@
 import { doc, getDoc } from "firebase/firestore";
-import { BarChart3, Bell, Building2, Camera, CalendarClock, Check, CheckCheck, ChevronDown, FilePlus2, FileText, Hourglass, Landmark, Mail, MessageCircle, ReceiptText, Repeat, ShieldCheck, Sparkles, Wallet } from "lucide-react";
+import { BarChart3, Bell, Building2, Camera, CalendarClock, Check, CheckCheck, ChevronDown, FilePlus2, FileText, Hourglass, Landmark, Mail, MessageCircle, ReceiptText, Repeat, ShieldCheck, SprayCan, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
@@ -35,7 +35,7 @@ const STEPS = [
 const HOST = [
   { icon: CalendarClock, title: "اربط التقويم", text: "Airbnb وجاذر إن وBooking: كل خروج ضيف يصبح موعد تنظيف تلقائياً." },
   { icon: Camera, title: "صور قبل وبعد", text: "يرفعها فريق التنظيف من الوحدة، وتصلك على الواتساب وفي حسابك." },
-  { icon: Sparkles, title: "باقة أو مرة واحدة", text: "عدد تنظيفات شهرياً لكل وحدة، أو ادفع للتنظيف حين تحتاجه." },
+  { icon: SprayCan, title: "باقة أو مرة واحدة", text: "عدد تنظيفات شهرياً لكل وحدة، أو ادفع للتنظيف حين تحتاجه." },
 ];
 
 const FAQ = [
@@ -80,7 +80,7 @@ export function Home() {
         <HeroArt />
         <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-24 pt-16 sm:px-8 sm:pb-32 sm:pt-24 lg:grid-cols-[1.1fr_1fr]">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-semibold text-[#F1D78C] ring-1 ring-[#E9C873]/30"><Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> منصة سعودية لإدارة الأملاك والإيجار القصير</span>
+            <span className="inline-flex items-center gap-2 border-s-2 border-[#E9C873] ps-2.5 text-xs font-semibold text-[#F1D78C]"> منصة سعودية لإدارة الأملاك والإيجار القصير</span>
             <h1 className="mt-5 text-4xl !text-white font-bold leading-[1.3] sm:text-5xl sm:leading-[1.25]">
               أملاكك تُدار بهدوء،<br />والتحصيل يجري <span className="gold-text relative whitespace-nowrap">في وقته<span className="sadu-gold absolute inset-x-0 -bottom-3 h-[6px]" aria-hidden="true" /></span>.
             </h1>
@@ -112,7 +112,7 @@ export function Home() {
             const I = Icon as typeof Check;
             return (
               <div key={t as string} className="flex items-center gap-3 py-6">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><I className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-brand-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><I className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
                 <span className="min-w-0"><span className="block text-sm font-bold">{t as string}</span><span className="block text-xs text-slate-500">{d as string}</span></span>
               </div>
             );
@@ -128,10 +128,10 @@ export function Home() {
           <h2 className="mt-2 text-3xl font-bold">ثلاث خطوات وتبدأ المتابعة</h2>
         </div>
         <ol className="relative mt-12 grid gap-8 md:grid-cols-3">
-          <div className="absolute inset-x-[16%] top-7 hidden h-px bg-gradient-to-l from-brand-200 via-brand-300 to-brand-200 md:block" aria-hidden="true" />
+          <div className="absolute inset-x-[16%] top-7 hidden h-px bg-brand-500 md:block" aria-hidden="true" />
           {STEPS.map(({ icon: Icon, title, text }, i) => (
             <li key={title} className="relative text-center">
-              <span className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-lg shadow-brand-600/25">
+              <span className="relative mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-950 text-white">
                 <Icon className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
                 <span className="num absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-white ring-2 ring-white">{i + 1}</span>
               </span>
@@ -177,7 +177,7 @@ export function Home() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {PM.map(({ icon: Icon, title, text }) => (
             <div key={title} className="card card-hover group" data-home-feature>
-              <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-gradient-to-br group-hover:from-brand-400 group-hover:to-brand-600 group-hover:text-white"><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
+              <span className="flex h-11 w-11 items-center justify-center rounded-md bg-ink-950 text-white transition group-hover:bg-brand-600"><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
               <h3 className="mt-4 font-bold">{title}</h3>
               <p className="mt-1.5 text-sm leading-6 text-slate-500">{text}</p>
             </div>
@@ -198,7 +198,7 @@ export function Home() {
           <div className="grid gap-4">
             {HOST.map(({ icon: Icon, title, text }) => (
               <div key={title} className="flex gap-4 rounded-2xl bg-white p-5 shadow-soft ring-1 ring-slate-100">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-saudi-50 text-saudi-600"><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-transparent text-saudi-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
                 <span><span className="block font-bold">{title}</span><span className="mt-1 block text-sm leading-6 text-slate-500">{text}</span></span>
               </div>
             ))}
@@ -225,7 +225,7 @@ export function Home() {
       </section>
 
       <section id="contact" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-8">
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-8 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-12" data-hero data-home-cta>
+        <div className="relative overflow-hidden rounded-3xl bg-ink-950 p-8 text-white sm:p-12" data-hero data-home-cta>
           <div className="najdi-light pointer-events-none absolute inset-0" />
           <div className="relative flex flex-wrap items-center justify-between gap-6">
             <div>
@@ -277,7 +277,7 @@ function HeroArt() {
       <div className="najdi-light absolute inset-0 opacity-70" />
       <svg className="star-spin absolute -end-24 -top-24 h-[420px] w-[420px] text-[#E9C873] opacity-[0.07] sm:-end-16 sm:-top-28 sm:h-[560px] sm:w-[560px]" viewBox="0 0 100 100"><path d={star} fill="none" stroke="currentColor" strokeWidth=".6" /><path d={star} fill="none" stroke="currentColor" strokeWidth=".4" transform="rotate(22.5 50 50) scale(.72) translate(19.5 19.5)" /><circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" strokeWidth=".5" /></svg>
       <svg className="absolute -bottom-40 -start-32 h-[380px] w-[380px] text-brand-300 opacity-[0.06]" viewBox="0 0 100 100"><path d={star} fill="currentColor" /></svg>
-      <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-l from-transparent via-[#E9C873]/40 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-px bg-[#E9C873]/40" />
     </div>
   );
 }
@@ -315,12 +315,12 @@ function AdSortDemo() {
         </div>
       </div>
       <div className="relative">
-        <div className="absolute -inset-4 -z-10 rounded-[32px] bg-gradient-to-br from-brand-100/70 via-transparent to-amber-100/60 blur-2xl dark:opacity-30" aria-hidden="true" />
+        <div className="absolute -inset-4 -z-10 rounded-xl bg-brand-100/70 blur-2xl dark:opacity-30" aria-hidden="true" />
         <div className="card p-0">
           <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-3 text-xs font-semibold text-slate-500"><FileText className="h-4 w-4" aria-hidden="true" /> نص الإعلان</div>
           <textarea className="block h-36 w-full resize-none bg-transparent px-5 py-4 text-sm leading-7 outline-none" value={text} onChange={(e) => setText(e.target.value)} aria-label="نص الإعلان" data-demo-text />
           <div className="rounded-b-[20px] border-t border-dashed border-slate-200 bg-slate-50/70 px-5 py-4">
-            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-saudi-700"><Sparkles className="h-4 w-4" aria-hidden="true" /> فُرز تلقائياً</div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-saudi-700"><span className="h-[3px] w-4 bg-saudi-600" aria-hidden="true" /> فُرز تلقائياً</div>
             <ul className="flex flex-wrap gap-2" data-demo-chips>
               {chips.filter(([, v]) => v).map(([k, v, c]) => (
                 <li key={k} className={`chip-in rounded-xl px-3 py-1.5 text-sm font-semibold ${c}`} data-demo-chip={k}><span className="me-1 text-[11px] font-medium opacity-60">{k}</span>{v}</li>
@@ -356,7 +356,7 @@ function HeroMock() {
           <div className="grid flex-1 grid-cols-2 gap-3 text-sm">
             <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">المحصّل</div><div className="num mt-1 font-bold">184,500</div></div>
             <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">المتأخر</div><div className="num mt-1 font-bold">12,000</div></div>
-            <div className="col-span-2 rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">الإشغال</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[92%] rounded-full bg-gradient-to-l from-[#F1D78C] to-brand-300" /></div></div>
+            <div className="col-span-2 rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">الإشغال</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[92%] rounded-full bg-[#E9C873]" /></div></div>
           </div>
         </div>
         <ul className="mt-4 space-y-2">

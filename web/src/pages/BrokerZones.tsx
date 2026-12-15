@@ -107,7 +107,7 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
 
   return (
     <div data-zones>
-      <div className="relative mb-5 overflow-hidden rounded-[24px] p-5 text-white sm:p-6" data-hero>
+      <div className="relative mb-5 overflow-hidden rounded-2xl p-5 text-white sm:p-6" data-hero>
         <div className="najdi-light pointer-events-none absolute inset-0" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -194,13 +194,13 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
       {!showMap && <>
       <div className="relative grid gap-4 md:grid-cols-3 md:grid-rows-[auto_auto_auto]" data-compass>
         <div className="pointer-events-none absolute inset-0 hidden items-center justify-center md:flex" aria-hidden="true">
-          <div className="h-[70%] w-px bg-gradient-to-b from-transparent via-[#C9A227]/40 to-transparent" />
-          <div className="absolute h-px w-[80%] bg-gradient-to-l from-transparent via-[#C9A227]/40 to-transparent" />
+          <div className="h-[70%] w-px bg-[#C9A227]/40" />
+          <div className="absolute h-px w-[80%] bg-[#C9A227]/40" />
         </div>
         {ZONES.map((z) => {
           const list = rows.filter((r) => r.zone === z).sort((a, b) => Number(b.own) - Number(a.own) || a.district.localeCompare(b.district, "ar"));
           return (
-            <section key={z} className={`card relative overflow-hidden bg-gradient-to-br ${ZONE_STYLE[z].ring} to-transparent p-4 ${PLACE[z]}`} data-zone-card={z}>
+            <section key={z} className={`card relative overflow-hidden p-4 ${PLACE[z]}`} data-zone-card={z}>
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="flex items-center gap-2 font-bold"><span className={`flex h-7 w-7 items-center justify-center rounded-full text-sm text-white ${ZONE_STYLE[z].dot}`} aria-hidden="true">{ZONE_STYLE[z].arrow}</span>{z} {city}</h3>
                 <span className="num text-xs text-slate-400">{list.length}</span>

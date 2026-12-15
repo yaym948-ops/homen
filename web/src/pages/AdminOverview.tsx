@@ -1,4 +1,4 @@
-import { AlertTriangle, Building2, Clock, CreditCard, FileText, MessageCircle, RefreshCw, Search, Sparkles, Wallet } from "lucide-react";
+import { AlertTriangle, Building2, Clock, CreditCard, FileText, MessageCircle, RefreshCw, Search, Activity, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarList, SERIES, SplitBar, riyals } from "../components/charts";
@@ -72,7 +72,7 @@ export function AdminOverview() {
       />
       <ErrorNote text={err} />
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-[0_20px_40px_-24px_rgba(15,154,150,0.8)] sm:p-8" data-hero data-admin-hero>
+      <section className="relative overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-8" data-hero data-admin-hero>
         <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-8">
           <div className="flex items-center gap-4">
@@ -217,7 +217,7 @@ function NewCompanies({ companies, today }: { companies: Companies; today: strin
   return (
     <section className="card" data-admin-new>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 font-bold"><Sparkles className="h-4 w-4 text-brand-600" aria-hidden="true" /> شركات جديدة</h2>
+        <h2 className="flex items-center gap-2 font-bold"><Activity className="h-4 w-4 text-brand-600" aria-hidden="true" /> شركات جديدة</h2>
         <span className="text-xs text-slate-400">آخر 30 يوماً</span>
       </div>
       <div className="mb-4 flex items-baseline gap-2"><span className="num text-3xl font-bold">{companies ? recent.length : "…"}</span><span className="text-sm text-slate-500">شركة انضمت</span></div>
@@ -225,7 +225,7 @@ function NewCompanies({ companies, today }: { companies: Companies; today: strin
         {recent.slice(0, 6).map((c) => (
           <li key={c.id} className="flex items-center justify-between gap-2 py-2">
             <span className="flex min-w-0 items-center gap-2">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700">{(c.displayName || c.name || "؟").trim().charAt(0)}</span>
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-transparent text-xs font-bold text-brand-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15">{(c.displayName || c.name || "؟").trim().charAt(0)}</span>
               <span className="min-w-0 truncate font-semibold">{c.displayName || c.name}</span>
             </span>
             <span className="num shrink-0 text-xs text-slate-500">{new Date(c.createdAt).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" })}</span>
