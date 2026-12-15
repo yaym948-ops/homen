@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  /* One Arabic family throughout, after Habbar's editorial type (Zain: a free modern Naskh-flavoured face). */
-  :root { --font-display: "Zain", system-ui, sans-serif; --font-body: "Zain", system-ui, sans-serif; }
+  /* Editorial type after Habbar: a heavy geometric display face for headings, its quieter sibling for reading. */
+  :root { --font-display: "Alexandria", "Readex Pro", system-ui, sans-serif; --font-body: "Readex Pro", system-ui, sans-serif; }
   body { @apply bg-sand-50 text-ink-900 antialiased; font-feature-settings: "kern"; }
   :focus-visible { outline-color: #0F9A96; }
   h1, h2, h3 { letter-spacing: -0.01em; font-family: var(--font-display); }

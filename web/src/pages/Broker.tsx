@@ -1678,12 +1678,11 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
     (async () => {
       const c = canvas.current;
       if (!c) return;
-      await Promise.all(["800 80px", "700 40px", "400 32px"].map((w) => document.fonts?.load(`${w} "Zain"`).catch(() => null)));
+      await Promise.all(["700 80px", "600 40px", "500 32px"].map((w) => document.fonts?.load(`${w} "Alexandria"`).catch(() => null)));
       const img = photo ? await loadImage(photo).catch(() => null) : null;
       if (stop) return;
       const W = 1080, P = 72, ctx = c.getContext("2d")!;
-      // Zain has no 500/600: round to its 400/700/800 cuts so the canvas never fakes a weight.
-      const font = (w: number, s: number) => `${w >= 700 ? 800 : w >= 600 ? 700 : 400} ${s}px "Zain", system-ui, sans-serif`;
+      const font = (w: number, s: number) => `${w} ${s}px "Alexandria", system-ui, sans-serif`;
       ctx.clearRect(0, 0, W, W);
       if (img) {
         const k = Math.max(W / img.width, W / img.height);

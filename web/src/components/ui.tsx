@@ -21,22 +21,27 @@ function usePageIcon(): LucideIcon | null {
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   const Icon = usePageIcon();
+  // Editorial header: a double rule, then the title large and white on a black band (after Habbar).
   return (
-    <div className="relative mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200/70 pb-5 sm:mb-8 sm:pb-6">
-      <span className="sadu pointer-events-none absolute -bottom-[4.5px] start-0 w-20 sm:w-28" aria-hidden="true" />
-      <div className="flex min-w-0 items-center gap-3.5">
-        {Icon && (
-          <span className="page-icon flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-[#0B5654] text-white shadow-[0_10px_22px_-10px_rgba(11,86,84,0.8),inset_0_1px_0_rgba(255,255,255,0.25)] ring-1 ring-[#E9C873]/40 sm:h-12 sm:w-12" aria-hidden="true">
-            <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" strokeWidth={1.9} />
-          </span>
-        )}
-        <div className="min-w-0">
-          <h1 className="text-[22px] font-bold leading-tight tracking-tight text-ink-900 sm:text-[26px]">{title}</h1>
-          {subtitle && <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-500">{subtitle}</p>}
+    <header className="mb-6 sm:mb-8" data-page-header>
+      <div className="mb-2 border-t-2 border-ink-950 dark:border-white/80" aria-hidden="true" />
+      <div className="mb-3 border-t border-ink-950 dark:border-white/50" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-2xl bg-[#0a0a0b] px-5 py-6 text-white ring-1 ring-black sm:px-8 sm:py-8 dark:ring-white/10" data-page-band>
+        <span className="sadu pointer-events-none absolute bottom-0 start-6 w-24 opacity-90 sm:start-8 sm:w-32" aria-hidden="true" />
+        <div className="flex min-w-0 items-center gap-4">
+          {Icon && (
+            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[#E9C873] ring-1 ring-white/15 sm:flex" aria-hidden="true">
+              <Icon className="h-6 w-6" strokeWidth={1.6} />
+            </span>
+          )}
+          <div className="min-w-0">
+            <h1 className="text-[clamp(30px,7vw,46px)] font-extrabold leading-[1.4] tracking-tight !text-white">{title}</h1>
+            {subtitle && <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-white/60 sm:text-[15px]">{subtitle}</p>}
+          </div>
         </div>
       </div>
-      {actions && <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:whitespace-nowrap [&>*]:max-sm:flex-1 [&>*]:max-sm:px-3">{actions}</div>}
-    </div>
+      {actions && <div className="mt-3 flex flex-wrap justify-end gap-2 [&>*]:whitespace-nowrap [&>*]:max-sm:flex-1 [&>*]:max-sm:px-3">{actions}</div>}
+    </header>
   );
 }
 
