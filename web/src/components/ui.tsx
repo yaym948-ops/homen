@@ -28,6 +28,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
       <div className="mb-3 border-t border-ink-950 dark:border-white/50" aria-hidden="true" />
       <div className="relative overflow-hidden rounded-2xl bg-[#0a0a0b] px-5 py-6 text-white ring-1 ring-black sm:px-8 sm:py-8 dark:ring-white/10" data-page-band>
         <span className="sadu pointer-events-none absolute bottom-0 start-6 w-24 opacity-90 sm:start-8 sm:w-32" aria-hidden="true" />
+        {/* homeN signature: the roof-and-doorway mark, large and faint at the far end of the band. */}
+        <span className="pointer-events-none absolute -bottom-7 end-4 opacity-[0.16] sm:end-10" aria-hidden="true" data-band-mark>
+          <Mark variant="line" tone="light" className="h-36 w-36 sm:h-44 sm:w-44" />
+        </span>
         <div className="flex min-w-0 items-center gap-4">
           {Icon && (
             <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[#E9C873] ring-1 ring-white/15 sm:flex" aria-hidden="true">

@@ -263,3 +263,16 @@
 @media (prefers-reduced-motion: reduce) { .palette-in, .sheet-in, .fade-in { animation: none; } }
 .inbox-list:empty { display: none; }
 .inbox-list:not(:empty) + .inbox-empty { display: none; }
+
+/* Section headings in the app: an editorial rule over the title, opened by the homeN signature
+   (a turquoise stroke and a gold beat, the logo's colours). Opt out with .no-rule. */
+.app-main h2:not(.no-rule) { position: relative; padding-top: 0.85rem; }
+.app-main h2:not(.no-rule)::before {
+  content: ""; position: absolute; inset-inline: 0; top: 0; height: 1.5px; min-width: 3rem;
+  background: currentColor; opacity: 0.16; border-radius: 1px;
+}
+.app-main h2:not(.no-rule)::after {
+  content: ""; position: absolute; inset-inline-start: 0; top: -1px; width: 44px; height: 3.5px; border-radius: 2px;
+  background: linear-gradient(to left, #19B3AE 0 30px, transparent 30px 35px, #E9C873 35px 44px);
+}
+[dir="ltr"] .app-main h2:not(.no-rule)::after { background: linear-gradient(to right, #19B3AE 0 30px, transparent 30px 35px, #E9C873 35px 44px); }
