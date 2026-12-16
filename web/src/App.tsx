@@ -1,37 +1,101 @@
+import { Suspense, lazy, useEffect, type ComponentType } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AdminLayout, Layout } from "./components/Layout";
 import { Mark } from "./components/Logo";
-import { AdminCompanies, AdminTeam, AdminWhatsApp } from "./pages/Admin";
 import { useSession } from "./lib/session";
-import { ContractDetail, Contracts } from "./pages/Contracts";
-import { AdminOverview } from "./pages/AdminOverview";
-import { AdminHosts, AdminOperators, AdminPlans } from "./pages/AdminHosting";
-import { HostAuth, WrongProduct } from "./hosting/Auth";
-import { HostBilling, HostPaid } from "./hosting/Billing";
-import { HostCleanings, HostLayout, HostOverview, HostUnitDetail, HostUnits } from "./hosting/Host";
-import { OpsLayout, OpsList, OpsTask } from "./hosting/Ops";
-import { Dashboard } from "./pages/Dashboard";
-import { Insights } from "./pages/Insights";
-import { DataIO } from "./pages/DataIO";
-import { PublicInvoice } from "./components/Invoice";
-import { Landing, LandingPaid } from "./pages/Landing";
-import { Login, NoAccess } from "./pages/Login";
-import { Home } from "./pages/Home";
-import { AcceptTerms, LEGAL_VERSION, Privacy, Terms } from "./pages/Legal";
-import { Payments } from "./pages/Payments";
-import { Messages } from "./pages/Services";
-import { Settings } from "./pages/Settings";
-import { Units } from "./pages/Units";
-import { OwnerDetail, Owners } from "./pages/Owners";
-import { Broker } from "./pages/Broker";
-import { PublicListingPage } from "./pages/BrokerPublic";
-import { OfficePage } from "./pages/OfficePublic";
-import { TenantPortalPage } from "./pages/TenantPortal";
-import { OwnerPortalPage } from "./pages/OwnerPortal";
-import { ShareTarget } from "./pages/BrokerMarket";
-import { AdminCare } from "./pages/AdminCare";
-import { Subscription, SubscriptionPaid } from "./pages/Subscription";
-import { AdminSubscriptions } from "./pages/AdminSubscriptions";
+import { LEGAL_VERSION } from "./pages/Legal";
+
+/* Every page is its own file, loaded when first opened (and fetched in the background after sign-in). */
+const LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {
+  "./components/Invoice": () => import("./components/Invoice"),
+  "./hosting/Auth": () => import("./hosting/Auth"),
+  "./hosting/Billing": () => import("./hosting/Billing"),
+  "./hosting/Host": () => import("./hosting/Host"),
+  "./hosting/Ops": () => import("./hosting/Ops"),
+  "./pages/Admin": () => import("./pages/Admin"),
+  "./pages/AdminCare": () => import("./pages/AdminCare"),
+  "./pages/AdminHosting": () => import("./pages/AdminHosting"),
+  "./pages/AdminOverview": () => import("./pages/AdminOverview"),
+  "./pages/AdminSubscriptions": () => import("./pages/AdminSubscriptions"),
+  "./pages/Broker": () => import("./pages/Broker"),
+  "./pages/BrokerMarket": () => import("./pages/BrokerMarket"),
+  "./pages/BrokerPublic": () => import("./pages/BrokerPublic"),
+  "./pages/Contracts": () => import("./pages/Contracts"),
+  "./pages/Dashboard": () => import("./pages/Dashboard"),
+  "./pages/DataIO": () => import("./pages/DataIO"),
+  "./pages/Home": () => import("./pages/Home"),
+  "./pages/Insights": () => import("./pages/Insights"),
+  "./pages/Landing": () => import("./pages/Landing"),
+  "./pages/Legal": () => import("./pages/Legal"),
+  "./pages/Login": () => import("./pages/Login"),
+  "./pages/OfficePublic": () => import("./pages/OfficePublic"),
+  "./pages/OwnerPortal": () => import("./pages/OwnerPortal"),
+  "./pages/Owners": () => import("./pages/Owners"),
+  "./pages/Payments": () => import("./pages/Payments"),
+  "./pages/Services": () => import("./pages/Services"),
+  "./pages/Settings": () => import("./pages/Settings"),
+  "./pages/Subscription": () => import("./pages/Subscription"),
+  "./pages/TenantPortal": () => import("./pages/TenantPortal"),
+  "./pages/Units": () => import("./pages/Units"),
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const page = (path: string, name: string) => lazy(() => LOADERS[path]().then((m) => ({ default: m[name] as ComponentType<any> })));
+const AdminCompanies = page("./pages/Admin", "AdminCompanies");
+const AdminTeam = page("./pages/Admin", "AdminTeam");
+const AdminWhatsApp = page("./pages/Admin", "AdminWhatsApp");
+const ContractDetail = page("./pages/Contracts", "ContractDetail");
+const Contracts = page("./pages/Contracts", "Contracts");
+const AdminOverview = page("./pages/AdminOverview", "AdminOverview");
+const AdminHosts = page("./pages/AdminHosting", "AdminHosts");
+const AdminOperators = page("./pages/AdminHosting", "AdminOperators");
+const AdminPlans = page("./pages/AdminHosting", "AdminPlans");
+const HostAuth = page("./hosting/Auth", "HostAuth");
+const WrongProduct = page("./hosting/Auth", "WrongProduct");
+const HostBilling = page("./hosting/Billing", "HostBilling");
+const HostPaid = page("./hosting/Billing", "HostPaid");
+const HostCleanings = page("./hosting/Host", "HostCleanings");
+const HostLayout = page("./hosting/Host", "HostLayout");
+const HostOverview = page("./hosting/Host", "HostOverview");
+const HostUnitDetail = page("./hosting/Host", "HostUnitDetail");
+const HostUnits = page("./hosting/Host", "HostUnits");
+const OpsLayout = page("./hosting/Ops", "OpsLayout");
+const OpsList = page("./hosting/Ops", "OpsList");
+const OpsTask = page("./hosting/Ops", "OpsTask");
+const Dashboard = page("./pages/Dashboard", "Dashboard");
+const Insights = page("./pages/Insights", "Insights");
+const DataIO = page("./pages/DataIO", "DataIO");
+const PublicInvoice = page("./components/Invoice", "PublicInvoice");
+const Landing = page("./pages/Landing", "Landing");
+const LandingPaid = page("./pages/Landing", "LandingPaid");
+const Login = page("./pages/Login", "Login");
+const NoAccess = page("./pages/Login", "NoAccess");
+const Home = page("./pages/Home", "Home");
+const AcceptTerms = page("./pages/Legal", "AcceptTerms");
+const Privacy = page("./pages/Legal", "Privacy");
+const Terms = page("./pages/Legal", "Terms");
+const Payments = page("./pages/Payments", "Payments");
+const Messages = page("./pages/Services", "Messages");
+const Settings = page("./pages/Settings", "Settings");
+const Units = page("./pages/Units", "Units");
+const OwnerDetail = page("./pages/Owners", "OwnerDetail");
+const Owners = page("./pages/Owners", "Owners");
+const Broker = page("./pages/Broker", "Broker");
+const PublicListingPage = page("./pages/BrokerPublic", "PublicListingPage");
+const OfficePage = page("./pages/OfficePublic", "OfficePage");
+const TenantPortalPage = page("./pages/TenantPortal", "TenantPortalPage");
+const OwnerPortalPage = page("./pages/OwnerPortal", "OwnerPortalPage");
+const ShareTarget = page("./pages/BrokerMarket", "ShareTarget");
+const AdminCare = page("./pages/AdminCare", "AdminCare");
+const Subscription = page("./pages/Subscription", "Subscription");
+const SubscriptionPaid = page("./pages/Subscription", "SubscriptionPaid");
+const AdminSubscriptions = page("./pages/AdminSubscriptions", "AdminSubscriptions");
+
+/** After sign-in, quietly fetch the other pages so moving between them never waits for the network. */
+export function prefetchPages() {
+  const go = () => Object.values(LOADERS).forEach((load) => load().catch(() => null));
+  if ("requestIdleCallback" in window) (window as Window & { requestIdleCallback: (f: () => void) => void }).requestIdleCallback(go);
+  else setTimeout(go, 1500);
+}
 
 function Splash() {
   return (
@@ -44,6 +108,8 @@ function Splash() {
 function Private() {
   const { loading, user, profile, company, platformAdmin, host, opStaff } = useSession();
   const { pathname } = useLocation();
+  const signedIn = !!profile;
+  useEffect(() => { if (signedIn) prefetchPages(); }, [signedIn]);
   if (loading) return <Splash />;
   // Visitors see the homepage at the root; any other company page asks them to sign in.
   if (!user) return pathname === "/" ? <Home /> : <Login />;
@@ -96,6 +162,7 @@ function OpsOnly() {
 
 export function App() {
   return (
+    <Suspense fallback={<Splash />}>
     <Routes>
       {/* Public services landing page (QR in each unit) */}
       <Route path="/l/:key" element={<PublicListingPage />} />
@@ -155,5 +222,6 @@ export function App() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
+    </Suspense>
   );
 }

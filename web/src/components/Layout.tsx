@@ -1,6 +1,6 @@
 import { FilePlus2, LayoutGrid, LogOut, Megaphone, Menu, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
 import { NajdiSkyline } from "./Najdi";
-import { useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
 import { ROLE_LABEL, isReadOnly } from "../lib/format";
@@ -19,12 +19,19 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); setAdding(false); window.scrollTo(0, 0); }, [pathname]);
   // While the phone menu or the add sheet is open the page behind it stays still.
+  // iOS Safari ignores overflow:hidden for touch scrolling, so the body is pinned in place and put back after.
   useEffect(() => {
     if (!open && !adding) return;
-    const html = document.documentElement, prev = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => { html.style.overflow = prev; };
+    const y = window.scrollY, path = window.location.pathname, b = document.body.style, html = document.documentElement.style;
+    const prev = { position: b.position, top: b.top, width: b.width, overflow: html.overflow };
+    b.position = "fixed"; b.top = `-${y}px`; b.width = "100%"; html.overflow = "hidden";
+    return () => { b.position = prev.position; b.top = prev.top; b.width = prev.width; html.overflow = prev.overflow; if (window.location.pathname === path) window.scrollTo(0, y); };
   }, [open, adding]);
+  useEffect(() => {
+    if (!open) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, [open]);
   const drag = useDrawerSwipe(open, setOpen, !!company && !adding);
   const SIDE = "sidebar text-white";
   const nav = (
@@ -109,7 +116,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
       </aside>
       {/* Phones: a paper header ruled off from the page. The menu sits in the right-hand corner (the start in Arabic), under the thumb. */}
       <div className="h-14 lg:hidden" aria-hidden="true" />
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-stretch border-b border-ink-950 bg-sand-50/95 backdrop-blur lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]/95" data-m-header>
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-stretch border-b border-ink-950 bg-sand-50 lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]" style={{ transform: "translateZ(0)" }} data-m-header>
         <button className="flex w-14 shrink-0 items-center justify-center bg-ink-950 text-white transition active:bg-ink-700 dark:bg-[#F2F1EE] dark:text-[#0a0a0b]" onClick={() => setOpen(!open)} aria-label={open ? "إغلاق القائمة" : "القائمة"} aria-expanded={open} data-menu-btn>{open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
         <Link to={company ? "/" : "#"} className="flex min-w-0 flex-1 items-center px-3.5" aria-label="الرئيسية"><Logo size="text-[21px]" tone="color" /></Link>
         <span className="flex items-center gap-0.5 pe-1.5">
@@ -117,8 +124,10 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           <ThemeToggle className="flex h-11 w-11 items-center justify-center rounded-md text-ink-900 transition active:bg-slate-200 dark:text-white" />
         </span>
       </header>
+      {/* The right-hand edge where a swipe pulls the menu out; vertical scrolling still passes through. */}
+      {company && !open && <div className="fixed bottom-24 start-0 top-14 z-20 w-7 lg:hidden" style={{ touchAction: "pan-y" }} aria-hidden="true" data-drawer-edge />}
       {(open || drag.shown !== null) && (
-        <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة" data-drawer-wrap>
+        <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" style={{ touchAction: "pan-y" }} role="dialog" aria-modal="true" aria-label="القائمة" data-drawer-wrap>
           <div className={`absolute inset-0 bg-ink-950/50 ${drag.shown === null ? "fade-in" : ""}`} style={drag.shown !== null ? { opacity: drag.shown } : undefined} onClick={() => setOpen(false)} />
           <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain border-t border-white/10 ${SIDE}`} style={drag.style} data-drawer>
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
@@ -135,7 +144,8 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
       {company && adding && <QuickAdd onClose={() => setAdding(false)} />}
       {company && <CommandPalette pages={items.filter((x) => !x.soon)} canAct={company.canAct} />}
       <main className="app-main min-w-0 flex-1 px-4 py-6 sm:px-10 sm:py-10">
-        <div className="mx-auto max-w-6xl">{banner}<div key={pathname} className="page-enter"><Outlet /></div></div>
+        {/* A page's code loads here, under the header and tab bar, which stay where they are. */}
+        <div className="mx-auto max-w-6xl">{banner}<Suspense fallback={<PageLoading />}><div key={pathname} className="page-enter"><Outlet /></div></Suspense></div>
       </main>
     </div>
   );
@@ -155,40 +165,52 @@ export function AdminLayout() {
   return <Shell items={ADMIN_NAV} who={platformAdmin?.name} sub={platformAdmin?.email} badge="إدارة النظام" />;
 }
 
-/** Phones: the four most used pages a thumb away, with «+» for new records in the middle. */
+/** Phones: the most used pages a thumb away, with «+» for new records in the middle. */
 function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: boolean; onMore: () => void; onAdd: () => void }) {
   const want = ["/", "/payments", "/contracts", "/units", "/broker", "/insights"];
   const tabs = want.map((to) => items.find((i) => i.to === to)).filter((x): x is NavItem => !!x).slice(0, 5);
   const SHORT: Record<string, string> = { "/": "الرئيسية", "/payments": "الدفعات", "/contracts": "العقود", "/units": "العقارات", "/broker": "الوسيط", "/insights": "المؤشرات" };
   const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
+  // Active: the icon sits in a solid ink pill and the label turns bold ink; others stay a clear dark grey.
+  const cell = "flex min-h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-[3px] pb-0.5 pt-1.5";
+  const pill = (on: boolean) => `flex h-8 w-[52px] items-center justify-center rounded-full transition-colors duration-150 ${on ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "text-slate-600 dark:text-slate-300"}`;
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[11px] leading-tight ${on ? "font-bold text-ink-950 dark:text-white" : "font-medium text-slate-600 dark:text-slate-300"}`;
   const tab = (t: NavItem) => (
-    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => `relative flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1 text-[10.5px] font-semibold transition ${isActive ? "text-ink-950 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} data-tab={t.to}>
+    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={cell} data-tab={t.to}>
       {({ isActive }) => (
         <>
-          <span className={`absolute -top-px h-[3px] w-8 transition ${isActive ? "bg-ink-950 dark:bg-[#F2F1EE]" : "bg-transparent"}`} aria-hidden="true" />
-          <t.icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
-          {SHORT[t.to] ?? t.label}
+          <span className={pill(isActive)} data-tab-pill={isActive ? "on" : undefined}><t.icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.1 : 1.9} /></span>
+          <span className={label(isActive)}>{SHORT[t.to] ?? t.label}</span>
         </>
       )}
     </NavLink>
   );
   return (
-    <nav className="tabbar fixed inset-x-0 bottom-0 z-30 border-t border-ink-950 bg-sand-50/95 backdrop-blur lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]/95" aria-label="التنقل السريع" data-tabbar>
-      <div className="mx-auto flex max-w-lg items-stretch px-0.5">
+    <nav className="tabbar fixed inset-x-0 bottom-0 z-30 border-t border-slate-300 bg-sand-50 shadow-[0_-1px_0_rgba(10,10,11,0.04)] lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
+      <div className="mx-auto flex max-w-lg items-stretch px-1">
         {left.map(tab)}
         {canAct ? (
-          <div className="flex min-w-0 flex-1 items-center justify-center">
-            <button type="button" onClick={onAdd} className="flex h-11 w-11 items-center justify-center rounded-md bg-ink-950 text-white transition active:scale-95 dark:bg-[#F2F1EE] dark:text-[#0a0a0b]" aria-label="إضافة جديد" data-tab-add>
-              <Plus className="h-6 w-6" strokeWidth={2.2} />
+          <div className={cell}>
+            <button type="button" onClick={onAdd} className="flex h-[46px] w-[46px] items-center justify-center rounded-2xl bg-brand-500 text-white shadow-[0_2px_0_rgba(10,10,11,0.25)] transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
+              <Plus className="h-7 w-7" strokeWidth={2.4} />
             </button>
           </div>
         ) : null}
         {right.map(tab)}
-        <button type="button" onClick={onMore} className="flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400" data-tab-more>
-          <LayoutGrid className="h-[22px] w-[22px]" strokeWidth={1.8} /> المزيد
+        <button type="button" onClick={onMore} className={cell} data-tab-more>
+          <span className={pill(false)}><LayoutGrid className="h-[22px] w-[22px]" strokeWidth={1.9} /></span>
+          <span className={label(false)}>المزيد</span>
         </button>
       </div>
     </nav>
+  );
+}
+
+function PageLoading() {
+  return (
+    <div className="flex justify-center py-24" data-page-loading>
+      <span className="h-1 w-24 overflow-hidden rounded bg-slate-200 dark:bg-white/10"><span className="block h-full w-1/2 animate-[page-load_0.9s_ease-in-out_infinite] bg-ink-950 dark:bg-white" /></span>
+    </div>
   );
 }
 
@@ -205,7 +227,7 @@ function QuickAdd({ onClose }: { onClose: () => void }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="إضافة جديد" data-quick-add>
-      <div className="fade-in absolute inset-0 bg-ink-950/45 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="fade-in absolute inset-0 bg-ink-950/45" onClick={onClose} />
       <div className="sheet-in tabbar absolute inset-x-0 bottom-0 border-t-2 border-ink-950 bg-sand-50 px-4 pt-3 dark:border-white/20 dark:bg-[#111113]">
         <div className="mx-auto mb-3 h-1 w-10 bg-slate-300 dark:bg-white/20" aria-hidden="true" />
         <div className="mb-3 flex items-center justify-between">
@@ -248,7 +270,7 @@ function useDrawerSwipe(open: boolean, setOpen: (v: boolean) => void, enabled: b
       if (!open) {
         if (!enabled || document.querySelector("[data-modal],[data-quick-add],[data-palette]")) return;
         const edge = rtl() ? window.innerWidth - t.clientX : t.clientX;
-        if (edge > 28 || t.clientY < 56) return;
+        if (edge > 28 || t.clientY < 56 || !(e.target as Element).closest?.("[data-drawer-edge]")) return;
         g = { x0: t.clientX, y0: t.clientY, w: width(), from: 0, axis: null, f: 0 };
       } else {
         if (!(e.target as Element).closest?.("[data-drawer-wrap]")) return;
@@ -264,7 +286,6 @@ function useDrawerSwipe(open: boolean, setOpen: (v: boolean) => void, enabled: b
         g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
         if (g.axis === "y") { g = null; return; }
       }
-      e.preventDefault();
       const inward = (rtl() ? -dx : dx) / g.w; // toward the middle of the screen
       g.f = Math.max(0, Math.min(1, g.from + inward));
       setShown(g.f);
@@ -278,7 +299,9 @@ function useDrawerSwipe(open: boolean, setOpen: (v: boolean) => void, enabled: b
       setShown(null);
     };
     window.addEventListener("touchstart", start, { passive: true });
-    window.addEventListener("touchmove", move, { passive: false });
+    // Passive: page scrolling never waits for this. Horizontal panning is switched off with
+    // touch-action on the edge strip and the open menu, so nothing needs cancelling.
+    window.addEventListener("touchmove", move, { passive: true });
     window.addEventListener("touchend", end);
     window.addEventListener("touchcancel", end);
     return () => {

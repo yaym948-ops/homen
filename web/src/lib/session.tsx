@@ -1,7 +1,7 @@
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { auth, db } from "./firebase";
+import { auth, clearLocalData, db } from "./firebase";
 import type { Company, Host, OpStaff, PlatformAdmin, UserProfile } from "./format";
 
 interface Session {
@@ -79,7 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const uid = user?.uid ?? null;
   const loading = !authReady || profileFor !== uid || adminFor !== uid || hostFor !== uid || staffFor !== uid || (!!profile && !company);
   return (
-    <Ctx.Provider value={{ loading, user, profile, company, platformAdmin, host, opStaff, cid: profile?.companyId || "", logout: () => signOut(auth) }}>
+    <Ctx.Provider value={{ loading, user, profile, company, platformAdmin, host, opStaff, cid: profile?.companyId || "", logout: async () => { await signOut(auth); await clearLocalData(); window.location.replace("/"); } }}>
       {children}
     </Ctx.Provider>
   );

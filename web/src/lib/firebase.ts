@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth } from "firebase/auth";
-import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+import { clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
 
@@ -14,7 +14,14 @@ export const app = initializeApp({
 });
 
 export const auth = getAuth(app);
-export const db = getFirestore(app);
+// Kept on the device too: pages open straight from the saved copy and then catch up with the server,
+// instead of waiting on the network each time. Falls back to memory where the browser refuses.
+export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+
+/** On sign-out: drop the saved copy so the next person on this device sees nothing of it. */
+export async function clearLocalData() {
+  try { await terminate(db); await clearIndexedDbPersistence(db); } catch { /* another tab still has it open */ }
+}
 export const storage = getStorage(app);
 // Must match the functions' region (set from the Firestore location at deploy).
 export const functions = getFunctions(app, env.VITE_HOMEN_REGION || "me-central2");
