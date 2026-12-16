@@ -1,6 +1,6 @@
 import { FilePlus2, LayoutGrid, LogOut, Megaphone, Menu, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
 import { NajdiSkyline } from "./Najdi";
-import { useEffect, useState, Fragment } from "react";
+import { useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
 import { ROLE_LABEL, isReadOnly } from "../lib/format";
@@ -25,6 +25,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     html.style.overflow = "hidden";
     return () => { html.style.overflow = prev; };
   }, [open, adding]);
+  const drag = useDrawerSwipe(open, setOpen, !!company && !adding);
   const SIDE = "sidebar text-white";
   const nav = (
     <nav className="flex flex-col gap-0.5">
@@ -116,10 +117,10 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           <ThemeToggle className="flex h-11 w-11 items-center justify-center rounded-md text-ink-900 transition active:bg-slate-200 dark:text-white" />
         </span>
       </header>
-      {open && (
-        <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
-          <div className="fade-in absolute inset-0 bg-ink-950/50" onClick={() => setOpen(false)} />
-          <div className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain border-t border-white/10 ${SIDE}`} data-drawer>
+      {(open || drag.shown !== null) && (
+        <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة" data-drawer-wrap>
+          <div className={`absolute inset-0 bg-ink-950/50 ${drag.shown === null ? "fade-in" : ""}`} style={drag.shown !== null ? { opacity: drag.shown } : undefined} onClick={() => setOpen(false)} />
+          <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain border-t border-white/10 ${SIDE}`} style={drag.style} data-drawer>
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
               {nav}
               <div>
@@ -157,14 +158,14 @@ export function AdminLayout() {
 /** Phones: the four most used pages a thumb away, with «+» for new records in the middle. */
 function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: boolean; onMore: () => void; onAdd: () => void }) {
   const want = ["/", "/payments", "/contracts", "/units", "/broker", "/insights"];
-  const tabs = want.map((to) => items.find((i) => i.to === to)).filter((x): x is NavItem => !!x).slice(0, 4);
+  const tabs = want.map((to) => items.find((i) => i.to === to)).filter((x): x is NavItem => !!x).slice(0, 5);
   const SHORT: Record<string, string> = { "/": "الرئيسية", "/payments": "الدفعات", "/contracts": "العقود", "/units": "العقارات", "/broker": "الوسيط", "/insights": "المؤشرات" };
-  const left = tabs.slice(0, 2), right = tabs.slice(2);
+  const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
   const tab = (t: NavItem) => (
-    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => `relative flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 pt-1 text-[11px] font-semibold transition ${isActive ? "text-ink-950 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} data-tab={t.to}>
+    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => `relative flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1 text-[10.5px] font-semibold transition ${isActive ? "text-ink-950 dark:text-white" : "text-slate-500 dark:text-slate-400"}`} data-tab={t.to}>
       {({ isActive }) => (
         <>
-          <span className={`absolute -top-px h-[3px] w-10 transition ${isActive ? "bg-ink-950 dark:bg-[#F2F1EE]" : "bg-transparent"}`} aria-hidden="true" />
+          <span className={`absolute -top-px h-[3px] w-8 transition ${isActive ? "bg-ink-950 dark:bg-[#F2F1EE]" : "bg-transparent"}`} aria-hidden="true" />
           <t.icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.2 : 1.8} />
           {SHORT[t.to] ?? t.label}
         </>
@@ -173,17 +174,17 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   );
   return (
     <nav className="tabbar fixed inset-x-0 bottom-0 z-30 border-t border-ink-950 bg-sand-50/95 backdrop-blur lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]/95" aria-label="التنقل السريع" data-tabbar>
-      <div className="mx-auto flex max-w-lg items-stretch px-1">
+      <div className="mx-auto flex max-w-lg items-stretch px-0.5">
         {left.map(tab)}
         {canAct ? (
-          <div className="flex flex-1 items-center justify-center">
+          <div className="flex min-w-0 flex-1 items-center justify-center">
             <button type="button" onClick={onAdd} className="flex h-11 w-11 items-center justify-center rounded-md bg-ink-950 text-white transition active:scale-95 dark:bg-[#F2F1EE] dark:text-[#0a0a0b]" aria-label="إضافة جديد" data-tab-add>
               <Plus className="h-6 w-6" strokeWidth={2.2} />
             </button>
           </div>
         ) : null}
         {right.map(tab)}
-        <button type="button" onClick={onMore} className="flex min-h-[56px] flex-1 flex-col items-center justify-center gap-1 pt-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400" data-tab-more>
+        <button type="button" onClick={onMore} className="flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1 text-[10.5px] font-semibold text-slate-500 dark:text-slate-400" data-tab-more>
           <LayoutGrid className="h-[22px] w-[22px]" strokeWidth={1.8} /> المزيد
         </button>
       </div>
@@ -225,4 +226,68 @@ function QuickAdd({ onClose }: { onClose: () => void }) {
       </div>
     </div>
   );
+}
+
+/**
+ * Phones: the side menu follows a finger. Drag in from the right-hand edge of the screen to pull it out;
+ * drag it back to the right to put it away. Let go past a third of the way and it settles open.
+ */
+function useDrawerSwipe(open: boolean, setOpen: (v: boolean) => void, enabled: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState<number | null>(null); // 0 hidden … 1 fully out, while a finger is down
+  const st = useRef({ open, enabled });
+  st.current = { open, enabled };
+  useEffect(() => {
+    const rtl = () => document.documentElement.dir !== "ltr";
+    let g: { x0: number; y0: number; w: number; from: number; axis: "x" | "y" | null; f: number } | null = null;
+    const width = () => Math.min(window.innerWidth * 0.86, 384);
+    const start = (e: TouchEvent) => {
+      if (window.innerWidth >= 1024 || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const { open, enabled } = st.current;
+      if (!open) {
+        if (!enabled || document.querySelector("[data-modal],[data-quick-add],[data-palette]")) return;
+        const edge = rtl() ? window.innerWidth - t.clientX : t.clientX;
+        if (edge > 28 || t.clientY < 56) return;
+        g = { x0: t.clientX, y0: t.clientY, w: width(), from: 0, axis: null, f: 0 };
+      } else {
+        if (!(e.target as Element).closest?.("[data-drawer-wrap]")) return;
+        g = { x0: t.clientX, y0: t.clientY, w: width(), from: 1, axis: null, f: 1 };
+      }
+    };
+    const move = (e: TouchEvent) => {
+      if (!g) return;
+      const t = e.touches[0];
+      const dx = t.clientX - g.x0, dy = t.clientY - g.y0;
+      if (!g.axis) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        if (g.axis === "y") { g = null; return; }
+      }
+      e.preventDefault();
+      const inward = (rtl() ? -dx : dx) / g.w; // toward the middle of the screen
+      g.f = Math.max(0, Math.min(1, g.from + inward));
+      setShown(g.f);
+    };
+    const end = () => {
+      if (!g) return;
+      const was = g;
+      g = null;
+      if (!was.axis) return;
+      setOpen(was.from === 0 ? was.f > 0.33 : was.f > 0.67);
+      setShown(null);
+    };
+    window.addEventListener("touchstart", start, { passive: true });
+    window.addEventListener("touchmove", move, { passive: false });
+    window.addEventListener("touchend", end);
+    window.addEventListener("touchcancel", end);
+    return () => {
+      window.removeEventListener("touchstart", start);
+      window.removeEventListener("touchmove", move);
+      window.removeEventListener("touchend", end);
+      window.removeEventListener("touchcancel", end);
+    };
+  }, [setOpen]);
+  const style: CSSProperties | undefined = shown === null ? undefined : { transform: `translateX(${(document.documentElement.dir === "ltr" ? -1 : 1) * (1 - shown) * 100}%)` };
+  return { ref, shown, style };
 }
