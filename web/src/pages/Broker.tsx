@@ -733,8 +733,9 @@ function TextSource({ text, setText, placeholder }: { text: string; setText: (t:
 }
 
 function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void; onAdded?: (added: [string, Listing][]) => void }) {
+  const { company } = useSession();
   const [text, setText] = useState("");
-  const [theme, setTheme] = useState<CardTheme>("classic");
+  const [theme, setTheme] = useState<CardTheme>(() => cardThemeOf(company?.brokerCardTheme));
   const many = useMemo(() => findAds(text), [text]);
   const requests = useMemo(() => findRequests(text).length, [text]);
   const parsed = useMemo(() => parseAdText(text), [text]);
@@ -783,7 +784,7 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
 const REQ_LABEL: Record<FoundAd["missing"][number], string> = { deal: "الصفقة", category: "النوع", city: "المدينة", district: "الحي", price: "السعر" };
 
 function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[]; onDone: (added: [string, Listing][]) => void }) {
-  const { cid, user, profile } = useSession();
+  const { cid, user, profile, company } = useSession();
   const [city, setCity] = useState("");
   const [off, setOff] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -815,6 +816,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
           const p = r.p;
           const data: Record<string, unknown> = { deal: p.deal, category: p.category, city: p.city, district: p.district, price: p.price, status: "active", createdAt: now, createdBy: user!.uid, createdByName: profile?.name ?? "" };
           for (const k of ["areaSqm", "rooms", "baths", "features", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k] != null) data[k] = p[k];
+          if (company?.brokerCardTheme) data.cardTheme = cardThemeOf(company.brokerCardTheme);
           const ref = doc(collection(db, "companies", cid!, "listings"));
           b.set(ref, data);
           added.push([ref.id, data as unknown as Listing]);
@@ -874,7 +876,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const [f, setF] = useState(() =>
     listing
       ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme) }
-      : { ...emptyForm, contactPhone: "", ...prefill },
+      : { ...emptyForm, cardTheme: cardThemeOf(company?.brokerCardTheme), contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

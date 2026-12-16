@@ -1,6 +1,7 @@
 import { isVatNumber } from "../../../functions/src/core/invoice";
-import { staleDaysOf } from "../../../functions/src/core/broker";
-import { collection, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
+import { cardThemeOf, publicKey, staleDaysOf, type CardTheme, type Listing } from "../../../functions/src/core/broker";
+import { collection, deleteField, doc, getDocs, onSnapshot, query, updateDoc, where, writeBatch } from "firebase/firestore";
+import { ThemePicker } from "../components/ListingCard";
 import { useEffect, useState, type ReactNode } from "react";
 import { BellRing, Building2, ImagePlus, Loader2, Megaphone, Trash2, Users, type LucideIcon } from "lucide-react";
 import { logoDataUrl } from "../lib/image";
@@ -66,8 +67,8 @@ function SectionHead({ id, desc, aside }: { id: string; desc?: ReactNode; aside?
   );
 }
 
-function Saved({ ok }: { ok: boolean }) {
-  return ok ? <span className="text-sm font-semibold text-saudi-600">تم الحفظ ✓</span> : null;
+function Saved({ ok, text = "تم الحفظ" }: { ok: boolean; text?: string }) {
+  return ok ? <span className="text-sm font-semibold text-saudi-600" data-saved>{text} ✓</span> : null;
 }
 
 /** The company logo: saved as soon as it is picked; shown on invoices, owner statements and the home page. */
@@ -210,20 +211,41 @@ function BrokerSettings() {
   const { company, cid } = useSession();
   const d = staleDaysOf(company);
   const [f, setF] = useState({ sale: String(d.sale), rent: String(d.rent) });
-  const [ok, setOk] = useState(false);
+  const [theme, setTheme] = useState<CardTheme>(cardThemeOf(company?.brokerCardTheme));
+  const [applyAll, setApplyAll] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [ok, setOk] = useState<string | false>(false);
   const [err, setErr] = useState<string | null>(null);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setErr(null);
     const sale = Number(f.sale), rent = Number(f.rent);
     if (![sale, rent].every((n) => Number.isInteger(n) && n >= 7 && n <= 365)) return setErr("أدخل عدد أيام بين 7 و365");
+    setBusy(true);
     try {
-      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent } });
-      setOk(true);
-      setTimeout(() => setOk(false), 2000);
+      const v = theme === "classic" ? deleteField() : theme;
+      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent }, brokerCardTheme: v });
+      let n = 0;
+      if (applyAll) {
+        // Existing listings (and their public cards) take the office template too.
+        const docs = (await getDocs(collection(db, "companies", cid, "listings"))).docs.filter((x) => cardThemeOf((x.data() as Listing).cardTheme) !== theme);
+        for (let i = 0; i < docs.length; i += 200) {
+          const b = writeBatch(db);
+          for (const x of docs.slice(i, i + 200)) {
+            b.update(x.ref, { cardTheme: v });
+            if ((x.data() as Listing).published) b.update(doc(db, "publicListings", publicKey(cid, x.id)), { cardTheme: v });
+          }
+          await b.commit();
+        }
+        n = docs.length;
+        setApplyAll(false);
+      }
+      setOk(applyAll ? (n ? `حُدّث ${n} عرض` : "كل العروض على هذا القالب") : "تم الحفظ");
+      setTimeout(() => setOk(false), 2500);
     } catch (e) {
       setErr(errorText(e));
     }
+    setBusy(false);
   }
   return (
     <form onSubmit={save} className="card space-y-3" data-broker-settings>
@@ -232,8 +254,19 @@ function BrokerSettings() {
         <Field label="عروض البيع بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.sale} onChange={(e) => setF({ ...f, sale: e.target.value })} /></Field>
         <Field label="عروض الإيجار بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.rent} onChange={(e) => setF({ ...f, rent: e.target.value })} /></Field>
       </div>
+      <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-white/10" data-office-theme>
+        <div>
+          <div className="label mb-0.5">قالب بطاقة المكتب</div>
+          <p className="text-xs text-slate-500">يبدأ به كل عرض جديد تلقائياً، ويمكن تغييره لأي عرض بمفرده.</p>
+        </div>
+        <ThemePicker value={theme} onChange={setTheme} busy={busy} />
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={applyAll} onChange={(e) => setApplyAll(e.target.checked)} data-office-theme-all />
+          طبّقه أيضاً على العروض الحالية وبطاقاتها المنشورة
+        </label>
+      </div>
       <ErrorNote text={err} />
-      <div className="flex items-center gap-3"><button className="btn-primary">حفظ</button><Saved ok={ok} /></div>
+      <div className="flex items-center gap-3"><button className="btn-primary" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}حفظ</button><Saved ok={!!ok} text={ok || undefined} /></div>
     </form>
   );
 }

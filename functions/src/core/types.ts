@@ -64,6 +64,8 @@ export interface Company {
   iban?: string;
   /** Days before an active broker listing counts as stale, by deal (defaults: STALE_DAYS in core/broker.ts). */
   brokerStaleDays?: { sale: number; rent: number };
+  /** Card template that new broker listings start with (missing = classic; see CARD_THEMES in core/broker.ts). */
+  brokerCardTheme?: "night" | "najdi" | "bold" | "frame";
   /** Own district classification: city → district → zone ("" = none); overrides the built-in map. */
   districtZones?: Record<string, Record<string, string>>;
   /** Short Latin name of the public office page (/o/slug); mirrored in offices/{slug}. */
