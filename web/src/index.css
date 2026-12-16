@@ -244,3 +244,10 @@
 @media (max-width: 639px) {
   [data-page-actions] > :not(div), [data-page-actions] > div > * { flex: 1 1 calc(50% - 0.25rem); padding-inline: 0.75rem; min-height: 44px; }
 }
+
+/* Phones and tablets: every control is at least a fingertip (40px) tall; icon-only buttons are square. */
+@media (pointer: coarse) and (max-width: 1023.98px) {
+  .app-main button, .app-main select, .app-main .btn, [data-modal] button, [data-modal] select { min-height: 40px; }
+  .app-main button:has(> svg:only-child), [data-modal] button:has(> svg:only-child) { min-width: 40px; }
+  .app-main input[type="checkbox"], [data-modal] input[type="checkbox"] { width: 1.25rem; height: 1.25rem; }
+}

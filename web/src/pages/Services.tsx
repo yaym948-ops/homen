@@ -208,7 +208,7 @@ export function Messages() {
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <div className="chips">
               {MSG_FILTERS.map((x) => (
-                <button key={x.key} onClick={() => setShow(x.key)} className={`rounded px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
+                <button key={x.key} onClick={() => setShow(x.key)} className={`rounded px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-ink-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
                   {x.label}{x.key !== "all" && count(x.key) > 0 && <span className="num ms-1.5 opacity-80">({count(x.key)})</span>}
                 </button>
               ))}

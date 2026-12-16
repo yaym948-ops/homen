@@ -31,7 +31,7 @@ export function Tasks() {
       />
       <div className="mb-4 flex gap-2">
         {([["today", "اليوم"], ["week", "7 أيام"], ["all", "الكل"]] as const).map(([k, l]) => (
-          <button key={k} onClick={() => setRange(k)} className={`rounded px-4 py-1.5 text-sm font-semibold ${range === k ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
+          <button key={k} onClick={() => setRange(k)} className={`rounded px-4 py-1.5 text-sm font-semibold ${range === k ? "bg-ink-950 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`}>{l}</button>
         ))}
       </div>
       {!loading && rows.length === 0 ? (
