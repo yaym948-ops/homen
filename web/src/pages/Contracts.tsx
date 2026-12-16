@@ -115,7 +115,7 @@ export function Contracts() {
       {endMonth && !term && (
         <div className="mb-4 flex items-center gap-2 text-sm fade-in" data-end-month>
           <span className="text-slate-500">تنتهي في</span>
-          <button className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 font-semibold text-amber-800 ring-1 ring-amber-200" onClick={() => setEndMonth("")}>{monthLabel(endMonth)} <X className="h-3.5 w-3.5" aria-label="إلغاء" /></button>
+          <button className="inline-flex items-center gap-1.5 rounded bg-amber-50 px-3 py-1 font-semibold text-amber-800 ring-1 ring-amber-200" onClick={() => setEndMonth("")}>{monthLabel(endMonth)} <X className="h-3.5 w-3.5" aria-label="إلغاء" /></button>
         </div>
       )}
       {!loading && rows.length === 0 ? (
@@ -159,7 +159,7 @@ export function Contracts() {
                   </div>
                   {(owed || c.renewalAnswer || soon || ended) && (
                     <div className="flex flex-wrap items-center gap-1.5">
-                      {owed ? <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-100" data-contract-late><AlertTriangle className="h-3 w-3" aria-hidden="true" /> متأخر <Money h={owed} /></span> : null}
+                      {owed ? <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-100" data-contract-late><AlertTriangle className="h-3 w-3" aria-hidden="true" /> متأخر <Money h={owed} /></span> : null}
                       {c.renewalAnswer && <span data-renewal-badge><Badge tone={c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب بالتجديد"}</Badge></span>}
                       {(soon || ended) && <Badge tone={ended ? "bg-slate-100 text-slate-500" : "bg-amber-50 text-amber-800"}>{ended ? CONTRACT_STATUS[c.status] : "ينتهي قريباً"}</Badge>}
                     </div>
@@ -535,7 +535,7 @@ export function ContractDetail() {
                 <div className="truncate text-xl font-bold text-white sm:text-2xl">{contract.tenantName}</div>
                 <div className="text-sm text-white/70">{contract.unitName} · <a className="num hover:text-white" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>
               </div>
-              <span className={`ms-auto shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${!active ? "bg-white/10 text-white/80 ring-1 ring-white/15" : soon ? "bg-amber-300 text-amber-950" : "bg-saudi-400/20 text-[#7FE0B0] ring-1 ring-saudi-300/30"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
+              <span className={`ms-auto shrink-0 rounded px-3 py-1 text-xs font-semibold ${!active ? "bg-white/10 text-white/80 ring-1 ring-white/15" : soon ? "bg-amber-300 text-amber-950" : "bg-saudi-400/20 text-[#7FE0B0] ring-1 ring-saudi-300/30"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
             </div>
             <div className="mt-6 max-w-2xl" data-contract-period>
               <div className="flex justify-between text-xs text-white/60"><span>من <span className="num">{contract.startDate}</span></span><span>إلى <span className="num">{contract.endDate}</span></span></div>
@@ -660,7 +660,7 @@ function PortalCard({ cid, id, contract, insts }: { cid: string; id: string; con
     <section className="card space-y-3" data-portal-card>
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-bold"><DoorOpen className="h-5 w-5 text-brand-600" /> صفحة المستأجر</h2>
-        {token && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700">مفعّلة</span>}
+        {token && <span className="rounded bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700">مفعّلة</span>}
       </div>
       {!token ? (
         <>

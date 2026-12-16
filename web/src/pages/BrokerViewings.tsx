@@ -100,7 +100,7 @@ export function LostModal({ lead, onClose }: { lead: LeadRow; onClose: () => voi
         <p className="text-sm text-slate-500">لماذا لم يكمل؟ يساعدك السبب على معرفة أين تخسر عملاءك.</p>
         <div className="flex flex-wrap gap-2">
           {LOST_REASONS.map((r) => (
-            <button key={r} type="button" onClick={() => setReason(r)} className={`rounded-full px-3 py-1.5 text-sm font-semibold ring-1 transition ${reason === r ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:text-ink-900"}`} data-lost-reason>{r}</button>
+            <button key={r} type="button" onClick={() => setReason(r)} className={`rounded px-3 py-1.5 text-sm font-semibold ring-1 transition ${reason === r ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:text-ink-900"}`} data-lost-reason>{r}</button>
           ))}
         </div>
         <Field label="أو اكتب السبب"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} /></Field>
@@ -225,7 +225,7 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
         </div>
         <div className="flex flex-wrap gap-1.5" aria-label="أوقات سريعة">
           {["10:00", "16:00", "17:00", "19:00", "20:00"].map((t) => (
-            <button key={t} type="button" onClick={() => setTime(t)} className={`num rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ${time === t ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{timeText(riyadhTime("2026-01-01", t))}</button>
+            <button key={t} type="button" onClick={() => setTime(t)} className={`num rounded px-2.5 py-1 text-xs font-semibold ring-1 ${time === t ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{timeText(riyadhTime("2026-01-01", t))}</button>
           ))}
         </div>
         <Field label="ملاحظات (اختياري)" hint="مثل: نقطة اللقاء أو من سيفتح العقار"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} /></Field>
@@ -325,8 +325,8 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
         <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-end">
           {when === "past" ? (
             <>
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_LABEL[v.status as Exclude<ViewingStatus, "scheduled">].tone}`}>{STATUS_LABEL[v.status as Exclude<ViewingStatus, "scheduled">].label}</span>
-              {v.outcome && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${OUTCOME[v.outcome].tone}`} data-outcome-badge>{OUTCOME[v.outcome].label}</span>}
+              <span className={`rounded px-2.5 py-0.5 text-xs font-semibold ${STATUS_LABEL[v.status as Exclude<ViewingStatus, "scheduled">].tone}`}>{STATUS_LABEL[v.status as Exclude<ViewingStatus, "scheduled">].label}</span>
+              {v.outcome && <span className={`rounded px-2.5 py-0.5 text-xs font-semibold ${OUTCOME[v.outcome].tone}`} data-outcome-badge>{OUTCOME[v.outcome].label}</span>}
             </>
           ) : (
             <>

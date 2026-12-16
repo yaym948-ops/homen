@@ -321,7 +321,7 @@ export function DataIO() {
           <p className="mt-1 text-sm text-slate-500">نسخة احتياطية كاملة في ملف Excel واحد. أوراقه الثلاث الأولى بصيغة القالب نفسها.</p>
           <div className="mt-4 flex flex-wrap gap-1.5" data-io-sheets>
             {["الملاك", "العقارات والوحدات", "العقود", "الدفعات", "المصاريف", "التحويلات للملاك"].map((t) => (
-              <span key={t} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><FileSpreadsheet className="h-3 w-3 text-saudi-600" aria-hidden="true" />{t}</span>
+              <span key={t} className="inline-flex items-center gap-1 rounded bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><FileSpreadsheet className="h-3 w-3 text-saudi-600" aria-hidden="true" />{t}</span>
             ))}
           </div>
           <div className="mt-auto pt-5">

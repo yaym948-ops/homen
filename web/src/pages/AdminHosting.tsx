@@ -348,7 +348,7 @@ function OperatorForm({ op, onClose }: { op: WithId<Operator> | null; onClose: (
           <span className="label">المدن التي يخدمها</span>
           <div className="flex flex-wrap gap-2">
             {CITIES.map((c) => (
-              <button type="button" key={c} onClick={() => toggle(c)} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.cities.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>
+              <button type="button" key={c} onClick={() => toggle(c)} className={`rounded px-3 py-1 text-sm ring-1 ${f.cities.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>
             ))}
           </div>
         </div>

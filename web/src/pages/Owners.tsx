@@ -112,7 +112,7 @@ export function Owners() {
                 <button className="btn-ghost px-2.5" onClick={() => setEdit(o)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
               </div>
               <div className="flex flex-wrap gap-1.5" data-owner-props>
-                {props.map((p) => <span key={p.id} className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><Building2 className="h-3 w-3 text-slate-400" aria-hidden="true" />{p.name}</span>)}
+                {props.map((p) => <span key={p.id} className="inline-flex items-center gap-1 rounded bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><Building2 className="h-3 w-3 text-slate-400" aria-hidden="true" />{p.name}</span>)}
                 {props.length === 0 && <span className="text-xs text-slate-400">لا عقارات مرتبطة</span>}
               </div>
               {list.length > 0 && (
@@ -134,7 +134,7 @@ export function Owners() {
                 );
               })()}
               <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-sm">
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800"><Percent className="h-3 w-3" aria-hidden="true" />عمولة <span className="num">{o.managementFeePct || 0}%</span></span>
+                <span className="inline-flex items-center gap-1 rounded bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800"><Percent className="h-3 w-3" aria-hidden="true" />عمولة <span className="num">{o.managementFeePct || 0}%</span></span>
                 <Link to={`/owners/${o.id}`} className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline" data-owner-statement>كشف الحساب <ArrowLeft className="h-4 w-4" aria-hidden="true" /></Link>
               </div>
             </div>
@@ -199,7 +199,7 @@ function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount>
           {properties.length === 0 ? <p className="text-sm text-slate-400">أضف العقارات من صفحة العقارات والوحدات أولاً.</p> : (
             <div className="flex flex-wrap gap-2">
               {properties.map((p) => (
-                <button type="button" key={p.id} onClick={() => toggle(p.id)} className={`rounded-full px-3 py-1 text-sm ring-1 ${picked.has(p.id) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{p.name}</button>
+                <button type="button" key={p.id} onClick={() => toggle(p.id)} className={`rounded px-3 py-1 text-sm ring-1 ${picked.has(p.id) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{p.name}</button>
               ))}
             </div>
           )}
@@ -405,7 +405,7 @@ function OwnerLinkBar({ cid, id, owner, hasProperties }: { cid: string; id: stri
     <section className="no-print flex flex-wrap items-center gap-3 rounded-2xl bg-brand-50 p-3 ring-1 ring-brand-100 sm:p-4" data-owner-link>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white" aria-hidden="true"><Link2 className="h-5 w-5" /></span>
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 font-bold">رابط المالك {token && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700 ring-1 ring-saudi-100">مفعّل</span>}</div>
+        <div className="flex items-center gap-2 font-bold">رابط المالك {token && <span className="rounded bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700 ring-1 ring-saudi-100">مفعّل</span>}</div>
         {token ? (
           <div className="mt-1 flex items-center gap-1.5">
             <span className="num min-w-0 truncate text-xs text-slate-500" dir="ltr" data-owner-link-url>{url}</span>

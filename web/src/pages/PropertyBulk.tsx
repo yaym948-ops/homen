@@ -43,7 +43,7 @@ function KindPicker({ value, onChange, kinds }: { value: string; onChange: (k: s
   const [text, setText] = useState("");
   const isNew = !!value && !kinds.includes(value);
   const take = () => { const k = cleanKind(text); if (k) { onChange(k); setTyping(false); setText(""); } };
-  const chip = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${on ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
+  const chip = (on: boolean) => `rounded px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${on ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
   return (
     <div className="flex flex-wrap gap-1.5" data-kind-picker>
       {kinds.map((k) => (
@@ -57,7 +57,7 @@ function KindPicker({ value, onChange, kinds }: { value: string; onChange: (k: s
           <button type="button" className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-white disabled:opacity-40" disabled={!cleanKind(text)} onClick={take} aria-label="اعتماد النوع" data-unit-kind-ok><Check className="h-4 w-4" /></button>
         </span>
       ) : (
-        <button type="button" onClick={() => setTyping(true)} className="inline-flex items-center gap-1 rounded-full border border-dashed border-brand-300 px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-unit-kind-new><Plus className="h-3.5 w-3.5" /> نوع آخر</button>
+        <button type="button" onClick={() => setTyping(true)} className="inline-flex items-center gap-1 rounded border border-dashed border-brand-300 px-3 py-1.5 text-sm font-semibold text-brand-700 hover:bg-brand-50" data-unit-kind-new><Plus className="h-3.5 w-3.5" /> نوع آخر</button>
       )}
     </div>
   );

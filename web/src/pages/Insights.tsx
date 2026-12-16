@@ -184,7 +184,7 @@ export function Insights() {
                 <div className="text-sm font-semibold">نسبة التحصيل</div>
                 <div className="mt-1 max-w-[12rem] text-xs leading-relaxed text-white/70">مما استحق حتى اليوم خلال الفترة</div>
                 {delta !== null && (
-                  <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-xs font-semibold ring-1 ring-white/20" data-rate-delta title={`الفترة السابقة: ${prevRate}%`}>
+                  <div className="mt-2 inline-flex items-center gap-1 rounded bg-white/15 px-2 py-0.5 text-xs font-semibold ring-1 ring-white/20" data-rate-delta title={`الفترة السابقة: ${prevRate}%`}>
                     {delta > 0 ? <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> : delta < 0 ? <ArrowDownRight className="h-3.5 w-3.5 text-amber-200" aria-hidden="true" /> : <Minus className="h-3.5 w-3.5" aria-hidden="true" />}
                     {delta === 0 ? "مثل الفترة السابقة" : <><span className="num">{Math.abs(delta)}</span> {delta > 0 ? "نقطة أعلى" : "نقطة أقل"} من الفترة السابقة</>}
                   </div>
@@ -390,9 +390,9 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
         {asked.length > 0 && (
           <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs ring-1 ring-slate-200/70" data-renewal-summary>
             <span className="flex items-center gap-1 font-semibold text-slate-600"><MessageCircleQuestion className="h-3.5 w-3.5" aria-hidden="true" /> سؤال التجديد:</span>
-            <Link to="/contracts?renewal=yes" className="rounded-full bg-saudi-50 px-2 py-0.5 font-semibold text-saudi-700">يرغب <span className="num">{ans.yes}</span></Link>
-            <Link to="/contracts?renewal=no" className="rounded-full bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">لا يرغب <span className="num">{ans.no}</span></Link>
-            <Link to="/contracts?renewal=pending" className="rounded-full bg-white px-2 py-0.5 font-semibold text-slate-500 ring-1 ring-slate-200">لم يرد <span className="num">{ans.pending}</span></Link>
+            <Link to="/contracts?renewal=yes" className="rounded bg-saudi-50 px-2 py-0.5 font-semibold text-saudi-700">يرغب <span className="num">{ans.yes}</span></Link>
+            <Link to="/contracts?renewal=no" className="rounded bg-rose-50 px-2 py-0.5 font-semibold text-rose-700">لا يرغب <span className="num">{ans.no}</span></Link>
+            <Link to="/contracts?renewal=pending" className="rounded bg-white px-2 py-0.5 font-semibold text-slate-500 ring-1 ring-slate-200">لم يرد <span className="num">{ans.pending}</span></Link>
           </div>
         )}
         <ul className="divide-y divide-slate-100 text-sm">
@@ -400,7 +400,7 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
             <li key={c.id} className="flex items-center justify-between gap-2 py-2">
               <Link to={`/contracts/${c.id}`} className="min-w-0 truncate font-semibold">{c.tenantName} <span className="font-normal text-slate-400">· {c.unitName}</span></Link>
               <span className="flex shrink-0 items-center gap-2">
-                {c.renewalAnswer && <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}`}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب"}</span>}
+                {c.renewalAnswer && <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${c.renewalAnswer === "yes" ? "bg-saudi-50 text-saudi-700" : "bg-rose-50 text-rose-700"}`}>{c.renewalAnswer === "yes" ? "يرغب بالتجديد" : "لا يرغب"}</span>}
                 <span className="num text-xs text-slate-500">{c.endDate} · بعد {diffDays(today, c.endDate)} يوماً</span>
               </span>
             </li>

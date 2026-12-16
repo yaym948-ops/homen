@@ -34,7 +34,7 @@ export function Settings() {
         <nav className="chips mb-5 lg:sticky lg:top-6 lg:mb-0 lg:flex lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-2xl lg:bg-white lg:p-2 lg:shadow-sm lg:ring-1 lg:ring-slate-200/70" aria-label="أقسام الإعدادات" data-settings-nav>
           {SECTIONS.map(([id, label, Icon]) => (
             <a key={id} href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "true" : undefined}
-              className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-semibold ring-1 transition lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0 ${active === id ? "bg-brand-600 text-white ring-brand-600 lg:bg-brand-50 lg:text-brand-800" : "bg-white text-slate-600 ring-slate-200 hover:text-brand-700 lg:hover:bg-slate-50"}`}>
+              className={`flex shrink-0 items-center gap-2 rounded px-4 py-1.5 text-sm font-semibold ring-1 transition lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0 ${active === id ? "bg-brand-600 text-white ring-brand-600 lg:bg-brand-50 lg:text-brand-800" : "bg-white text-slate-600 ring-slate-200 hover:text-brand-700 lg:hover:bg-slate-50"}`}>
               <Icon className="hidden h-4 w-4 lg:block" aria-hidden="true" />{label}
             </a>
           ))}
@@ -262,7 +262,7 @@ function Team() {
   }
   return (
     <div className="card space-y-4">
-      <SectionHead id="team" desc="كل عضو يدخل ببريده وكلمة المرور التي تضعها له، ويمكنك تغييرها في أي وقت." aside={<span className="num rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">{members.length}</span>} />
+      <SectionHead id="team" desc="كل عضو يدخل ببريده وكلمة المرور التي تضعها له، ويمكنك تغييرها في أي وقت." aside={<span className="num rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500">{members.length}</span>} />
       <ul className="divide-y divide-slate-100 rounded-xl border border-slate-100">
         {members.map((m) => <MemberLine key={m.id} m={m} />)}
       </ul>

@@ -61,7 +61,7 @@ export function Home() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-white">
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-ink-950 bg-sand-50/95 backdrop-blur dark:border-white/15">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8">
           <Logo size="text-2xl" ar />
           <nav className="flex items-center gap-1.5 text-sm">
@@ -310,7 +310,7 @@ function AdSortDemo() {
         <p className="mt-3 max-w-xl leading-7 text-slate-500">من رسالة واتساب أو إعلان في حراج: يقرأ homeN نوع الصفقة والعقار والمدينة والجهة (شمال، شرق، غرب…) والفئة (أ، ب) والسعر، ثم تفرز عروضك بها بضغطة.</p>
         <div className="mt-6 flex flex-wrap gap-2">
           {SAMPLES.map((t, i) => (
-            <button key={i} onClick={() => setText(t)} className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ring-1 transition ${text === t ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`} data-demo-sample={i}>مثال {i + 1}</button>
+            <button key={i} onClick={() => setText(t)} className={`rounded px-3.5 py-1.5 text-xs font-semibold ring-1 transition ${text === t ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`} data-demo-sample={i}>مثال {i + 1}</button>
           ))}
         </div>
       </div>
@@ -343,10 +343,10 @@ function HeroMock() {
   ];
   return (
     <div className="relative mx-auto w-full max-w-md max-lg:mt-2" aria-hidden="true" data-home-mock>
-      <div className="rounded-3xl p-5 ring-1 ring-white/25 backdrop-blur-md [background-color:rgb(255_255_255/0.12)]">
+      <div className="rounded-xl border border-white/20 bg-[#141416] p-5">
         <div className="flex items-center justify-between text-sm">
           <span className="font-bold">تحصيل هذا الشهر</span>
-          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">{new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long" })}</span>
+          <span className="rounded bg-white/15 px-2.5 py-0.5 text-xs">{new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long" })}</span>
         </div>
         <div className="mt-4 flex items-center gap-5">
           <div className="relative">
@@ -363,15 +363,15 @@ function HeroMock() {
           {rows.map((r) => (
             <li key={r.n} className="flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-sm">
               <span className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 text-xs font-bold">{r.t.charAt(0)}</span>{r.n} · {r.t}</span>
-              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.c}`}>{r.s}</span>
+              <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${r.c}`}>{r.s}</span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="float-slow absolute -top-6 -right-2 hidden items-center gap-2 rounded-2xl bg-white px-3 py-2 text-[12px] font-semibold text-ink-900 shadow-2xl sm:flex sm:-right-8" data-home-chip>
+      <div className="absolute -top-5 -right-2 hidden items-center gap-2 rounded-md bg-white px-3 py-2 text-[12px] font-semibold text-ink-900 sm:flex sm:-right-6" data-home-chip>
         <span className="rounded-lg bg-ink-900 px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
       </div>
-      <div className="float-slow absolute -bottom-6 -left-3 w-56 rounded-2xl rounded-bl-md bg-[#fff] p-3 text-[13px] leading-6 text-[#111b21] shadow-2xl sm:-left-8">
+      <div className="absolute -bottom-6 -left-3 w-56 rounded-md border-t-[3px] border-[#25D366] bg-[#fff] p-3 text-[13px] leading-6 text-[#111b21] sm:-left-8">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#008069]"><MessageCircle className="h-3.5 w-3.5" /> واتساب</div>
         تم استلام إيصالكم للدفعة 2، شكراً لكم.
         <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-[#667781]"><span className="num">9:41</span><CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" /></div>
@@ -383,7 +383,7 @@ function HeroMock() {
 /** Illustrative WhatsApp conversation (the renewal question and the tenant's button answer). */
 function ChatMock() {
   return (
-    <div className="mx-auto w-full max-w-sm overflow-hidden rounded-[2rem] bg-[#fff] shadow-2xl ring-8 ring-ink-900" aria-hidden="true" data-home-chat>
+    <div className="mx-auto w-full max-w-sm overflow-hidden rounded-[2rem] bg-[#fff] ring-8 ring-ink-900" aria-hidden="true" data-home-chat>
       <div className="flex items-center gap-3 bg-[#008069] px-4 py-3 text-white">
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 text-sm font-bold">ع</span>
         <span className="text-sm"><span className="block font-bold">عقارات الدار</span><span className="block text-[11px] text-white/80">حساب أعمال</span></span>

@@ -65,7 +65,7 @@ export function DemandMap({ listings, leads }: { listings: WithId<Listing>[]; le
         </div>
         {big && d && d.leads > d.listings && <div className="mt-1 text-xs font-semibold text-amber-700">فرصة: ابحث عن عروض في هذا الحي أو احفظ عروض سوق مطابقة.</div>}
         {big && d && d.listings > 0 && d.leads === 0 && <div className="mt-1 text-xs font-semibold text-sky-700">لا عملاء يطلبون هذا الحي: انشر عروضه في الإعلانات.</div>}
-        {big && d && d.names.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{d.names.slice(0, 12).map((n, i) => <span key={i} className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-900 ring-1 ring-amber-200">{n}</span>)}{d.names.length > 12 && <span className="text-xs text-slate-400">+{d.names.length - 12}</span>}</div>}
+        {big && d && d.names.length > 0 && <div className="mt-2 flex flex-wrap gap-1.5">{d.names.slice(0, 12).map((n, i) => <span key={i} className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-900 ring-1 ring-amber-200">{n}</span>)}{d.names.length > 12 && <span className="text-xs text-slate-400">+{d.names.length - 12}</span>}</div>}
       </div>
     );
   };

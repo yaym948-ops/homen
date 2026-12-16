@@ -59,7 +59,7 @@ export function ListsBar({ leads, lists, active, onPick }: { leads: WithId<Lead>
           const on = active === l.id;
           const t = LIST_TONE[l.color] ?? LIST_TONE.slate;
           return (
-            <button key={l.id} onClick={() => onPick(on ? null : l.id)} aria-pressed={on} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition ${on ? t.on : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`} data-list-chip={l.name}>
+            <button key={l.id} onClick={() => onPick(on ? null : l.id)} aria-pressed={on} className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-xs font-semibold ring-1 transition ${on ? t.on : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`} data-list-chip={l.name}>
               {!on && <span className={`h-2 w-2 rounded-full ${t.dot}`} aria-hidden="true" />}
               {l.name} <span className={`num ${on ? "text-white/80" : "text-slate-400"}`}>{n}</span>
             </button>
@@ -67,7 +67,7 @@ export function ListsBar({ leads, lists, active, onPick }: { leads: WithId<Lead>
         })}
         {!lists.length && <span className="text-xs text-slate-400">رتّب عملاءك في قوائم: مميزون، مستثمرون، تمويل جاهز…</span>}
       </div>
-      <button className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 ring-1 ring-slate-200 hover:ring-brand-300" onClick={() => setManaging(true)} data-lists-manage>
+      <button className="inline-flex shrink-0 items-center gap-1 rounded bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 ring-1 ring-slate-200 hover:ring-brand-300" onClick={() => setManaging(true)} data-lists-manage>
         {lists.length ? <><Settings2 className="h-3.5 w-3.5" /> إدارة</> : <><ListPlus className="h-3.5 w-3.5" /> إنشاء قوائم</>}
       </button>
       {managing && <ManageLists lists={lists} leads={leads} onClose={() => setManaging(false)} />}
@@ -148,7 +148,7 @@ function ManageLists({ lists, leads, onClose }: { lists: LeadListRow[]; leads: W
             <div className="mb-2 text-xs text-slate-500">{lists.length ? "قوائم جاهزة بضغطة:" : "أو ابدأ بقوائم جاهزة:"}</div>
             <div className="flex flex-wrap gap-2">
               {SUGGESTED.filter((s) => !lists.some((l) => l.name === s.name)).map((s) => (
-                <button key={s.name} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ${LIST_TONE[s.color].chip}`} onClick={() => add(s.name, s.color)} data-list-suggest>
+                <button key={s.name} className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-semibold ring-1 ${LIST_TONE[s.color].chip}`} onClick={() => add(s.name, s.color)} data-list-suggest>
                   <Plus className="h-3 w-3" /> {s.name}
                 </button>
               ))}
@@ -168,7 +168,7 @@ export function LeadListChips({ lead, lists }: { lead: Lead; lists: LeadListRow[
   if (!mine.length) return null;
   return (
     <span className="inline-flex flex-wrap gap-1" data-lead-lists>
-      {mine.map((l) => <span key={l.id} className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${(LIST_TONE[l.color] ?? LIST_TONE.slate).chip}`}>{l.name}</span>)}
+      {mine.map((l) => <span key={l.id} className={`rounded px-2 py-0.5 text-[11px] font-semibold ring-1 ${(LIST_TONE[l.color] ?? LIST_TONE.slate).chip}`}>{l.name}</span>)}
     </span>
   );
 }
@@ -300,7 +300,7 @@ function Broadcast({ list, members, company, onClose }: { list: LeadListRow; mem
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label className="text-sm font-semibold" htmlFor="bc-text">نص الرسالة</label>
-                <button type="button" className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100" onClick={() => setText((v) => v + NAME_TOKEN)} data-broadcast-token>+ اسم العميل</button>
+                <button type="button" className="rounded bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100" onClick={() => setText((v) => v + NAME_TOKEN)} data-broadcast-token>+ اسم العميل</button>
               </div>
               <textarea id="bc-text" className="input min-h-32 leading-7" value={text} onChange={(e) => setText(e.target.value)} maxLength={1000} placeholder="اكتب العرض أو الخبر الذي تريد إرساله" data-broadcast-text />
               <p className="mt-1 text-xs text-slate-500">يُستبدل <b className="text-brand-700">{NAME_TOKEN}</b> باسم كل عميل.</p>

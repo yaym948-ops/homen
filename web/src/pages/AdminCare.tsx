@@ -101,7 +101,7 @@ export function AdminCare() {
                   <td className="td num">{r.state === "active" ? `${r.used}/${r.visits}` : "—"}</td>
                   <td className="td text-xs">
                     {r.upcoming.map((u) => (
-                      <span key={u.id} className="me-1 mb-1 inline-flex items-center gap-1 rounded-full bg-sand-100 px-2 py-0.5">
+                      <span key={u.id} className="me-1 mb-1 inline-flex items-center gap-1 rounded bg-sand-100 px-2 py-0.5">
                         <span className="num">{u.date}</span>{u.kind === "maintenance" && " 🔧"}
                         <button onClick={() => cancelJob(r.companyId, u.id)} aria-label="إلغاء الموعد"><X className="h-3 w-3 text-slate-400" /></button>
                       </span>

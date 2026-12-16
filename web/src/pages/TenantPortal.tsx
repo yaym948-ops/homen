@@ -55,7 +55,7 @@ export function TenantPortalPage() {
             <div className="truncate text-sm font-bold text-[#F1D78C]">{p.office.name}</div>
             <div className="text-[11px] text-white/60">صفحتك الخاصة كمستأجر</div>
           </div>
-          {p.office.phone && <a className="inline-flex items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.tenantName} مستأجر ${p.unitName}.`)} target="_blank" rel="noreferrer" data-portal-wa><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.tenantName} مستأجر ${p.unitName}.`)} target="_blank" rel="noreferrer" data-portal-wa><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>
@@ -166,7 +166,7 @@ function RequestForm({ p, token }: { p: TenantPortal; token: string }) {
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="نوع الطلب">
             {PORTAL_REQUEST_KINDS.map((k) => (
               <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)} data-portal-kind={k}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${kind === k ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 dark:bg-transparent dark:text-white/70 dark:ring-white/15"}`}>{PORTAL_REQUEST_LABEL[k]}</button>
+                className={`rounded px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${kind === k ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 dark:bg-transparent dark:text-white/70 dark:ring-white/15"}`}>{PORTAL_REQUEST_LABEL[k]}</button>
             ))}
           </div>
           <textarea className="input min-h-[7rem]" value={text} onChange={(e) => setText(e.target.value)} placeholder={KIND_HINT[kind]} maxLength={1000} required data-portal-text />

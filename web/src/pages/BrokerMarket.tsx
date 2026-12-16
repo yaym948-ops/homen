@@ -19,7 +19,7 @@ const SOURCE_TONE: Record<string, string> = {
 const titleOf = (a: Pick<MarketAd, "category" | "deal" | "district" | "city">) => `${a.category ?? "عقار"}${a.deal ? ` ${dealLabel(a.deal)}` : ""}${a.district ? ` في ${a.district}` : ""}${a.city ? ` · ${a.city}` : ""}`;
 
 function SourceChip({ s }: { s: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${SOURCE_TONE[s] ?? SOURCE_TONE.other}`} data-market-source={s}>{SOURCE_LABEL[s as keyof typeof SOURCE_LABEL] ?? "أخرى"}</span>;
+  return <span className={`rounded px-2 py-0.5 text-[11px] font-bold ring-1 ${SOURCE_TONE[s] ?? SOURCE_TONE.other}`} data-market-source={s}>{SOURCE_LABEL[s as keyof typeof SOURCE_LABEL] ?? "أخرى"}</span>;
 }
 
 /** The phone's share menu (installed app) sends ?title&text&url here; hand it to the market tab as a clip. */
@@ -85,7 +85,7 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
     return (!city || a.city === city) && (!deal || a.deal === deal) && (!zone || zoneOf(l, ov) === zone) && (!grade || gradeOf(l, ov) === grade) && (!onlyMatched || matchesOf(a).length > 0);
   });
   const matchedCount = ads.filter((a) => a.status === "new" && matchesOf(a).length > 0).length;
-  const pill = (on: boolean) => `rounded-full px-3 py-1 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
+  const pill = (on: boolean) => `rounded px-3 py-1 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
 
   return (
     <div data-market>
@@ -177,9 +177,9 @@ function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <SourceChip s={a.source} />
-            {a.via === "ai" && <span className="rounded-full bg-[#F1D78C]/50 px-2 py-0.5 text-[11px] font-bold text-ink-900">بحث ذكي</span>}
-            {z && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">{z}</span>}
-            {g && <span className="rounded-full bg-[#F1D78C] px-2 py-0.5 text-[11px] font-bold text-ink-900">فئة {g}</span>}
+            {a.via === "ai" && <span className="rounded bg-[#F1D78C]/50 px-2 py-0.5 text-[11px] font-bold text-ink-900">بحث ذكي</span>}
+            {z && <span className="rounded bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">{z}</span>}
+            {g && <span className="rounded bg-[#F1D78C] px-2 py-0.5 text-[11px] font-bold text-ink-900">فئة {g}</span>}
           </div>
           <h3 className="mt-1.5 font-bold">{titleOf(a)}</h3>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-slate-500">
@@ -197,7 +197,7 @@ function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?
             const sent = a.sentTo?.includes(m.id);
             const href = `https://wa.me/${m.phone.replace(/\D/g, "")}?text=${encodeURIComponent(marketClientMessage(a, m, company?.displayName || company?.name, ov))}`;
             return (
-              <a key={m.id} href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold ring-1 ${sent ? "bg-slate-50 text-slate-500 ring-slate-200" : "bg-emerald-50 text-emerald-800 ring-emerald-200 hover:bg-emerald-100"}`}
+              <a key={m.id} href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold ring-1 ${sent ? "bg-slate-50 text-slate-500 ring-slate-200" : "bg-emerald-50 text-emerald-800 ring-emerald-200 hover:bg-emerald-100"}`}
                 onClick={() => {
                   void updateDoc(ref, { sentTo: arrayUnion(m.id) });
                   void updateDoc(doc(db, "companies", cid!, "leads", m.id), { contactedAt: Date.now(), ...(m.status === "new" ? { status: "contacted" } : {}) });
@@ -446,9 +446,9 @@ function AiPanel({ keys, onSave }: { keys: Set<string>; onSave: (list: Draft[]) 
         <Field label="الحي (اختياري)"><input className="input" value={q.district} onChange={(e) => setQ({ ...q, district: e.target.value })} data-ai-district /></Field>
       </div>
       <div className="chips items-center">
-        {(["rent", "sale"] as const).map((d) => <button key={d} type="button" className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${q.deal === d ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`} onClick={() => setQ({ ...q, deal: d })}>{dealLabel(d)}</button>)}
+        {(["rent", "sale"] as const).map((d) => <button key={d} type="button" className={`rounded px-3 py-1 text-sm font-semibold ring-1 ${q.deal === d ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`} onClick={() => setQ({ ...q, deal: d })}>{dealLabel(d)}</button>)}
         <span className="mx-1 h-5 w-px bg-slate-200" />
-        {ZONES.map((z) => <button key={z} type="button" className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${q.zone === z ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`} onClick={() => setQ({ ...q, zone: q.zone === z ? "" : z })}>{z}</button>)}
+        {ZONES.map((z) => <button key={z} type="button" className={`rounded px-3 py-1 text-sm font-semibold ring-1 ${q.zone === z ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`} onClick={() => setQ({ ...q, zone: q.zone === z ? "" : z })}>{z}</button>)}
         <input className="input ms-auto w-40 num" inputMode="numeric" placeholder="أقصى سعر (ريال)" value={q.budget} onChange={(e) => setQ({ ...q, budget: e.target.value.replace(/\D/g, "") })} data-ai-budget />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

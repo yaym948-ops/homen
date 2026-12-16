@@ -73,7 +73,7 @@ export function OfficePage() {
   const logo = all.find((l) => l.companyLogo)?.companyLogo;
   const zonesHere = ZONES.filter((z) => all.some((l) => l.zone === z && (!city || l.city === city)));
   const gradesHere = GRADES.filter((g) => all.some((l) => l.grade === g));
-  const pill = (on: boolean) => `rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
+  const pill = (on: boolean) => `rounded px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
 
   if (rows === undefined || office === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
   if (rows === null || rows.length === 0) return (
@@ -97,7 +97,7 @@ export function OfficePage() {
               <p className="text-sm font-semibold text-[#F1D78C]">عروض عقارية</p>
               <h1 className="truncate text-2xl font-bold !text-white sm:text-4xl" data-office-name>{company || "المكتب العقاري"}</h1>
               <p className="mt-1 text-sm text-white/70"><span className="num">{all.length}</span> عرض متاح · {cities.join("، ")}</p>
-              {office?.fal && <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-xs text-white/85 ring-1 ring-white/20" data-office-fal><BadgeCheck className="h-3.5 w-3.5 text-[#F1D78C]" /> رخصة فال <span className="num">{office.fal}</span></p>}
+              {office?.fal && <p className="mt-2 inline-flex items-center gap-1 rounded bg-white/10 px-2.5 py-0.5 text-xs text-white/85 ring-1 ring-white/20" data-office-fal><BadgeCheck className="h-3.5 w-3.5 text-[#F1D78C]" /> رخصة فال <span className="num">{office.fal}</span></p>}
             </div>
           </div>
           {office?.about && <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/85" data-office-about>{office.about}</p>}
@@ -144,8 +144,8 @@ export function OfficePage() {
                   <Link to={`/l/${key}`} className="card card-hover group block overflow-hidden p-0" data-office-card>
                     <div className="relative aspect-[4/3] overflow-hidden bg-ink-950">
                       {thumbs[key] ? <img src={thumbs[key]} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
-                      <span className={`absolute start-3 top-3 rounded-full px-2.5 py-1 text-xs font-bold shadow ${l.deal === "sale" ? "bg-ink-900 text-white" : "bg-saudi-500 text-white"}`}>{dealLabel(l.deal)}</span>
-                      {l.grade && <span className="absolute end-3 top-3 rounded-full bg-[#F1D78C] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
+                      <span className={`absolute start-3 top-3 rounded px-2.5 py-1 text-xs font-bold shadow ${l.deal === "sale" ? "bg-ink-900 text-white" : "bg-saudi-500 text-white"}`}>{dealLabel(l.deal)}</span>
+                      {l.grade && <span className="absolute end-3 top-3 rounded bg-[#F1D78C] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
                     </div>
                     <div className="p-4">
                       <h2 className="font-bold">{l.category} في {l.district}</h2>
@@ -188,7 +188,7 @@ function AskModal({ open, onClose, cid, company, cities }: { open: boolean; onCl
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
   const set = (p: Partial<typeof f>) => setF((x) => ({ ...x, ...p }));
-  const pill = (on: boolean) => `rounded-full px-3 py-1 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`;
+  const pill = (on: boolean) => `rounded px-3 py-1 text-sm font-semibold ring-1 transition ${on ? "tab-active ring-transparent" : "bg-white text-slate-600 ring-slate-200"}`;
 
   async function send() {
     setError("");

@@ -154,11 +154,11 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
       <MapChrome zoom={zoom} onFull={() => setView(geo.full)} />
       <div className="absolute start-3 top-3 flex max-w-[calc(100%-5rem)] flex-wrap gap-1.5" data-map-legend>
         {ZONES.map((z) => (
-          <span key={z} className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink-900 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-ink-900/80 dark:text-white">
+          <span key={z} className="inline-flex items-center gap-1.5 rounded bg-white/90 px-2.5 py-1 text-xs font-semibold text-ink-900 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-ink-900/80 dark:text-white">
             <span className="h-2.5 w-2.5 rounded-full" style={{ background: ZONE_FILL[z] }} />{z}<span className="num text-slate-400">{tally[z]}</span>
           </span>
         ))}
-        {none > 0 && <span className="inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-600 shadow-sm ring-1 ring-black/5 dark:bg-ink-900/80 dark:text-white/70"><span className="h-2.5 w-2.5 rounded-full" style={{ background: NONE_FILL }} />بلا جهة<span className="num text-slate-400">{none}</span></span>}
+        {none > 0 && <span className="inline-flex items-center gap-1.5 rounded bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-600 shadow-sm ring-1 ring-black/5 dark:bg-ink-900/80 dark:text-white/70"><span className="h-2.5 w-2.5 rounded-full" style={{ background: NONE_FILL }} />بلا جهة<span className="num text-slate-400">{none}</span></span>}
       </div>
       {(hovered || hover) && (
         <div className="pointer-events-none absolute bottom-3 start-3 max-w-[calc(100%-4.5rem)] rounded-2xl bg-ink-900/90 px-3 py-2 text-sm text-white shadow-lg" data-map-hover>

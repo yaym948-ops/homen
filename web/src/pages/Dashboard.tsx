@@ -290,8 +290,8 @@ function RenewalRow() {
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold">ردود المستأجرين على سؤال التجديد</span>
         <span className="mt-1 flex flex-wrap gap-2 text-xs">
-          {yes > 0 && <Link to="/contracts?renewal=yes" className="rounded-full bg-saudi-50 px-2.5 py-1 font-semibold text-saudi-800 ring-1 ring-saudi-200 hover:bg-saudi-100" data-renewal-alert-yes><span className="num">{yes}</span> يرغب بالتجديد ←</Link>}
-          {no > 0 && <Link to="/contracts?renewal=no" className="rounded-full bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100" data-renewal-alert-no><span className="num">{no}</span> لا يرغب ←</Link>}
+          {yes > 0 && <Link to="/contracts?renewal=yes" className="rounded bg-saudi-50 px-2.5 py-1 font-semibold text-saudi-800 ring-1 ring-saudi-200 hover:bg-saudi-100" data-renewal-alert-yes><span className="num">{yes}</span> يرغب بالتجديد ←</Link>}
+          {no > 0 && <Link to="/contracts?renewal=no" className="rounded bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 ring-1 ring-rose-200 hover:bg-rose-100" data-renewal-alert-no><span className="num">{no}</span> لا يرغب ←</Link>}
         </span>
       </span>
     </div>

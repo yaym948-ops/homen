@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { Moon, Sun, type LucideIcon } from "lucide-react";
+import { Moon, Sun, X, type LucideIcon } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Mark } from "./Logo";
@@ -7,7 +7,7 @@ import { ADMIN_NAV, COMPANY_NAV } from "./nav";
 import { useTheme } from "../lib/theme";
 
 export function Badge({ tone, children }: { tone: string; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{children}</span>;
 }
 
 /** The section icon for the current page, from the sidebar (longest matching path). */
@@ -23,10 +23,10 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   const Icon = usePageIcon();
   // Editorial header: a double rule, then the title large and white on a black band (after Habbar).
   return (
-    <header className="mb-6 sm:mb-8" data-page-header>
-      <div className="mb-2 border-t-2 border-ink-950 dark:border-white/80" aria-hidden="true" />
-      <div className="mb-3 border-t border-ink-950 dark:border-white/50" aria-hidden="true" />
-      <div className="relative overflow-hidden rounded-2xl bg-[#0a0a0b] px-5 py-6 text-white ring-1 ring-black sm:px-8 sm:py-8 dark:ring-white/10" data-page-band>
+    <header className="mb-5 sm:mb-8" data-page-header>
+      <div className="mb-2 border-t-2 border-ink-950 max-sm:hidden dark:border-white/80" aria-hidden="true" />
+      <div className="mb-3 border-t border-ink-950 max-sm:hidden dark:border-white/50" aria-hidden="true" />
+      <div className="relative overflow-hidden rounded-2xl bg-[#0a0a0b] px-4 py-5 text-white ring-1 ring-black sm:px-8 sm:py-8 dark:ring-white/10" data-page-band>
         <span className="sadu pointer-events-none absolute bottom-0 start-6 w-24 opacity-90 sm:start-8 sm:w-32" aria-hidden="true" />
         {/* homeN signature: the roof-and-doorway mark, large and faint at the far end of the band. */}
         <span className="pointer-events-none absolute -bottom-7 end-4 opacity-[0.16] sm:end-10" aria-hidden="true" data-band-mark>
@@ -39,8 +39,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
             </span>
           )}
           <div className="min-w-0">
-            <h1 className="text-[clamp(30px,7vw,46px)] font-extrabold leading-[1.4] tracking-tight !text-white">{title}</h1>
-            {subtitle && <p className="mt-3.5 max-w-2xl text-sm leading-relaxed text-white/60 sm:text-[15px]">{subtitle}</p>}
+            <h1 className="text-[clamp(26px,7vw,46px)] font-extrabold leading-[1.4] tracking-tight !text-white">{title}</h1>
+            {subtitle && <p className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-white/60 sm:mt-3.5 sm:text-[15px]">{subtitle}</p>}
           </div>
         </div>
       </div>
@@ -83,11 +83,12 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
   if (!open) return null;
   // Portalled to <body> so no transformed or clipped ancestor can trap it inside the page.
   return createPortal(
-    <div className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-900/40 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-[2px] sm:items-center" onMouseDown={onClose}>
-      <div className={`modal-in w-full ${wide ? "max-w-3xl" : "max-w-lg"} rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-900/5`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
-        <div className="relative -mx-6 -mt-6 mb-5 flex items-center justify-between border-b border-slate-100 px-6 py-4">
-          <h2 className="flex items-center gap-2.5 text-lg font-bold"><span className="h-2 w-2 rotate-45 bg-[#C9A227]" aria-hidden="true" />{title}</h2>
-          <button className="rounded-lg px-2 py-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" onClick={onClose} aria-label="إغلاق">✕</button>
+    <div className="fade-in fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/50 sm:items-center sm:p-4" onMouseDown={onClose}>
+      {/* Phones: a full screen with a sticky title bar; wider screens: a ruled panel. */}
+      <div className={`modal-in w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"} min-h-full bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:min-h-0 sm:rounded-xl sm:border-t-[3px] sm:border-ink-950 sm:px-6 sm:pb-6 sm:shadow-2xl dark:sm:border-white/60`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title} data-modal>
+        <div className="sticky top-0 z-10 -mx-4 mb-5 flex h-14 items-center justify-between gap-3 border-b border-ink-950 bg-white px-4 sm:static sm:-mx-6 sm:h-auto sm:border-slate-200 sm:px-6 sm:py-4 dark:border-white/15">
+          <h2 className="no-rule min-w-0 truncate text-lg font-bold">{title}</h2>
+          <button className="-me-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-ink-950" onClick={onClose} aria-label="إغلاق"><X className="h-5 w-5" /></button>
         </div>
         {children}
       </div>

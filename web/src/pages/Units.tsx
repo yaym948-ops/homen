@@ -171,7 +171,7 @@ export function Units() {
                           <span className="truncate font-semibold">{u.name}</span>
                         </button>
                         <select
-                          className={`relative z-10 shrink-0 rounded-full border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
+                          className={`relative z-10 shrink-0 rounded border-0 px-3 py-1 text-xs font-semibold ${STATUS[u.status].tone}`}
                           value={u.status}
                           onChange={(e) => updateDoc(doc(db, "companies", cid, "units", u.id), { status: e.target.value })}
                           aria-label={`حالة ${u.name}`}
@@ -181,9 +181,9 @@ export function Units() {
                       </div>
                       {(u.areaSqm || u.bedrooms || u.mode === "short") && (
                         <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-slate-600" data-unit-specs>
-                          {u.mode === "short" && <span className="rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200">إيجار قصير</span>}
-                          {u.areaSqm ? <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200"><Ruler className="h-3 w-3" aria-hidden="true" /><span className="num">{u.areaSqm}</span> م²</span> : null}
-                          {u.bedrooms ? <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 ring-1 ring-slate-200"><BedDouble className="h-3 w-3" aria-hidden="true" /><span className="num">{u.bedrooms}</span> غرف</span> : null}
+                          {u.mode === "short" && <span className="rounded bg-white px-2 py-0.5 ring-1 ring-slate-200">إيجار قصير</span>}
+                          {u.areaSqm ? <span className="flex items-center gap-1 rounded bg-white px-2 py-0.5 ring-1 ring-slate-200"><Ruler className="h-3 w-3" aria-hidden="true" /><span className="num">{u.areaSqm}</span> م²</span> : null}
+                          {u.bedrooms ? <span className="flex items-center gap-1 rounded bg-white px-2 py-0.5 ring-1 ring-slate-200"><BedDouble className="h-3 w-3" aria-hidden="true" /><span className="num">{u.bedrooms}</span> غرف</span> : null}
                         </div>
                       )}
                       {(() => {

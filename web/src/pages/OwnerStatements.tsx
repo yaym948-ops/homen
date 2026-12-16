@@ -54,7 +54,7 @@ export function MonthlyStatements({ owners, properties, units, installments, exp
               <h2 className="text-lg font-bold">كشوف الملاك</h2>
               <div className="flex rounded-full bg-slate-100 p-0.5 text-xs font-semibold" role="tablist">
                 {months.map((m) => (
-                  <button key={m} role="tab" aria-selected={month === m} onClick={() => setMonth(m)} className={`rounded-full px-3 py-1 transition ${month === m ? "bg-white text-ink-900 shadow-sm" : "text-slate-500"}`} data-statement-month={m}>{monthLabel(m)}</button>
+                  <button key={m} role="tab" aria-selected={month === m} onClick={() => setMonth(m)} className={`rounded px-3 py-1 transition ${month === m ? "bg-white text-ink-900 shadow-sm" : "text-slate-500"}`} data-statement-month={m}>{monthLabel(m)}</button>
                 ))}
               </div>
             </div>

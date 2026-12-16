@@ -96,7 +96,7 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
     const sel = picked === r.district;
     return (
       <button key={r.district} type="button" disabled={!canEdit} onClick={() => setPicked(sel ? null : r.district)} data-district={r.district} aria-pressed={sel}
-        className={`chip-in inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 transition disabled:cursor-default ${sel ? "bg-ink-900 text-white ring-ink-900 shadow-lg" : r.zone ? ZONE_STYLE[r.zone].chip : "bg-white text-slate-600 ring-slate-200"} ${!hit(r.district) ? "opacity-25" : ""} ${canEdit && !sel ? "hover:-translate-y-px hover:shadow-sm" : ""}`}>
+        className={`chip-in inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold ring-1 transition disabled:cursor-default ${sel ? "bg-ink-900 text-white ring-ink-900 shadow-lg" : r.zone ? ZONE_STYLE[r.zone].chip : "bg-white text-slate-600 ring-slate-200"} ${!hit(r.district) ? "opacity-25" : ""} ${canEdit && !sel ? "hover:-translate-y-px hover:shadow-sm" : ""}`}>
         {r.own && <span className="h-1.5 w-1.5 rounded-full bg-[#C9A227]" title="تصنيفك" aria-label="تصنيفك" />}
         {r.district}
         {r.grade && <span className={`rounded-full px-1.5 text-[10px] font-bold ${sel ? "bg-[#E9C873] text-ink-900" : "bg-[#F1D78C] text-ink-900"}`} data-district-grade>{r.grade}</span>}
@@ -142,7 +142,7 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
           <div className="inline-flex rounded-full bg-white p-1 shadow-sm ring-1 ring-slate-200 dark:bg-ink-800 dark:ring-white/10" role="tablist" data-zones-view>
             {([["map", "خريطة", MapIcon], ["list", "قائمة", LayoutGrid]] as const).map(([m, label, Icon]) => (
               <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} data-zones-mode={m}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold transition ${mode === m ? "bg-ink-900 text-white shadow" : "text-slate-500 hover:text-ink-900"}`}><Icon className="h-4 w-4" /> {label}</button>
+                className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-semibold transition ${mode === m ? "bg-ink-900 text-white shadow" : "text-slate-500 hover:text-ink-900"}`}><Icon className="h-4 w-4" /> {label}</button>
             ))}
           </div>
         )}
@@ -174,14 +174,14 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
         <div className="sticky top-16 z-20 mb-4 flex flex-wrap items-center gap-2 rounded-2xl bg-ink-900 p-3 text-sm text-white shadow-xl lg:top-3" data-zones-move>
           <span className="font-bold">«{pickedRow.district}»</span><span className="text-white/60">انقله إلى:</span>
           {ZONES.map((z) => (
-            <button key={z} disabled={busy || pickedRow.zone === z} onClick={() => save(pickedRow.district, { zone: z })} data-move-to={z} className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/15 transition hover:bg-white/20 disabled:bg-[#E9C873] disabled:text-ink-900">{ZONE_STYLE[z].arrow} {z}</button>
+            <button key={z} disabled={busy || pickedRow.zone === z} onClick={() => save(pickedRow.district, { zone: z })} data-move-to={z} className="rounded bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/15 transition hover:bg-white/20 disabled:bg-[#E9C873] disabled:text-ink-900">{ZONE_STYLE[z].arrow} {z}</button>
           ))}
-          <button disabled={busy || !pickedRow.zone} onClick={() => save(pickedRow.district, { zone: "" })} data-move-to="none" className="rounded-full px-3 py-1 text-xs font-semibold text-white/70 ring-1 ring-white/15 hover:bg-white/10 disabled:opacity-40">بلا جهة</button>
+          <button disabled={busy || !pickedRow.zone} onClick={() => save(pickedRow.district, { zone: "" })} data-move-to="none" className="rounded px-3 py-1 text-xs font-semibold text-white/70 ring-1 ring-white/15 hover:bg-white/10 disabled:opacity-40">بلا جهة</button>
           <span className="mx-1 h-5 w-px bg-white/20" aria-hidden="true" /><span className="text-white/60">الفئة:</span>
           {GRADES.map((g) => (
-            <button key={g} disabled={busy} onClick={() => save(pickedRow.district, { grade: pickedRow.grade === g ? "" : g })} data-grade-to={g} aria-pressed={pickedRow.grade === g} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${pickedRow.grade === g ? "bg-[#E9C873] text-ink-900 ring-[#E9C873]" : "bg-white/10 ring-white/15 hover:bg-white/20"}`}>{g}</button>
+            <button key={g} disabled={busy} onClick={() => save(pickedRow.district, { grade: pickedRow.grade === g ? "" : g })} data-grade-to={g} aria-pressed={pickedRow.grade === g} className={`rounded px-3 py-1 text-xs font-semibold ring-1 transition ${pickedRow.grade === g ? "bg-[#E9C873] text-ink-900 ring-[#E9C873]" : "bg-white/10 ring-white/15 hover:bg-white/20"}`}>{g}</button>
           ))}
-          {pickedRow.own && <button disabled={busy} onClick={() => save(pickedRow.district, null)} data-move-reset className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-[#F1D78C] hover:bg-white/10"><RotateCcw className="h-3.5 w-3.5" /> {pickedRow.builtIn ? `الأصل (${pickedRow.builtIn}، بلا فئة)` : "حذف"}</button>}
+          {pickedRow.own && <button disabled={busy} onClick={() => save(pickedRow.district, null)} data-move-reset className="inline-flex items-center gap-1 rounded px-3 py-1 text-xs font-semibold text-[#F1D78C] hover:bg-white/10"><RotateCcw className="h-3.5 w-3.5" /> {pickedRow.builtIn ? `الأصل (${pickedRow.builtIn}، بلا فئة)` : "حذف"}</button>}
           <button onClick={() => setPicked(null)} className="ms-auto rounded-full p-1 text-white/60 hover:bg-white/10" aria-label="إلغاء"><XIcon className="h-4 w-4" /></button>
         </div>
       )}

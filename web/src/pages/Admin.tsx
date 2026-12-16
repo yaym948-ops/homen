@@ -103,7 +103,7 @@ export function AdminCompanies() {
                         {c.logoUrl ? <img src={c.logoUrl} alt="" className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold text-white ${c.suspended ? "bg-slate-400" : "bg-ink-950"}`} aria-hidden="true">{(c.displayName || c.name || "؟").trim().charAt(0)}</span>}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 font-semibold">{c.name}
-                            {c.selfSignup && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700" data-self-signup>تسجيل ذاتي</span>}
+                            {c.selfSignup && <span className="rounded bg-brand-50 px-2 py-0.5 text-[11px] font-semibold text-brand-700" data-self-signup>تسجيل ذاتي</span>}
                             {c.suspended && <Badge tone="bg-slate-100 text-slate-500">موقوفة</Badge>}
                           </div>
                           {c.displayName !== c.name && <div className="text-xs text-slate-400">{c.displayName}</div>}

@@ -352,7 +352,7 @@ function ManageModal({ row, plans, onClose }: { row: Row; plans: WithId<CompanyP
           <Field label="ينتهي في"><input className="input num" type="date" value={f.end} onChange={(e) => setF({ ...f, end: e.target.value })} required /></Field>
           <div className="flex flex-wrap gap-2" data-end-presets>
             {[[30, "+30 يوماً"], [90, "+3 أشهر"], [365, "+سنة"]].map(([d, label]) => (
-              <button key={d} type="button" className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-brand-50 hover:text-brand-700" onClick={() => setF({ ...f, end: extendedEnd(s?.end || today, d as number, today) })}>{label}</button>
+              <button key={d} type="button" className="rounded bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-brand-50 hover:text-brand-700" onClick={() => setF({ ...f, end: extendedEnd(s?.end || today, d as number, today) })}>{label}</button>
             ))}
           </div>
           <button className="btn-primary w-full" disabled={busy}>حفظ</button>

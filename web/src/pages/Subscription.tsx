@@ -81,7 +81,7 @@ export function PeriodToggle({ period, setPeriod, freeMonths }: { period: Billin
           className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-4 py-1.5 transition ${period === p ? "bg-white text-ink-900 shadow-soft" : "text-slate-500"}`}
         >
           {p === "monthly" ? "شهري" : "سنوي"}
-          {p === "yearly" && freeMonths > 0 && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] text-saudi-600">{freeMonths === 1 ? "شهر مجاناً" : freeMonths === 2 ? "شهران مجاناً" : `${freeMonths} أشهر مجاناً`}</span>}
+          {p === "yearly" && freeMonths > 0 && <span className="rounded bg-saudi-50 px-2 py-0.5 text-[11px] text-saudi-600">{freeMonths === 1 ? "شهر مجاناً" : freeMonths === 2 ? "شهران مجاناً" : `${freeMonths} أشهر مجاناً`}</span>}
         </button>
       ))}
     </div>
@@ -183,7 +183,7 @@ function CurrentCard({ s, units }: { s: CompanySubscription | undefined; units: 
           <div className="text-sm text-white/75">اشتراكك الحالي</div>
           <div className="mt-1 flex flex-wrap items-center gap-2">
             <span className="text-2xl font-bold text-white sm:text-[28px]">{s.planName}</span>
-            <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-800">{SUB_STATE_LABEL[state]}</span>
+            <span className="rounded bg-white px-3 py-1 text-xs font-semibold text-brand-800">{SUB_STATE_LABEL[state]}</span>
           </div>
           <div className="mt-2 text-sm text-white/85">
             {state === "readonly" ? <span className="font-semibold">للقراءة فقط منذ <span className="num">{addDays(s.end, GRACE_DAYS + 1)}</span></span>

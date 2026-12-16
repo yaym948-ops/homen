@@ -120,7 +120,7 @@ export function Broker() {
           const officeNew = key === "leads" ? leads.filter(isOfficeRequest).length : 0;
           const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => isOpenLead(l.status)).length : key === "viewings" ? viewings.filter((v) => v.status === "scheduled" && new Date(v.at + 3 * 3_600_000).toISOString().slice(0, 10) >= today).length : null;
           return (
-            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
+            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
               <Icon className={`h-4 w-4 ${tab === key ? "text-[#E9C873]" : ""}`} /> {label}
               {n !== null && n > 0 && <span className={`num rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>}
               {key === "leads" && officeNew > 0 && <span className="num relative -ms-0.5 rounded-full bg-rose-500 px-1.5 text-[11px] text-white shadow-sm" title="طلبات جديدة من صفحة المكتب" data-office-new-badge>{officeNew}</span>}
@@ -342,7 +342,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
             {["", ...ZONES].map((z) => {
               const n = z ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && zoneOf(l, ov) === z).length : 0;
               if (z && !n && zone !== z) return null;
-              return <button key={z || "all"} data-zone={z || "all"} aria-pressed={zone === z} onClick={() => setZone(z)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${zone === z ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{z || "الكل"}{z && <span className="num ms-1 opacity-60">{n}</span>}</button>;
+              return <button key={z || "all"} data-zone={z || "all"} aria-pressed={zone === z} onClick={() => setZone(z)} className={`rounded px-3 py-1 text-xs font-semibold ring-1 transition ${zone === z ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{z || "الكل"}{z && <span className="num ms-1 opacity-60">{n}</span>}</button>;
             })}
           </div>
           <div className="chips items-center" role="group" aria-label="الفئة" data-grade-filter>
@@ -350,7 +350,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
             {["", ...GRADES].map((g) => {
               const n = g ? listings.filter((l) => inTab(l, show) && (!city || l.city === city) && gradeOf(l, ov) === g).length : 0;
               if (g && !n && grade !== g) return null;
-              return <button key={g || "all"} data-grade={g || "all"} aria-pressed={grade === g} onClick={() => setGrade(g)} className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${grade === g ? "bg-saudi-500 text-white ring-saudi-500" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{g ? `فئة ${g}` : "الكل"}{g && <span className="num ms-1 opacity-60">{n}</span>}</button>;
+              return <button key={g || "all"} data-grade={g || "all"} aria-pressed={grade === g} onClick={() => setGrade(g)} className={`rounded px-3 py-1 text-xs font-semibold ring-1 transition ${grade === g ? "bg-saudi-500 text-white ring-saudi-500" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`}>{g ? `فئة ${g}` : "الكل"}{g && <span className="num ms-1 opacity-60">{n}</span>}</button>;
             })}
           </div>
           {filtered && <button className="ms-auto text-xs font-semibold text-brand-700 hover:underline" onClick={() => { setCity(""); setZone(""); setGrade(""); }} data-clear-filters>مسح الفرز</button>}
@@ -378,8 +378,8 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                         {l.thumb ? <img src={l.thumb} alt="" className={`h-10 w-10 shrink-0 rounded-xl object-cover ${l.status === "closed" ? "grayscale" : ""}`} /> : <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white ${l.status === "closed" ? "bg-slate-500" : l.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`}><Icon className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>}
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5 font-bold">{l.category} في {l.district}
-                            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
-                            {l.status === "active" && isReduced(l) && <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
+                            <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                            {l.status === "active" && isReduced(l) && <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
                             <PlaceTags l={l} />
                           </div>
                           <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
@@ -390,7 +390,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                     <td className="td whitespace-nowrap font-bold" data-label="السعر"><Money h={shownPrice(l)} />{l.deal === "rent" && <span className="text-xs font-normal text-slate-400"> / سنوياً</span>}</td>
                     <td className="td whitespace-nowrap text-saudi-700" data-label="العمولة"><Money h={commissionOf(l)} /></td>
                     <td className={`td whitespace-nowrap ${stale ? "font-semibold text-amber-700" : "text-slate-500"}`} data-label="مدة العرض">{l.status === "closed" ? "مغلق" : n === 0 ? "اليوم" : daysText(n)}{stale && " · قديم"}</td>
-                    <td className="td" data-label="العملاء">{matches > 0 ? <button className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}><span className="num">{matches}</span> مناسب</button> : <span className="text-slate-300">—</span>}</td>
+                    <td className="td" data-label="العملاء">{matches > 0 ? <button className="rounded bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}><span className="num">{matches}</span> مناسب</button> : <span className="text-slate-300">—</span>}</td>
                     <td className="td">
                       <div className="flex items-center justify-end gap-1 max-sm:justify-start">
                         <button className="btn-brand px-2.5 py-1.5 text-xs" onClick={() => onAd(l.id)}><Megaphone className="h-3.5 w-3.5" /> الإعلان</button>
@@ -429,16 +429,16 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                 )}
                 <div className="relative flex items-start justify-between gap-2 p-4">
                   <span className="flex flex-wrap gap-1">
-                    <span className="rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
-                    {l.published && <span className="inline-flex items-center gap-1 rounded-full bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-published><Globe className="h-3 w-3" />منشورة</span>}
-                    {(l.gallery?.length ?? 0) > 0 && <span className="num rounded-full bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{(l.gallery?.length ?? 0) + 1} صور</span>}
+                    <span className="rounded bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                    {l.published && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-published><Globe className="h-3 w-3" />منشورة</span>}
+                    {(l.gallery?.length ?? 0) > 0 && <span className="num rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{(l.gallery?.length ?? 0) + 1} صور</span>}
                   </span>
                   <span className="flex gap-1">
                     <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-white/30" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
                     <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-red-500/80" onClick={() => remove(l)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
                   </span>
                 </div>
-                {l.status === "active" && isReduced(l) && <span className="absolute bottom-3 start-4 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow">سعر مخفّض</span>}
+                {l.status === "active" && isReduced(l) && <span className="absolute bottom-3 start-4 rounded bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow">سعر مخفّض</span>}
               </div>
               ); })()}
               <div className="flex flex-1 flex-col p-5">
@@ -468,7 +468,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                 </div>
               )}
               {(() => { const n = leads.filter((x) => matchesLead(l, x, ov)).length; return n > 0 && (
-                <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>
+                <button className="mt-3 inline-flex w-fit items-center gap-1.5 rounded bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}>
                   <Users className="h-3.5 w-3.5" /> <span className="num">{n}</span> {n === 1 ? "عميل يناسبه هذا العرض" : "عملاء يناسبهم هذا العرض"}
                 </button>
               ); })()}
@@ -532,11 +532,11 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
         <ul className="divide-y divide-slate-100 border-t border-slate-100">
           {rows.map(({ l, who }) => (
             <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-new-match={l.id}>
-              <span className="min-w-0 flex-1 text-sm"><span className="font-semibold">{l.category} في {l.district}</span> <span className="text-slate-500">· <Money h={l.price} /></span>{isReduced(l) && <span className="ms-1.5 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}</span>
+              <span className="min-w-0 flex-1 text-sm"><span className="font-semibold">{l.category} في {l.district}</span> <span className="text-slate-500">· <Money h={l.price} /></span>{isReduced(l) && <span className="ms-1.5 rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}</span>
               <span className="flex flex-wrap gap-1.5">
                 {who.slice(0, 6).map((lead) => (
                   <a key={lead.id} href={leadWhatsAppUrl(lead.phone, leadMessage(l, lead, company?.displayName, ov))} target="_blank" rel="noreferrer" onClick={() => sent(lead, l)} data-send-match
-                    className="inline-flex items-center gap-1.5 rounded-full bg-saudi-500 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
+                    className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
                     <MessageCircle className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"}
                   </a>
                 ))}
@@ -664,8 +664,8 @@ function PlaceTags({ l }: { l: Listing }) {
   if (!z && !g) return null;
   return (
     <span className="inline-flex gap-1" data-place-tags>
-      {z && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-zone-tag>{z} {l.city}</span>}
-      {g && <span className="rounded-full bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700" data-grade-tag>فئة {g}</span>}
+      {z && <span className="rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-zone-tag>{z} {l.city}</span>}
+      {g && <span className="rounded bg-saudi-50 px-2 py-0.5 text-[11px] font-semibold text-saudi-700" data-grade-tag>فئة {g}</span>}
     </span>
   );
 }
@@ -743,7 +743,7 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
           <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.length} من ${Object.keys(PARSED_LABELS).length} حقول` : "لم نجد بيانات عقار في النص"}</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {(Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).map((k) => (
-              <span key={k} className={`rounded-full px-2.5 py-1 text-xs ${parsed[k] != null ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>
+              <span key={k} className={`rounded px-2.5 py-1 text-xs ${parsed[k] != null ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>
                 {PARSED_LABELS[k]}{parsed[k] != null && <>: {k === "contactPhone" || k === "adLicense" ? <span className="num">{show(k)}</span> : show(k)}</>}
               </span>
             ))}
@@ -945,7 +945,7 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
             {preview ? (
               <>
                 <img src={preview} alt="صورة العقار" className="absolute inset-0 h-full w-full object-cover" />
-                <span className="relative rounded-full bg-black/55 px-3 py-1.5 text-xs font-semibold text-white opacity-0 backdrop-blur transition group-hover:opacity-100">تغيير الصورة</span>
+                <span className="relative rounded bg-black/55 px-3 py-1.5 text-xs font-semibold text-white opacity-0 backdrop-blur transition group-hover:opacity-100">تغيير الصورة</span>
               </>
             ) : (
               <span className="flex flex-col items-center gap-1.5">
@@ -1051,7 +1051,7 @@ function MarketBadge({ p, onReduce }: { p: MarketPosition; onReduce: () => void 
   const title = `سعرك ${p.value.toLocaleString("en-US")} ${unit}، والمعتاد ${p.typical.toLocaleString("en-US")} ${unit}${p.low !== undefined ? ` (من ${p.low.toLocaleString("en-US")} إلى ${p.high!.toLocaleString("en-US")})` : ""} حسب ${basis}`;
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5" data-market={p.level}>
-      <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${MARKET_TONE[p.level]}`} title={title}>
+      <span className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ring-1 ${MARKET_TONE[p.level]}`} title={title}>
         {p.level === "high" ? <TrendingUp className="h-3 w-3" /> : p.level === "low" ? <TrendingDown className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
         <span className="num">{label}</span>
       </span>
@@ -1268,7 +1268,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm ${lead.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded-full bg-[#F1D78C]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
+                      <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded bg-[#F1D78C]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
                       <StagePicker lead={lead} onLost={() => setLosing(lead)} />
                       <LeadListChips lead={lead} lists={lists} />
                     </div>
@@ -1306,7 +1306,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                   </div>
                   <div className="flex items-center gap-1 max-sm:w-full max-sm:border-t max-sm:border-slate-100 max-sm:pt-3">
                     {focus ? <SendLink lead={lead} listing={focus} /> : (
-                      <button className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold transition max-sm:me-auto ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added || multi ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
+                      <button className={`inline-flex items-center gap-1 rounded px-3 py-1 text-xs font-semibold transition max-sm:me-auto ${matches.length ? "bg-amber-50 text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" : "bg-slate-100 text-slate-500"}`} onClick={() => setOpenId(expanded ? (added || multi ? `-${lead.id}` : null) : lead.id)} disabled={!matches.length}>
                         <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
@@ -1373,7 +1373,7 @@ function LeadTextImport({ leads, onClose, onUse, onAdded }: { leads: Lead[]; onC
         {text.trim() && (
           <div className="mt-4 flex flex-wrap gap-1.5" data-lead-found>
             {chips.map(([k, v]) => (
-              <span key={k} className={`rounded-full px-2.5 py-1 text-xs ${v ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>{k}{v && <>: {k === "الجوال" ? <span className="num">{v}</span> : v}</>}</span>
+              <span key={k} className={`rounded px-2.5 py-1 text-xs ${v ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>{k}{v && <>: {k === "الجوال" ? <span className="num">{v}</span> : v}</>}</span>
             ))}
           </div>
         )}
@@ -1508,7 +1508,7 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
         <div className="sm:col-span-2">
           <span className="label">نوع العقار <span className="font-normal text-slate-400">(بدون اختيار = أي نوع)</span></span>
           <div className="flex flex-wrap gap-2">
-            {categoryOptions(unitKinds.custom, ...f.categories).map((c) => <button type="button" key={c} onClick={() => toggle(c)} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.categories.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>)}
+            {categoryOptions(unitKinds.custom, ...f.categories).map((c) => <button type="button" key={c} onClick={() => toggle(c)} className={`rounded px-3 py-1 text-sm ring-1 ${f.categories.includes(c) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{c}</button>)}
           </div>
         </div>
         <div className="sm:col-span-2">
@@ -1517,7 +1517,7 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
         <div>
           <span className="label">الجهة <span className="font-normal text-slate-400">(بدون = أي جهة)</span></span>
           <div className="flex flex-wrap gap-1.5" data-lead-zones>
-            {ZONES.map((z) => <button type="button" key={z} data-zone={z} aria-pressed={f.zones.includes(z)} onClick={() => setF({ ...f, zones: f.zones.includes(z) ? f.zones.filter((x) => x !== z) : [...f.zones, z] })} className={`rounded-full px-3 py-1 text-sm ring-1 ${f.zones.includes(z) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{z}</button>)}
+            {ZONES.map((z) => <button type="button" key={z} data-zone={z} aria-pressed={f.zones.includes(z)} onClick={() => setF({ ...f, zones: f.zones.includes(z) ? f.zones.filter((x) => x !== z) : [...f.zones, z] })} className={`rounded px-3 py-1 text-sm ring-1 ${f.zones.includes(z) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{z}</button>)}
           </div>
         </div>
         <div>

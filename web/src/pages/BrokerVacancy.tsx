@@ -85,7 +85,7 @@ export function VacancySuggestions({ listings, onList, autoUnit }: { listings: L
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold">{v.unitName}</span>
                 {v.propertyName && <span className="text-sm text-slate-400">{v.propertyName}</span>}
-                <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${REASON[v.reason].tone}`}>{REASON[v.reason].label(v)}</span>
+                <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${REASON[v.reason].tone}`}>{REASON[v.reason].label(v)}</span>
               </div>
               <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-slate-500">
                 {v.district && <span>{v.district}{v.city ? ` · ${v.city}` : ""}</span>}

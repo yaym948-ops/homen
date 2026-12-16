@@ -17,7 +17,7 @@ export function OpsLayout() {
   return (
     <div className="min-h-screen bg-sand-50">
       <header className="sticky top-0 z-30 flex items-center justify-between bg-ink-900 px-4 py-3 text-white">
-        <Link to="/ops" className="flex items-center gap-2"><Logo size="text-xl" tone="light" /><span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-brand-200">التشغيل</span></Link>
+        <Link to="/ops" className="flex items-center gap-2"><Logo size="text-xl" tone="light" /><span className="rounded bg-white/10 px-2 py-0.5 text-[11px] font-bold text-brand-200">التشغيل</span></Link>
         <div className="flex items-center gap-3 text-sm">
           <span className="hidden text-slate-300 sm:inline">{opStaff?.name}</span>
           <button onClick={logout} className="rounded-lg p-2 text-slate-300 hover:bg-white/10" aria-label="تسجيل الخروج"><LogOut className="h-4 w-4" /></button>

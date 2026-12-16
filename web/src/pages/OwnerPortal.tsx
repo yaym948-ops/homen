@@ -51,7 +51,7 @@ export function OwnerPortalPage() {
               <div className="text-[11px] text-white/60">كشف حسابك كمالك</div>
             </div>
           </div>
-          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>
@@ -79,7 +79,7 @@ export function OwnerPortalPage() {
         <nav className="chips print:hidden" aria-label="الشهر" data-owner-months>
           {p.months.map((x) => (
             <button key={x.ym} type="button" onClick={() => setYm(x.ym)} aria-pressed={x.ym === m.ym} data-owner-month={x.ym}
-              className={`rounded-full px-4 py-2 text-sm font-semibold ring-1 transition ${x.ym === m.ym ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300 dark:bg-ink-800 dark:text-slate-200"}`}>
+              className={`rounded px-4 py-2 text-sm font-semibold ring-1 transition ${x.ym === m.ym ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300 dark:bg-ink-800 dark:text-slate-200"}`}>
               {monthName(x.ym)} <span className="num text-xs opacity-60">{x.ym.slice(2, 4)}</span>
             </button>
           ))}
@@ -115,7 +115,7 @@ export function OwnerPortalPage() {
         )}
 
         <div className="flex justify-center print:hidden">
-          <button className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-300 hover:bg-white" onClick={() => window.print()}><Printer className="h-4 w-4" /> طباعة كشف {monthLabel(m.ym)}</button>
+          <button className="inline-flex items-center gap-1.5 rounded px-4 py-2 text-sm font-semibold text-slate-600 ring-1 ring-slate-300 hover:bg-white" onClick={() => window.print()}><Printer className="h-4 w-4" /> طباعة كشف {monthLabel(m.ym)}</button>
         </div>
         <p className="pt-1 text-center text-[11px] text-slate-400">آخر تحديث <span className="num">{new Date(p.updatedAt).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</span> · هذه الصفحة خاصة بك، فلا تشارك رابطها · <span dir="ltr">homeN</span></p>
       </main>
@@ -206,7 +206,7 @@ function Lines({ icon: Icon, title, empty, rows, tone, minus, testid }: { icon: 
             <li key={i} className="flex items-center gap-3 py-2.5 text-sm">
               <span className="num w-12 shrink-0 text-xs text-slate-400">{r.date.slice(5).replace("-", "/")}</span>
               <span className="min-w-0 flex-1">
-                {r.category && <span className="me-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">{r.category}</span>}
+                {r.category && <span className="me-1.5 rounded bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">{r.category}</span>}
                 <span className="text-slate-700 dark:text-slate-200">{r.label}</span>
               </span>
               <span className={`shrink-0 font-semibold ${minus ? "text-red-700" : ""}`}><Money h={minus ? -r.amount : r.amount} /></span>

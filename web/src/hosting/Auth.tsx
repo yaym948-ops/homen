@@ -195,5 +195,5 @@ export function HostShell({ children }: { children: React.ReactNode }) {
 }
 
 export function HostingTag({ light }: { light?: boolean }) {
-  return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${light ? "bg-white/10 text-brand-200" : "bg-brand-50 text-brand-800"}`}>استضافة</span>;
+  return <span className={`rounded px-2.5 py-0.5 text-xs font-bold ${light ? "bg-white/10 text-brand-200" : "bg-brand-50 text-brand-800"}`}>استضافة</span>;
 }

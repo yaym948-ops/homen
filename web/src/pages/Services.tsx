@@ -57,7 +57,7 @@ export function Services() {
                   <td className="td"><Money h={o.amount} /></td>
                   <td className="td">
                     {["paid", "scheduled"].includes(o.status) ? (
-                      <select className={`rounded-full border-0 px-3 py-1 text-xs font-semibold ${ORDER_STATUS[o.status].tone}`} value={o.status} onChange={(e) => setStatus(o.id, e.target.value)} aria-label="حالة الطلب">
+                      <select className={`rounded border-0 px-3 py-1 text-xs font-semibold ${ORDER_STATUS[o.status].tone}`} value={o.status} onChange={(e) => setStatus(o.id, e.target.value)} aria-label="حالة الطلب">
                         <option value="paid" disabled>{ORDER_STATUS.paid.label}</option>
                         <option value="scheduled">{ORDER_STATUS.scheduled.label}</option>
                         <option value="done">{ORDER_STATUS.done.label}</option>
@@ -208,7 +208,7 @@ export function Messages() {
           <div className="mb-5 flex flex-wrap items-center gap-3">
             <div className="chips">
               {MSG_FILTERS.map((x) => (
-                <button key={x.key} onClick={() => setShow(x.key)} className={`rounded-full px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
+                <button key={x.key} onClick={() => setShow(x.key)} className={`rounded px-4 py-1.5 text-sm font-semibold ${show === x.key ? "bg-brand-600 text-white" : "bg-white text-slate-600 ring-1 ring-slate-200"}`} data-msg-filter={x.key}>
                   {x.label}{x.key !== "all" && count(x.key) > 0 && <span className="num ms-1.5 opacity-80">({count(x.key)})</span>}
                 </button>
               ))}
@@ -227,7 +227,7 @@ export function Messages() {
           {days.map((g) => (
             <section key={g.day}>
               <div className="sticky top-0 z-[1] mb-3 flex justify-center">
-                <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm ring-1 ring-slate-200 backdrop-blur" data-msg-day>{dayHeading(g.ms)}</span>
+                <span className="rounded bg-white/90 px-3 py-1 text-xs font-semibold text-slate-500 shadow-sm ring-1 ring-slate-200 backdrop-blur" data-msg-day>{dayHeading(g.ms)}</span>
               </div>
               <ul className="space-y-3">
                 {g.items.map((m) => <Bubble key={m.id} m={m} person={who.get(m.to)} onOpenThread={() => setThread(m.to)} />)}
@@ -276,7 +276,7 @@ function Bubble({ m, person, onOpenThread, inThread }: { m: WithId<MessageLog>; 
               <MessageCircle className="h-4 w-4" /> ردّ على واتساب
             </a>
           ) : undelivered ? (
-            <a href={waUrl(m.to, m.body)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-full bg-slate-50 px-3 py-1.5 text-sm font-semibold text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50" data-resend title="يفتح واتساب والرسالة جاهزة، اضغط إرسال">
+            <a href={waUrl(m.to, m.body)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-slate-50 px-3 py-1.5 text-sm font-semibold text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50" data-resend title="يفتح واتساب والرسالة جاهزة، اضغط إرسال">
               <RotateCw className="h-3.5 w-3.5" aria-hidden="true" /> إعادة الإرسال
             </a>
           ) : <span />}
