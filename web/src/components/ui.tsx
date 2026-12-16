@@ -21,37 +21,28 @@ function usePageIcon(): LucideIcon | null {
 
 export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   const Icon = usePageIcon();
-  // Editorial header: a double rule, then the title large and white on a black band (after Habbar).
+  // A large title on the page itself: one clear statement, a quiet line under it, nothing framing it.
   return (
-    <header className="mb-5 sm:mb-8" data-page-header>
-      <div className="mb-2 border-t-2 border-ink-950 max-sm:hidden dark:border-white/80" aria-hidden="true" />
-      <div className="mb-3 border-t border-ink-950 max-sm:hidden dark:border-white/50" aria-hidden="true" />
-      <div className="relative overflow-hidden rounded-2xl bg-[#0a0a0b] px-4 py-5 text-white ring-1 ring-black sm:px-8 sm:py-8 dark:ring-white/10" data-page-band>
-        <span className="sadu pointer-events-none absolute bottom-0 start-6 w-24 opacity-90 sm:start-8 sm:w-32" aria-hidden="true" />
-        {/* homeN signature: the roof-and-doorway mark, large and faint at the far end of the band. */}
-        <span className="pointer-events-none absolute -bottom-7 end-4 opacity-[0.16] sm:end-10" aria-hidden="true" data-band-mark>
-          <Mark variant="line" tone="light" className="h-36 w-36 sm:h-44 sm:w-44" />
-        </span>
-        <div className="flex min-w-0 items-center gap-4">
+    <header className="mb-6 sm:mb-9" data-page-header>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4" data-page-band>
+        <div className="min-w-0">
           {Icon && (
-            <span className="hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl text-[#E9C873] ring-1 ring-white/15 sm:flex" aria-hidden="true">
-              <Icon className="h-6 w-6" strokeWidth={1.6} />
+            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-sm max-sm:hidden" aria-hidden="true" data-band-mark>
+              <Icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
             </span>
           )}
-          <div className="min-w-0">
-            <h1 className="text-[clamp(26px,7vw,46px)] font-extrabold leading-[1.4] tracking-tight !text-white">{title}</h1>
-            {subtitle && <p className="mt-2.5 max-w-2xl text-[13px] leading-relaxed text-white/60 sm:mt-3.5 sm:text-[15px]">{subtitle}</p>}
-          </div>
+          <h1 className="no-rule text-[clamp(30px,8vw,48px)] font-extrabold leading-[1.25] tracking-tight">{title}</h1>
+          {subtitle && <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-slate-500 sm:text-[17px]">{subtitle}</p>}
         </div>
+        {actions && <div className="flex flex-wrap justify-end gap-2 max-sm:w-full" data-page-actions>{actions}</div>}
       </div>
-      {actions && <div className="mt-3 flex flex-wrap justify-end gap-2" data-page-actions>{actions}</div>}
     </header>
   );
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-xl border border-dashed border-slate-300 px-6 py-12 text-center text-sm leading-relaxed text-slate-500">
+    <div className="relative overflow-hidden rounded-[22px] bg-black/[0.025] px-6 py-14 text-center text-[15px] leading-relaxed text-slate-500 dark:bg-white/[0.04]">
       <Mark variant="line" tone="color" className="relative mx-auto mb-4 h-10 w-10" />
       <div className="mx-auto max-w-md">{children}</div>
     </div>

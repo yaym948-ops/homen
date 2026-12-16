@@ -58,37 +58,35 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
   const { company } = useSession();
   const today = todayRiyadh();
   return (
-    <section className="relative mb-6 overflow-hidden rounded-2xl bg-ink-900 p-5 text-white sm:mb-8 sm:p-8" data-hero>
-      <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
-        <div className="min-w-0">
-          {company?.logoUrl ? (
-            <div className="mb-4 flex items-center gap-3" data-hero-logo>
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm"><img src={company.logoUrl} alt="" className="max-h-full max-w-full object-contain" /></span>
-              <span className="text-sm font-semibold text-white/90">{company.displayName}</span>
-            </div>
-          ) : null}
-          <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-white/70">{dateLong(today)}<span className="border-s border-white/25 ps-2 text-xs text-[#E9C873]" data-hijri>{hijriToday()}</span></p>
-          <h1 className="mt-2 text-[26px] font-bold leading-tight tracking-tight !text-white sm:text-[34px]">{greeting()}{name ? `، ${name.split(/\s+/)[0]}` : ""}</h1>
-          {agent && (
-            <div className="mt-5 flex flex-wrap gap-2 max-sm:hidden" data-hero-actions>
-              <Link to="/contracts?new=1" className="inline-flex items-center gap-2 rounded-md bg-[#fff] px-4 py-2.5 text-sm font-semibold text-ink-950 transition hover:bg-[#E9C873]"><FilePlus2 className="h-4 w-4 text-brand-600" /> عقد جديد</Link>
-              <Link to="/owners?new=1" className="inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white hover:text-ink-950"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
-              <Link to="/broker?new=1" className="inline-flex items-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 transition hover:bg-white hover:text-ink-950"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
-              <button type="button" onClick={openPalette} className="inline-flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 transition hover:bg-white/10 hover:text-white"><Search className="h-4 w-4" /> بحث <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-sans text-[10px] text-white/60">Ctrl K</kbd></button>
-            </div>
-          )}
-        </div>
-        {staff && <CollectionMeter />}
+    <section className="mb-6 grid items-end gap-5 sm:mb-9 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-8" data-hero="today">
+      <div className="min-w-0">
+        {company?.logoUrl ? (
+          <div className="mb-4 flex items-center gap-3" data-hero-logo>
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[14px] bg-white p-1.5 shadow-sm"><img src={company.logoUrl} alt="" className="max-h-full max-w-full object-contain" /></span>
+            <span className="text-sm font-semibold text-slate-600">{company.displayName}</span>
+          </div>
+        ) : null}
+        <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-slate-500">{dateLong(today)}<span className="text-brand-700" data-hijri>· {hijriToday()}</span></p>
+        <h1 className="no-rule mt-1 text-[clamp(32px,9vw,52px)] font-extrabold leading-[1.2] tracking-tight">{greeting()}{name ? `، ${name.split(/\s+/)[0]}` : ""}</h1>
+        {agent && (
+          <div className="mt-5 flex flex-wrap gap-2 max-sm:hidden" data-hero-actions>
+            <Link to="/contracts?new=1" className="btn-primary"><FilePlus2 className="h-4 w-4" /> عقد جديد</Link>
+            <Link to="/owners?new=1" className="btn-ghost"><UserPlus className="h-4 w-4" /> مالك جديد</Link>
+            <Link to="/broker?new=1" className="btn-ghost"><Megaphone className="h-4 w-4" /> عرض جديد</Link>
+            <button type="button" onClick={openPalette} className="btn text-slate-500 hover:bg-black/[0.05]"><Search className="h-4 w-4" /> بحث <kbd className="kbd">Ctrl K</kbd></button>
+          </div>
+        )}
       </div>
+      {staff && <CollectionMeter />}
     </section>
   );
 }
 
-/** This month in money: collected out of what falls due, and how the rest splits. */
+/** This month in money, as a widget: a ring fills as rent comes in; the rest splits into late and coming. */
 function CollectionMeter() {
   const { rows, loading } = useMonthInstallments();
   const today = todayRiyadh();
-  if (loading) return <div className="h-[120px] bg-white/[0.04]" aria-hidden="true" />;
+  if (loading) return <div className="card h-[150px] animate-pulse" aria-hidden="true" />;
   const amt = (i: Installment) => (i.status === "paid" ? i.paidAmount ?? i.amount : i.amount);
   const total = rows.reduce((a, i) => a + amt(i), 0);
   const paid = rows.filter((i) => i.status === "paid");
@@ -96,26 +94,31 @@ function CollectionMeter() {
   const rest = rows.filter((i) => !paid.includes(i) && !late.includes(i));
   const sum = (l: Installment[]) => l.reduce((a, i) => a + amt(i), 0);
   const pct = total ? Math.round((sum(paid) / total) * 100) : 0;
+  const latePct = total ? (sum(late) / total) * 100 : 0;
   const parts = [
-    { key: "paid", label: "مسدد", n: paid.length, h: sum(paid), cls: "bg-[#5FD4B7]", dot: "bg-[#5FD4B7]" },
-    { key: "late", label: "متأخر", n: late.length, h: sum(late), cls: "bg-[#F2B84B]", dot: "bg-[#F2B84B]" },
-    { key: "rest", label: "قادم", n: rest.length, h: sum(rest), cls: "bg-white/20", dot: "bg-white/40" },
+    { key: "paid", label: "مسدد", n: paid.length, dot: "bg-brand-500" },
+    { key: "late", label: "متأخر", n: late.length, dot: "bg-amber-400" },
+    { key: "rest", label: "قادم", n: rest.length, dot: "bg-slate-300" },
   ];
+  const R = 46, C = 2 * Math.PI * R;
   return (
-    <div className="border-white/15 pt-4 max-lg:border-t lg:border-s lg:ps-8 lg:pt-0" data-collection-ring>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <div className="text-xs font-semibold text-white/60">تحصيل {MONTHS[Number(today.slice(5, 7)) - 1]}</div>
-          <div className="mt-1 text-2xl font-bold leading-none sm:text-[28px]"><Money h={sum(paid)} /></div>
-          <div className="mt-1.5 text-xs text-white/55">من <Money h={total} /> مستحقة هذا الشهر</div>
+    <div className="card flex items-center gap-5 !p-5 sm:!p-6" data-collection-ring>
+      <div className="relative h-[116px] w-[116px] shrink-0" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
+        <svg viewBox="0 0 116 116" className="h-full w-full -rotate-90">
+          <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3CC6C1" /><stop offset="1" stopColor="#006C35" /></linearGradient></defs>
+          <circle cx="58" cy="58" r={R} fill="none" strokeWidth="12" className="stroke-black/[0.06] dark:stroke-white/10" />
+          {latePct > 0 && <circle cx="58" cy="58" r={R} fill="none" stroke="#FBBF24" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(latePct / 100) * C} ${C}`} strokeDashoffset={-(pct / 100) * C} opacity="0.9" />}
+          {pct > 0 && <circle cx="58" cy="58" r={R} fill="none" stroke="url(#ring-g)" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} className="transition-all duration-700" />}
+        </svg>
+        <span className="num absolute inset-0 flex items-center justify-center text-[26px] font-extrabold tracking-tight">{pct}%</span>
+      </div>
+      <div className="min-w-0">
+        <div className="text-[13px] font-semibold text-slate-500">تحصيل {MONTHS[Number(today.slice(5, 7)) - 1]}</div>
+        <div className="mt-1 text-[26px] font-extrabold leading-none tracking-tight"><Money h={sum(paid)} /></div>
+        <div className="mt-1.5 text-xs text-slate-500">من <Money h={total} /> مستحقة هذا الشهر</div>
+        <div className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1 text-xs text-slate-500">
+          {parts.map((x) => <span key={x.key} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${x.dot}`} aria-hidden="true" />{x.label} <span className="num font-semibold text-ink-900">{x.n}</span></span>)}
         </div>
-        <div className="text-end"><div className="num text-3xl font-bold leading-none text-[#F1D78C] sm:text-4xl">{pct}%</div></div>
-      </div>
-      <div className="mt-4 flex h-2 gap-0.5 overflow-hidden bg-white/10" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
-        {total > 0 && parts.filter((x) => x.h > 0).map((x) => <span key={x.key} className={`${x.cls} transition-all duration-700`} style={{ width: `${(x.h / total) * 100}%` }} />)}
-      </div>
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/70">
-        {parts.map((x) => <span key={x.key} className="flex items-center gap-1.5"><span className={`h-2 w-2 rounded-full ${x.dot}`} aria-hidden="true" />{x.label} <span className="num font-semibold text-white">{x.n}</span></span>)}
       </div>
     </div>
   );

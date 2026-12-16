@@ -8,25 +8,27 @@
     /* Arabic letters only: its comma is drawn Arabic-style, so digits and Latin fall through to Alexandria. */
     unicode-range: U+0600-0660, U+066A-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F; }
   :root { --font-display: "Masmak", "Alexandria", "Readex Pro", system-ui, sans-serif; --font-body: "Readex Pro", system-ui, sans-serif; }
-  body { @apply bg-sand-50 text-ink-900 antialiased; font-feature-settings: "kern"; }
+  body { @apply bg-sand-50 text-ink-900 antialiased; font-feature-settings: "kern"; -webkit-tap-highlight-color: transparent; }
   :focus-visible { outline-color: #0F9A96; }
-  h1, h2, h3 { letter-spacing: -0.01em; font-family: var(--font-display); }
+  h1, h2, h3 { letter-spacing: -0.015em; font-family: var(--font-display); }
   h1, h2, h3 { @apply text-ink-900; }
   ::selection { @apply bg-ink-950 text-white; }
 }
 
 @layer components {
-  .card { @apply min-w-0 rounded-xl border border-slate-200 bg-white p-5; }
-  .card-hover { @apply transition-colors duration-200 hover:border-ink-950 dark:hover:border-white/40; }
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 disabled:cursor-not-allowed disabled:opacity-50; }
-  .btn-primary { @apply btn bg-ink-950 text-white hover:bg-ink-700; }
+  /* Surfaces float on the page: white, rounded, a soft shadow and the faintest edge, no frame. */
+  .card { @apply min-w-0 rounded-[22px] border border-black/[0.05] bg-white p-5 shadow-soft; }
+  .card-hover { @apply transition duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md; }
+  /* Buttons are capsules. Primary is solid ink, secondary a quiet grey fill. */
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition duration-200 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 disabled:cursor-not-allowed disabled:opacity-40; }
+  .btn-primary { @apply btn bg-ink-900 text-white hover:bg-black; }
   .btn-brand { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
   .btn-saudi { @apply btn bg-saudi-500 text-white hover:bg-saudi-600; }
-  .btn-ghost { @apply btn border border-slate-300 bg-white text-ink-900 hover:border-ink-950; }
-  .btn-danger { @apply btn border border-red-200 bg-white text-red-700 hover:bg-red-50; }
-  .input { @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 hover:border-slate-400 focus:border-ink-950 focus:ring-1 focus:ring-ink-950; }
-  .label { @apply mb-1.5 block text-sm font-medium text-slate-600; }
-  .th { @apply whitespace-nowrap border-b border-ink-950/80 px-3 py-3 text-start text-[11.5px] font-semibold tracking-wide text-slate-500; }
+  .btn-ghost { @apply btn bg-black/[0.055] text-ink-900 hover:bg-black/[0.09]; }
+  .btn-danger { @apply btn bg-red-500/10 text-red-700 hover:bg-red-500/15; }
+  .input { @apply w-full rounded-xl border border-black/[0.1] bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-slate-400 hover:border-black/20 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-slate-500; }
+  .th { @apply whitespace-nowrap border-b border-slate-200 px-3 py-3 text-start text-[12px] font-medium text-slate-500; }
   .td { @apply border-t border-slate-100 px-3 py-3.5 text-sm max-sm:whitespace-nowrap; }
   /* A row of filter chips scrolls sideways on phones instead of wrapping into a pile. */
   .chips { @apply -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0; scrollbar-width: none; }
@@ -48,24 +50,24 @@
 }
 
 /* ───────── Dark mode (dashboard only; the Shell adds .dark on <html>) ───────── */
-:root { --slate-50: 250 250 250; --slate-100: 244 244 244; --slate-200: 228 228 228; --slate-300: 210 210 210; --slate-400: 160 160 160; --slate-500: 112 112 112; --slate-600: 82 82 82; --slate-700: 62 62 62; --slate-800: 38 38 38; --slate-900: 23 23 23; --slate-950: 10 10 10; --sand-50: 242 241 238; --sand-100: 232 230 225; --series-1: #19B3AE; --series-2: #006C35; --series-3: #C9A227; }
+:root { --slate-50: 250 250 252; --slate-100: 242 242 247; --slate-200: 229 229 234; --slate-300: 209 209 214; --slate-400: 142 142 147; --slate-500: 110 110 115; --slate-600: 72 72 74; --slate-700: 58 58 60; --slate-800: 44 44 46; --slate-900: 29 29 31; --slate-950: 11 11 12; --sand-50: 245 245 247; --sand-100: 232 232 237; --series-1: #19B3AE; --series-2: #006C35; --series-3: #C9A227; }
 @media screen {
-  .dark { --slate-50: 24 24 26; --slate-100: 31 31 34; --slate-200: 44 44 48; --slate-300: 62 62 68; --slate-400: 118 118 126; --slate-500: 150 150 157; --slate-600: 180 180 186; --slate-700: 206 206 210; --slate-800: 226 226 228; --slate-900: 240 240 241; --slate-950: 248 248 248; --sand-50: 12 12 13; --sand-100: 22 22 24; --series-1: #19B3AE; --series-2: #3F8F3A; --series-3: #BE992B; color-scheme: dark; }
+  .dark { --slate-50: 22 22 24; --slate-100: 36 36 38; --slate-200: 50 50 53; --slate-300: 68 68 71; --slate-400: 120 120 126; --slate-500: 152 152 159; --slate-600: 182 182 188; --slate-700: 208 208 212; --slate-800: 228 228 230; --slate-900: 245 245 247; --slate-950: 250 250 250; --sand-50: 0 0 0; --sand-100: 18 18 20; --series-1: #19B3AE; --series-2: #3F8F3A; --series-3: #BE992B; color-scheme: dark; }
   .dark body { color: rgb(var(--slate-900)); }
   .dark h1, .dark h2, .dark h3, .dark .text-ink-900, .dark .text-ink-800, .dark .hover\:text-ink-900:hover, .dark .hover\:text-ink-700:hover { color: rgb(var(--slate-900)); }
-  .dark .bg-white, .dark .card, .dark .input, .dark .btn-ghost, .dark .btn-danger, .dark .hover\:bg-white:hover { background-color: #161618; }
-  .dark .bg-white\/90, .dark .bg-white\/80 { background-color: rgb(22 22 24 / 0.88); }
-  .dark .bg-white\/60 { background-color: rgb(22 22 24 / 0.6); }
-  .dark .btn-ghost:hover { background-color: rgb(var(--slate-100)); }
-  .dark .bg-ink-900, .dark .bg-ink-950 { background-color: #232326; }
-  .dark .ring-ink-900 { --tw-ring-color: #232326; }
-  .dark .btn-ghost { border-color: rgb(var(--slate-300)); color: rgb(var(--slate-900)); }
-  .dark .btn-ghost:hover { border-color: rgb(var(--slate-700)); }
-  .dark .th { border-color: rgb(var(--slate-400)); }
-  .dark .input:focus { border-color: #19B3AE; --tw-ring-color: #19B3AE; }
-  .dark .btn-primary { background-color: #F2F1EE; color: #0A0A0B; }
-  .dark .btn-primary { background-image: none; }
-  .dark .bg-white\/70 { background-color: rgb(22 22 24 / 0.7); }
+  .dark .bg-white, .dark .card, .dark .input, .dark .hover\:bg-white:hover { background-color: #1C1C1E; }
+  .dark .card { border-color: rgb(255 255 255 / 0.06); box-shadow: none; }
+  .dark .input { border-color: rgb(255 255 255 / 0.12); }
+  .dark .bg-white\/90, .dark .bg-white\/80 { background-color: rgb(28 28 30 / 0.9); }
+  .dark .bg-white\/60 { background-color: rgb(28 28 30 / 0.6); }
+  .dark .btn-ghost { background-color: rgb(255 255 255 / 0.1); color: rgb(var(--slate-900)); }
+  .dark .btn-ghost:hover { background-color: rgb(255 255 255 / 0.15); }
+  .dark .btn-danger { background-color: rgb(239 68 68 / 0.15); }
+  .dark .bg-ink-900, .dark .bg-ink-950 { background-color: #2C2C2E; }
+  .dark .ring-ink-900 { --tw-ring-color: #2C2C2E; }
+  .dark .input:focus { border-color: #19B3AE; --tw-ring-color: rgb(25 179 174 / 0.25); }
+  .dark .btn-primary { background-color: #F5F5F7; color: #1D1D1F; background-image: none; }
+  .dark .bg-white\/70 { background-color: rgb(28 28 30 / 0.7); }
   .dark .btn-primary:hover { background-color: #fff; }
   .dark .najdi.bg-ink-900 { background-color: #161618; box-shadow: inset 0 0 0 1px rgb(var(--slate-200)); }
   .dark tbody tr:hover { background-color: rgb(var(--slate-50) / 0.6); }
@@ -98,12 +100,11 @@
 }
 
 /* ───────── App shell: a deep teal-ink sidebar with a Najdi weave and a gold accent ───────── */
-.sidebar { --logo-door: #5DBB87; background: #0A0A0B; }
-.dark .sidebar { background: #0A0A0B; box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.08); }
-.nav-active { background: rgb(255 255 255 / 0.07); }
-.nav-active::before {
-  content: ""; position: absolute; inset-block: 8px; inset-inline-start: 0; width: 3px; background: #19B3AE;
-}
+.sidebar { background: #FBFBFD; box-shadow: inset -1px 0 0 rgb(0 0 0 / 0.06); }
+[dir="rtl"] .sidebar { box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.06); }
+.dark .sidebar { background: #0B0B0C; box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.08); }
+.nav-active { background: rgb(25 179 174 / 0.12); }
+.dark .nav-active { background: rgb(25 179 174 / 0.16); }
 /* Scrolls without showing a scrollbar (the side menu). */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -116,15 +117,15 @@
 /* Page canvas: warm sand with a faint weave fading down from the top. */
 
 /* Brand heroes ([data-hero]): a flat ink panel, like the page bands. */
-[data-hero] { background: #0A0A0B !important; box-shadow: none !important; }
+[data-hero]:not([data-hero="today"]) { background: radial-gradient(110% 90% at 100% 0%, rgb(25 179 174 / 0.2), transparent 55%), radial-gradient(80% 70% at 0% 100%, rgb(0 108 53 / 0.18), transparent 60%), #0B0B0C !important; box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.45) !important; border-radius: 1.75rem; }
 
 /* The user box on the sidebar: a ruled block. */
 .glass-card { border-top: 1px solid rgb(255 255 255 / 0.12); border-radius: 0 !important; padding-inline: 0.25rem !important; }
 
 /* Heroes keep their white button in dark mode. */
-.dark [data-hero] { background: #0A0A0B !important; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1) !important; }
-.dark [data-hero] .bg-white { background-color: #fff; }
-.dark [data-hero] .text-brand-800 { color: #0b5552; }
+.dark [data-hero]:not([data-hero="today"]) { background: radial-gradient(110% 90% at 100% 0%, rgb(25 179 174 / 0.16), transparent 55%), #161618 !important; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1) !important; }
+.dark [data-hero]:not([data-hero="today"]) .bg-white { background-color: #fff; }
+.dark [data-hero]:not([data-hero="today"]) .text-brand-800 { color: #0b5552; }
 
 /* Al Sadu weave (السدو): a woven stripe used as an accent rule. */
 .sadu {
@@ -172,8 +173,8 @@
 .dark .stat-tile::before { background: #F2F1EE; }
 .stat-tile:hover::before { opacity: 1; }
 /* Active tab: ink pill with a gold diamond. */
-.tab-active { background: #0A0A0B; color: #fff; }
-.dark .tab-active { background: #F2F1EE; color: #0A0A0B; }
+.tab-active { background: #1D1D1F; color: #fff; }
+.dark .tab-active { background: #F5F5F7; color: #1D1D1F; }
 
 /* Dialogs scale in; empty states carry a faint star. */
 .modal-in { animation: modal-in .25s cubic-bezier(.2,.8,.2,1) both; }
@@ -225,8 +226,8 @@
    (a turquoise stroke and a gold beat, the logo's colours). Opt out with .no-rule. */
 .app-main h2:not(.no-rule) { position: relative; padding-top: 0.85rem; }
 .app-main h2:not(.no-rule)::before {
-  content: ""; position: absolute; inset-inline: 0; top: 0; height: 1.5px; min-width: 3rem;
-  background: currentColor; opacity: 0.16; border-radius: 1px;
+  content: ""; position: absolute; inset-inline: 0; top: 0; height: 1px; min-width: 3rem;
+  background: currentColor; opacity: 0.08;
 }
 .app-main h2:not(.no-rule)::after {
   content: ""; position: absolute; inset-inline-start: 0; top: -1px; width: 44px; height: 3.5px; border-radius: 2px;

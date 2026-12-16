@@ -122,7 +122,7 @@ export function Broker() {
           const officeNew = key === "leads" ? leads.filter(isOfficeRequest).length : 0;
           const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => isOpenLead(l.status)).length : key === "viewings" ? viewings.filter((v) => v.status === "scheduled" && new Date(v.at + 3 * 3_600_000).toISOString().slice(0, 10) >= today).length : null;
           return (
-            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded px-4 py-1.5 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-white text-slate-600 ring-1 ring-slate-200 hover:text-ink-900"}`}>
+            <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-black/[0.05] text-slate-600 hover:bg-black/[0.08] hover:text-ink-900 dark:bg-white/10 dark:hover:bg-white/15"}`}>
               <Icon className={`h-4 w-4 ${tab === key ? "text-[#E9C873]" : ""}`} /> {label}
               {n !== null && n > 0 && <span className={`num rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>}
               {key === "leads" && officeNew > 0 && <span className="num relative -ms-0.5 rounded-full bg-rose-500 px-1.5 text-[11px] text-white shadow-sm" title="طلبات جديدة من صفحة المكتب" data-office-new-badge>{officeNew}</span>}

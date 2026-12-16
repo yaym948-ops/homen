@@ -62,7 +62,7 @@ export function Gallery({ slides, closed, onZoom, fallback }: { slides: Slide[];
               ? <Rotate3d key={i} className={`h-3 w-3 ${i === idx ? "text-white" : "text-white/60"}`} />
               : <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-1.5 bg-white/60"}`} />)}
           </div>
-          <span className="pointer-events-none absolute end-3 top-3 rounded bg-black/55 px-2.5 py-1 text-xs text-white" data-card-count><span className="num">{idx + 1} / {n}</span></span>
+          <span className="pointer-events-none absolute end-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-xs font-semibold text-white" data-card-count><span className="num">{idx + 1} / {n}</span></span>
         </>
       )}
     </div>
@@ -88,7 +88,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const specs = specsOf(l);
   const Title = compact ? "h3" : "h1";
   return (
-    <article className="overflow-hidden rounded-3xl border border-slate-200 bg-white dark:border-white/10" data-spec-card>
+    <article className="overflow-hidden rounded-[28px] border border-black/[0.05] bg-white shadow-md dark:border-white/10" data-spec-card>
       <Gallery
         slides={slides}
         closed={closed}
@@ -107,7 +107,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
       />
       <div className={compact ? "p-4" : "p-5 sm:p-6"}>
         <div className="flex items-center gap-2 text-xs font-semibold">
-          <span className={`rounded px-2 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : l.deal === "sale" ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "bg-saudi-500 text-white"}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>
+          <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : l.deal === "sale" ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "bg-saudi-500 text-white"}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>
           <span className="text-slate-500">{l.category}</span>
         </div>
         <Title className={`mt-2 font-display leading-tight ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
@@ -128,7 +128,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
 
         <dl className={`mt-4 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`} data-card-specs>
           {specs.map(([I, v, label]) => (
-            <div key={label} className="rounded-xl border border-slate-200 px-3 py-2.5 dark:border-white/10" data-card-spec={label}>
+            <div key={label} className="rounded-[16px] bg-black/[0.035] px-3 py-3 dark:bg-white/[0.06]" data-card-spec={label}>
               <I className="h-4 w-4 text-brand-600" />
               <dd className="num mt-1.5 truncate text-[15px] font-bold leading-tight">{v}</dd>
               <dt className="truncate text-[11px] text-slate-500">{label}</dt>
@@ -139,7 +139,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         {feats.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5" data-card-features>
             {feats.slice(0, compact ? 6 : 30).map((f) => (
-              <li key={f} className="inline-flex items-center gap-1 rounded border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 dark:border-white/10"><Check className="h-3 w-3 text-saudi-600" />{f}</li>
+              <li key={f} className="inline-flex items-center gap-1 rounded-full bg-saudi-500/10 px-2.5 py-1 text-xs font-semibold text-saudi-700 dark:text-saudi-300"><Check className="h-3 w-3 text-saudi-600" />{f}</li>
             ))}
             {compact && feats.length > 6 && <li className="px-1 py-1 text-xs text-slate-400">+<span className="num">{feats.length - 6}</span></li>}
           </ul>

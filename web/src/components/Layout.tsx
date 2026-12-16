@@ -33,17 +33,17 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [open]);
   const drag = useDrawerSwipe(open, setOpen, !!company && !adding);
-  const SIDE = "sidebar text-white";
+  const SIDE = "sidebar";
   const nav = (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, label, icon: Icon, group, soon }, i) => (
         <Fragment key={to}>
-        {group && group !== items[i - 1]?.group && <div className="mt-5 flex items-center gap-2 border-t border-white/10 px-3 pb-1.5 pt-3 text-[11px] font-semibold tracking-wide text-white/40" data-nav-group>{group}</div>}
+        {group && group !== items[i - 1]?.group && <div className="mt-5 flex items-center gap-2 px-3 pb-1.5 text-[12px] font-semibold text-slate-400" data-nav-group>{group}</div>}
         {soon ? (
-          <div className="flex cursor-default items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-medium text-white/45" aria-disabled="true" title="قريباً" data-nav-soon={to}>
-            <Icon className="h-[18px] w-[18px] text-white/35" strokeWidth={1.8} />
+          <div className="flex cursor-default items-center gap-3 rounded-[10px] px-3 py-1.5 text-sm font-medium text-slate-400" aria-disabled="true" title="قريباً" data-nav-soon={to}>
+            <Icon className="h-[18px] w-[18px] text-slate-300" strokeWidth={1.8} />
             <span className="flex flex-col leading-tight">
-              <span className="text-[10px] font-semibold text-[#E9C873]/85">قريباً</span>
+              <span className="text-[10px] font-semibold text-amber-600">قريباً</span>
               {label}
             </span>
           </div>
@@ -54,17 +54,17 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           end={to === "/" || to === "/admin" || to === "/host" || to === "/ops"}
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
-            `nav-item group relative flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition max-lg:py-3 max-lg:text-[15px] ${
-              isActive ? "nav-active text-white" : "text-white/70 hover:bg-white/[0.06] hover:text-white"
+            `nav-item group relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[14px] font-medium transition max-lg:py-3 max-lg:text-[16px] ${
+              isActive ? "nav-active font-semibold text-brand-800 dark:text-brand-300" : "text-ink-900/80 hover:bg-black/[0.04] dark:text-white/75 dark:hover:bg-white/[0.06]"
             }`
           }
         >
           {({ isActive }) => (
             <>
               {to === "/" ? (
-                <Mark className="h-5 w-5 -translate-y-px" tone={isActive ? "color" : "light"} />
+                <Mark className="h-5 w-5 -translate-y-px" tone="color" />
               ) : (
-                <Icon className={`h-[18px] w-[18px] ${isActive ? "text-brand-400" : "text-white/50 group-hover:text-white/90"}`} strokeWidth={1.8} />
+                <Icon className={`h-[19px] w-[19px] ${isActive ? "text-brand-600 dark:text-brand-300" : "text-slate-500 group-hover:text-ink-900 dark:group-hover:text-white"}`} strokeWidth={isActive ? 2.1 : 1.8} />
               )}
               {label}
             </>
@@ -76,15 +76,15 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     </nav>
   );
   const footer = (
-    <div className="glass-card rounded-2xl p-3 text-sm">
+    <div className="rounded-[18px] bg-black/[0.035] p-3 text-sm dark:bg-white/[0.05]" data-account>
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[#E9C873] font-bold text-ink-950">{(who || "؟").trim().charAt(0)}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-saudi-500 text-[15px] font-bold text-white">{(who || "؟").trim().charAt(0)}</span>
         <span className="min-w-0">
-          <span className="block truncate font-semibold text-white">{who}</span>
-          <span className="block truncate text-xs text-white/70">{sub}</span>
+          <span className="block truncate font-semibold">{who}</span>
+          <span className="block truncate text-xs text-slate-500">{sub}</span>
         </span>
       </div>
-      <button className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg py-1.5 text-xs font-semibold text-white/70 transition hover:bg-white/10 hover:text-white" onClick={logout}>
+      <button className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" onClick={logout}>
         <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
       </button>
     </div>
@@ -93,15 +93,14 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     <div className="min-h-screen lg:flex">
       <aside className={`hidden w-[264px] shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
         <div className="relative px-6 pb-5 pt-7">
-          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="light" ar /><ThemeToggle className="rounded-md p-2 text-white/60 ring-1 ring-white/15 transition hover:bg-white/10 hover:text-white" /></div>
-          {badge && <span className="mt-2 block w-fit rounded-sm bg-[#E9C873]/15 px-2.5 py-0.5 text-[11px] font-semibold text-[#E9C873]">{badge}</span>}
-          <span className="absolute inset-x-6 bottom-0 h-px bg-white/15" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="color" ar /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
+          {badge && <span className="mt-2 block w-fit rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">{badge}</span>}
         </div>
         {company && (
-          <div className="px-4 pt-5">
-            <button type="button" onClick={openPalette} className="group flex w-full items-center gap-2.5 rounded-md bg-white/[0.06] px-3 py-2.5 text-sm text-white/55 ring-1 ring-white/10 transition hover:bg-white/10 hover:text-white/80" data-search-open>
-              <Search className="h-4 w-4" /> <span className="flex-1 text-start">بحث سريع…</span>
-              <kbd className="rounded-md bg-white/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-white/50 ring-1 ring-white/10">Ctrl K</kbd>
+          <div className="px-4 pt-1">
+            <button type="button" onClick={openPalette} className="group flex w-full items-center gap-2.5 rounded-[11px] bg-black/[0.05] px-3 py-2 text-sm text-slate-500 transition hover:bg-black/[0.08] dark:bg-white/[0.07] dark:hover:bg-white/10" data-search-open>
+              <Search className="h-4 w-4" /> <span className="flex-1 text-start">بحث</span>
+              <kbd className="rounded-md bg-white px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 shadow-sm dark:bg-white/10">Ctrl K</kbd>
             </button>
           </div>
         )}
@@ -116,20 +115,20 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
       </aside>
       {/* Phones: a paper header ruled off from the page. The menu sits in the right-hand corner (the start in Arabic), under the thumb. */}
       <div className="h-14 lg:hidden" aria-hidden="true" />
-      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-stretch border-b border-ink-950 bg-sand-50 lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]" style={{ transform: "translateZ(0)" }} data-m-header>
-        <button className="flex w-14 shrink-0 items-center justify-center bg-ink-950 text-white transition active:bg-ink-700 dark:bg-[#F2F1EE] dark:text-[#0a0a0b]" onClick={() => setOpen(!open)} aria-label={open ? "إغلاق القائمة" : "القائمة"} aria-expanded={open} data-menu-btn>{open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
-        <Link to={company ? "/" : "#"} className="flex min-w-0 flex-1 items-center px-3.5" aria-label="الرئيسية"><Logo size="text-[21px]" tone="color" /></Link>
-        <span className="flex items-center gap-0.5 pe-1.5">
-          {company && <button className="flex h-11 w-11 items-center justify-center rounded-md text-ink-900 transition active:bg-slate-200 dark:text-white" onClick={openPalette} aria-label="بحث سريع" data-search-open-m><Search className="h-[22px] w-[22px]" /></button>}
-          <ThemeToggle className="flex h-11 w-11 items-center justify-center rounded-md text-ink-900 transition active:bg-slate-200 dark:text-white" />
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-1 border-b border-black/[0.06] bg-sand-50 px-2 lg:hidden dark:border-white/10" style={{ transform: "translateZ(0)" }} data-m-header>
+        <button className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition active:scale-95 ${open ? "bg-ink-900 text-white dark:bg-white dark:text-ink-900" : "text-ink-900 active:bg-black/[0.06] dark:text-white"}`} onClick={() => setOpen(!open)} aria-label={open ? "إغلاق القائمة" : "القائمة"} aria-expanded={open} data-menu-btn>{open ? <X className="h-[22px] w-[22px]" /> : <Menu className="h-[23px] w-[23px]" />}</button>
+        <Link to={company ? "/" : "#"} className="flex min-w-0 flex-1 items-center px-1.5" aria-label="الرئيسية"><Logo size="text-[21px]" tone="color" /></Link>
+        <span className="flex items-center gap-0.5">
+          {company && <button className="flex h-11 w-11 items-center justify-center rounded-full text-ink-900 transition active:bg-black/[0.06] dark:text-white" onClick={openPalette} aria-label="بحث سريع" data-search-open-m><Search className="h-[21px] w-[21px]" /></button>}
+          <ThemeToggle className="flex h-11 w-11 items-center justify-center rounded-full text-ink-900 transition active:bg-black/[0.06] dark:text-white" />
         </span>
       </header>
       {/* The right-hand edge where a swipe pulls the menu out; vertical scrolling still passes through. */}
       {company && !open && <div className="fixed bottom-24 start-0 top-14 z-20 w-7 lg:hidden" style={{ touchAction: "pan-y" }} aria-hidden="true" data-drawer-edge />}
       {(open || drag.shown !== null) && (
         <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" style={{ touchAction: "pan-y" }} role="dialog" aria-modal="true" aria-label="القائمة" data-drawer-wrap>
-          <div className={`absolute inset-0 bg-ink-950/50 ${drag.shown === null ? "fade-in" : ""}`} style={drag.shown !== null ? { opacity: drag.shown } : undefined} onClick={() => setOpen(false)} />
-          <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain border-t border-white/10 ${SIDE}`} style={drag.style} data-drawer>
+          <div className={`absolute inset-0 bg-black/40 ${drag.shown === null ? "fade-in" : ""}`} style={drag.shown !== null ? { opacity: drag.shown } : undefined} onClick={() => setOpen(false)} />
+          <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain rounded-e-[28px] shadow-2xl ${SIDE}`} style={drag.style} data-drawer>
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
               {nav}
               <div>
@@ -171,36 +170,36 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   const tabs = want.map((to) => items.find((i) => i.to === to)).filter((x): x is NavItem => !!x).slice(0, 5);
   const SHORT: Record<string, string> = { "/": "الرئيسية", "/payments": "الدفعات", "/contracts": "العقود", "/units": "العقارات", "/broker": "الوسيط", "/insights": "المؤشرات" };
   const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
-  // Active: the icon sits in a solid ink pill and the label turns bold ink; others stay a clear dark grey.
-  const cell = "flex min-h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-[3px] pb-0.5 pt-1.5";
-  const pill = (on: boolean) => `flex h-8 w-[52px] items-center justify-center rounded-full transition-colors duration-150 ${on ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "text-slate-600 dark:text-slate-300"}`;
-  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[11px] leading-tight ${on ? "font-bold text-ink-950 dark:text-white" : "font-medium text-slate-600 dark:text-slate-300"}`;
+  // A floating capsule: the current tab sits in its own lighter capsule, tinted in the brand colour;
+  // the others stay a clear dark grey. «+» floats beside it as a round button of its own.
+  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-black/[0.06] dark:bg-white/[0.12]" : "active:bg-black/[0.04]"}`;
+  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-brand-700 dark:text-brand-300" : "text-ink-700 dark:text-white/80"}`;
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-brand-800 dark:text-brand-300" : "font-medium text-ink-700 dark:text-white/75"}`;
   const tab = (t: NavItem) => (
-    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={cell} data-tab={t.to}>
+    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cell(isActive)} data-tab={t.to}>
       {({ isActive }) => (
         <>
-          <span className={pill(isActive)} data-tab-pill={isActive ? "on" : undefined}><t.icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.1 : 1.9} /></span>
+          <span className={icon(isActive)} data-tab-pill={isActive ? "on" : undefined}><t.icon className="h-[23px] w-[23px]" strokeWidth={isActive ? 2.2 : 1.8} /></span>
           <span className={label(isActive)}>{SHORT[t.to] ?? t.label}</span>
         </>
       )}
     </NavLink>
   );
   return (
-    <nav className="tabbar fixed inset-x-0 bottom-0 z-30 border-t border-slate-300 bg-sand-50 shadow-[0_-1px_0_rgba(10,10,11,0.04)] lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
-      <div className="mx-auto flex max-w-lg items-stretch px-1">
-        {left.map(tab)}
+    <nav className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 lg:hidden min-[390px]:px-3" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
+      <div className="mx-auto flex max-w-lg items-center gap-1.5 min-[390px]:gap-2">
+        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-[31px] border border-black/[0.06] bg-white p-[5px] shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-[#1C1C1E]">
+          {[...left, ...right].map(tab)}
+          <button type="button" onClick={onMore} className={cell(false)} data-tab-more>
+            <span className={icon(false)}><LayoutGrid className="h-[23px] w-[23px]" strokeWidth={1.8} /></span>
+            <span className={label(false)}>المزيد</span>
+          </button>
+        </div>
         {canAct ? (
-          <div className={cell}>
-            <button type="button" onClick={onAdd} className="flex h-[46px] w-[46px] items-center justify-center rounded-2xl bg-brand-500 text-white shadow-[0_2px_0_rgba(10,10,11,0.25)] transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
-              <Plus className="h-7 w-7" strokeWidth={2.4} />
-            </button>
-          </div>
+          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-[0_12px_28px_-8px_rgba(11,123,120,0.6)] transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
+            <Plus className="h-7 w-7" strokeWidth={2.4} />
+          </button>
         ) : null}
-        {right.map(tab)}
-        <button type="button" onClick={onMore} className={cell} data-tab-more>
-          <span className={pill(false)}><LayoutGrid className="h-[22px] w-[22px]" strokeWidth={1.9} /></span>
-          <span className={label(false)}>المزيد</span>
-        </button>
       </div>
     </nav>
   );
@@ -209,7 +208,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
 function PageLoading() {
   return (
     <div className="flex justify-center py-24" data-page-loading>
-      <span className="h-1 w-24 overflow-hidden rounded bg-slate-200 dark:bg-white/10"><span className="block h-full w-1/2 animate-[page-load_0.9s_ease-in-out_infinite] bg-ink-950 dark:bg-white" /></span>
+      <span className="h-1 w-24 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10"><span className="block h-full w-1/2 rounded-full animate-[page-load_0.9s_ease-in-out_infinite] bg-brand-500" /></span>
     </div>
   );
 }
@@ -227,17 +226,17 @@ function QuickAdd({ onClose }: { onClose: () => void }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="إضافة جديد" data-quick-add>
-      <div className="fade-in absolute inset-0 bg-ink-950/45" onClick={onClose} />
-      <div className="sheet-in tabbar absolute inset-x-0 bottom-0 border-t-2 border-ink-950 bg-sand-50 px-4 pt-3 dark:border-white/20 dark:bg-[#111113]">
-        <div className="mx-auto mb-3 h-1 w-10 bg-slate-300 dark:bg-white/20" aria-hidden="true" />
+      <div className="fade-in absolute inset-0 bg-black/40" onClick={onClose} />
+      <div className="sheet-in tabbar absolute inset-x-0 bottom-0 rounded-t-[30px] bg-white px-4 pt-2.5 shadow-2xl dark:bg-[#1C1C1E]">
+        <div className="mx-auto mb-3 h-[5px] w-10 rounded-full bg-slate-300 dark:bg-white/20" aria-hidden="true" />
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-lg font-bold">إضافة جديد</h2>
-          <button className="rounded-full p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10" onClick={onClose} aria-label="إغلاق"><X className="h-5 w-5" /></button>
+          <h2 className="no-rule text-xl font-bold">إضافة جديد</h2>
+          <button className="rounded-full bg-black/[0.05] p-2 text-slate-500 dark:bg-white/10" onClick={onClose} aria-label="إغلاق"><X className="h-5 w-5" /></button>
         </div>
         <div className="grid grid-cols-2 gap-2 pb-3">
           {QUICK.map((x) => (
-            <Link key={x.to + x.label} to={x.to} onClick={onClose} className="flex min-h-[64px] items-center gap-3 rounded-md border border-slate-300 bg-white p-3 transition active:border-ink-950 dark:border-white/15 dark:bg-white/5" data-quick={x.label}>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-[#0a0a0b]"><x.icon className="h-5 w-5" /></span>
+            <Link key={x.to + x.label} to={x.to} onClick={onClose} className="flex min-h-[68px] items-center gap-3 rounded-[18px] bg-black/[0.04] p-3 transition active:scale-[0.98] active:bg-black/[0.07] dark:bg-white/[0.06]" data-quick={x.label}>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-brand-400 to-brand-700 text-white"><x.icon className="h-5 w-5" /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold">{x.label}</span>
                 <span className="block truncate text-[11px] text-slate-500">{x.hint}</span>

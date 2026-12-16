@@ -61,7 +61,7 @@ export function Home() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-white">
-      <header className="sticky top-0 z-30 border-b border-ink-950 bg-sand-50/95 backdrop-blur dark:border-white/15">
+      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-sand-50 dark:border-white/10">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-8">
           <Logo size="text-2xl" ar />
           <nav className="flex items-center gap-1.5 text-sm">
@@ -69,35 +69,34 @@ export function Home() {
             <a href="#pricing" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 md:block">الأسعار</a>
             <a href="#hosting" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 md:block">الاستضافة</a>
             <a href="#faq" className="hidden rounded-lg px-3 py-2 text-slate-600 hover:text-ink-900 md:block">الأسئلة</a>
-            <ThemeToggle className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-ink-900" />
+            <ThemeToggle className="rounded-full p-2 text-slate-500 hover:bg-black/[0.05] hover:text-ink-900" />
             <Link to="/login" className="btn-ghost max-sm:px-3">دخول</Link>
             <Link to="/login?signup=1" className="btn-primary max-sm:hidden">ابدأ مجاناً</Link>
           </nav>
         </div>
       </header>
 
-      <section className="hero-dusk relative overflow-hidden text-white" data-home-hero>
-        <HeroArt />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-4 pb-24 pt-16 sm:px-8 sm:pb-32 sm:pt-24 lg:grid-cols-[1.1fr_1fr]">
-          <div>
-            <span className="inline-flex items-center gap-2 border-s-2 border-[#E9C873] ps-2.5 text-xs font-semibold text-[#F1D78C]"> منصة سعودية لإدارة الأملاك والإيجار القصير</span>
-            <h1 className="mt-5 text-4xl !text-white font-bold leading-[1.3] sm:text-5xl sm:leading-[1.25]">
-              أملاكك تُدار بهدوء،<br />والتحصيل يجري <span className="gold-text relative whitespace-nowrap">في وقته<span className="sadu-gold absolute inset-x-0 -bottom-3 h-[6px]" aria-hidden="true" /></span>.
-            </h1>
-            <p className="mt-7 max-w-xl text-lg leading-8 text-white/75">
-              homeN يتابع دفعات الإيجار عنك على الواتساب، ويعطيك ولمُلّاكك صورة واضحة عن كل ريال، ويشغّل تنظيف وحدات الإيجار القصير بعد خروج كل ضيف.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Link to="/login?signup=1" className="btn-gold px-6 py-3 text-base" data-home-signup>ابدأ التجربة المجانية</Link>
-              <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="btn px-6 py-3 text-base text-white ring-1 ring-white/25 hover:bg-white/10"><MessageCircle className="h-5 w-5" /> اطلب عرضاً</a>
-            </div>
-            <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70">
-              {[<><span className="num">{TRIAL_DAYS}</span> يوماً مجاناً</>, "بلا بطاقة", "عربي بالكامل", "بياناتك داخل المملكة"].map((t, i) => (
-                <li key={i} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-[#E9C873]" aria-hidden="true" />{t}</li>
-              ))}
-            </ul>
+      {/* The stage: one sentence, large and centred, then the product itself. */}
+      <section className="relative overflow-hidden bg-sand-50" data-home-hero>
+        <div className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto h-[520px] max-w-4xl rounded-full bg-[radial-gradient(closest-side,rgba(25,179,174,0.22),transparent)] blur-2xl dark:opacity-60" aria-hidden="true" />
+        <div className="relative mx-auto max-w-5xl px-4 pb-20 pt-16 text-center sm:px-8 sm:pb-28 sm:pt-24">
+          <span className="text-[15px] font-semibold text-brand-700 sm:text-[17px]">إدارة الأملاك والإيجار القصير</span>
+          <h1 className="no-rule mx-auto mt-3 max-w-4xl text-[clamp(40px,10.5vw,84px)] font-extrabold leading-[1.15] tracking-tight">
+            أملاكك تُدار بهدوء.<br /><span className="inline-block bg-gradient-to-l from-brand-500 via-brand-600 to-saudi-500 bg-clip-text pb-[0.18em] text-transparent">والتحصيل في وقته.</span>
+          </h1>
+          <p className="mx-auto mt-6 max-w-2xl text-[17px] leading-8 text-slate-500 sm:text-[21px] sm:leading-9">
+            homeN يتابع دفعات الإيجار عنك على الواتساب، ويعطيك ولمُلّاكك صورة واضحة عن كل ريال، ويشغّل تنظيف وحدات الإيجار القصير بعد خروج كل ضيف.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            <Link to="/login?signup=1" className="btn-primary px-7 py-3.5 text-base" data-home-signup>ابدأ التجربة المجانية</Link>
+            <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1.5 text-base font-semibold text-brand-700 hover:underline"><MessageCircle className="h-5 w-5" /> اطلب عرضاً ‹</a>
           </div>
-          <HeroMock />
+          <ul className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-slate-500">
+            {[<><span className="num">{TRIAL_DAYS}</span> يوماً مجاناً</>, "بلا بطاقة", "عربي بالكامل", "بياناتك داخل المملكة"].map((t, i) => (
+              <li key={i} className="flex items-center gap-1.5"><Check className="h-4 w-4 text-brand-600" aria-hidden="true" />{t}</li>
+            ))}
+          </ul>
+          <div className="mt-16 text-start text-white sm:mt-20"><HeroMock /></div>
         </div>
       </section>
 
@@ -112,7 +111,7 @@ export function Home() {
             const I = Icon as typeof Check;
             return (
               <div key={t as string} className="flex items-center gap-3 py-6">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-brand-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><I className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-brand-500/10 text-brand-700"><I className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" /></span>
                 <span className="min-w-0"><span className="block text-sm font-bold">{t as string}</span><span className="block text-xs text-slate-500">{d as string}</span></span>
               </div>
             );
@@ -269,19 +268,6 @@ function CityStrip() {
   );
 }
 
-/** Behind the hero: soft teal and gold light, the Najdi weave, and a slowly turning eight-point star. */
-function HeroArt() {
-  const star = "M50 0 61 25 86 14 75 39 100 50 75 61 86 86 61 75 50 100 39 75 14 86 25 61 0 50 25 39 14 14 39 25Z";
-  return (
-    <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-      <div className="najdi-light absolute inset-0 opacity-70" />
-      <svg className="star-spin absolute -end-24 -top-24 h-[420px] w-[420px] text-[#E9C873] opacity-[0.07] sm:-end-16 sm:-top-28 sm:h-[560px] sm:w-[560px]" viewBox="0 0 100 100"><path d={star} fill="none" stroke="currentColor" strokeWidth=".6" /><path d={star} fill="none" stroke="currentColor" strokeWidth=".4" transform="rotate(22.5 50 50) scale(.72) translate(19.5 19.5)" /><circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" strokeWidth=".5" /></svg>
-      <svg className="absolute -bottom-40 -start-32 h-[380px] w-[380px] text-brand-300 opacity-[0.06]" viewBox="0 0 100 100"><path d={star} fill="currentColor" /></svg>
-      <div className="absolute inset-x-0 bottom-0 h-px bg-[#E9C873]/40" />
-    </div>
-  );
-}
-
 const SAMPLES = [
   "للإيجار مكتب فئة أ شرق الرياض\nحي الروضة، مساحة 120 م2\nالسعر 90 ألف ريال سنوياً\nللتواصل 0551234567",
   "فيلا للبيع في جدة حي أبحر الشمالية\n5 غرف و6 دورات مياه\nالمساحة 400 م\nبسعر 2.5 مليون",
@@ -342,36 +328,36 @@ function HeroMock() {
     { n: "محل 3", t: "فهد", s: "مهلة 7 أيام", c: "bg-white/15" },
   ];
   return (
-    <div className="relative mx-auto w-full max-w-md max-lg:mt-2" aria-hidden="true" data-home-mock>
-      <div className="rounded-xl border border-white/20 bg-[#141416] p-5">
+    <div className="relative mx-auto w-full max-w-md" aria-hidden="true" data-home-mock>
+      <div className="rounded-[34px] bg-[#1C1C1E] p-6 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)] ring-[10px] ring-[#0B0B0C]">
         <div className="flex items-center justify-between text-sm">
           <span className="font-bold">تحصيل هذا الشهر</span>
-          <span className="rounded bg-white/15 px-2.5 py-0.5 text-xs">{new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long" })}</span>
+          <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">{new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long" })}</span>
         </div>
         <div className="mt-4 flex items-center gap-5">
           <div className="relative">
-            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#E9C873" width={9} label="86%" />
+            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#3CC6C1" width={9} label="86%" />
             <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold">86%</span>
           </div>
           <div className="grid flex-1 grid-cols-2 gap-3 text-sm">
             <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">المحصّل</div><div className="num mt-1 font-bold">184,500</div></div>
             <div className="rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">المتأخر</div><div className="num mt-1 font-bold">12,000</div></div>
-            <div className="col-span-2 rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">الإشغال</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[92%] rounded-full bg-[#E9C873]" /></div></div>
+            <div className="col-span-2 rounded-2xl bg-white/10 p-3"><div className="text-xs text-white/70">الإشغال</div><div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full w-[92%] rounded-full bg-brand-400" /></div></div>
           </div>
         </div>
         <ul className="mt-4 space-y-2">
           {rows.map((r) => (
             <li key={r.n} className="flex items-center justify-between rounded-xl bg-white/10 px-3 py-2 text-sm">
               <span className="flex items-center gap-2"><span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/20 text-xs font-bold">{r.t.charAt(0)}</span>{r.n} · {r.t}</span>
-              <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${r.c}`}>{r.s}</span>
+              <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${r.c}`}>{r.s}</span>
             </li>
           ))}
         </ul>
       </div>
-      <div className="absolute -top-5 -right-2 hidden items-center gap-2 rounded-md bg-white px-3 py-2 text-[12px] font-semibold text-ink-900 sm:flex sm:-right-6" data-home-chip>
-        <span className="rounded-lg bg-ink-900 px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
+      <div className="absolute -top-6 -right-2 hidden items-center gap-2 rounded-full bg-[#fff] px-3.5 py-2 text-[12px] font-semibold text-[#1D1D1F] shadow-lg sm:flex sm:-right-16" data-home-chip>
+        <span className="rounded-full bg-[#1D1D1F] px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
       </div>
-      <div className="absolute -bottom-6 -left-3 w-56 rounded-md border-t-[3px] border-[#25D366] bg-[#fff] p-3 text-[13px] leading-6 text-[#111b21] sm:-left-8">
+      <div className="absolute -bottom-8 -left-3 w-56 rounded-[18px] bg-[#fff] p-3.5 text-[13px] leading-6 text-[#111b21] shadow-xl sm:-left-20">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#008069]"><MessageCircle className="h-3.5 w-3.5" /> واتساب</div>
         تم استلام إيصالكم للدفعة 2، شكراً لكم.
         <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-[#667781]"><span className="num">9:41</span><CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" /></div>
