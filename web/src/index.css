@@ -156,7 +156,7 @@
 /* Pages rise in gently. */
 /* «backwards», not «both»: a kept transform would trap position:fixed children (modals) inside the page. */
 .page-enter { animation: page-enter .45s cubic-bezier(.2,.8,.2,1) backwards; }
-@keyframes page-enter { from { opacity: 0; transform: translateY(8px); } }
+@keyframes page-enter { from { opacity: 0; } }
 /* Landing sections reveal as they scroll in. */
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
 .reveal.in { opacity: 1; transform: none; }

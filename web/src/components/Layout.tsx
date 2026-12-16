@@ -18,6 +18,13 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
   const [adding, setAdding] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); setAdding(false); window.scrollTo(0, 0); }, [pathname]);
+  // While the phone menu or the add sheet is open the page behind it stays still.
+  useEffect(() => {
+    if (!open && !adding) return;
+    const html = document.documentElement, prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = prev; };
+  }, [open, adding]);
   const SIDE = "sidebar text-white";
   const nav = (
     <nav className="flex flex-col gap-0.5">
@@ -100,8 +107,9 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         </div>
       </aside>
       {/* Phones: a paper header ruled off from the page. The menu sits in the right-hand corner (the start in Arabic), under the thumb. */}
-      <header className="sticky top-0 z-30 flex h-14 items-stretch border-b border-ink-950 bg-sand-50/95 backdrop-blur lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]/95" data-m-header>
-        <button className="flex w-14 shrink-0 items-center justify-center bg-ink-950 text-white transition active:bg-ink-700 dark:bg-[#F2F1EE] dark:text-[#0a0a0b]" onClick={() => setOpen(!open)} aria-label="القائمة" aria-expanded={open} data-menu-btn>{open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
+      <div className="h-14 lg:hidden" aria-hidden="true" />
+      <header className="fixed inset-x-0 top-0 z-50 flex h-14 items-stretch border-b border-ink-950 bg-sand-50/95 backdrop-blur lg:hidden dark:border-white/15 dark:bg-[#0a0a0b]/95" data-m-header>
+        <button className="flex w-14 shrink-0 items-center justify-center bg-ink-950 text-white transition active:bg-ink-700 dark:bg-[#F2F1EE] dark:text-[#0a0a0b]" onClick={() => setOpen(!open)} aria-label={open ? "إغلاق القائمة" : "القائمة"} aria-expanded={open} data-menu-btn>{open ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}</button>
         <Link to={company ? "/" : "#"} className="flex min-w-0 flex-1 items-center px-3.5" aria-label="الرئيسية"><Logo size="text-[21px]" tone="color" /></Link>
         <span className="flex items-center gap-0.5 pe-1.5">
           {company && <button className="flex h-11 w-11 items-center justify-center rounded-md text-ink-900 transition active:bg-slate-200 dark:text-white" onClick={openPalette} aria-label="بحث سريع" data-search-open-m><Search className="h-[22px] w-[22px]" /></button>}
@@ -109,13 +117,9 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         </span>
       </header>
       {open && (
-        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
+        <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة">
           <div className="fade-in absolute inset-0 bg-ink-950/50" onClick={() => setOpen(false)} />
-          <div className={`drawer-in no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain ${SIDE}`} data-drawer>
-            <div className="flex h-14 shrink-0 items-stretch border-b border-white/15">
-              <button className="flex w-14 shrink-0 items-center justify-center bg-[#F2F1EE] text-[#0a0a0b]" onClick={() => setOpen(false)} aria-label="إغلاق القائمة"><X className="h-6 w-6" /></button>
-              <span className="flex items-center px-3.5"><Logo size="text-[19px]" tone="light" ar /></span>
-            </div>
+          <div className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain border-t border-white/10 ${SIDE}`} data-drawer>
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
               {nav}
               <div>
