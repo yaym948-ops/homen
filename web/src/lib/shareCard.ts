@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { dealLabel, type ListingMediaKind } from "../../../functions/src/core/broker";
+import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
+import { drawSadu, drawTile, paletteOf } from "./cardThemes";
 
 /**
  * The share pictures of a listing card, drawn in the browser (nothing is uploaded):
@@ -27,14 +28,11 @@ export interface ShareCardData {
   baths?: number;
   companyName: string;
   media?: ListingMediaKind;
+  cardTheme?: CardTheme;
 }
 
 const W = 1080;
 const P = 64;
-const INK = "#0A0A0B";
-const PAPER = "#F2F1EE";
-const MUTED = "#6B6B70";
-const RULE = "#D9D8D3";
 
 const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 const font = (w: number, s: number, display = false) => `${w} ${s}px ${display ? '"Masmak", ' : ""}"Alexandria", system-ui, sans-serif`;
@@ -49,23 +47,34 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   c.width = W;
   c.height = H;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = PAPER;
+  const pal = paletteOf(l.cardTheme);
+  ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
 
-  // Photo (cover-cropped), or a plain ink panel with the property type.
+  // Photo (cover-cropped), or a plain panel with the property type. «Full photo» fills the picture
+  // and fades to near black under the text.
+  const photoH = pal.full ? H : PH;
   if (img) {
-    const k = Math.max(W / img.width, PH / img.height);
+    const k = Math.max(W / img.width, photoH / img.height);
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
-    ctx.drawImage(img, (W - img.width * k) / 2, (PH - img.height * k) / 2, img.width * k, img.height * k);
+    ctx.beginPath(); ctx.rect(0, 0, W, photoH); ctx.clip();
+    ctx.drawImage(img, (W - img.width * k) / 2, (photoH - img.height * k) / 2, img.width * k, img.height * k);
     ctx.restore();
   } else {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, PH);
-    ctx.fillStyle = "#19B3AE"; ctx.fillRect(0, 0, W, 10);
+    ctx.fillStyle = pal.plainBg; ctx.fillRect(0, 0, W, photoH);
+    ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 10);
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = "#fff";
     ctx.font = font(700, 150, true); ctx.fillText(l.category, W - P, PH - 120, W - 2 * P);
     ctx.font = font(500, 44); ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillText(`حي ${l.district}`, W - P, PH - 50, W - 2 * P);
   }
+  if (pal.full) {
+    const g = ctx.createLinearGradient(0, PH * 0.55, 0, PH + 120);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,0.88)");
+    ctx.fillStyle = g; ctx.fillRect(0, PH * 0.55, W, PH * 0.45 + 120);
+    ctx.fillStyle = "rgba(0,0,0,0.88)"; ctx.fillRect(0, PH + 120, W, H - PH - 120);
+  }
+  if (pal.sadu) drawSadu(ctx, PH, W, 26, pal.plainBg, pal.accent);
   ctx.direction = "rtl";
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";
@@ -74,9 +83,9 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   const tag = dealLabel(l.deal);
   ctx.font = font(700, 38);
   const tw = ctx.measureText(tag).width + 48;
-  ctx.fillStyle = l.deal === "sale" ? INK : "#1F8A52";
+  ctx.fillStyle = pal.tagBg(l.deal);
   ctx.fillRect(W - P - tw, tagY, tw, 70);
-  ctx.fillStyle = "#fff"; ctx.fillText(tag, W - P - 24, tagY + 49);
+  ctx.fillStyle = pal.tagText; ctx.fillText(tag, W - P - 24, tagY + 49);
   if (l.media) {
     const m = l.media === "spin" ? "جولة ⁦360°⁩ في الرابط" : "صورة متحركة في الرابط";
     ctx.font = font(600, 30);
@@ -87,14 +96,14 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
 
   // Title, place, price.
   let y = PH + 98;
-  ctx.fillStyle = INK; ctx.font = font(700, 70, true);
+  ctx.fillStyle = pal.ink; ctx.font = font(700, 70, true);
   ctx.fillText(`${l.category} في حي ${l.district}`, W - P, y, W - 2 * P);
-  y += 54; ctx.font = font(500, 34); ctx.fillStyle = MUTED;
+  y += 54; ctx.font = font(500, 34); ctx.fillStyle = pal.muted;
   ctx.fillText([l.zone ? `${l.zone} ${l.city}` : l.city, l.grade && `فئة ${l.grade}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P);
-  y += 34; ctx.fillStyle = RULE; ctx.fillRect(P, y, W - 2 * P, 2);
-  y += 52; ctx.font = font(500, 28); ctx.fillStyle = MUTED;
+  y += 34; ctx.fillStyle = pal.rule; ctx.fillRect(P, y, W - 2 * P, 2);
+  y += 52; ctx.font = font(500, 28); ctx.fillStyle = pal.muted;
   ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P, y);
-  y += 84; ctx.font = font(700, 88, true); ctx.fillStyle = INK;
+  y += 84; ctx.font = font(700, 88, true); ctx.fillStyle = pal.price;
   ctx.fillText(l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل", W - P, y, W - 2 * P);
 
   // Up to three spec tiles in a row under the price, first on the right.
@@ -108,29 +117,30 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   const gap = 16, tile = (W - 2 * P - gap * 2) / 3, ty = y + 40;
   tiles.forEach(([v, label], i) => {
     const x = W - P - (i + 1) * tile - i * gap;
-    ctx.strokeStyle = RULE; ctx.lineWidth = 2; ctx.strokeRect(x, ty, tile, 120);
-    ctx.textAlign = "center"; ctx.fillStyle = INK; ctx.font = font(700, 42);
+    drawTile(ctx, pal, x, ty, tile, 120);
+    ctx.textAlign = "center"; ctx.fillStyle = pal.ink; ctx.font = font(700, 42);
     ctx.fillText(v, x + tile / 2, ty + 62, tile - 24);
-    ctx.font = font(500, 24); ctx.fillStyle = MUTED; ctx.fillText(label, x + tile / 2, ty + 98, tile - 24);
+    ctx.font = font(500, 24); ctx.fillStyle = pal.muted; ctx.fillText(label, x + tile / 2, ty + 98, tile - 24);
   });
   ctx.textAlign = "right";
 
   // Footer: the office, and where to see the card.
-  ctx.fillStyle = INK; ctx.fillRect(0, FY, W, H - FY);
-  ctx.fillStyle = "#19B3AE"; ctx.fillRect(0, FY, W, 6);
+  ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, H - FY);
+  if (pal.sadu) drawSadu(ctx, FY, W, 20, pal.footBg, pal.accent);
+  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
   const link = url.replace(/^https?:\/\//, "");
   if (story) {
-    // Under the tiles: what the link holds. In the ink band: office, then the link, above the reply bar.
-    ctx.font = font(600, 30); ctx.fillStyle = INK;
+    // Under the tiles: what the link holds. In the footer band: office, then the link, above the reply bar.
+    ctx.font = font(600, 30); ctx.fillStyle = pal.ink;
     ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
-    ctx.fillStyle = "#fff"; ctx.font = font(700, 44);
+    ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
     ctx.fillText(l.companyName || "homeN", W - P, FY + 86, W - 2 * P);
-    ctx.font = font(500, 28); ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
     ctx.fillText(link, W - P, FY + 136, W - 2 * P);
   } else {
-    ctx.fillStyle = "#fff"; ctx.font = font(700, 36);
+    ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
     ctx.fillText(l.companyName || "homeN", W - P, FY + 66, (W - 2 * P) * 0.5);
-    ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.footMuted;
     ctx.fillText(link, P, FY + 64, (W - 2 * P) * 0.46);
   }
 

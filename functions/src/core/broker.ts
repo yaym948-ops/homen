@@ -10,6 +10,17 @@ export type ListingStatus = "active" | "closed";
 export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس", "أرض", "عمارة", "محل", "مكتب", "استراحة", "مستودع"] as const;
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
+/** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
+export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame";
+export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
+  { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
+  { id: "night", label: "فاخر", hint: "أسود وذهبي" },
+  { id: "najdi", label: "نجدي", hint: "رملي بنقش السدو" },
+  { id: "bold", label: "جريء", hint: "فيروزي لافت" },
+  { id: "frame", label: "صورة كاملة", hint: "الصورة تملأ البطاقة" },
+];
+export const cardThemeOf = (x: unknown): CardTheme => (CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : "classic");
+
 export interface Listing {
   deal: ListingDeal;
   category: string;
@@ -47,6 +58,8 @@ export interface Listing {
   published?: boolean;
   /** A phone-shot animated photo or 360° turn; its frames are in listingMedia/{id}. */
   media?: ListingMediaKind;
+  /** Design of the public card and its share pictures; missing = classic. */
+  cardTheme?: CardTheme;
   /** Management contract created from this rental after it closed. */
   contractId?: string;
   /** Managed unit this rental was listed for (suggested when its tenant leaves). */
@@ -84,6 +97,7 @@ export interface PublicListing {
   photoCount: number;
   /** Set when the page has an animated photo or 360° turn (publicListings/{key}/media/main). */
   media?: ListingMediaKind;
+  cardTheme?: CardTheme;
   views: number;
   updatedAt: number;
 }

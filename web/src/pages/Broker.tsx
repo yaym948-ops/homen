@@ -2,7 +2,7 @@ import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, se
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
 import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
-import { SpecCard } from "../components/ListingCard";
+import { SpecCard, ThemePicker } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ShareImages, ToContract, publicUrl, resyncIfPublished, syncPublic, unpublish } from "./BrokerPublic";
@@ -61,6 +61,8 @@ import {
   type Listing,
   type ListingDeal,
   type MarketReport,
+  cardThemeOf,
+  type CardTheme,
 } from "../../../functions/src/core/broker";
 import { call, db, errorText } from "../lib/firebase";
 import { normalizePhone, toHalalas, phoneText } from "../lib/format";
@@ -508,7 +510,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "" };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme };
 
 /** Days a new (or newly reduced) listing keeps alerting about clients it suits. */
 const NEW_MATCH_DAYS = 14;
@@ -732,6 +734,7 @@ function TextSource({ text, setText, placeholder }: { text: string; setText: (t:
 
 function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void; onAdded?: (added: [string, Listing][]) => void }) {
   const [text, setText] = useState("");
+  const [theme, setTheme] = useState<CardTheme>("classic");
   const many = useMemo(() => findAds(text), [text]);
   const requests = useMemo(() => findRequests(text).length, [text]);
   const parsed = useMemo(() => parseAdText(text), [text]);
@@ -765,12 +768,13 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
       {(parsed.category || parsed.price) && (
         <div className="mt-5" data-ad-preview>
           <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500"><span>معاينة البطاقة</span><span className="font-normal text-slate-400">أضف الصور والتصوير المتحرك في الخطوة التالية</span></div>
+          <div className="mb-3"><ThemePicker value={theme} onChange={setTheme} /></div>
           <div className="mx-auto max-w-sm">
-            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, features: parsed.features, adLicense: parsed.adLicense }} />
+            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, features: parsed.features, adLicense: parsed.adLicense, cardTheme: theme }} />
           </div>
         </div>
       )}
-      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse(parsedToForm(parsed))} data-ad-to-card><Wand2 className="h-4 w-4" /> حوّله إلى بطاقة</button>
+      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse({ ...parsedToForm(parsed), cardTheme: theme })} data-ad-to-card><Wand2 className="h-4 w-4" /> حوّله إلى بطاقة</button>
       </>}
     </Modal>
   );
@@ -869,7 +873,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const unitKinds = useUnitKinds();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "" }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme) }
       : { ...emptyForm, contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -937,6 +941,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
     const z = f.zone || zoneOfDistrict(f.city, f.district, ov);
     if (z) data.zone = z; else if (listing?.zone) data.zone = deleteField();
     if (f.grade) data.grade = f.grade; else if (listing?.grade) data.grade = deleteField();
+    if (f.cardTheme !== "classic") data.cardTheme = f.cardTheme; else if (listing?.cardTheme) data.cardTheme = deleteField();
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
     if (galleryReady) data.gallery = gallery.map((g) => g.id);
@@ -1090,6 +1095,10 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
         <Field label="عمولتك (السعي) %" hint={(() => { const h = toHalalas(f.price); const p = f.commissionPct.trim() ? Number(f.commissionPct) : COMMISSION_DEFAULTS[f.deal]; const note = f.deal === "sale" ? "الحد النظامي للبيع 2.5%" : "الافتراضي 5% من الإيجار السنوي"; return h > 0 && p >= 0 ? `= ${riyalText(Math.round((h * p) / 100))} ريال — ${note}` : note; })()}>
           <input className="input num" inputMode="decimal" placeholder={String(COMMISSION_DEFAULTS[f.deal])} value={f.commissionPct} onChange={set("commissionPct")} />
         </Field>
+        <div className="sm:col-span-2" data-theme-field>
+          <span className="label">قالب البطاقة</span>
+          <ThemePicker value={f.cardTheme} onChange={(t) => setF((x) => ({ ...x, cardTheme: t }))} />
+        </div>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />
           {!listing && <label className="flex items-center gap-2 text-sm" data-publish-now><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} /> انشر بطاقة العرض الآن واحصل على رابطها</label>}

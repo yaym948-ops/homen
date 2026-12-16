@@ -1,6 +1,6 @@
 import { Award, Bath, BedDouble, Building2, Calculator, Check, ChevronLeft, ChevronRight, Compass, MapPin, Maximize2, Rotate3d } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { dealLabel, type PublicListing } from "../../../functions/src/core/broker";
+import { CARD_THEMES, cardThemeOf, dealLabel, type CardTheme, type PublicListing } from "../../../functions/src/core/broker";
 import { Mark } from "./Logo";
 import { MotionViewer, type MotionMedia } from "./Motion";
 import { Money } from "./ui";
@@ -12,7 +12,68 @@ import { Money } from "./ui";
 
 export type Slide = { kind: "photo"; src: string } | { kind: "media"; media: MotionMedia };
 export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "district" | "price"> &
-  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status">>;
+  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status" | "cardTheme">>;
+
+/** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
+type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
+const SKINS: Record<CardTheme, Skin> = {
+  classic: {
+    card: "border-black/[0.05] bg-white dark:border-white/10", title: "", muted: "text-slate-500", price: "text-ink-950 dark:text-white", rule: "border-slate-200 dark:border-white/10",
+    tile: "bg-black/[0.035] dark:bg-white/[0.06]", icon: "text-brand-600", val: "", feat: "bg-saudi-500/10 text-saudi-700 dark:text-saudi-300", featIcon: "text-saudi-600",
+    deal: (sale) => (sale ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "bg-saudi-500 text-white"), plain: "bg-ink-950", stripe: "sadu",
+  },
+  night: {
+    card: "border-white/10 bg-[#0B0B0C] text-white", title: "!text-white", muted: "text-white/55", price: "text-[#E9C873]", rule: "border-white/10",
+    tile: "bg-white/[0.07]", icon: "text-[#E9C873]", val: "text-white", feat: "bg-[#E9C873]/[0.12] text-[#F1D78C]", featIcon: "text-[#E9C873]",
+    deal: () => "bg-[#E9C873] text-[#1D1405]", plain: "bg-[#141416]",
+  },
+  najdi: {
+    card: "border-[#E2D2B6] bg-[#F3E9D8] text-[#3E2614]", title: "!text-[#3E2614]", muted: "text-[#8A6A4E]", price: "text-[#7A3E1D]", rule: "border-[#D9C4A3]",
+    tile: "bg-[#E9DBC2]", icon: "text-[#A0522D]", val: "text-[#3E2614]", feat: "bg-[#7A3E1D]/10 text-[#6B3A1C]", featIcon: "text-[#7A3E1D]",
+    deal: () => "bg-[#7A3E1D] text-white", plain: "bg-[#7A3E1D]", stripe: "sadu-najdi",
+  },
+  bold: {
+    card: "border-transparent bg-brand-700 text-white", title: "!text-white", muted: "text-white/75", price: "text-white", rule: "border-white/20",
+    tile: "bg-white/[0.14]", icon: "text-brand-100", val: "text-white", feat: "bg-white/15 text-white", featIcon: "text-brand-100",
+    deal: () => "bg-white text-brand-800", plain: "bg-brand-800",
+  },
+  frame: {
+    card: "border-white/10 bg-[#111113] text-white", title: "!text-white", muted: "text-white/65", price: "text-white", rule: "border-white/15",
+    tile: "bg-white/[0.08]", icon: "text-white/80", val: "text-white", feat: "bg-white/10 text-white", featIcon: "text-white/80",
+    deal: () => "bg-white text-ink-950", plain: "bg-[#141416]", overlay: true,
+  },
+};
+
+/** The template choice: a small drawing of each design, the chosen one ringed. */
+export function ThemePicker({ value, onChange, busy }: { value?: CardTheme; onChange: (t: CardTheme) => void; busy?: boolean }) {
+  const cur = cardThemeOf(value);
+  const mini: Record<CardTheme, { bg: string; photo: string; line: string; price: string; band?: string }> = {
+    classic: { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" },
+    night: { bg: "#0B0B0C", photo: "#3A3A3C", line: "#FFFFFF", price: "#E9C873" },
+    najdi: { bg: "#F3E9D8", photo: "#C9AE87", line: "#3E2614", price: "#7A3E1D", band: "#7A3E1D" },
+    bold: { bg: "#0B7B78", photo: "#3CC6C1", line: "#FFFFFF", price: "#FFFFFF" },
+    frame: { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" },
+  };
+  return (
+    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="قالب البطاقة" data-theme-picker>
+      {CARD_THEMES.map((t) => {
+        const m = mini[t.id], on = cur === t.id;
+        return (
+          <button key={t.id} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => onChange(t.id)}
+            className={`flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 transition ${on ? "bg-brand-500/10 ring-2 ring-brand-500" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`} data-theme-option={t.id}>
+            <span className="relative block h-[84px] w-full overflow-hidden rounded-xl shadow-sm ring-1 ring-black/10" style={{ background: m.bg }} aria-hidden="true">
+              <span className="absolute inset-x-0 top-0 block" style={{ height: t.id === "frame" ? "100%" : "48%", background: t.id === "frame" ? "linear-gradient(#6b7f7e, #111 85%)" : m.photo }} />
+              {m.band && <span className="absolute inset-x-0 top-[48%] block h-[5px]" style={{ background: `repeating-linear-gradient(135deg, ${m.band} 0 3px, #C9A227 3px 5px)` }} />}
+              <span className="absolute bottom-[30%] end-2 block h-[5px] w-9 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
+              <span className="absolute bottom-[14%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.price }} />
+            </span>
+            <span className={`text-[11px] font-semibold leading-tight ${on ? "text-brand-800 dark:text-brand-300" : "text-slate-600"}`}>{t.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export const featureList = (f: unknown): string[] =>
   (Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
@@ -87,51 +148,68 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const feats = featureList(l.features);
   const specs = specsOf(l);
   const Title = compact ? "h3" : "h1";
+  const theme = cardThemeOf(l.cardTheme);
+  const k = SKINS[theme];
+  // «Full photo»: title and price sit on the picture itself, over a dark fade.
+  const over = !!k.overlay && slides.length > 0;
+  const priceText = l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>;
+  const dealTag = <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : k.deal(l.deal === "sale")}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>;
   return (
-    <article className="overflow-hidden rounded-[28px] border border-black/[0.05] bg-white shadow-md dark:border-white/10" data-spec-card>
-      <Gallery
-        slides={slides}
-        closed={closed}
-        onZoom={onZoom}
-        fallback={
-          <div className={`relative flex items-end justify-between overflow-hidden bg-ink-950 p-5 text-white ${compact ? "aspect-[2/1]" : "aspect-[16/9]"}`} data-card-plain>
-            <span className="sadu absolute inset-x-0 top-0 h-1.5" aria-hidden="true" />
-            <div>
-              <div className="text-xs font-semibold text-white/60">{dealLabel(l.deal)}</div>
-              <div className="font-display text-3xl leading-tight sm:text-4xl">{l.category}</div>
-              <div className="text-sm text-white/70">حي {l.district}</div>
+    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} data-spec-card data-card-theme={theme}>
+      <div className="relative">
+        <Gallery
+          slides={slides}
+          closed={closed}
+          onZoom={onZoom}
+          fallback={
+            <div className={`relative flex items-end justify-between overflow-hidden p-5 text-white ${k.plain} ${compact ? "aspect-[2/1]" : "aspect-[16/9]"}`} data-card-plain>
+              {k.stripe && <span className={`${k.stripe} absolute inset-x-0 top-0 h-1.5`} aria-hidden="true" />}
+              <div>
+                <div className="text-xs font-semibold text-white/60">{dealLabel(l.deal)}</div>
+                <div className="font-display text-3xl leading-tight sm:text-4xl">{l.category}</div>
+                <div className="text-sm text-white/70">حي {l.district}</div>
+              </div>
+              <Mark className="h-12 w-12 opacity-80" tone="light" />
             </div>
-            <Mark className="h-12 w-12 opacity-80" tone="light" />
+          }
+        />
+        {over && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-5 pb-9 pt-20 text-white sm:px-6" data-card-overlay>
+            <div className="flex items-center gap-2 text-xs font-semibold">{dealTag}<span className="text-white/75">{l.category}</span></div>
+            <Title className={`mt-2 font-display leading-tight !text-white ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
+            <div className={`mt-1 font-display leading-none tracking-tight ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`} data-card-price-over>{priceText}</div>
           </div>
-        }
-      />
+        )}
+        {theme === "najdi" && <span className="sadu-najdi absolute inset-x-0 bottom-0 h-2" aria-hidden="true" />}
+      </div>
       <div className={compact ? "p-4" : "p-5 sm:p-6"}>
-        <div className="flex items-center gap-2 text-xs font-semibold">
-          <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : l.deal === "sale" ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "bg-saudi-500 text-white"}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>
-          <span className="text-slate-500">{l.category}</span>
-        </div>
-        <Title className={`mt-2 font-display leading-tight ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
-        <p className="mt-1 flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}</p>
+        {!over && (
+          <>
+            <div className="flex items-center gap-2 text-xs font-semibold">{dealTag}<span className={k.muted}>{l.category}</span></div>
+            <Title className={`mt-2 font-display leading-tight ${k.title} ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
+          </>
+        )}
+        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}</p>
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-y border-slate-200 py-3 dark:border-white/10" data-card-price>
+        <div className={`mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-y py-3 ${k.rule}`} data-card-price>
           <div>
-            <div className="text-[11px] font-semibold text-slate-500">{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
-            <div className={`font-display leading-none tracking-tight text-ink-950 dark:text-white ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>{l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>}</div>
+            <div className={`text-[11px] font-semibold ${k.muted}`}>{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
+            <div className={`font-display leading-none tracking-tight ${k.price} ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>{priceText}</div>
           </div>
           {l.previousPrice && l.previousPrice > l.price && !closed && (
             <div className="text-end text-xs" data-card-was>
-              <span className="text-slate-400 line-through"><Money h={l.previousPrice} /></span>
-              <div className="font-semibold text-saudi-700">خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
+              <span className={`line-through opacity-60 ${k.muted}`}><Money h={l.previousPrice} /></span>
+              <div className={`font-semibold ${theme === "classic" ? "text-saudi-700" : k.price}`}>خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
             </div>
           )}
         </div>
 
         <dl className={`mt-4 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`} data-card-specs>
           {specs.map(([I, v, label]) => (
-            <div key={label} className="rounded-[16px] bg-black/[0.035] px-3 py-3 dark:bg-white/[0.06]" data-card-spec={label}>
-              <I className="h-4 w-4 text-brand-600" />
-              <dd className="num mt-1.5 truncate text-[15px] font-bold leading-tight">{v}</dd>
-              <dt className="truncate text-[11px] text-slate-500">{label}</dt>
+            <div key={label} className={`rounded-[16px] px-3 py-3 ${k.tile}`} data-card-spec={label}>
+              <I className={`h-4 w-4 ${k.icon}`} />
+              <dd className={`num mt-1.5 truncate text-[15px] font-bold leading-tight ${k.val}`}>{v}</dd>
+              <dt className={`truncate text-[11px] ${k.muted}`}>{label}</dt>
             </div>
           ))}
         </dl>
@@ -139,12 +217,12 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         {feats.length > 0 && (
           <ul className="mt-4 flex flex-wrap gap-1.5" data-card-features>
             {feats.slice(0, compact ? 6 : 30).map((f) => (
-              <li key={f} className="inline-flex items-center gap-1 rounded-full bg-saudi-500/10 px-2.5 py-1 text-xs font-semibold text-saudi-700 dark:text-saudi-300"><Check className="h-3 w-3 text-saudi-600" />{f}</li>
+              <li key={f} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${k.feat}`}><Check className={`h-3 w-3 ${k.featIcon}`} />{f}</li>
             ))}
-            {compact && feats.length > 6 && <li className="px-1 py-1 text-xs text-slate-400">+<span className="num">{feats.length - 6}</span></li>}
+            {compact && feats.length > 6 && <li className={`px-1 py-1 text-xs ${k.muted}`}>+<span className="num">{feats.length - 6}</span></li>}
           </ul>
         )}
-        {l.adLicense && <p className="mt-4 text-[11px] text-slate-400" data-card-license>رقم ترخيص الإعلان <span className="num">{l.adLicense}</span></p>}
+        {l.adLicense && <p className={`mt-4 text-[11px] opacity-80 ${k.muted}`} data-card-license>رقم ترخيص الإعلان <span className="num">{l.adLicense}</span></p>}
         {children}
       </div>
     </article>

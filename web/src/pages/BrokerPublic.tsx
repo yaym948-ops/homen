@@ -3,10 +3,10 @@ import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, Exter
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
-import { adTitle, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { adTitle, cardThemeOf, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
-import { JoinNudge, SpecCard, type Slide } from "../components/ListingCard";
+import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/ListingCard";
 import type { MotionMedia } from "../components/Motion";
 import { canShareImage, canShareType, shareWithImage, useShareImage, type ShareCardData } from "../lib/shareCard";
 import { makeStoryVideo, videoType } from "../lib/storyVideo";
@@ -38,11 +38,12 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     areaSqm: l.areaSqm, rooms: l.rooms, baths: l.baths, features: l.features || undefined,
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,
     status: l.status, companyName: company?.displayName || company?.name || "", companyLogo: logo, photoCount: photos.length, updatedAt: Date.now(),
+    cardTheme: l.cardTheme && l.cardTheme !== "classic" ? l.cardTheme : undefined,
   }));
   const media = l.media ? (await getDoc(doc(db, "companies", cid, "listingMedia", id))).data() : undefined;
   if ((media?.frames?.length ?? 0) > 1) data.media = media!.kind;
   const exists = (await getDoc(ref)).exists();
-  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }) }, { merge: true });
+  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }) }, { merge: true });
   else await setDoc(ref, { ...data, views: 0 });
   const mediaRef = doc(db, "publicListings", key, "media", "main");
   if (data.media) await setDoc(mediaRef, { kind: media!.kind, frames: media!.frames });
@@ -130,6 +131,21 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   const url = publicUrl(cid!, id);
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
+  // The template shows in the previews at once; it is saved on the listing and its public card.
+  const [theme, setTheme] = useState<CardTheme>(cardThemeOf(listing?.cardTheme));
+  const [savingTheme, setSavingTheme] = useState(false);
+  useEffect(() => { setTheme(cardThemeOf(listing?.cardTheme)); }, [listing?.cardTheme]);
+  async function pickTheme(t: CardTheme) {
+    if (t === theme || !listing) return;
+    setTheme(t);
+    setSavingTheme(true);
+    try {
+      const v = t === "classic" ? deleteField() : t;
+      await updateDoc(doc(db, "companies", cid!, "listings", id), { cardTheme: v });
+      if (listing.published) await updateDoc(doc(db, "publicListings", publicKey(cid!, id)), { cardTheme: v });
+    } catch (e) { setNote(errorText(e)); }
+    setSavingTheme(false);
+  }
   useEffect(() => {
     if (!listing) return;
     if (!listing.thumb) return setPhoto(null);
@@ -138,8 +154,8 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   const data = useMemo(() => (listing ? {
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
     price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media,
-    companyName: company?.displayName || company?.name || "",
-  } : null), [listing, company?.displayName, company?.name]);
+    companyName: company?.displayName || company?.name || "", cardTheme: theme,
+  } : null), [listing, company?.displayName, company?.name, theme]);
   const post = useShareImage(data, photo, url, "post");
   const story = useShareImage(data, photo, url, "story");
   const postSrc = useObjectUrl(post);
@@ -163,6 +179,10 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   );
   return (
     <div className="space-y-3" data-share-images>
+      <div>
+        <div className="mb-1.5 text-xs font-semibold text-slate-500">قالب البطاقة <span className="font-normal">· يتغيّر في الرابط والصور والفيديو</span></div>
+        <ThemePicker value={theme} onChange={pickTheme} busy={savingTheme} />
+      </div>
       <div className="grid grid-cols-[1fr_0.72fr] items-end gap-3">
         {thumb(postSrc, "post", "للمحادثات والمنشورات")}
         {thumb(storySrc, "story", "للقصص")}

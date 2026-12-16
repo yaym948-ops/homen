@@ -1,6 +1,7 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
 import type { ShareCardData } from "./shareCard";
+import { drawSadu, drawTile, paletteOf, type Palette } from "./cardThemes";
 
 /**
  * A short 9:16 story video of a listing card, recorded in the browser (canvas + MediaRecorder):
@@ -15,11 +16,6 @@ const OUT_W = 720;
 const OUT_H = 1280;
 const P = 64;
 const PH = 1100;
-const INK = "#0A0A0B";
-const PAPER = "#F2F1EE";
-const MUTED = "#6B6B70";
-const RULE = "#D9D8D3";
-const TEAL = "#19B3AE";
 const FADE = 0.4;
 const INTRO = 0.8;
 const END = 2.4;
@@ -50,21 +46,22 @@ function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: 
 }
 
 /** The card's lower panel (title, price, specs, office), drawn once and slid in. */
-function panel(l: ShareCardData, url: string): HTMLCanvasElement {
+function panel(l: ShareCardData, url: string, pal: Palette): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = W; c.height = H - PH;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, c.height);
+  ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, c.height);
+  if (pal.sadu) drawSadu(ctx, 0, W, 24, pal.plainBg, pal.accent);
   ctx.direction = "rtl"; ctx.textAlign = "right";
   let y = 100;
-  ctx.fillStyle = INK; ctx.font = font(700, 74, true);
+  ctx.fillStyle = pal.ink; ctx.font = font(700, 74, true);
   ctx.fillText(`${l.category} في حي ${l.district}`, W - P, y, W - 2 * P);
-  y += 56; ctx.font = font(500, 36); ctx.fillStyle = MUTED;
+  y += 56; ctx.font = font(500, 36); ctx.fillStyle = pal.muted;
   ctx.fillText([l.zone ? `${l.zone} ${l.city}` : l.city, l.grade && `فئة ${l.grade}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P);
-  y += 36; ctx.fillStyle = RULE; ctx.fillRect(P, y, W - 2 * P, 2);
-  y += 54; ctx.font = font(500, 30); ctx.fillStyle = MUTED;
+  y += 36; ctx.fillStyle = pal.rule; ctx.fillRect(P, y, W - 2 * P, 2);
+  y += 54; ctx.font = font(500, 30); ctx.fillStyle = pal.muted;
   ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P, y);
-  y += 88; ctx.font = font(700, 92, true); ctx.fillStyle = INK;
+  y += 88; ctx.font = font(700, 92, true); ctx.fillStyle = pal.price;
   ctx.fillText(l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل", W - P, y, W - 2 * P);
   const specs: [string, string][] = [];
   if (l.areaSqm) specs.push([`${num(l.areaSqm)} م²`, "المساحة"]);
@@ -75,36 +72,38 @@ function panel(l: ShareCardData, url: string): HTMLCanvasElement {
   const gap = 16, tile = (W - 2 * P - gap * 2) / 3, ty = y + 40;
   specs.slice(0, 3).forEach(([v, label], i) => {
     const x = W - P - (i + 1) * tile - i * gap;
-    ctx.strokeStyle = RULE; ctx.lineWidth = 2; ctx.strokeRect(x, ty, tile, 120);
-    ctx.textAlign = "center"; ctx.fillStyle = INK; ctx.font = font(700, 42);
+    drawTile(ctx, pal, x, ty, tile, 120);
+    ctx.textAlign = "center"; ctx.fillStyle = pal.ink; ctx.font = font(700, 42);
     ctx.fillText(v, x + tile / 2, ty + 62, tile - 24);
-    ctx.font = font(500, 24); ctx.fillStyle = MUTED; ctx.fillText(label, x + tile / 2, ty + 98, tile - 24);
+    ctx.font = font(500, 24); ctx.fillStyle = pal.muted; ctx.fillText(label, x + tile / 2, ty + 98, tile - 24);
   });
   ctx.textAlign = "right";
   // Office band at the bottom, above where the story's reply bar sits.
   const FY = c.height - 280;
-  ctx.fillStyle = INK; ctx.fillRect(0, FY, W, 280);
-  ctx.fillStyle = TEAL; ctx.fillRect(0, FY, W, 6);
-  ctx.fillStyle = "#fff"; ctx.font = font(700, 44);
+  ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, 280);
+  if (pal.sadu) drawSadu(ctx, FY, W, 20, pal.footBg, pal.accent);
+  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
+  ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
   ctx.fillText(l.companyName || "homeN", W - P, FY + 86, W - 2 * P);
-  ctx.font = font(500, 28); ctx.fillStyle = "rgba(255,255,255,0.72)";
+  ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
   ctx.fillText(url.replace(/^https?:\/\//, ""), W - P, FY + 136, W - 2 * P);
   return c;
 }
 
 /** The last scene: the office, and where the full card is. */
-function endCard(l: ShareCardData, url: string): HTMLCanvasElement {
+function endCard(l: ShareCardData, url: string, pal: Palette): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = INK; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = TEAL; ctx.fillRect(0, 0, W, 12);
+  ctx.fillStyle = pal.footBg; ctx.fillRect(0, 0, W, H);
+  if (pal.sadu) drawSadu(ctx, 0, W, 28, pal.footBg, pal.accent);
+  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 12); }
   ctx.direction = "rtl"; ctx.textAlign = "right";
   ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 40);
   ctx.fillText(`${dealLabel(l.deal)} · ${l.category} في حي ${l.district}`, W - P, 760, W - 2 * P);
   ctx.fillStyle = "#fff"; ctx.font = font(700, 110, true);
   ctx.fillText(l.companyName || "homeN", W - P, 900, W - 2 * P);
-  ctx.fillStyle = TEAL; ctx.fillRect(W - P - 160, 950, 160, 8);
+  ctx.fillStyle = pal.accent; ctx.fillRect(W - P - 160, 950, 160, 8);
   ctx.fillStyle = "#fff"; ctx.font = font(600, 46);
   ctx.fillText(l.media === "spin" ? "تجوّل في العقار وشاهد الصور في الرابط" : "شاهد الصور والتفاصيل في الرابط", W - P, 1070, W - 2 * P);
   ctx.font = font(500, 34); ctx.fillStyle = "rgba(255,255,255,0.7)";
@@ -114,7 +113,7 @@ function endCard(l: ShareCardData, url: string): HTMLCanvasElement {
   return c;
 }
 
-function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardData) {
+function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardData, pal: Palette) {
   const p = t / s.dur;
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
@@ -125,8 +124,8 @@ function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardD
     const i = s.spin ? k % n : (() => { const m = k % (2 * n - 2); return m < n ? m : 2 * n - 2 - m; })();
     cover(ctx, s.imgs[i], W, PH);
   } else {
-    ctx.fillStyle = INK; ctx.fillRect(0, 0, W, PH);
-    ctx.fillStyle = TEAL; ctx.fillRect(0, 0, W, 10);
+    ctx.fillStyle = pal.plainBg; ctx.fillRect(0, 0, W, PH);
+    ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 10);
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = "#fff";
     ctx.globalAlpha = ease(p * 2);
     ctx.font = font(700, 170, true); ctx.fillText(l.category, W - P, PH - 180, W - 2 * P);
@@ -158,8 +157,9 @@ export async function makeStoryVideo(
   const body = acc;
   const total = body + END;
 
-  const pane = panel(l, url);
-  const end = endCard(l, url);
+  const pal = paletteOf(l.cardTheme);
+  const pane = panel(l, url, pal);
+  const end = endCard(l, url, pal);
   const c = document.createElement("canvas");
   c.width = OUT_W; c.height = OUT_H;
   const ctx = c.getContext("2d")!;
@@ -168,25 +168,25 @@ export async function makeStoryVideo(
   const tag = dealLabel(l.deal);
   const mediaNote = l.media === "spin" ? "جولة ⁦360°⁩ في الرابط" : l.media === "motion" ? "صورة متحركة في الرابط" : "";
   function frame(t: number) {
-    ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, H);
     // Photo area: current scene, cross-faded from the one before.
     let i = 0;
     while (i < segs.length - 1 && t >= starts[i + 1]) i++;
     const local = Math.min(t, body) - starts[i];
     if (i > 0 && local < FADE) {
-      drawSeg(ctx, segs[i - 1], segs[i - 1].dur, l);
+      drawSeg(ctx, segs[i - 1], segs[i - 1].dur, l, pal);
       ctx.globalAlpha = ease(local / FADE);
-      drawSeg(ctx, segs[i], local, l);
+      drawSeg(ctx, segs[i], local, l, pal);
       ctx.globalAlpha = 1;
-    } else drawSeg(ctx, segs[i], local, l);
+    } else drawSeg(ctx, segs[i], local, l, pal);
     // Tags in the story safe area.
     const a = ease(t / INTRO);
     ctx.globalAlpha = a;
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.font = font(700, 40);
     const tw = ctx.measureText(tag).width + 52;
-    ctx.fillStyle = l.deal === "sale" ? INK : "#1F8A52";
+    ctx.fillStyle = pal.tagBg(l.deal);
     ctx.fillRect(W - P - tw, 250, tw, 76);
-    ctx.fillStyle = "#fff"; ctx.fillText(tag, W - P - 26, 303);
+    ctx.fillStyle = pal.tagText; ctx.fillText(tag, W - P - 26, 303);
     if (mediaNote) {
       ctx.font = font(600, 32);
       const mw = ctx.measureText(mediaNote).width + 44;
