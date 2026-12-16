@@ -114,6 +114,7 @@ export function Owners() {
               <div className="flex flex-wrap gap-1.5" data-owner-props>
                 {props.map((p) => <span key={p.id} className="inline-flex items-center gap-1 rounded bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 ring-1 ring-slate-200/70"><Building2 className="h-3 w-3 text-slate-400" aria-hidden="true" />{p.name}</span>)}
                 {props.length === 0 && <span className="text-xs text-slate-400">لا عقارات مرتبطة</span>}
+                <Link to={`/units?new=1&owner=${o.id}`} className="inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold text-brand-700 ring-1 ring-inset ring-brand-200 transition hover:bg-brand-50 dark:text-brand-300" data-owner-add-prop><Plus className="h-3 w-3" aria-hidden="true" />عقار</Link>
               </div>
               {list.length > 0 && (
                 <div data-owner-occupancy>
@@ -196,7 +197,7 @@ function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount>
         </div>
         <div>
           <span className="label">عقاراته</span>
-          {properties.length === 0 ? <p className="text-sm text-slate-400">أضف العقارات من صفحة العقارات والوحدات أولاً.</p> : (
+          {properties.length === 0 ? <p className="text-sm text-slate-400" data-owner-props-hint>بعد حفظ المالك أضف عقاراته من «العقارات والوحدات» واختره مالكاً لها.</p> : (
             <div className="flex flex-wrap gap-2">
               {properties.map((p) => (
                 <button type="button" key={p.id} onClick={() => toggle(p.id)} className={`rounded px-3 py-1 text-sm ring-1 ${picked.has(p.id) ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-slate-600 ring-slate-200"}`}>{p.name}</button>

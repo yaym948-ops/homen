@@ -88,6 +88,8 @@ export interface Property {
   city?: string;
   district?: string;
   ownerId?: string;
+  /** A maps link to the building (see core/maplink). */
+  mapUrl?: string;
 }
 
 export type UnitStatus = "vacant" | "rented" | "maintenance" | "cleaning";

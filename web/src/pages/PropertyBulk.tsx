@@ -1,10 +1,13 @@
-import { addDoc, collection, doc, orderBy, writeBatch, type DocumentReference } from "firebase/firestore";
+import { addDoc, collection, doc, orderBy, updateDoc, writeBatch, type DocumentReference } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building, Building2, Check, ClipboardPaste, Layers, ListOrdered, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { Building, Building2, Check, ClipboardPaste, Layers, ListOrdered, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { db, errorText } from "../lib/firebase";
-import { canAddUnits, type Property, type Unit } from "../lib/format";
+import { canAddUnits, normalizePhone, type Property, type Unit } from "../lib/format";
+import type { OwnerAccount } from "../../../functions/src/core/statement";
+import { cleanMapUrl } from "../../../functions/src/core/maplink";
+import { syncOwnerPortal } from "../lib/ownerPortal";
 import { useSession } from "../lib/session";
 import { useCompanyCollection } from "../lib/hooks";
 import { MAX_BULK_PROPERTIES, MAX_BULK_UNITS, MAX_CUSTOM_KINDS, allKinds, cleanKind, isBuiltInKind, kindOfName, layoutCount, parsePropertyLines, unitNames, type PropertyRow, type UnitLayout } from "../../../functions/src/core/bulk";
@@ -18,6 +21,66 @@ export function newCode(): string {
 }
 
 // ---------------------------------------------------------------- shared bits
+
+/** Who owns the property: an owner from the list, a new one typed in place, or none (the office's own). */
+export interface OwnerChoice { id: string; name: string; phone: string }
+export const NO_OWNER: OwnerChoice = { id: "", name: "", phone: "" };
+
+export function OwnerPicker({ value, onChange }: { value: OwnerChoice; onChange: (v: OwnerChoice) => void }) {
+  const { rows, loading } = useCompanyCollection<OwnerAccount>("owners");
+  const owners = [...rows].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  // No owners yet: start with the new-owner fields, since the owner comes before the property.
+  const [primed, setPrimed] = useState(false);
+  useEffect(() => {
+    if (loading || primed) return;
+    setPrimed(true);
+    if (!owners.length && !value.id) onChange({ ...value, id: "new" });
+  }, [loading, primed, owners.length, value, onChange]);
+  return (
+    <div className="space-y-3" data-owner-picker>
+      <Field label="المالك" hint={owners.length ? "يصله كشف شهري بإيجارات هذا العقار" : "لا يوجد ملاك بعد: أضفه هنا مباشرة"}>
+        <select className="input" value={value.id} onChange={(e) => onChange({ ...value, id: e.target.value })} data-prop-owner>
+          <option value="">بدون مالك (عقار المكتب)</option>
+          {owners.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+          <option value="new">+ مالك جديد…</option>
+        </select>
+      </Field>
+      {value.id === "new" && (
+        <div className="grid grid-cols-1 gap-3 border-s-2 border-ink-950 ps-3 sm:grid-cols-2 dark:border-white/60" data-new-owner>
+          <Field label="اسم المالك"><input className="input" value={value.name} onChange={(e) => onChange({ ...value, name: e.target.value })} required maxLength={100} data-new-owner-name /></Field>
+          <Field label="جواله (واتساب)"><input className="input num text-start" inputMode="tel" value={value.phone} onChange={(e) => onChange({ ...value, phone: e.target.value })} required placeholder="05xxxxxxxx" data-new-owner-phone /></Field>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The owner id to store; creates the owner first when one was typed in. Throws a readable error. */
+export async function resolveOwner(cid: string, c: OwnerChoice): Promise<string> {
+  if (c.id !== "new") return c.id;
+  const phone = normalizePhone(c.phone);
+  if (!c.name.trim()) throw new Error("اكتب اسم المالك");
+  if (!phone) throw new Error("رقم جوال المالك غير صحيح");
+  const data: OwnerAccount = { name: c.name.trim().slice(0, 100), phone, iban: "", managementFeePct: 5, createdAt: Date.now() };
+  return (await addDoc(collection(db, "companies", cid, "owners"), data)).id;
+}
+
+/** A maps link for the building: pasted link, a shared «Dropped pin» message, or coordinates. */
+export function MapLinkField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const clean = cleanMapUrl(value);
+  async function paste() {
+    try { const t = await navigator.clipboard.readText(); if (t) onChange(t.trim()); } catch { /* the field still takes a paste */ }
+  }
+  return (
+    <Field label="رابط الموقع (اختياري)" hint={clean === null ? "لم نجد رابطاً في النص. انسخ رابط المشاركة من خرائط Google أو Apple، أو الإحداثيات." : "من «مشاركة» في خرائط Google أو Apple، أو الإحداثيات مثل 24.71, 46.67"}>
+      <div className="flex gap-2">
+        <input className={`input num min-w-0 flex-1 text-start ${clean === null ? "border-red-400" : ""}`} inputMode="url" value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://maps.app.goo.gl/…" data-prop-map />
+        <button type="button" className="btn-ghost shrink-0 px-3" onClick={paste} aria-label="لصق الرابط" data-prop-map-paste><ClipboardPaste className="h-4 w-4" /> لصق</button>
+        {clean ? <a href={clean} target="_blank" rel="noreferrer" className="btn-ghost shrink-0 px-3" aria-label="تجربة الرابط" data-prop-map-try><MapPin className="h-4 w-4" /></a> : null}
+      </div>
+    </Field>
+  );
+}
 
 /**
  * Unit kinds: the built-in ones plus any the office has used (معرض، شاليه، ورشة…). A kind that
@@ -218,7 +281,7 @@ function Preview({ spec, names, skipped }: { spec: UnitSpec; names: string[]; sk
 
 // ---------------------------------------------------------------- new property / properties
 
-export function NewPropertyModal({ open, onClose, unitTotal }: { open: boolean; onClose: () => void; unitTotal: number }) {
+export function NewPropertyModal({ open, onClose, unitTotal, ownerId = "" }: { open: boolean; onClose: () => void; unitTotal: number; ownerId?: string }) {
   knownUnits = unitTotal;
   const [tab, setTab] = useState<"one" | "many">("one");
   useEffect(() => { if (open) setTab("one"); }, [open]);
@@ -226,13 +289,13 @@ export function NewPropertyModal({ open, onClose, unitTotal }: { open: boolean; 
     <Modal open={open} title={tab === "one" ? "عقار جديد" : "إضافة عدة عقارات"} onClose={onClose} wide>
       <div className="space-y-4">
         <Segmented name="tab" value={tab} onChange={setTab} options={[["one", "عقار واحد", <Building key="i" className="h-4 w-4" />], ["many", "عدة عقارات", <Building2 key="i" className="h-4 w-4" />]]} />
-        {tab === "one" ? <OneProperty onDone={onClose} /> : <ManyProperties onDone={onClose} />}
+        {tab === "one" ? <OneProperty onDone={onClose} ownerId={ownerId} /> : <ManyProperties onDone={onClose} ownerId={ownerId} />}
       </div>
     </Modal>
   );
 }
 
-function CityInput({ value, onChange, id = "bulk-cities", ...rest }: { value: string; onChange: (v: string) => void; id?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) {
+export function CityInput({ value, onChange, id = "bulk-cities", ...rest }: { value: string; onChange: (v: string) => void; id?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "onChange" | "value">) {
   return (
     <>
       <input className="input" list={id} value={value} onChange={(e) => onChange(e.target.value)} {...rest} />
@@ -241,10 +304,12 @@ function CityInput({ value, onChange, id = "bulk-cities", ...rest }: { value: st
   );
 }
 
-function OneProperty({ onDone }: { onDone: () => void }) {
+function OneProperty({ onDone, ownerId: owner0 }: { onDone: () => void; ownerId: string }) {
   const { cid } = useSession();
   const { kinds, remember } = useUnitKinds();
-  const [f, setF] = useState({ name: "", city: "", district: "" });
+  const { company } = useSession();
+  const [f, setF] = useState({ name: "", city: "", district: "", map: "" });
+  const [owner, setOwner] = useState<OwnerChoice>({ ...NO_OWNER, id: owner0 });
   const [withUnits, setWithUnits] = useState(true);
   const [spec, setSpec] = useState(SPEC0);
   const [busy, setBusy] = useState(false);
@@ -256,21 +321,28 @@ function OneProperty({ onDone }: { onDone: () => void }) {
     if (!room.ok || busy) return;
     setBusy(true); setErr(null);
     try {
+      const mapUrl = cleanMapUrl(f.map);
+      if (mapUrl === null) throw new Error("رابط الموقع غير صحيح");
+      const ownerId = await resolveOwner(cid, owner);
+      if (owner.id === "new") setOwner({ ...NO_OWNER, id: ownerId });
       const pRef = doc(collection(db, "companies", cid, "properties"));
-      const prop: Property = { name: f.name.trim(), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, "") };
+      const prop: Property = { name: f.name.trim(), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), ...(ownerId ? { ownerId } : {}), ...(mapUrl ? { mapUrl } : {}) };
       await writeAll([[pRef, prop], ...names.map((n) => [doc(collection(db, "companies", cid, "units")), unitDoc(pRef.id, n, spec)] as [DocumentReference, object])], () => {});
       if (names.length) await remember([spec.kind]);
-      setF({ name: "", city: f.city, district: "" });
+      if (ownerId && company) syncOwnerPortal(cid, ownerId, company).catch(() => {});
+      setF({ name: "", city: f.city, district: "", map: "" });
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
   return (
     <form onSubmit={save} className="space-y-3" data-one-property>
+      <OwnerPicker value={owner} onChange={setOwner} />
       <Field label="اسم العقار أو المجمع"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="عمارة النخيل" required data-prop-name /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="المدينة"><CityInput value={f.city} onChange={(city) => setF({ ...f, city })} id="one-cities" /></Field>
         <Field label="الحي"><input className="input" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></Field>
       </div>
+      <MapLinkField value={f.map} onChange={(map) => setF({ ...f, map })} />
       <label className="flex items-center justify-between gap-3 rounded-xl bg-brand-50/60 px-3 py-2.5 ring-1 ring-brand-100">
         <span className="text-sm font-semibold text-brand-900">أضف وحداته الآن</span>
         <input type="checkbox" className="h-4 w-4" checked={withUnits} onChange={(e) => setWithUnits(e.target.checked)} data-with-units />
@@ -289,10 +361,12 @@ interface Row extends PropertyRow { key: number }
 let rowKey = 0;
 const blankRow = (city: string): Row => ({ key: ++rowKey, name: "", city, district: "", units: 0, kind: "شقة" });
 
-function ManyProperties({ onDone }: { onDone: () => void }) {
+function ManyProperties({ onDone, ownerId: owner0 }: { onDone: () => void; ownerId: string }) {
   const { cid } = useSession();
   const { kinds, custom, remember } = useUnitKinds();
+  const { company } = useSession();
   const [city, setCity] = useState("");
+  const [owner, setOwner] = useState<OwnerChoice>({ ...NO_OWNER, id: owner0 });
   const [rows, setRows] = useState<Row[]>(() => [blankRow(""), blankRow(""), blankRow("")]);
   const [paste, setPaste] = useState("");
   const [showPaste, setShowPaste] = useState(false);
@@ -314,22 +388,27 @@ function ManyProperties({ onDone }: { onDone: () => void }) {
   async function save() {
     if (!filled.length || !room.ok || busy) return;
     setErr(null);
+    let ownerId = "";
+    try { ownerId = await resolveOwner(cid, owner); } catch (e) { setErr(errorText(e)); return; }
+    if (owner.id === "new") setOwner({ ...NO_OWNER, id: ownerId });
     const writes: [DocumentReference, object][] = [];
     for (const r of filled) {
       const pRef = doc(collection(db, "companies", cid, "properties"));
-      writes.push([pRef, { name: r.name.trim().slice(0, 100), city: (r.city || city).trim(), district: r.district.trim().replace(/^حي\s+/, "") } satisfies Property]);
+      writes.push([pRef, { name: r.name.trim().slice(0, 100), city: (r.city || city).trim(), district: r.district.trim().replace(/^حي\s+/, ""), ...(ownerId ? { ownerId } : {}) } satisfies Property]);
       for (const n of unitNames(r.kind, { by: "seq", count: r.units, start: 1 })) writes.push([doc(collection(db, "companies", cid, "units")), unitDoc(pRef.id, n, { mode: "long", area: "", bedrooms: "" })]);
     }
     setBusy(`0 / ${writes.length}`);
     try {
       await writeAll(writes, (d) => setBusy(`${d} / ${writes.length}`));
       await remember(filled.filter((r) => r.units > 0).map((r) => r.kind));
+      if (ownerId && company) syncOwnerPortal(cid, ownerId, company).catch(() => {});
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(null); }
   }
 
   return (
     <div className="space-y-3" data-many-properties>
+      <OwnerPicker value={owner} onChange={setOwner} />
       <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
         <Field label="المدينة لكل العقارات" hint="ويمكنك تغييرها لعقار بعينه في جدوله"><CityInput value={city} onChange={(c) => { setCity(c); setRows((rs) => rs.map((r) => (r.city && r.city !== city ? r : { ...r, city: c }))); }} placeholder="الرياض" data-many-city /></Field>
         <button type="button" className="btn-ghost" onClick={() => setShowPaste((v) => !v)} data-paste-toggle><ClipboardPaste className="h-4 w-4" /> لصق من إكسل</button>
@@ -420,6 +499,52 @@ export function AddUnitsModal({ propertyId, propertyName, taken, unitTotal, onCl
         <button className="btn-primary w-full" disabled={busy || !room.ok || !names.length} data-units-save>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {tab === "one" ? "حفظ" : <>إضافة <span className="num">{names.length}</span> وحدة</>}
         </button>
+      </form>
+    </Modal>
+  );
+}
+
+/** Edit a property's name, place, owner and location link. */
+export function EditPropertyModal({ property, onClose }: { property: (Property & { id: string }) | null; onClose: () => void }) {
+  const { cid, company } = useSession();
+  const [f, setF] = useState({ name: "", city: "", district: "", map: "" });
+  const [owner, setOwner] = useState<OwnerChoice>(NO_OWNER);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!property) return;
+    setF({ name: property.name, city: property.city || "", district: property.district || "", map: property.mapUrl || "" });
+    setOwner({ ...NO_OWNER, id: property.ownerId || "" });
+    setErr(null);
+  }, [property]);
+  if (!property) return null;
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (!property || busy) return;
+    setBusy(true); setErr(null);
+    try {
+      const mapUrl = cleanMapUrl(f.map);
+      if (mapUrl === null) throw new Error("رابط الموقع غير صحيح");
+      const ownerId = await resolveOwner(cid, owner);
+      await updateDoc(doc(db, "companies", cid, "properties", property.id), {
+        name: f.name.trim().slice(0, 100), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), ownerId, mapUrl,
+      });
+      if (company) new Set([property.ownerId, ownerId].filter(Boolean)).forEach((o) => syncOwnerPortal(cid, o, company).catch(() => {}));
+      onClose();
+    } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <Modal open title={`تعديل ${property.name}`} onClose={onClose}>
+      <form onSubmit={save} className="space-y-3" data-edit-property>
+        <OwnerPicker value={owner} onChange={setOwner} />
+        <Field label="اسم العقار أو المجمع"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={100} data-edit-prop-name /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="المدينة"><CityInput value={f.city} onChange={(city) => setF({ ...f, city })} id="edit-cities" /></Field>
+          <Field label="الحي"><input className="input" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></Field>
+        </div>
+        <MapLinkField value={f.map} onChange={(map) => setF({ ...f, map })} />
+        <ErrorNote text={err} />
+        <button className="btn-primary w-full" disabled={busy} data-edit-prop-save>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} حفظ</button>
       </form>
     </Modal>
   );

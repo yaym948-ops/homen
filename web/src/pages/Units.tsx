@@ -1,13 +1,14 @@
 import { doc, updateDoc, where } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Badge, Empty, Modal, Money, PageHeader, Ring, Stat } from "../components/ui";
-import { BedDouble, Building2, CalendarDays, DoorOpen, Home, KeyRound, MapPin, Percent, Phone, Ruler, Search, User } from "lucide-react";
+import { BedDouble, Building2, CalendarDays, DoorOpen, ExternalLink, Home, KeyRound, MapPin, Pencil, Percent, Phone, Ruler, Search, User } from "lucide-react";
 import { RemindButton } from "../components/RemindButton";
 import { db } from "../lib/firebase";
 import { FREQUENCY_LABEL, INSTALLMENT_STATUS, dateLong, diffDays, phoneText, todayRiyadh, type Contract, type Installment, type Property, type Unit, type UnitStatus } from "../lib/format";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
-import { AddUnitsModal, NewPropertyModal } from "./PropertyBulk";
+import { AddUnitsModal, EditPropertyModal, NewPropertyModal } from "./PropertyBulk";
+import type { OwnerAccount } from "../../../functions/src/core/statement";
 import { useSession } from "../lib/session";
 
 const STATUS: Record<UnitStatus, { label: string; tone: string; bar: string }> = {
@@ -76,6 +77,8 @@ export function Units() {
   const { cid } = useSession();
   const { rows: properties } = useCompanyCollection<Property>("properties");
   const { rows: units, loading } = useCompanyCollection<Unit>("units");
+  const { rows: owners } = useCompanyCollection<OwnerAccount>("owners");
+  const [editProp, setEditProp] = useState<WithId<Property> | null>(null);
   // ?new=1 (from «ابدأ هنا») opens the new-property form straight away.
   const [params] = useSearchParams();
   const [propOpen, setPropOpen] = useState(params.get("new") === "1");
@@ -135,7 +138,13 @@ export function Units() {
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-white shadow-sm" aria-hidden="true"><Building2 className="h-6 w-6" strokeWidth={1.8} /></span>
                   <div className="min-w-0">
                     <h2 className="truncate text-lg font-bold">{p.name}</h2>
-                    {(p.city || p.district) && <p className="flex items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[p.city, p.district].filter(Boolean).join(" — ")}</p>}
+                    {(p.city || p.district || p.mapUrl) && (
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
+                        {(p.city || p.district) && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[p.city, p.district].filter(Boolean).join(" — ")}</span>}
+                        {p.mapUrl && <a href={p.mapUrl} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-semibold text-brand-700 underline-offset-4 hover:underline dark:text-brand-300" data-prop-map-link><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />الموقع على الخريطة</a>}
+                      </p>
+                    )}
+                    {(() => { const o = owners.find((x) => x.id === p.ownerId); return o ? <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-500" data-prop-owner-name><User className="h-3.5 w-3.5" aria-hidden="true" />المالك: <Link to={`/owners/${o.id}`} className="font-semibold text-ink-900 underline-offset-4 hover:underline dark:text-white">{o.name}</Link></p> : null; })()}
                     {list.length > 0 && (
                       <p className="mt-1 text-xs text-slate-500" data-summary>
                         <span className="num">{list.length}</span> {list.length === 1 ? "وحدة" : list.length <= 10 ? "وحدات" : "وحدة"} · <span className="num">{list.filter((u) => u.status === "rented").length}</span> مؤجرة · <span className={list.some((u) => u.status === "vacant") ? "font-semibold text-amber-700" : ""}><span className="num">{list.filter((u) => u.status === "vacant").length}</span> شاغرة</span>
@@ -145,6 +154,7 @@ export function Units() {
                 </div>
                 <div className="flex items-center gap-3">
                   <PropertyCollection name={p.name} due={monthDue.filter((i) => list.some((u) => u.id === i.unitId))} />
+                  <button className="btn-ghost px-3" onClick={() => setEditProp(p)} aria-label={`تعديل ${p.name}`} data-edit-prop><Pencil className="h-4 w-4" /></button>
                   <button className="btn-ghost" onClick={() => setUnitFor(p.id)} data-add-unit>+ وحدات</button>
                 </div>
               </div>
@@ -209,7 +219,8 @@ export function Units() {
         })}
       </div>
       <UnitDetail unit={detail} contract={detail ? contractOf(detail.id) : undefined} onClose={() => setDetail(null)} />
-      <NewPropertyModal open={propOpen} onClose={() => setPropOpen(false)} unitTotal={units.length} />
+      <EditPropertyModal property={editProp} onClose={() => setEditProp(null)} />
+      <NewPropertyModal key={params.get("owner") ?? ""} open={propOpen} onClose={() => setPropOpen(false)} unitTotal={units.length} ownerId={params.get("owner") ?? ""} />
       <AddUnitsModal key={unitFor ?? "none"} propertyId={unitFor} propertyName={properties.find((p) => p.id === unitFor)?.name} taken={units.filter((u) => u.propertyId === unitFor).map((u) => u.name)} unitTotal={units.length} onClose={() => setUnitFor(null)} />
     </div>
   );

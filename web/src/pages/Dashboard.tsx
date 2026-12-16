@@ -131,9 +131,9 @@ function GettingStarted() {
   if (l1 || l2 || l3 || l4) return null;
   const steps = [
     ...(profile?.role === "admin" ? [{ done: !!company?.phone, title: "أكمل بيانات الشركة", hint: "الاسم ورقم التواصل يظهران في رسائل المستأجرين", to: "/settings", cta: "الإعدادات" }] : []),
-    { done: properties.length > 0, title: "أضف أول عقار", hint: "العمارة أو المجمّع ومدينته وحيّه", to: "/units?new=1", cta: "إضافة عقار" },
-    { done: units.length > 0, title: "أضف وحدات العقار", hint: "الشقق أو المحلات داخل العقار", to: "/units", cta: "إضافة وحدات" },
     { done: owners.length > 0, title: "أضف المالك", hint: "ليصله كشف حساب شهري بإيجاراته", to: "/owners?new=1", cta: "إضافة مالك" },
+    { done: properties.length > 0, title: "أضف عقاره", hint: "اختر مالكه من القائمة، وأرفق رابط الموقع", to: "/units?new=1", cta: "إضافة عقار" },
+    { done: units.length > 0, title: "أضف وحدات العقار", hint: "الشقق أو المحلات داخل العقار", to: "/units", cta: "إضافة وحدات" },
     { done: contracts.length > 0, title: "ارفع أول عقد", hint: "يُنشأ جدول الدفعات ويبدأ التذكير التلقائي", to: "/contracts?new=1", cta: "رفع عقد" },
   ];
   const done = steps.filter((x) => x.done).length;
