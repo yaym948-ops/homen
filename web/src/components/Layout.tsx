@@ -1,5 +1,4 @@
 import { FilePlus2, LayoutGrid, LogOut, Megaphone, Menu, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
-import { NajdiSkyline } from "./Najdi";
 import { Suspense, useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
@@ -76,7 +75,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     </nav>
   );
   const footer = (
-    <div className="rounded-[18px] bg-black/[0.035] p-3 text-sm dark:bg-white/[0.05]" data-account>
+    <div className="glass-box relative overflow-hidden rounded-[20px] p-3 text-sm" data-account>
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-saudi-500 text-[15px] font-bold text-white">{(who || "؟").trim().charAt(0)}</span>
         <span className="min-w-0">
@@ -107,8 +106,6 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         <div className={`flex min-h-0 flex-1 flex-col px-4 ${company ? "pb-6 pt-3" : "py-6"}`}>
           <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
             {nav}
-            {/* A Najdi skyline after the last item: just above the account card when there is room, scrolled to when not. */}
-            <NajdiSkyline className="pointer-events-none -mx-4 mt-auto h-[84px] w-[calc(100%+2rem)] shrink-0 pt-4" />
           </div>
           <div className="relative mt-2">{footer}</div>
         </div>
@@ -131,10 +128,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain rounded-e-[28px] shadow-2xl ${SIDE}`} style={drag.style} data-drawer>
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
               {nav}
-              <div>
-                <NajdiSkyline className="pointer-events-none -mx-4 h-[80px] w-[calc(100%+2rem)]" />
-                <div className="relative mt-2">{footer}</div>
-              </div>
+              <div className="relative">{footer}</div>
             </div>
           </div>
         </div>
