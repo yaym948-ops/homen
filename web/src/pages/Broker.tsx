@@ -1,9 +1,11 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, X as XIcon } from "lucide-react";
+import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
+import { SpecCard } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, unpublish } from "./BrokerPublic";
+import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, syncPublic, unpublish } from "./BrokerPublic";
 import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
 import { LeadListChips, ListActions, ListPicker, ListsBar, useLeadLists } from "./BrokerLists";
 import { useUnitKinds } from "./PropertyBulk";
@@ -245,6 +247,12 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   const [contracting, setContracting] = useState<WithId<Listing> | null>(null);
   const [fromText, setFromText] = useState(false);
   const [prefill, setPrefill] = useState<Partial<ListingFormState> | undefined>(undefined);
+  /** The form was filled from a pasted ad: offer to publish its card straight away. */
+  const [fromAd, setFromAd] = useState(false);
+  const [ready, setReady] = useState<string | null>(null);
+  /** Clients a just-published listing suits are shown once its card dialog closes. */
+  const readyId = useRef<string | null>(null);
+  const [afterReady, setAfterReady] = useState<string | null>(null);
   const [show, setShow] = useState<"active" | "stale" | "closed">(initialShow);
   const [reducing, setReducing] = useState<WithId<Listing> | null>(null);
   const { company } = useSession();
@@ -279,6 +287,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
     if (l.thumb) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", l.id)).catch(() => null);
     for (const g of l.gallery || []) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", g)).catch(() => null);
+    if (l.media) await deleteDoc(doc(db, "companies", cid!, "listingMedia", l.id)).catch(() => null);
   }
   return (
     <>
@@ -380,6 +389,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                           <div className="flex flex-wrap items-center gap-1.5 font-bold">{l.category} في {l.district}
                             <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                             {l.status === "active" && isReduced(l) && <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
+                            {l.media && <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "360°" : "متحركة"}</span>}
                             <PlaceTags l={l} />
                           </div>
                           <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
@@ -432,6 +442,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                     <span className="rounded bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                     {l.published && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-published><Globe className="h-3 w-3" />منشورة</span>}
                     {(l.gallery?.length ?? 0) > 0 && <span className="num rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{(l.gallery?.length ?? 0) + 1} صور</span>}
+                    {l.media && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "360°" : "متحركة"}</span>}
                   </span>
                   <span className="flex gap-1">
                     <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-white/30" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
@@ -487,8 +498,9 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
         </div>
         )
       )}
-      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={(id, l) => { if (leads.some((x) => matchesLead(l, x, ov))) onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
-      {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x, ov))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}
+      {edit && <ListingForm listing={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} publishDefault={edit === "new" && fromAd} onPublished={(id) => { readyId.current = id; setReady(id); }} onSaved={(id, l) => { if (!leads.some((x) => matchesLead(l, x, ov))) return; if (readyId.current === id) setAfterReady(id); else onLeads(id); }} onClose={() => { setEdit(null); setPrefill(undefined); setFromAd(false); }} />}
+      {ready && <CardReady id={ready} onClose={() => { setReady(null); readyId.current = null; if (afterReady) { setAfterReady(null); onLeads(afterReady); } }} />}
+      {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x, ov))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setFromAd(true); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} onContract={(l) => { setClosing(null); setContracting(l); }} />}
       {contracting && <ToContract listing={contracting} leads={leads} onClose={() => setContracting(null)} />}
       {reducing && <ReducePrice market={market.get(reducing.id) ?? null} listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
@@ -750,7 +762,15 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
           </div>
         </div>
       )}
-      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse(parsedToForm(parsed))}>متابعة لتعبئة العرض</button>
+      {(parsed.category || parsed.price) && (
+        <div className="mt-5" data-ad-preview>
+          <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500"><span>معاينة البطاقة</span><span className="font-normal text-slate-400">أضف الصور والتصوير المتحرك في الخطوة التالية</span></div>
+          <div className="mx-auto max-w-sm">
+            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, features: parsed.features, adLicense: parsed.adLicense }} />
+          </div>
+        </div>
+      )}
+      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse(parsedToForm(parsed))} data-ad-to-card><Wand2 className="h-4 w-4" /> حوّله إلى بطاقة</button>
       </>}
     </Modal>
   );
@@ -843,7 +863,7 @@ function categoryOptions(custom: string[], ...chosen: string[]): string[] {
   return [...new Set([...LISTING_CATEGORIES, ...custom, ...chosen.filter(Boolean)])];
 }
 
-function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; onClose: () => void; onSaved?: (id: string, l: Listing) => void }) {
+function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, onSaved }: { listing: WithId<Listing> | null; prefill?: Partial<ListingFormState>; publishDefault?: boolean; onPublished?: (id: string) => void; onClose: () => void; onSaved?: (id: string, l: Listing) => void }) {
   const ov = useZoneOverrides();
   const { cid, user, profile, company } = useSession();
   const unitKinds = useUnitKinds();
@@ -858,6 +878,16 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
   const [photo, setPhoto] = useState<{ thumb: string; full: string } | null | undefined>(undefined);
   const [reading, setReading] = useState(false);
   const preview = photo === undefined ? listing?.thumb : photo?.thumb;
+  // Animated photo / 360° turn: undefined = unchanged, null = removed, else the new frames.
+  const [media, setMedia] = useState<MotionMedia | null | undefined>(undefined);
+  const [savedMedia, setSavedMedia] = useState<MotionMedia | null>(null);
+  const [capturing, setCapturing] = useState(false);
+  const [publishNow, setPublishNow] = useState(!!publishDefault);
+  useEffect(() => {
+    if (!listing?.media) return;
+    getDoc(doc(db, "companies", cid!, "listingMedia", listing.id)).then((d) => { const x = d.data(); if (x?.frames?.length) setSavedMedia({ kind: x.kind, frames: x.frames }); }).catch(() => null);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const shownMedia = media === undefined ? savedMedia : media;
   // Extra photos: kept ones are loaded from listingPhotos; new ones are written on save.
   const [gallery, setGallery] = useState<{ id: string; data: string; fresh?: boolean }[]>([]);
   const [galleryReady, setGalleryReady] = useState(!listing?.gallery?.length);
@@ -910,16 +940,19 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
     if (galleryReady) data.gallery = gallery.map((g) => g.id);
+    if (media) data.media = media.kind;
+    else if (media === null && listing?.media) data.media = deleteField();
     setBusy(true);
     setErr(null);
     try {
       let id = listing?.id;
+      let created: Listing | null = null;
       if (listing) await updateDoc(doc(db, "companies", cid!, "listings", listing.id), data);
       else {
         const full = { ...data, status: "active", createdAt: Date.now(), createdBy: user!.uid, createdByName: profile?.name ?? "" };
         const ref = await addDoc(collection(db, "companies", cid!, "listings"), full);
         id = ref.id;
-        onSaved?.(ref.id, full as unknown as Listing);
+        created = full as unknown as Listing;
       }
       const photoRef = doc(db, "companies", cid!, "listingPhotos", id!);
       if (photo) await setDoc(photoRef, { data: photo.full, updatedAt: Date.now() });
@@ -928,7 +961,21 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         for (const g of gallery.filter((x) => x.fresh)) await setDoc(doc(db, "companies", cid!, "listingPhotos", g.id), { data: g.data, updatedAt: Date.now() });
         for (const old of listing?.gallery || []) if (!gallery.some((g) => g.id === old)) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", old)).catch(() => null);
       }
+      const mediaRef = doc(db, "companies", cid!, "listingMedia", id!);
+      if (media) await setDoc(mediaRef, { kind: media.kind, frames: media.frames, updatedAt: Date.now() });
+      else if (media === null && listing?.media) await deleteDoc(mediaRef).catch(() => null);
       if (listing?.published) await resyncIfPublished(cid!, id!, company);
+      if (!listing && publishNow) {
+        // The card is a bonus on top of the saved listing: if publishing fails it can be done from the ad tab.
+        try {
+          const saved = (await getDoc(doc(db, "companies", cid!, "listings", id!))).data() as Listing;
+          await syncPublic(cid!, id!, saved, company);
+          await updateDoc(doc(db, "companies", cid!, "listings", id!), { published: true });
+          onPublished?.(id!);
+        } catch (e2) { console.warn("card publish failed", e2); }
+      }
+      // Last, once everything is written: this may switch tabs (to clients it suits).
+      if (created) onSaved?.(id!, created);
       if (!(LISTING_CATEGORIES as readonly string[]).includes(f.category)) await unitKinds.remember([f.category]);
       onClose();
     } catch (e) {
@@ -975,6 +1022,23 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
               )}
             </div>
           </div>
+          <div className="mt-3 rounded-2xl border border-slate-200 p-3 dark:border-white/10" data-motion-field>
+            {shownMedia ? (
+              <div className="flex items-center gap-3">
+                <MotionViewer media={shownMedia} compact className="h-16 w-20 shrink-0 rounded-xl" />
+                <div className="min-w-0 flex-1"><div className="text-sm font-semibold" data-motion-label>{MEDIA_LABEL[shownMedia.kind]}</div><div className="text-xs text-slate-500">تظهر في بطاقة العرض بعد الصورة الأولى</div></div>
+                <button type="button" className="btn-ghost px-3 text-sm" onClick={() => setCapturing(true)}>تغيير</button>
+                <button type="button" className="text-xs text-slate-400 hover:text-red-600" onClick={() => setMedia(null)} data-motion-remove>إزالة</button>
+              </div>
+            ) : (
+              <button type="button" className="flex w-full items-center gap-3 text-start" onClick={() => setCapturing(true)} data-motion-open>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950"><Rotate3d className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">صورة متحركة أو جولة 360°</span><span className="block text-xs text-slate-500">صوّرها بكاميرا الجوال، أو من مقطع فيديو، وتظهر في البطاقة</span></span>
+                <Plus className="h-4 w-4 shrink-0 text-slate-400" />
+              </button>
+            )}
+          </div>
+          {capturing && <MotionCapture onClose={() => setCapturing(false)} onUse={(m) => { setMedia(m); setCapturing(false); }} />}
         </div>
         <Field label="نوع الصفقة">
           <div className="flex rounded-xl bg-slate-100 p-1 text-sm font-semibold">
@@ -1028,10 +1092,35 @@ function ListingForm({ listing, prefill, onClose, onSaved }: { listing: WithId<L
         </Field>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />
-          <button className="btn-primary w-full" disabled={busy || reading}>{busy ? "جارٍ الحفظ…" : "حفظ العرض"}</button>
+          {!listing && <label className="flex items-center gap-2 text-sm" data-publish-now><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} /> انشر بطاقة العرض الآن واحصل على رابطها</label>}
+          <button className="btn-primary w-full" disabled={busy || reading} data-listing-save>{busy ? "جارٍ الحفظ…" : !listing && publishNow ? "حفظ ونشر البطاقة" : "حفظ العرض"}</button>
         </div>
       </form>
       <datalist id="sa-cities">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+    </Modal>
+  );
+}
+
+/** Right after a card is published: its link, ready to paste into the ad or send. */
+function CardReady({ id, onClose }: { id: string; onClose: () => void }) {
+  const { cid } = useSession();
+  const url = publicUrl(cid!, id);
+  const [copied, setCopied] = useState(false);
+  async function copy() { await navigator.clipboard?.writeText(url).catch(() => null); setCopied(true); setTimeout(() => setCopied(false), 1800); }
+  return (
+    <Modal open title="بطاقة العرض جاهزة" onClose={onClose}>
+      <div className="space-y-4" data-card-ready>
+        <div className="flex items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-saudi-500 text-white"><CheckCircle2 className="h-6 w-6" /></span>
+          <p className="text-sm leading-6 text-slate-600">ضع الرابط في إعلانك أو أرسله للعميل: صور تتنقّل بينها بالسحب، والمواصفات كاملة، وزر واتساب، ورابط لكل عروضك.</p>
+        </div>
+        <input className="input num text-start text-sm" dir="ltr" readOnly value={url} onFocus={(e) => e.target.select()} data-card-url />
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" className="btn-primary justify-center" onClick={copy} data-card-copy>{copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ الرابط"}</button>
+          <a className="btn-saudi justify-center" href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> إرسال واتساب</a>
+          <a className="btn-ghost col-span-2 justify-center" href={url} target="_blank" rel="noreferrer" data-card-open><ExternalLink className="h-4 w-4" /> فتح البطاقة</a>
+        </div>
+      </div>
     </Modal>
   );
 }

@@ -45,6 +45,8 @@ export interface Listing {
   gallery?: string[];
   /** Mirrored to publicListings/{cid}_{id} for the public listing page. */
   published?: boolean;
+  /** A phone-shot animated photo or 360° turn; its frames are in listingMedia/{id}. */
+  media?: ListingMediaKind;
   /** Management contract created from this rental after it closed. */
   contractId?: string;
   /** Managed unit this rental was listed for (suggested when its tenant leaves). */
@@ -80,9 +82,15 @@ export interface PublicListing {
   companyName: string;
   companyLogo?: string;
   photoCount: number;
+  /** Set when the page has an animated photo or 360° turn (publicListings/{key}/media/main). */
+  media?: ListingMediaKind;
   views: number;
   updatedAt: number;
 }
+
+/** "spin": frames taken while turning around (dragged to look around); "motion": a short live photo. */
+export type ListingMediaKind = "spin" | "motion";
+export const MEDIA_MAX_FRAMES = 36;
 
 export const publicKey = (cid: string, id: string) => `${cid}_${id}`;
 

@@ -1,6 +1,6 @@
 import { createPortal } from "react-dom";
 import { Moon, Sun, X, type LucideIcon } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { Mark } from "./Logo";
 import { ADMIN_NAV, COMPANY_NAV } from "./nav";
@@ -73,13 +73,20 @@ export function ErrorNote({ text }: { text: string | null }) {
   return <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{text}</p>;
 }
 
+/** Open dialogs, innermost last: Escape closes only the top one (a camera over a form, say). */
+const openModals: object[] = [];
+
 export function Modal({ open, title, onClose, children, wide }: { open: boolean; title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const me = {};
+    openModals.push(me);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && openModals[openModals.length - 1] === me && close.current();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => { window.removeEventListener("keydown", onKey); openModals.splice(openModals.indexOf(me), 1); };
+  }, [open]);
   if (!open) return null;
   // Portalled to <body> so no transformed or clipped ancestor can trap it inside the page.
   return createPortal(

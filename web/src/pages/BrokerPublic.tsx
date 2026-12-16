@@ -1,11 +1,13 @@
-import { addDoc, collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch } from "firebase/firestore";
-import { BedDouble, Bath, Check, CheckCircle2, Copy, ExternalLink, Eye, FileSignature, Globe, Loader2, MapPin, Maximize2, MessageCircle, Phone, Share2, X } from "lucide-react";
+import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { Check, CheckCircle2, ChevronLeft, Copy, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
-import { adTitle, dealLabel, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { adTitle, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
-import { ErrorNote, Field, Modal, Money } from "../components/ui";
+import { ErrorNote, Field, Modal } from "../components/ui";
+import { JoinNudge, SpecCard, type Slide } from "../components/ListingCard";
+import type { MotionMedia } from "../components/Motion";
 import { Mark } from "../components/Logo";
 import { db, errorText } from "../lib/firebase";
 import { FREQUENCY_LABEL, addDays, canAddUnits, normalizePhone, phoneText, toHalalas, todayRiyadh, type Company, type Property } from "../lib/format";
@@ -35,9 +37,14 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,
     status: l.status, companyName: company?.displayName || company?.name || "", companyLogo: logo, photoCount: photos.length, updatedAt: Date.now(),
   }));
+  const media = l.media ? (await getDoc(doc(db, "companies", cid, "listingMedia", id))).data() : undefined;
+  if ((media?.frames?.length ?? 0) > 1) data.media = media!.kind;
   const exists = (await getDoc(ref)).exists();
-  if (exists) await setDoc(ref, data, { merge: true });
+  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }) }, { merge: true });
   else await setDoc(ref, { ...data, views: 0 });
+  const mediaRef = doc(db, "publicListings", key, "media", "main");
+  if (data.media) await setDoc(mediaRef, { kind: media!.kind, frames: media!.frames });
+  else await deleteDoc(mediaRef).catch(() => null);
   // Photos after the page doc: the photo rules look the company up on it.
   for (let i = 0; i < MAX_PHOTOS; i++) {
     const p = doc(db, "publicListings", key, "photos", String(i));
@@ -50,6 +57,7 @@ export async function unpublish(cid: string, id: string) {
   const key = publicKey(cid, id);
   const b = writeBatch(db);
   for (let i = 0; i < MAX_PHOTOS; i++) b.delete(doc(db, "publicListings", key, "photos", String(i)));
+  b.delete(doc(db, "publicListings", key, "media", "main"));
   await b.commit();
   await deleteDoc(doc(db, "publicListings", key));
 }
@@ -88,7 +96,7 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
         <div className="flex items-start gap-3">
           <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${listing.published ? "bg-brand-500 text-white" : "bg-slate-100 text-slate-400"}`}><Globe className="h-5 w-5" /></span>
           <div>
-            <div className="font-bold">صفحة العرض</div>
+            <div className="font-bold">بطاقة العرض</div>
             <p className="text-sm text-slate-500">{listing.published ? "رابط فيه الصور والمواصفات وزر واتساب. ضعه في إعلانك بدل النص الطويل." : "انشر صفحة للعرض فيها الصور والمواصفات وزر تواصل، وشارك رابطها في الإعلان."}</p>
           </div>
         </div>
@@ -117,8 +125,10 @@ export function PublicListingPage() {
   const { key = "" } = useParams();
   const [l, setL] = useState<PublicListing | null | undefined>(undefined);
   const [photos, setPhotos] = useState<string[]>([]);
-  const [idx, setIdx] = useState(0);
+  const [media, setMedia] = useState<MotionMedia | null>(null);
+  const [others, setOthers] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     const ref = doc(db, "publicListings", key);
     getDoc(ref).then(async (s) => {
@@ -126,12 +136,19 @@ export function PublicListingPage() {
       const d = s.data() as PublicListing;
       setL(d);
       document.title = `${adTitle(d)} | ${d.companyName || "homeN"}`;
+      if (d.media) getDoc(doc(db, "publicListings", key, "media", "main")).then((m) => { const x = m.data(); if (x && x.frames?.length > 1) setMedia({ kind: x.kind, frames: x.frames }); }).catch(() => null);
+      getDocs(query(collection(db, "publicListings"), where("cid", "==", d.cid), where("status", "==", "active"))).then((o) => setOthers(o.size)).catch(() => null);
       const ps = await getDocs(collection(db, "publicListings", key, "photos"));
       setPhotos(ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => p.data().data as string).slice(0, d.photoCount || 8));
       const seen = `homen.viewed.${key}`;
       try { if (!sessionStorage.getItem(seen)) { sessionStorage.setItem(seen, "1"); await updateDoc(ref, { views: (d.views || 0) + 1 }); } } catch { /* counted once at most */ }
     }).catch(() => setL(null));
   }, [key]);
+  // The animated photo or 360° turn comes second, after the cover, so the card opens on a still.
+  const slides = useMemo<Slide[]>(() => {
+    const ph: Slide[] = photos.map((src) => ({ kind: "photo", src }));
+    return media ? [...ph.slice(0, 1), { kind: "media", media }, ...ph.slice(1)] : ph;
+  }, [photos, media]);
   if (l === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
   if (l === null) return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center" data-public-missing>
@@ -143,73 +160,56 @@ export function PublicListingPage() {
   const closed = l.status === "closed";
   const title = adTitle(l);
   const wa = l.contactPhone && !closed ? `https://wa.me/${l.contactPhone}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن: ${title}\n${location.href}`)}` : "";
-  const feats = (Array.isArray(l.features) ? (l.features as string[]).join("\n") : typeof l.features === "string" ? l.features : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
-  const specs: [typeof Maximize2, string][] = [
-    ...(l.areaSqm ? [[Maximize2, `${l.areaSqm} م²`] as [typeof Maximize2, string]] : []),
-    ...(l.rooms ? [[BedDouble, `${l.rooms} غرف`] as [typeof Maximize2, string]] : []),
-    ...(l.baths ? [[Bath, `${l.baths} دورات مياه`] as [typeof Maximize2, string]] : []),
-  ];
+  const officeHref = `/o/${l.cid}`;
+  async function share() {
+    const url = location.href;
+    if (typeof navigator.share === "function") return navigator.share({ url, title }).catch(() => null);
+    await navigator.clipboard?.writeText(url).catch(() => null);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  }
+  const photoAt = (i: number) => { const s = slides[i]; return s?.kind === "photo" ? s.src : null; };
+  const logo = l.companyLogo
+    ? <img src={l.companyLogo} alt="" className="h-9 w-9 shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200" />
+    : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink-950 font-bold text-white">{(l.companyName || "؟").slice(0, 1)}</span>;
   return (
-    <div className="min-h-screen bg-slate-50 pb-28" data-public-page>
-      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-[rgb(var(--slate-50)/0.9)] backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
-          {l.companyLogo ? <img src={l.companyLogo} alt="" className="h-9 w-9 rounded-xl bg-white object-contain ring-1 ring-slate-200" /> : <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink-950 font-bold text-white">{(l.companyName || "؟").charAt(0)}</span>}
-          <div className="min-w-0 flex-1 truncate font-bold">{l.companyName}</div>
-          <span className={`rounded px-3 py-1 text-xs font-semibold ${closed ? "bg-slate-200 text-slate-600" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>
+    <div className="min-h-screen bg-sand-50 pb-28" data-public-page>
+      <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-[rgb(var(--sand-50)/0.92)] backdrop-blur">
+        <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-2.5">
+          <Link to={officeHref} className="flex min-w-0 flex-1 items-center gap-2.5" data-public-office-head>
+            {logo}
+            <span className="min-w-0"><span className="block truncate font-bold leading-tight">{l.companyName}</span><span className="block text-[11px] text-slate-500">عروض المعلن</span></span>
+          </Link>
+          <button type="button" className="btn-ghost px-3" onClick={share} data-public-share>{copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}<span className="text-sm">{copied ? "نُسخ" : "مشاركة"}</span></button>
         </div>
       </header>
-      <main className="mx-auto max-w-3xl space-y-4 px-4 pt-4">
-        {photos.length > 0 ? (
-          <div className="relative overflow-hidden rounded-3xl bg-slate-200" data-public-photos>
-            <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none]" onScroll={(e) => { const el = e.currentTarget; setIdx(Math.round(Math.abs(el.scrollLeft) / el.clientWidth)); }}>
-              {photos.map((p, i) => (
-                <button key={i} type="button" className="aspect-[4/3] w-full shrink-0 snap-center" onClick={() => setZoom(i)} aria-label={`الصورة ${i + 1}`}>
-                  <img src={p} alt="" className={`h-full w-full object-cover ${closed ? "grayscale" : ""}`} />
-                </button>
-              ))}
-            </div>
-            {photos.length > 1 && <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5">{photos.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === idx ? "w-5 bg-white" : "w-1.5 bg-white/60"}`} />)}</div>}
-            {photos.length > 1 && <span className="num absolute end-3 top-3 rounded bg-black/50 px-2.5 py-1 text-xs text-white">{idx + 1} / {photos.length}</span>}
-          </div>
-        ) : (
-          <div className="flex aspect-[2/1] items-center justify-center rounded-3xl bg-ink-950 text-white"><Mark className="h-14 w-14 opacity-80" /></div>
-        )}
-        <section className="card">
-          {closed && <div className="mb-3 flex items-center gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600" data-public-closed><CheckCircle2 className="h-4 w-4" />هذا العقار {l.deal === "sale" ? "بيع" : "أُجّر"}. تواصل مع {l.companyName || "المكتب"} لعروض مشابهة.</div>}
-          <h1 className="text-xl font-bold leading-snug sm:text-2xl">{title}</h1>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-slate-500"><MapPin className="h-4 w-4" />حي {l.district}، {l.city}
-            {l.zone && <span className="rounded bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800" data-public-zone>{l.zone} {l.city}</span>}
-            {l.grade && <span className="rounded bg-saudi-50 px-2 py-0.5 text-xs font-semibold text-saudi-700" data-public-grade>فئة {l.grade}</span>}
-          </div>
-          <div className="mt-4 flex flex-wrap items-baseline gap-2">
-            <span className="text-3xl font-bold tracking-tight text-brand-700"><Money h={l.price} /></span>
-            {l.deal === "rent" && <span className="text-sm text-slate-400">سنوياً</span>}
-            {l.previousPrice && !closed && <span className="text-sm text-slate-400 line-through" data-public-was><Money h={l.previousPrice} /></span>}
-          </div>
-          {specs.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{specs.map(([I, t]) => <span key={t} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-50 px-3 py-2 text-sm font-semibold ring-1 ring-slate-200"><I className="h-4 w-4 text-brand-600" /><span className="num">{t}</span></span>)}</div>}
-        </section>
-        {feats.length > 0 && (
-          <section className="card">
-            <h2 className="mb-3 font-bold">المميزات</h2>
-            <ul className="grid gap-2 sm:grid-cols-2">{feats.map((f) => <li key={f} className="flex items-center gap-2 text-sm"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-saudi-50 text-saudi-600"><Check className="h-3 w-3" strokeWidth={3} /></span>{f}</li>)}</ul>
-          </section>
-        )}
-        <p className="text-center text-xs text-slate-400">
-          {l.adLicense && <>رقم ترخيص الإعلان <span className="num">{l.adLicense}</span> · </>}
-          صفحة عرض عبر <a href="/" className="font-semibold text-brand-700">homeN</a>
-        </p>
+      <main className="mx-auto max-w-xl space-y-4 px-4 pt-4">
+        {closed && <div className="flex items-center gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600" data-public-closed><CheckCircle2 className="h-4 w-4" />هذا العقار {l.deal === "sale" ? "بيع" : "أُجّر"}. تواصل مع {l.companyName || "المكتب"} لعروض مشابهة.</div>}
+        <div data-public-photos={photos.length > 0 ? "" : undefined}>
+          <SpecCard l={l} slides={slides} onZoom={(i) => photoAt(i) && setZoom(i)} />
+        </div>
+        <Link to={officeHref} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 dark:border-white/10" data-public-office>
+          {logo}
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">كل عروض {l.companyName || "المعلن"}</span>
+            <span className="block text-sm text-slate-500">{others && others > 1 ? <><span className="num">{others}</span> عرضاً متاحاً الآن</> : "صفحة المعلن وعروضه"}</span>
+          </span>
+          <ChevronLeft className="h-5 w-5 text-slate-400" />
+        </Link>
+        <JoinNudge where="card" />
+        <p className="pb-2 text-center text-xs text-slate-400">بطاقة عرض عبر <a href="/" className="font-semibold text-brand-700">homeN</a></p>
       </main>
       {wa && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--slate-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur" data-public-cta>
-          <div className="mx-auto flex max-w-3xl gap-2">
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur" data-public-cta>
+          <div className="mx-auto flex max-w-xl gap-2">
             <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-5 w-5" /> تواصل واتساب</a>
             <a className="btn-ghost border border-slate-200 px-4 py-3" href={`tel:${phoneText(l.contactPhone)}`} aria-label="اتصال"><Phone className="h-5 w-5" /></a>
           </div>
         </div>
       )}
-      {zoom !== null && (
+      {zoom !== null && photoAt(zoom) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3" onClick={() => setZoom(null)} role="dialog" aria-label="الصورة">
-          <img src={photos[zoom]} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
+          <img src={photoAt(zoom)!} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
           <button type="button" className="absolute end-4 top-4 rounded-full bg-white/15 p-2 text-white" aria-label="إغلاق"><X className="h-5 w-5" /></button>
         </div>
       )}

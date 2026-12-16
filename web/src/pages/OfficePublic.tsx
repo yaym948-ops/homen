@@ -1,5 +1,5 @@
 import { addDoc, collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
-import { BadgeCheck, BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
+import { BadgeCheck, Rotate3d, BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { dealLabel, publicKey, type ListingDeal, type PublicListing } from "../../../functions/src/core/broker";
@@ -7,6 +7,7 @@ import { GRADES, ZONES } from "../../../functions/src/core/zones";
 import { LISTING_CATEGORIES } from "../../../functions/src/core/broker";
 import { Mark } from "../components/Logo";
 import { ErrorNote, Field, Modal, Money } from "../components/ui";
+import { JoinNudge } from "../components/ListingCard";
 import { db, errorText } from "../lib/firebase";
 import { normalizePhone, toHalalas } from "../lib/format";
 
@@ -146,6 +147,7 @@ export function OfficePage() {
                       {thumbs[key] ? <img src={thumbs[key]} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
                       <span className={`absolute start-3 top-3 rounded px-2.5 py-1 text-xs font-bold shadow ${l.deal === "sale" ? "bg-ink-900 text-white" : "bg-saudi-500 text-white"}`}>{dealLabel(l.deal)}</span>
                       {l.grade && <span className="absolute end-3 top-3 rounded bg-[#F1D78C] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
+                      {l.media && <span className="absolute bottom-3 start-3 inline-flex items-center gap-1 rounded bg-black/55 px-2 py-1 text-[11px] font-semibold text-white" data-office-media><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "360°" : "متحركة"}</span>}
                     </div>
                     <div className="p-4">
                       <h2 className="font-bold">{l.category} في {l.district}</h2>
@@ -175,7 +177,8 @@ export function OfficePage() {
           </div>
         )}
         {extras}
-        <p className="mt-10 text-center text-xs text-slate-400">يعمل بواسطة <a href="/" className="font-semibold text-brand-700">homeN</a></p>
+        <div className="mx-auto mt-10 max-w-xl"><JoinNudge where="office" /></div>
+        <p className="mt-4 text-center text-xs text-slate-400">يعمل بواسطة <a href="/" className="font-semibold text-brand-700">homeN</a></p>
       </main>
     </div>
   );
