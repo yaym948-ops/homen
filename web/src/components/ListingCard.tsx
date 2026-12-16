@@ -58,6 +58,21 @@ const SKINS: Record<CardTheme, Skin> = {
     tile: "bg-[#F0DCD5]", icon: "text-[#B4473A]", val: "text-[#4A1F1A]", feat: "bg-[#B4473A]/10 text-[#8E3328]", featIcon: "text-[#B4473A]",
     deal: () => "bg-[#B4473A] text-white", plain: "bg-[#B4473A]",
   },
+  inset: {
+    card: "border-[#E9E4DA] bg-[#F6F3EE] text-[#1D1D1F]", title: "!text-[#1D1D1F]", muted: "text-[#77736B]", price: "text-[#0A615F]", rule: "border-[#E2DDD3]",
+    tile: "bg-white", icon: "text-[#0A615F]", val: "text-[#1D1D1F]", feat: "bg-white text-[#1D1D1F]", featIcon: "text-[#19B3AE]",
+    deal: () => "bg-[#1D1D1F] text-white", plain: "bg-[#2C2C2E]",
+  },
+  pricefirst: {
+    card: "border-black/[0.06] bg-white text-[#111113]", title: "!text-[#111113]", muted: "text-[#6B6B70]", price: "text-[#111113]", rule: "border-[#E5E5EA]",
+    tile: "bg-[#F2F2F7]", icon: "text-[#111113]", val: "text-[#111113]", feat: "bg-[#F2C94C]/25 text-[#5C4600]", featIcon: "text-[#B08900]",
+    deal: () => "bg-[#F2C94C] text-[#111113]", plain: "bg-[#111113]",
+  },
+  magazine: {
+    card: "border-[#111111] bg-white text-[#111111]", title: "!text-[#111111]", muted: "text-[#707070]", price: "text-[#111111]", rule: "border-[#111111]",
+    tile: "border border-[#111111]", icon: "text-[#C8102E]", val: "text-[#111111]", feat: "border border-[#111111] text-[#111111]", featIcon: "text-[#C8102E]",
+    deal: () => "bg-[#111111] text-white", plain: "bg-[#1C1C1E]",
+  },
   frame: {
     card: "border-white/10 bg-[#111113] text-white", title: "!text-white", muted: "text-white/65", price: "text-white", rule: "border-white/15",
     tile: "bg-white/[0.08]", icon: "text-white/80", val: "text-white", feat: "bg-white/10 text-white", featIcon: "text-white/80",
@@ -68,8 +83,10 @@ const SKINS: Record<CardTheme, Skin> = {
 /** The template choice: a small drawing of each design, the chosen one ringed. */
 export function ThemePicker({ value, onChange, busy, brand }: { value?: CardTheme; onChange: (t: CardTheme) => void; busy?: boolean; brand?: string }) {
   const cur = cardThemeOf(value);
-  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string } => {
+  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string; layout?: string } => {
     const p = paletteOf(id, brand);
+    if (p.layout === "priceTop") return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.ink, band: p.plainBg, layout: p.layout };
+    if (p.layout) return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.price, layout: p.layout };
     if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" };
     if (id === "frame") return { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" };
     return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price, band: p.sadu ? p.plainBg : undefined };
@@ -82,10 +99,30 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
           <button key={t.id} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => onChange(t.id)}
             title={t.hint} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 transition ${on ? "bg-brand-500/10 ring-2 ring-brand-500" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`} data-theme-option={t.id}>
             <span className="relative block h-[84px] w-full overflow-hidden rounded-xl shadow-sm ring-1 ring-black/10" style={{ background: m.bg }} aria-hidden="true">
-              <span className="absolute inset-x-0 top-0 block" style={{ height: t.id === "frame" ? "100%" : "48%", background: t.id === "frame" ? "linear-gradient(#6b7f7e, #111 85%)" : m.photo }} />
-              {m.band && <span className="absolute inset-x-0 top-[48%] block h-[5px]" style={{ background: `repeating-linear-gradient(135deg, ${m.band} 0 3px, #C9A227 3px 5px)` }} />}
-              <span className="absolute bottom-[30%] end-2 block h-[5px] w-9 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
-              <span className="absolute bottom-[14%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.price }} />
+              {m.layout === "priceTop" ? (
+                <>
+                  <span className="absolute inset-x-0 top-0 block h-[24%]" style={{ background: m.band ?? "#111113" }} />
+                  <span className="absolute end-2 top-[7%] block h-[8px] w-12 rounded-full bg-white" />
+                  <span className="absolute inset-x-0 top-[24%] block h-[34%]" style={{ background: "#C9D6D5" }} />
+                  <span className="absolute bottom-[22%] end-2 block h-[5px] w-10 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
+                  <span className="absolute bottom-[10%] end-2 flex gap-0.5">{[0, 1, 2].map((i) => <span key={i} className="block h-[7px] w-3 rounded-sm bg-black/10" />)}</span>
+                </>
+              ) : m.layout === "titleTop" ? (
+                <>
+                  <span className="absolute end-2 top-[8%] block h-[4px] w-5 rounded-full" style={{ background: "#C8102E" }} />
+                  <span className="absolute end-2 top-[16%] block h-[9px] w-12 rounded-sm" style={{ background: m.line }} />
+                  <span className="absolute inset-x-2 top-[33%] block h-[2px]" style={{ background: m.line }} />
+                  <span className="absolute inset-x-2 top-[37%] block h-[34%]" style={{ background: "#C9D6D5" }} />
+                  <span className="absolute bottom-[10%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.price }} />
+                </>
+              ) : (
+                <>
+                  <span className={`absolute block ${m.layout === "inset" ? "inset-x-1.5 top-1.5 h-[44%] rounded-lg" : "inset-x-0 top-0"}`} style={{ height: t.id === "frame" ? "100%" : m.layout === "inset" ? undefined : "48%", background: t.id === "frame" ? "linear-gradient(#6b7f7e, #111 85%)" : m.photo }} />
+                  {m.band && <span className="absolute inset-x-0 top-[48%] block h-[5px]" style={{ background: `repeating-linear-gradient(135deg, ${m.band} 0 3px, #C9A227 3px 5px)` }} />}
+                  <span className="absolute bottom-[30%] end-2 block h-[5px] w-9 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
+                  <span className="absolute bottom-[14%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.price }} />
+                </>
+              )}
             </span>
             <span className={`text-[11px] font-semibold leading-tight ${on ? "text-brand-800 dark:text-brand-300" : "text-slate-600"}`}>{t.label}</span>
           </button>
@@ -170,13 +207,41 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const Title = compact ? "h3" : "h1";
   const theme = cardThemeOf(l.cardTheme);
   const k = SKINS[theme];
+  const layout = paletteOf(theme).layout;
   // «Full photo»: title and price sit on the picture itself, over a dark fade.
   const over = !!k.overlay && slides.length > 0;
   const priceText = l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>;
   const dealTag = <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : k.deal(l.deal === "sale")}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>;
+  const priceBlock = (
+    <>
+      <div>
+        <div className={`text-[11px] font-semibold ${layout === "priceTop" ? "text-white/60" : k.muted}`}>{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
+        <div className={`font-display leading-none tracking-tight ${layout === "priceTop" ? `text-white ${compact ? "text-3xl" : "text-4xl sm:text-5xl"}` : `${k.price} ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}`}>{priceText}</div>
+      </div>
+      {l.previousPrice && l.previousPrice > l.price && !closed && (
+        <div className="text-end text-xs" data-card-was>
+          <span className={`line-through opacity-60 ${layout === "priceTop" ? "text-white" : k.muted}`}><Money h={l.previousPrice} /></span>
+          <div className={`font-semibold ${theme === "classic" ? "text-saudi-700" : layout === "priceTop" ? "text-[#F2C94C]" : k.price}`}>خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
+        </div>
+      )}
+    </>
+  );
   return (
-    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" ? (brandVars(l.brandColor) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme}>
-      <div className="relative">
+    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" ? (brandVars(l.brandColor) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme} data-card-layout={layout}>
+      {layout === "priceTop" && (
+        <div className={`relative flex flex-wrap items-end justify-between gap-x-4 gap-y-1 bg-[#111113] ${compact ? "px-4 py-3.5" : "px-5 py-5 sm:px-6"}`} data-card-price data-card-price-top>
+          {priceBlock}
+          <span className="absolute bottom-0 start-5 h-1 w-12 rounded-t bg-[#F2C94C] sm:start-6" aria-hidden="true" />
+        </div>
+      )}
+      {layout === "titleTop" && (
+        <div className={compact ? "px-4 pb-3 pt-4" : "px-5 pb-4 pt-5 sm:px-6"} data-card-masthead>
+          <div className="flex items-center gap-2 text-xs font-bold"><span className="text-[#C8102E]" data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span><span className={k.muted}>· {l.category}</span></div>
+          <Title className={`mt-1.5 font-display leading-[1.15] ${k.title} ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
+          <div className="mt-3 h-1 bg-[#111111]" aria-hidden="true" />
+        </div>
+      )}
+      <div className={`relative ${layout === "inset" ? "m-3 mb-0 overflow-hidden rounded-[22px]" : layout === "titleTop" ? (compact ? "mx-4" : "mx-5 sm:mx-6") : ""}`}>
         <Gallery
           slides={slides}
           closed={closed}
@@ -210,7 +275,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         {theme === "najdi" && <span className="sadu-najdi absolute inset-x-0 bottom-0 h-2" aria-hidden="true" />}
       </div>
       <div className={compact ? "p-4" : "p-5 sm:p-6"}>
-        {!over && (
+        {!over && layout !== "titleTop" && (
           <>
             <div className="flex items-center gap-2 text-xs font-semibold">{dealTag}<span className={k.muted}>{l.category}</span></div>
             <Title className={`mt-2 font-display leading-tight ${k.title} ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
@@ -218,18 +283,9 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         )}
         <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}</p>
 
-        <div className={`mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-y py-3 ${k.rule}`} data-card-price>
-          <div>
-            <div className={`text-[11px] font-semibold ${k.muted}`}>{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
-            <div className={`font-display leading-none tracking-tight ${k.price} ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`}>{priceText}</div>
-          </div>
-          {l.previousPrice && l.previousPrice > l.price && !closed && (
-            <div className="text-end text-xs" data-card-was>
-              <span className={`line-through opacity-60 ${k.muted}`}><Money h={l.previousPrice} /></span>
-              <div className={`font-semibold ${theme === "classic" ? "text-saudi-700" : k.price}`}>خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
-            </div>
-          )}
-        </div>
+        {layout !== "priceTop" ? (
+          <div className={`mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-y py-3 ${k.rule}`} data-card-price>{priceBlock}</div>
+        ) : <div className={`mt-3 border-t ${k.rule}`} />}
 
         <dl className={`mt-4 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`} data-card-specs>
           {specs.map(([I, v, label]) => (

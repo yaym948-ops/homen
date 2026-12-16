@@ -204,7 +204,7 @@ service cloud.firestore {
             || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 100000
                 && request.resource.data.logoUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')))
         && (!('districtZones' in request.resource.data) || (request.resource.data.districtZones is map && request.resource.data.districtZones.size() <= 40))
-        && (!('brokerCardTheme' in request.resource.data) || request.resource.data.brokerCardTheme in ['night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose'])
+        && (!('brokerCardTheme' in request.resource.data) || request.resource.data.brokerCardTheme in ['night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose', 'inset', 'pricefirst', 'magazine'])
         && (!('brokerBrandColor' in request.resource.data) || (request.resource.data.brokerBrandColor is string && request.resource.data.brokerBrandColor.matches('^#[0-9A-Fa-f]{6}$')))
         && (!('brokerStaleDays' in request.resource.data)
             || (request.resource.data.brokerStaleDays.sale is int && request.resource.data.brokerStaleDays.sale >= 7 && request.resource.data.brokerStaleDays.sale <= 365

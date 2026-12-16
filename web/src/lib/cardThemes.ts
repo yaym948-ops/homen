@@ -24,6 +24,9 @@ export interface Palette {
   full?: boolean;
   /** A Sadu weave across the top of the text panel and the footer. */
   sadu?: boolean;
+  /** Arrangement: "inset" = photo inside a rounded frame; "priceTop" = a dark band with the price above the photo;
+   *  "titleTop" = a magazine-style title above the photo. Missing = photo on top, then title and price. */
+  layout?: "inset" | "priceTop" | "titleTop";
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -51,6 +54,21 @@ function brandPalette(c: string): Palette {
 
 const PALETTES: Record<CardTheme, Palette> = {
   brand: brandPalette(DEFAULT_BRAND_COLOR),
+  inset: {
+    bg: "#F6F3EE", ink: "#1D1D1F", muted: "#77736B", rule: "#E2DDD3", tile: "#FFFFFF", price: "#0A615F",
+    tagBg: () => "#FFFFFF", tagText: "#1D1D1F",
+    footBg: "#1D1D1F", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#19B3AE", plainBg: "#2C2C2E", layout: "inset",
+  },
+  pricefirst: {
+    bg: "#FFFFFF", ink: "#111113", muted: "#6B6B70", rule: "#E5E5EA", tile: "#F2F2F7", price: "#111113",
+    tagBg: () => "#F2C94C", tagText: "#111113",
+    footBg: "#111113", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#F2C94C", plainBg: "#111113", layout: "priceTop",
+  },
+  magazine: {
+    bg: "#FFFFFF", ink: "#111111", muted: "#707070", rule: "#111111", tile: null, price: "#111111",
+    tagBg: () => "#111111", tagText: "#FFFFFF",
+    footBg: "#111111", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#C8102E", plainBg: "#1C1C1E", layout: "titleTop",
+  },
   marine: {
     bg: "#0E2A47", ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.18)", tile: "rgba(255,255,255,0.08)", price: "#7CC7F2",
     tagBg: () => "#7CC7F2", tagText: "#0E2A47",

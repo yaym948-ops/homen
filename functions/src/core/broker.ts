@@ -11,7 +11,7 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose";
+export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
   { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
@@ -22,6 +22,9 @@ export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "palm", label: "نخيل", hint: "أخضر هادئ" },
   { id: "rose", label: "ورد", hint: "وردي ترابي" },
   { id: "frame", label: "صورة كاملة", hint: "الصورة تملأ البطاقة" },
+  { id: "inset", label: "إطار", hint: "الصورة داخل إطار بزوايا دائرية" },
+  { id: "pricefirst", label: "السعر أولاً", hint: "السعر بخط كبير أعلى البطاقة" },
+  { id: "magazine", label: "مجلة", hint: "العنوان الكبير فوق الصورة" },
 ];
 /** The office colour used by the «brand» template when none is chosen. */
 export const DEFAULT_BRAND_COLOR = "#1F4E8C";
