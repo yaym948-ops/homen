@@ -8,6 +8,7 @@ import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { JoinNudge, SpecCard, type Slide } from "../components/ListingCard";
 import type { MotionMedia } from "../components/Motion";
+import { canShareImage, shareWithImage, useShareImage } from "../lib/shareCard";
 import { Mark } from "../components/Logo";
 import { db, errorText } from "../lib/firebase";
 import { FREQUENCY_LABEL, addDays, canAddUnits, normalizePhone, phoneText, toHalalas, todayRiyadh, type Company, type Property } from "../lib/format";
@@ -129,6 +130,7 @@ export function PublicListingPage() {
   const [others, setOthers] = useState<number | null>(null);
   const [zoom, setZoom] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
+  const [photosReady, setPhotosReady] = useState(false);
   useEffect(() => {
     const ref = doc(db, "publicListings", key);
     getDoc(ref).then(async (s) => {
@@ -140,6 +142,7 @@ export function PublicListingPage() {
       getDocs(query(collection(db, "publicListings"), where("cid", "==", d.cid), where("status", "==", "active"))).then((o) => setOthers(o.size)).catch(() => null);
       const ps = await getDocs(collection(db, "publicListings", key, "photos"));
       setPhotos(ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => p.data().data as string).slice(0, d.photoCount || 8));
+      setPhotosReady(true);
       const seen = `homen.viewed.${key}`;
       try { if (!sessionStorage.getItem(seen)) { sessionStorage.setItem(seen, "1"); await updateDoc(ref, { views: (d.views || 0) + 1 }); } } catch { /* counted once at most */ }
     }).catch(() => setL(null));
@@ -149,6 +152,8 @@ export function PublicListingPage() {
     const ph: Slide[] = photos.map((src) => ({ kind: "photo", src }));
     return media ? [...ph.slice(0, 1), { kind: "media", media }, ...ph.slice(1)] : ph;
   }, [photos, media]);
+  const shareData = useMemo(() => (l ? { ...l, companyName: l.companyName } : null), [l]);
+  const shareImg = useShareImage(shareData, photosReady ? photos[0] ?? null : undefined, typeof location === "undefined" ? "" : location.origin + location.pathname);
   if (l === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
   if (l === null) return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center" data-public-missing>
@@ -163,6 +168,8 @@ export function PublicListingPage() {
   const officeHref = `/o/${l.cid}`;
   async function share() {
     const url = location.href;
+    // Phones get the card's picture with the link, so the chat shows the property, not a bare link.
+    if (shareImg && canShareImage()) return void (await shareWithImage(shareImg, url, title));
     if (typeof navigator.share === "function") return navigator.share({ url, title }).catch(() => null);
     await navigator.clipboard?.writeText(url).catch(() => null);
     setCopied(true);

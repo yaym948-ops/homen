@@ -3,6 +3,7 @@ import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
 import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
 import { SpecCard } from "../components/ListingCard";
+import { canShareImage, shareWithImage, useShareImage } from "../lib/shareCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ToContract, publicUrl, resyncIfPublished, syncPublic, unpublish } from "./BrokerPublic";
@@ -389,7 +390,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                           <div className="flex flex-wrap items-center gap-1.5 font-bold">{l.category} في {l.district}
                             <span className={`rounded px-2 py-0.5 text-[11px] font-semibold ${l.status === "closed" ? "bg-slate-100 text-slate-500" : l.deal === "sale" ? "bg-brand-50 text-brand-700" : "bg-saudi-50 text-saudi-700"}`}>{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                             {l.status === "active" && isReduced(l) && <span className="rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}
-                            {l.media && <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "360°" : "متحركة"}</span>}
+                            {l.media && <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "⁦360°⁩" : "متحركة"}</span>}
                             <PlaceTags l={l} />
                           </div>
                           <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
@@ -442,7 +443,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                     <span className="rounded bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0A1F1F] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                     {l.published && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-published><Globe className="h-3 w-3" />منشورة</span>}
                     {(l.gallery?.length ?? 0) > 0 && <span className="num rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{(l.gallery?.length ?? 0) + 1} صور</span>}
-                    {l.media && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "360°" : "متحركة"}</span>}
+                    {l.media && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "⁦360°⁩" : "متحركة"}</span>}
                   </span>
                   <span className="flex gap-1">
                     <button className="rounded-lg bg-white/15 p-1.5 text-white backdrop-blur transition hover:bg-white/30" onClick={() => setEdit(l)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
@@ -1033,7 +1034,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
             ) : (
               <button type="button" className="flex w-full items-center gap-3 text-start" onClick={() => setCapturing(true)} data-motion-open>
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950"><Rotate3d className="h-5 w-5" /></span>
-                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">صورة متحركة أو جولة 360°</span><span className="block text-xs text-slate-500">صوّرها بكاميرا الجوال، أو من مقطع فيديو، وتظهر في البطاقة</span></span>
+                <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">صورة متحركة أو جولة ⁦360°⁩</span><span className="block text-xs text-slate-500">صوّرها بكاميرا الجوال، أو من مقطع فيديو، وتظهر في البطاقة</span></span>
                 <Plus className="h-4 w-4 shrink-0 text-slate-400" />
               </button>
             )}
@@ -1101,23 +1102,43 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   );
 }
 
-/** Right after a card is published: its link, ready to paste into the ad or send. */
+/** Right after a card is published: its link and share picture, ready to paste into the ad or send. */
 function CardReady({ id, onClose }: { id: string; onClose: () => void }) {
-  const { cid } = useSession();
+  const { cid, company } = useSession();
   const url = publicUrl(cid!, id);
   const [copied, setCopied] = useState(false);
+  const [l, setL] = useState<Listing | null>(null);
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    getDoc(doc(db, "companies", cid!, "listings", id)).then((d) => setL((d.data() as Listing) ?? null)).catch(() => null);
+    getDoc(doc(db, "companies", cid!, "listingPhotos", id)).then((d) => setPhoto((d.data()?.data as string) || null)).catch(() => setPhoto(null));
+  }, [cid, id]);
+  const data = useMemo(() => (l ? { ...l, companyName: company?.displayName || company?.name || "" } : null), [l, company?.displayName, company?.name]);
+  const blob = useShareImage(data, photo, url);
+  const preview = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
   async function copy() { await navigator.clipboard?.writeText(url).catch(() => null); setCopied(true); setTimeout(() => setCopied(false), 1800); }
+  async function share() {
+    if (!blob || !l) return;
+    const r = await shareWithImage(blob, url, adTitle(l));
+    setNote(r === "saved" ? "حُفظت الصورة على جهازك ونُسخ الرابط: أرفق الصورة والصق الرابط في إعلانك." : null);
+  }
   return (
     <Modal open title="بطاقة العرض جاهزة" onClose={onClose}>
       <div className="space-y-4" data-card-ready>
         <div className="flex items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-saudi-500 text-white"><CheckCircle2 className="h-6 w-6" /></span>
-          <p className="text-sm leading-6 text-slate-600">ضع الرابط في إعلانك أو أرسله للعميل: صور تتنقّل بينها بالسحب، والمواصفات كاملة، وزر واتساب، ورابط لكل عروضك.</p>
+          {preview
+            ? <img src={preview} alt="صورة المشاركة" className="w-24 shrink-0 rounded-lg border border-slate-200" data-share-preview />
+            : <span className="flex h-[120px] w-24 shrink-0 items-center justify-center rounded-lg bg-slate-100"><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></span>}
+          <p className="text-sm leading-6 text-slate-600">شارك البطاقة <b className="text-ink-900">مع صورتها</b> فتظهر للعميل صورة العقار وسعره ومواصفاته، والرابط يفتح البطاقة كاملة: صور تتنقّل بينها بالسحب، وزر واتساب، وكل عروضك.</p>
         </div>
+        <button type="button" className="btn-primary w-full justify-center" disabled={!blob} onClick={share} data-card-share-image><Share2 className="h-4 w-4" /> {canShareImage() ? "مشاركة مع الصورة" : "تنزيل الصورة ونسخ الرابط"}</button>
+        {note && <p className="rounded-xl bg-saudi-50 p-3 text-sm text-saudi-800" data-share-note>{note}</p>}
         <input className="input num text-start text-sm" dir="ltr" readOnly value={url} onFocus={(e) => e.target.select()} data-card-url />
         <div className="grid grid-cols-2 gap-2">
-          <button type="button" className="btn-primary justify-center" onClick={copy} data-card-copy>{copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ الرابط"}</button>
-          <a className="btn-saudi justify-center" href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> إرسال واتساب</a>
+          <button type="button" className="btn-ghost justify-center" onClick={copy} data-card-copy>{copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ الرابط"}</button>
+          <a className="btn-ghost justify-center" href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> واتساب</a>
           <a className="btn-ghost col-span-2 justify-center" href={url} target="_blank" rel="noreferrer" data-card-open><ExternalLink className="h-4 w-4" /> فتح البطاقة</a>
         </div>
       </div>

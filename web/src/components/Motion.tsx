@@ -22,7 +22,7 @@ const MIN_FRAMES = 6;
 /** Total characters of all frames; keeps the doc well under Firestore's 1 MiB. */
 const BUDGET = 860_000;
 
-export const MEDIA_LABEL: Record<ListingMediaKind, string> = { spin: "جولة 360°", motion: "صورة متحركة" };
+export const MEDIA_LABEL: Record<ListingMediaKind, string> = { spin: "جولة ⁦360°⁩", motion: "صورة متحركة" };
 
 /** One frame: the centre of the source cropped to 4:3. */
 function grab(src: CanvasImageSource, sw: number, sh: number): HTMLCanvasElement {
@@ -135,7 +135,7 @@ export function MotionViewer({ media, className = "", compact = false }: { media
       ))}
       <span className={`pointer-events-none absolute start-3 top-3 inline-flex items-center gap-1.5 rounded bg-black/55 font-semibold text-white backdrop-blur ${compact ? "px-1.5 py-0.5 text-[10px]" : "px-2.5 py-1 text-xs"}`} data-motion-badge>
         {spin ? <Rotate3d className="h-3.5 w-3.5" /> : paused ? <Pause className="h-3.5 w-3.5" /> : <Film className="h-3.5 w-3.5" />}
-        {spin ? "360°" : "متحركة"}
+        {spin ? "⁦360°⁩" : "متحركة"}
       </span>
       {spin && !held && !compact && (
         <span className="pointer-events-none absolute inset-x-0 bottom-10 mx-auto w-fit rounded bg-black/55 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur" data-motion-hint>اسحب يميناً ويساراً للتجوّل</span>
@@ -253,12 +253,12 @@ export function MotionCapture({ onUse, onClose }: { onUse: (m: MotionMedia) => v
   const total = kind === "spin" ? SPIN_FRAMES : MOTION_FRAMES;
   const pick = (k: ListingMediaKind) => `flex-1 rounded-lg py-2 text-sm font-semibold transition ${kind === k ? "bg-white text-ink-900 shadow-sm dark:bg-[#F2F1EE]" : "text-slate-500"}`;
   return (
-    <Modal open title="تصوير متحرك أو 360°" onClose={onClose}>
+    <Modal open title="تصوير متحرك أو ⁦360°⁩" onClose={onClose}>
       <div className="space-y-4" data-motion-capture>
         {phase !== "review" && (
           <div className="flex rounded-xl bg-slate-100 p-1" role="tablist">
             <button type="button" role="tab" aria-selected={kind === "motion"} className={pick("motion")} disabled={phase === "rec"} onClick={() => setKind("motion")} data-motion-kind="motion"><Film className="me-1 inline h-4 w-4" />صورة متحركة</button>
-            <button type="button" role="tab" aria-selected={kind === "spin"} className={pick("spin")} disabled={phase === "rec"} onClick={() => setKind("spin")} data-motion-kind="spin"><Rotate3d className="me-1 inline h-4 w-4" />جولة 360°</button>
+            <button type="button" role="tab" aria-selected={kind === "spin"} className={pick("spin")} disabled={phase === "rec"} onClick={() => setKind("spin")} data-motion-kind="spin"><Rotate3d className="me-1 inline h-4 w-4" />جولة ⁦360°⁩</button>
           </div>
         )}
         {phase !== "review" && (
