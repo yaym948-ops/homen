@@ -11,14 +11,21 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame";
+export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
+  { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
   { id: "night", label: "فاخر", hint: "أسود وذهبي" },
   { id: "najdi", label: "نجدي", hint: "رملي بنقش السدو" },
   { id: "bold", label: "جريء", hint: "فيروزي لافت" },
+  { id: "marine", label: "بحري", hint: "كحلي وسماوي" },
+  { id: "palm", label: "نخيل", hint: "أخضر هادئ" },
+  { id: "rose", label: "ورد", hint: "وردي ترابي" },
   { id: "frame", label: "صورة كاملة", hint: "الصورة تملأ البطاقة" },
 ];
+/** The office colour used by the «brand» template when none is chosen. */
+export const DEFAULT_BRAND_COLOR = "#1F4E8C";
+export const isHexColor = (x: unknown): x is string => typeof x === "string" && /^#[0-9A-Fa-f]{6}$/.test(x);
 export const cardThemeOf = (x: unknown): CardTheme => (CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : "classic");
 
 export interface Listing {
@@ -98,6 +105,8 @@ export interface PublicListing {
   /** Set when the page has an animated photo or 360° turn (publicListings/{key}/media/main). */
   media?: ListingMediaKind;
   cardTheme?: CardTheme;
+  /** The office colour, for the «brand» template. */
+  brandColor?: string;
   views: number;
   updatedAt: number;
 }

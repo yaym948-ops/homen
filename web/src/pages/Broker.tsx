@@ -769,9 +769,9 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
       {(parsed.category || parsed.price) && (
         <div className="mt-5" data-ad-preview>
           <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500"><span>معاينة البطاقة</span><span className="font-normal text-slate-400">أضف الصور والتصوير المتحرك في الخطوة التالية</span></div>
-          <div className="mb-3"><ThemePicker value={theme} onChange={setTheme} /></div>
+          <div className="mb-3"><ThemePicker value={theme} onChange={setTheme} brand={company?.brokerBrandColor} /></div>
           <div className="mx-auto max-w-sm">
-            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, features: parsed.features, adLicense: parsed.adLicense, cardTheme: theme, companyLogo: company?.logoUrl || undefined }} />
+            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, features: parsed.features, adLicense: parsed.adLicense, cardTheme: theme, companyLogo: company?.logoUrl || undefined, brandColor: company?.brokerBrandColor }} />
           </div>
         </div>
       )}
@@ -1099,7 +1099,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
         </Field>
         <div className="sm:col-span-2" data-theme-field>
           <span className="label">قالب البطاقة</span>
-          <ThemePicker value={f.cardTheme} onChange={(t) => setF((x) => ({ ...x, cardTheme: t }))} />
+          <ThemePicker value={f.cardTheme} onChange={(t) => setF((x) => ({ ...x, cardTheme: t }))} brand={company?.brokerBrandColor} />
         </div>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />

@@ -199,12 +199,13 @@ service cloud.firestore {
     match /companies/{cid} {
       // Members read their company even while suspended, so the app can say so.
       allow read: if (signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && profile().companyId == cid) || platformAdmin();
-      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'feeVat', 'paymentReceipts', 'iban', 'brokerStaleDays', 'brokerCardTheme', 'districtZones', 'officeSlug', 'officePhone'])
+      allow update: if hasRole(cid, ['admin']) && (onlyChanges(['name', 'displayName', 'phone', 'logoUrl', 'reminders', 'ownerStatements', 'vatNumber', 'feeVat', 'paymentReceipts', 'iban', 'brokerStaleDays', 'brokerCardTheme', 'brokerBrandColor', 'districtZones', 'officeSlug', 'officePhone'])
         && (!('logoUrl' in request.resource.data) || request.resource.data.logoUrl == resource.data.get('logoUrl', null) || request.resource.data.logoUrl == ''
             || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 100000
                 && request.resource.data.logoUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')))
         && (!('districtZones' in request.resource.data) || (request.resource.data.districtZones is map && request.resource.data.districtZones.size() <= 40))
-        && (!('brokerCardTheme' in request.resource.data) || request.resource.data.brokerCardTheme in ['night', 'najdi', 'bold', 'frame'])
+        && (!('brokerCardTheme' in request.resource.data) || request.resource.data.brokerCardTheme in ['night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose'])
+        && (!('brokerBrandColor' in request.resource.data) || (request.resource.data.brokerBrandColor is string && request.resource.data.brokerBrandColor.matches('^#[0-9A-Fa-f]{6}$')))
         && (!('brokerStaleDays' in request.resource.data)
             || (request.resource.data.brokerStaleDays.sale is int && request.resource.data.brokerStaleDays.sale >= 7 && request.resource.data.brokerStaleDays.sale <= 365
                 && request.resource.data.brokerStaleDays.rent is int && request.resource.data.brokerStaleDays.rent >= 7 && request.resource.data.brokerStaleDays.rent <= 365))

@@ -1,5 +1,6 @@
 import { isVatNumber } from "../../../functions/src/core/invoice";
-import { cardThemeOf, publicKey, staleDaysOf, type CardTheme, type Listing } from "../../../functions/src/core/broker";
+import { DEFAULT_BRAND_COLOR, cardThemeOf, isHexColor, publicKey, staleDaysOf, type CardTheme, type Listing } from "../../../functions/src/core/broker";
+import { logoColor } from "../lib/cardThemes";
 import { collection, deleteField, doc, getDocs, onSnapshot, query, updateDoc, where, writeBatch } from "firebase/firestore";
 import { ThemePicker } from "../components/ListingCard";
 import { useEffect, useState, type ReactNode } from "react";
@@ -71,15 +72,16 @@ function Saved({ ok, text = "تم الحفظ" }: { ok: boolean; text?: string })
   return ok ? <span className="text-sm font-semibold text-saudi-600" data-saved>{text} ✓</span> : null;
 }
 
-/** Published listing cards carry a copy of the logo; keep them in step when it changes. */
-async function syncCardLogos(cid: string, logo: string) {
+/** Published listing cards carry copies of the office logo and colour; keep them in step when those change. */
+async function syncPublicCards(cid: string, patch: Record<string, unknown>) {
   const docs = (await getDocs(query(collection(db, "publicListings"), where("cid", "==", cid)))).docs;
   for (let i = 0; i < docs.length; i += 200) {
     const b = writeBatch(db);
-    for (const x of docs.slice(i, i + 200)) b.update(x.ref, { companyLogo: logo && logo.length < 120_000 ? logo : deleteField() });
+    for (const x of docs.slice(i, i + 200)) b.update(x.ref, patch);
     await b.commit();
   }
 }
+const syncCardLogos = (cid: string, logo: string) => syncPublicCards(cid, { companyLogo: logo && logo.length < 120_000 ? logo : deleteField() });
 
 /** The company logo: saved as soon as it is picked; shown on invoices, owner statements, listing cards and the home page. */
 function LogoField() {
@@ -224,7 +226,13 @@ function BrokerSettings() {
   const d = staleDaysOf(company);
   const [f, setF] = useState({ sale: String(d.sale), rent: String(d.rent) });
   const [theme, setTheme] = useState<CardTheme>(cardThemeOf(company?.brokerCardTheme));
+  const [color, setColor] = useState(isHexColor(company?.brokerBrandColor) ? company!.brokerBrandColor! : DEFAULT_BRAND_COLOR);
+  const [fromLogo, setFromLogo] = useState<string | null>(null);
   const [applyAll, setApplyAll] = useState(false);
+  async function colorFromLogo() {
+    const c = company?.logoUrl ? await logoColor(company.logoUrl) : null;
+    if (c) { setColor(c); setFromLogo(null); } else setFromLogo("لم نجد لوناً واضحاً في الشعار؛ اختر اللون بنفسك.");
+  }
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState<string | false>(false);
   const [err, setErr] = useState<string | null>(null);
@@ -236,7 +244,9 @@ function BrokerSettings() {
     setBusy(true);
     try {
       const v = theme === "classic" ? deleteField() : theme;
-      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent }, brokerCardTheme: v });
+      const colorChanged = color.toLowerCase() !== (company?.brokerBrandColor || "").toLowerCase();
+      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent }, brokerCardTheme: v, ...(colorChanged ? { brokerBrandColor: color } : {}) });
+      if (colorChanged) await syncPublicCards(cid, { brandColor: color });
       let n = 0;
       if (applyAll) {
         // Existing listings (and their public cards) take the office template too.
@@ -271,7 +281,18 @@ function BrokerSettings() {
           <div className="label mb-0.5">قالب بطاقة المكتب</div>
           <p className="text-xs text-slate-500">يبدأ به كل عرض جديد تلقائياً، ويمكن تغييره لأي عرض بمفرده.</p>
         </div>
-        <ThemePicker value={theme} onChange={setTheme} busy={busy} />
+        <ThemePicker value={theme} onChange={setTheme} busy={busy} brand={color} />
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70 dark:bg-white/[0.04] dark:ring-white/10" data-brand-color>
+          <label className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-full ring-2 ring-white shadow" style={{ background: color }}>
+            <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={color} onChange={(e) => { setColor(e.target.value.toUpperCase()); setFromLogo(null); }} aria-label="لون المكتب" data-brand-color-input />
+          </label>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold">لون المكتب</div>
+            <p className="text-xs text-slate-500">لقالب «لون المكتب»، تتغيّر به البطاقات المنشورة أيضاً. <span className="num" dir="ltr">{color}</span></p>
+            {fromLogo && <p className="text-xs text-saudi-700">{fromLogo}</p>}
+          </div>
+          {company?.logoUrl && <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={colorFromLogo} data-brand-from-logo>من الشعار</button>}
+        </div>
         <label className="flex items-center gap-2 text-sm text-slate-600">
           <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={applyAll} onChange={(e) => setApplyAll(e.target.checked)} data-office-theme-all />
           طبّقه أيضاً على العروض الحالية وبطاقاتها المنشورة

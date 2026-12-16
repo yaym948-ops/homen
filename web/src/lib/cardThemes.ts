@@ -1,4 +1,4 @@
-import { cardThemeOf, type CardTheme } from "../../../functions/src/core/broker";
+import { DEFAULT_BRAND_COLOR, cardThemeOf, isHexColor, type CardTheme } from "../../../functions/src/core/broker";
 
 /**
  * Colours of each card template for the drawn pictures (share post, story, story video).
@@ -26,7 +26,46 @@ export interface Palette {
   sadu?: boolean;
 }
 
+const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const hex = (c: number[]) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+/** a → b by t (0..1). */
+export const mixColor = (a: string, b: string, t: number) => { const x = rgb(a), y = rgb(b); return hex(x.map((v, i) => v + (y[i] - v) * t)); };
+/** Relative luminance (WCAG), 0 = black, 1 = white. */
+export function luminance(h: string) {
+  const [r, g, b] = rgb(h).map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The «office colour» template, built from any colour: dark text on light colours, white on dark ones. */
+function brandPalette(c: string): Palette {
+  const light = luminance(c) > 0.42;
+  const ink = light ? "#111113" : "#FFFFFF";
+  return {
+    bg: c, ink, muted: light ? "rgba(0,0,0,0.6)" : "rgba(255,255,255,0.75)", rule: light ? "rgba(0,0,0,0.16)" : "rgba(255,255,255,0.25)",
+    tile: light ? "rgba(0,0,0,0.07)" : "rgba(255,255,255,0.14)", price: ink,
+    tagBg: () => ink, tagText: light ? c : mixColor(c, "#000000", 0.25),
+    footBg: mixColor(c, "#000000", 0.5), footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.7)",
+    accent: mixColor(c, "#FFFFFF", 0.45), plainBg: mixColor(c, "#000000", 0.25),
+  };
+}
+
 const PALETTES: Record<CardTheme, Palette> = {
+  brand: brandPalette(DEFAULT_BRAND_COLOR),
+  marine: {
+    bg: "#0E2A47", ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.18)", tile: "rgba(255,255,255,0.08)", price: "#7CC7F2",
+    tagBg: () => "#7CC7F2", tagText: "#0E2A47",
+    footBg: "#081A2E", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.65)", accent: "#7CC7F2", plainBg: "#12365C",
+  },
+  palm: {
+    bg: "#EAF0E6", ink: "#1E3B2C", muted: "#5E7565", rule: "#CBD8C3", tile: "#DCE6D4", price: "#2F6B47",
+    tagBg: () => "#2F6B47", tagText: "#FFFFFF",
+    footBg: "#1E3B2C", footText: "#EAF0E6", footMuted: "rgba(234,240,230,0.72)", accent: "#B8963E", plainBg: "#2F6B47",
+  },
+  rose: {
+    bg: "#F8ECE8", ink: "#4A1F1A", muted: "#8C5E56", rule: "#E6CFC8", tile: "#F0DCD5", price: "#B4473A",
+    tagBg: () => "#B4473A", tagText: "#FFFFFF",
+    footBg: "#4A1F1A", footText: "#F8ECE8", footMuted: "rgba(248,236,232,0.72)", accent: "#E0907F", plainBg: "#B4473A",
+  },
   classic: {
     bg: "#F2F1EE", ink: "#0A0A0B", muted: "#6B6B70", rule: "#D9D8D3", tile: null, price: "#0A0A0B",
     tagBg: (d) => (d === "sale" ? "#0A0A0B" : "#1F8A52"), tagText: "#fff",
@@ -54,7 +93,35 @@ const PALETTES: Record<CardTheme, Palette> = {
   },
 };
 
-export const paletteOf = (t: unknown): Palette => PALETTES[cardThemeOf(t)];
+export const paletteOf = (t: unknown, brand?: string): Palette => {
+  const id = cardThemeOf(t);
+  return id === "brand" && isHexColor(brand) ? brandPalette(brand) : PALETTES[id];
+};
+
+/** CSS variables for the on-page «brand» card (ListingCard.tsx reads them). */
+export function brandVars(brand?: string): Record<string, string> {
+  const p = paletteOf("brand", brand);
+  return { "--k-bg": p.bg, "--k-ink": p.ink, "--k-muted": p.muted, "--k-rule": p.rule, "--k-tile": p.tile ?? "transparent", "--k-tag": p.tagBg("sale"), "--k-tag-ink": p.tagText, "--k-plain": p.plainBg, "--k-accent": p.accent };
+}
+
+/** The main colour of a logo (data URL): the average of its strongly coloured pixels, or null for a black/white/grey logo. */
+export async function logoColor(src: string): Promise<string | null> {
+  const img = await loadLogo(src);
+  if (!img) return null;
+  const n = 48, c = document.createElement("canvas");
+  c.width = n; c.height = n;
+  const g = c.getContext("2d")!;
+  g.drawImage(img, 0, 0, n, n);
+  const d = g.getImageData(0, 0, n, n).data;
+  let r = 0, gg = 0, b = 0, k = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 200) continue;
+    const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]);
+    if (mx - mn < 40 || mx < 40) continue; // grey, white or black
+    r += d[i]; gg += d[i + 1]; b += d[i + 2]; k++;
+  }
+  return k < 20 ? null : hex([r / k, gg / k, b / k]);
+}
 
 /** A woven Sadu band: zigzag rows over a solid strip, across the full width at y. */
 export function drawSadu(ctx: CanvasRenderingContext2D, y: number, w: number, h: number, band: string, thread: string) {

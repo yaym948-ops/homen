@@ -160,7 +160,7 @@ export async function makeStoryVideo(
   const body = acc;
   const total = body + END;
 
-  const pal = paletteOf(l.cardTheme);
+  const pal = paletteOf(l.cardTheme, l.brandColor);
   const logo = await loadLogo(l.companyLogo);
   const pane = panel(l, url, pal, logo);
   const end = endCard(l, url, pal, logo);

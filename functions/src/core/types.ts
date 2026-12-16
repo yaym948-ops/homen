@@ -1,5 +1,6 @@
 import type { CompanySubscription } from "./subscription";
 import type { ISODate } from "./dates";
+import type { CardTheme } from "./broker";
 
 /** Money is stored in halalas (1 SAR = 100 halalas) to avoid rounding errors. */
 export type Halalas = number;
@@ -65,7 +66,9 @@ export interface Company {
   /** Days before an active broker listing counts as stale, by deal (defaults: STALE_DAYS in core/broker.ts). */
   brokerStaleDays?: { sale: number; rent: number };
   /** Card template that new broker listings start with (missing = classic; see CARD_THEMES in core/broker.ts). */
-  brokerCardTheme?: "night" | "najdi" | "bold" | "frame";
+  brokerCardTheme?: Exclude<CardTheme, "classic">;
+  /** Office colour (#RRGGBB) for the «brand» card template. */
+  brokerBrandColor?: string;
   /** Own district classification: city → district → zone ("" = none); overrides the built-in map. */
   districtZones?: Record<string, Record<string, string>>;
   /** Short Latin name of the public office page (/o/slug); mirrored in offices/{slug}. */

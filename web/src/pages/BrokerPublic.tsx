@@ -3,7 +3,7 @@ import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, Exter
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
-import { adTitle, cardThemeOf, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { adTitle, cardThemeOf, isHexColor, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/ListingCard";
@@ -39,11 +39,12 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,
     status: l.status, companyName: company?.displayName || company?.name || "", companyLogo: logo, photoCount: photos.length, updatedAt: Date.now(),
     cardTheme: l.cardTheme && l.cardTheme !== "classic" ? l.cardTheme : undefined,
+    brandColor: isHexColor(company?.brokerBrandColor) ? company!.brokerBrandColor : undefined,
   }));
   const media = l.media ? (await getDoc(doc(db, "companies", cid, "listingMedia", id))).data() : undefined;
   if ((media?.frames?.length ?? 0) > 1) data.media = media!.kind;
   const exists = (await getDoc(ref)).exists();
-  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }) }, { merge: true });
+  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }) }, { merge: true });
   else await setDoc(ref, { ...data, views: 0 });
   const mediaRef = doc(db, "publicListings", key, "media", "main");
   if (data.media) await setDoc(mediaRef, { kind: media!.kind, frames: media!.frames });
@@ -154,8 +155,8 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   const data = useMemo(() => (listing ? {
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
     price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media,
-    companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme,
-  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, theme]);
+    companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme, brandColor: company?.brokerBrandColor,
+  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, company?.brokerBrandColor, theme]);
   const post = useShareImage(data, photo, url, "post");
   const story = useShareImage(data, photo, url, "story");
   const postSrc = useObjectUrl(post);
@@ -181,7 +182,7 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
     <div className="space-y-3" data-share-images>
       <div>
         <div className="mb-1.5 text-xs font-semibold text-slate-500">قالب البطاقة <span className="font-normal">· يتغيّر في الرابط والصور والفيديو</span></div>
-        <ThemePicker value={theme} onChange={pickTheme} busy={savingTheme} />
+        <ThemePicker value={theme} onChange={pickTheme} busy={savingTheme} brand={company?.brokerBrandColor} />
       </div>
       <div className="grid grid-cols-[1fr_0.72fr] items-end gap-3">
         {thumb(postSrc, "post", "للمحادثات والمنشورات")}

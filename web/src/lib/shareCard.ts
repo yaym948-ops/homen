@@ -31,6 +31,8 @@ export interface ShareCardData {
   companyLogo?: string;
   media?: ListingMediaKind;
   cardTheme?: CardTheme;
+  /** Office colour for the «brand» template. */
+  brandColor?: string;
 }
 
 const W = 1080;
@@ -50,7 +52,7 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   c.width = W;
   c.height = H;
   const ctx = c.getContext("2d")!;
-  const pal = paletteOf(l.cardTheme);
+  const pal = paletteOf(l.cardTheme, l.brandColor);
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
 

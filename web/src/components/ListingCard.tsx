@@ -1,6 +1,7 @@
 import { Award, Bath, BedDouble, Building2, Calculator, Check, ChevronLeft, ChevronRight, Compass, MapPin, Maximize2, Rotate3d } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { CARD_THEMES, cardThemeOf, dealLabel, type CardTheme, type PublicListing } from "../../../functions/src/core/broker";
+import { brandVars, paletteOf } from "../lib/cardThemes";
 import { Mark } from "./Logo";
 import { MotionViewer, type MotionMedia } from "./Motion";
 import { Money } from "./ui";
@@ -12,7 +13,7 @@ import { Money } from "./ui";
 
 export type Slide = { kind: "photo"; src: string } | { kind: "media"; media: MotionMedia };
 export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "district" | "price"> &
-  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName">>;
+  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName" | "brandColor">>;
 
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
@@ -37,6 +38,26 @@ const SKINS: Record<CardTheme, Skin> = {
     tile: "bg-white/[0.14]", icon: "text-brand-100", val: "text-white", feat: "bg-white/15 text-white", featIcon: "text-brand-100",
     deal: () => "bg-white text-brand-800", plain: "bg-brand-800",
   },
+  brand: {
+    card: "border-transparent bg-[color:var(--k-bg)] text-[color:var(--k-ink)]", title: "!text-[color:var(--k-ink)]", muted: "text-[color:var(--k-muted)]", price: "text-[color:var(--k-ink)]", rule: "border-[color:var(--k-rule)]",
+    tile: "bg-[color:var(--k-tile)]", icon: "text-[color:var(--k-ink)] opacity-80", val: "text-[color:var(--k-ink)]", feat: "bg-[color:var(--k-tile)] text-[color:var(--k-ink)]", featIcon: "text-[color:var(--k-ink)]",
+    deal: () => "bg-[color:var(--k-tag)] text-[color:var(--k-tag-ink)]", plain: "bg-[color:var(--k-plain)]",
+  },
+  marine: {
+    card: "border-transparent bg-[#0E2A47] text-white", title: "!text-white", muted: "text-white/65", price: "text-[#7CC7F2]", rule: "border-white/15",
+    tile: "bg-white/[0.08]", icon: "text-[#7CC7F2]", val: "text-white", feat: "bg-[#7CC7F2]/15 text-[#BFE4F8]", featIcon: "text-[#7CC7F2]",
+    deal: () => "bg-[#7CC7F2] text-[#0E2A47]", plain: "bg-[#12365C]",
+  },
+  palm: {
+    card: "border-[#D3DFCB] bg-[#EAF0E6] text-[#1E3B2C]", title: "!text-[#1E3B2C]", muted: "text-[#5E7565]", price: "text-[#2F6B47]", rule: "border-[#CBD8C3]",
+    tile: "bg-[#DCE6D4]", icon: "text-[#2F6B47]", val: "text-[#1E3B2C]", feat: "bg-[#2F6B47]/10 text-[#24533A]", featIcon: "text-[#B8963E]",
+    deal: () => "bg-[#2F6B47] text-white", plain: "bg-[#2F6B47]",
+  },
+  rose: {
+    card: "border-[#EBD6CF] bg-[#F8ECE8] text-[#4A1F1A]", title: "!text-[#4A1F1A]", muted: "text-[#8C5E56]", price: "text-[#B4473A]", rule: "border-[#E6CFC8]",
+    tile: "bg-[#F0DCD5]", icon: "text-[#B4473A]", val: "text-[#4A1F1A]", feat: "bg-[#B4473A]/10 text-[#8E3328]", featIcon: "text-[#B4473A]",
+    deal: () => "bg-[#B4473A] text-white", plain: "bg-[#B4473A]",
+  },
   frame: {
     card: "border-white/10 bg-[#111113] text-white", title: "!text-white", muted: "text-white/65", price: "text-white", rule: "border-white/15",
     tile: "bg-white/[0.08]", icon: "text-white/80", val: "text-white", feat: "bg-white/10 text-white", featIcon: "text-white/80",
@@ -45,22 +66,21 @@ const SKINS: Record<CardTheme, Skin> = {
 };
 
 /** The template choice: a small drawing of each design, the chosen one ringed. */
-export function ThemePicker({ value, onChange, busy }: { value?: CardTheme; onChange: (t: CardTheme) => void; busy?: boolean }) {
+export function ThemePicker({ value, onChange, busy, brand }: { value?: CardTheme; onChange: (t: CardTheme) => void; busy?: boolean; brand?: string }) {
   const cur = cardThemeOf(value);
-  const mini: Record<CardTheme, { bg: string; photo: string; line: string; price: string; band?: string }> = {
-    classic: { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" },
-    night: { bg: "#0B0B0C", photo: "#3A3A3C", line: "#FFFFFF", price: "#E9C873" },
-    najdi: { bg: "#F3E9D8", photo: "#C9AE87", line: "#3E2614", price: "#7A3E1D", band: "#7A3E1D" },
-    bold: { bg: "#0B7B78", photo: "#3CC6C1", line: "#FFFFFF", price: "#FFFFFF" },
-    frame: { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" },
+  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string } => {
+    const p = paletteOf(id, brand);
+    if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" };
+    if (id === "frame") return { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" };
+    return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price, band: p.sadu ? p.plainBg : undefined };
   };
   return (
-    <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="قالب البطاقة" data-theme-picker>
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5" role="radiogroup" aria-label="قالب البطاقة" data-theme-picker>
       {CARD_THEMES.map((t) => {
-        const m = mini[t.id], on = cur === t.id;
+        const m = mini(t.id), on = cur === t.id;
         return (
           <button key={t.id} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => onChange(t.id)}
-            className={`flex w-[76px] shrink-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 transition ${on ? "bg-brand-500/10 ring-2 ring-brand-500" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`} data-theme-option={t.id}>
+            title={t.hint} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 transition ${on ? "bg-brand-500/10 ring-2 ring-brand-500" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`} data-theme-option={t.id}>
             <span className="relative block h-[84px] w-full overflow-hidden rounded-xl shadow-sm ring-1 ring-black/10" style={{ background: m.bg }} aria-hidden="true">
               <span className="absolute inset-x-0 top-0 block" style={{ height: t.id === "frame" ? "100%" : "48%", background: t.id === "frame" ? "linear-gradient(#6b7f7e, #111 85%)" : m.photo }} />
               {m.band && <span className="absolute inset-x-0 top-[48%] block h-[5px]" style={{ background: `repeating-linear-gradient(135deg, ${m.band} 0 3px, #C9A227 3px 5px)` }} />}
@@ -155,7 +175,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const priceText = l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>;
   const dealTag = <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : k.deal(l.deal === "sale")}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>;
   return (
-    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} data-spec-card data-card-theme={theme}>
+    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" ? (brandVars(l.brandColor) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme}>
       <div className="relative">
         <Gallery
           slides={slides}
