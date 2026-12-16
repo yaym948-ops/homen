@@ -2,9 +2,17 @@ import { useEffect, useState } from "react";
 import { dealLabel, type ListingMediaKind } from "../../../functions/src/core/broker";
 
 /**
- * The share picture of a listing card: a 1080×1350 (4:5) image drawn in the browser, sent with the
- * link so WhatsApp, X and Instagram show the property itself instead of a bare link. Nothing is uploaded.
+ * The share pictures of a listing card, drawn in the browser (nothing is uploaded):
+ *  - "post": 1080×1350 (4:5), sent with the link so WhatsApp, X and Instagram show the property itself.
+ *  - "story": 1080×1920 (9:16) for Instagram / Snapchat stories; the text keeps clear of the top
+ *    ~250px and bottom ~280px that the apps cover, leaving room for a link sticker.
  */
+
+export type ShareFormat = "post" | "story";
+const LAYOUT: Record<ShareFormat, { H: number; PH: number; tagY: number; FY: number }> = {
+  post: { H: 1350, PH: 720, tagY: 64, FY: 1350 - 104 },
+  story: { H: 1920, PH: 1010, tagY: 250, FY: 1640 },
+};
 
 export interface ShareCardData {
   deal: "sale" | "rent";
@@ -22,7 +30,6 @@ export interface ShareCardData {
 }
 
 const W = 1080;
-const H = 1350;
 const P = 64;
 const INK = "#0A0A0B";
 const PAPER = "#F2F1EE";
@@ -33,7 +40,9 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { 
 const font = (w: number, s: number, display = false) => `${w} ${s}px ${display ? '"Masmak", ' : ""}"Alexandria", system-ui, sans-serif`;
 const num = (n: number) => n.toLocaleString("en-US");
 
-export async function drawShareCard(l: ShareCardData, photo: string | null, url: string): Promise<Blob> {
+export async function drawShareCard(l: ShareCardData, photo: string | null, url: string, format: ShareFormat = "post"): Promise<Blob> {
+  const { H, PH, tagY, FY } = LAYOUT[format];
+  const story = format === "story";
   await Promise.all(['700 84px "Masmak"', '700 40px "Alexandria"', '500 32px "Alexandria"'].map((f) => document.fonts?.load(f).catch(() => null)));
   const img = photo ? await loadImage(photo).catch(() => null) : null;
   const c = document.createElement("canvas");
@@ -44,7 +53,6 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   ctx.fillRect(0, 0, W, H);
 
   // Photo (cover-cropped), or a plain ink panel with the property type.
-  const PH = 720;
   if (img) {
     const k = Math.max(W / img.width, PH / img.height);
     ctx.save();
@@ -67,14 +75,14 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   ctx.font = font(700, 38);
   const tw = ctx.measureText(tag).width + 48;
   ctx.fillStyle = l.deal === "sale" ? INK : "#1F8A52";
-  ctx.fillRect(W - P - tw, P, tw, 70);
-  ctx.fillStyle = "#fff"; ctx.fillText(tag, W - P - 24, P + 49);
+  ctx.fillRect(W - P - tw, tagY, tw, 70);
+  ctx.fillStyle = "#fff"; ctx.fillText(tag, W - P - 24, tagY + 49);
   if (l.media) {
     const m = l.media === "spin" ? "جولة ⁦360°⁩ في الرابط" : "صورة متحركة في الرابط";
     ctx.font = font(600, 30);
     const mw = ctx.measureText(m).width + 40;
-    ctx.fillStyle = "rgba(10,10,11,0.72)"; ctx.fillRect(P, P, mw, 60);
-    ctx.fillStyle = "#fff"; ctx.fillText(m, P + mw - 20, P + 41);
+    ctx.fillStyle = "rgba(10,10,11,0.72)"; ctx.fillRect(P, tagY + 5, mw, 60);
+    ctx.fillStyle = "#fff"; ctx.fillText(m, P + mw - 20, tagY + 46);
   }
 
   // Title, place, price.
@@ -108,27 +116,37 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   ctx.textAlign = "right";
 
   // Footer: the office, and where to see the card.
-  const FY = H - 104;
-  ctx.fillStyle = INK; ctx.fillRect(0, FY, W, 104);
+  ctx.fillStyle = INK; ctx.fillRect(0, FY, W, H - FY);
   ctx.fillStyle = "#19B3AE"; ctx.fillRect(0, FY, W, 6);
-  ctx.fillStyle = "#fff"; ctx.font = font(700, 36);
-  ctx.fillText(l.companyName || "homeN", W - P, FY + 66, (W - 2 * P) * 0.5);
-  ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = "rgba(255,255,255,0.72)";
-  ctx.fillText(url.replace(/^https?:\/\//, ""), P, FY + 64, (W - 2 * P) * 0.46);
+  const link = url.replace(/^https?:\/\//, "");
+  if (story) {
+    // Under the tiles: what the link holds. In the ink band: office, then the link, above the reply bar.
+    ctx.font = font(600, 30); ctx.fillStyle = INK;
+    ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
+    ctx.fillStyle = "#fff"; ctx.font = font(700, 44);
+    ctx.fillText(l.companyName || "homeN", W - P, FY + 86, W - 2 * P);
+    ctx.font = font(500, 28); ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillText(link, W - P, FY + 136, W - 2 * P);
+  } else {
+    ctx.fillStyle = "#fff"; ctx.font = font(700, 36);
+    ctx.fillText(l.companyName || "homeN", W - P, FY + 66, (W - 2 * P) * 0.5);
+    ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = "rgba(255,255,255,0.72)";
+    ctx.fillText(link, P, FY + 64, (W - 2 * P) * 0.46);
+  }
 
   return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("تعذّر تجهيز الصورة"))), "image/jpeg", 0.9));
 }
 
 /** Shares the picture with the link where the device can; else saves the picture and copies the link. */
-export async function shareWithImage(blob: Blob, url: string, title: string): Promise<"shared" | "saved" | "cancelled"> {
-  const file = new File([blob], "homen-card.jpg", { type: "image/jpeg" });
+export async function shareWithImage(blob: Blob, url: string, title: string, name = "homen-card.jpg"): Promise<"shared" | "saved" | "cancelled"> {
+  const file = new File([blob], name, { type: "image/jpeg" });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], text: `${title}\n${url}` }); return "shared"; }
     catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = "homen-card.jpg";
+  a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   await navigator.clipboard?.writeText(url).catch(() => null);
@@ -136,15 +154,15 @@ export async function shareWithImage(blob: Blob, url: string, title: string): Pr
 }
 
 /** The share picture, drawn once the data and photo are known (photo undefined = still loading). */
-export function useShareImage(data: ShareCardData | null, photo: string | null | undefined, url: string): Blob | null {
+export function useShareImage(data: ShareCardData | null, photo: string | null | undefined, url: string, format: ShareFormat = "post"): Blob | null {
   const [blob, setBlob] = useState<Blob | null>(null);
   const key = data ? JSON.stringify(data) : "";
   useEffect(() => {
     if (!data || photo === undefined) return;
     let stop = false;
-    drawShareCard(data, photo, url).then((b) => { if (!stop) setBlob(b); }).catch(() => null);
+    drawShareCard(data, photo, url, format).then((b) => { if (!stop) setBlob(b); }).catch(() => null);
     return () => { stop = true; };
-  }, [key, photo, url]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, photo, url, format]); // eslint-disable-line react-hooks/exhaustive-deps
   return blob;
 }
 

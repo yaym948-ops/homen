@@ -1,5 +1,5 @@
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { Check, CheckCircle2, ChevronLeft, Copy, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
@@ -105,6 +105,7 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
       </div>
       {listing.published ? (
         <div className="mt-4 space-y-3">
+          <div className="max-w-sm"><ShareImages id={listing.id} listing={listing} /></div>
           <div className="flex gap-2"><input className="input num text-start text-sm" readOnly value={url} data-public-url onFocus={(e) => e.target.select()} /><button type="button" className="btn-ghost shrink-0 border border-slate-200" onClick={copy}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ"}</button></div>
           <div className="flex flex-wrap gap-2">
             <a className="btn-ghost border border-slate-200" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> فتح الصفحة</a>
@@ -118,6 +119,66 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
       <ErrorNote text={err} />
     </div>
   );
+}
+
+/* ───────── Share pictures (post 4:5 and story 9:16) ───────── */
+
+/** Both share pictures of a published card, each one tap away from WhatsApp, Instagram or Snapchat. */
+export function ShareImages({ id, listing }: { id: string; listing: Listing | null }) {
+  const { cid, company } = useSession();
+  const url = publicUrl(cid!, id);
+  const [photo, setPhoto] = useState<string | null | undefined>(undefined);
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!listing) return;
+    if (!listing.thumb) return setPhoto(null);
+    getDoc(doc(db, "companies", cid!, "listingPhotos", id)).then((d) => setPhoto((d.data()?.data as string) || listing.thumb || null)).catch(() => setPhoto(listing.thumb || null));
+  }, [cid, id, listing?.thumb]); // eslint-disable-line react-hooks/exhaustive-deps
+  const data = useMemo(() => (listing ? {
+    deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
+    price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media,
+    companyName: company?.displayName || company?.name || "",
+  } : null), [listing, company?.displayName, company?.name]);
+  const post = useShareImage(data, photo, url, "post");
+  const story = useShareImage(data, photo, url, "story");
+  const postSrc = useObjectUrl(post);
+  const storySrc = useObjectUrl(story);
+  const phone = canShareImage();
+  async function share(kind: "post" | "story") {
+    const b = kind === "post" ? post : story;
+    if (!b || !listing) return;
+    const r = await shareWithImage(b, url, adTitle(listing), kind === "post" ? "homen-card.jpg" : "homen-story.jpg");
+    setNote(r !== "saved" ? null : kind === "post"
+      ? "حُفظت الصورة على جهازك ونُسخ الرابط: أرفق الصورة والصق الرابط في إعلانك."
+      : "حُفظت صورة القصة ونُسخ الرابط: انشرها في القصة وأضف ملصق «رابط» والصقه فيه.");
+  }
+  const thumb = (src: string | null, kind: "post" | "story", label: string) => (
+    <button type="button" className="group flex flex-col items-center gap-1.5" disabled={!src} onClick={() => share(kind)} data-share-thumb={kind}>
+      {src
+        ? <img src={src} alt={label} className={`w-full rounded-lg border border-slate-200 transition group-hover:border-slate-400 dark:border-white/10 ${kind === "post" ? "aspect-[4/5]" : "aspect-[9/16]"}`} data-share-preview={kind === "post" ? "" : undefined} data-story-preview={kind === "story" ? "" : undefined} />
+        : <span className={`flex w-full items-center justify-center rounded-lg bg-slate-100 ${kind === "post" ? "aspect-[4/5]" : "aspect-[9/16]"}`}><Loader2 className="h-5 w-5 animate-spin text-slate-400" /></span>}
+      <span className="text-[11px] font-semibold text-slate-500">{label}</span>
+    </button>
+  );
+  return (
+    <div className="space-y-3" data-share-images>
+      <div className="grid grid-cols-[1fr_0.72fr] items-end gap-3">
+        {thumb(postSrc, "post", "للمحادثات والمنشورات")}
+        {thumb(storySrc, "story", "للقصص")}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" className="btn-primary justify-center" disabled={!post} onClick={() => share("post")} data-card-share-image><Share2 className="h-4 w-4" /> {phone ? "مشاركة مع الصورة" : "تنزيل الصورة"}</button>
+        <button type="button" className="btn-ghost justify-center" disabled={!story} onClick={() => share("story")} data-card-share-story><Smartphone className="h-4 w-4" /> {phone ? "نشر في القصة" : "صورة القصة"}</button>
+      </div>
+      {note && <p className="rounded-xl bg-saudi-50 p-3 text-sm text-saudi-800" data-share-note>{note}</p>}
+    </div>
+  );
+}
+
+function useObjectUrl(b: Blob | null): string | null {
+  const src = useMemo(() => (b ? URL.createObjectURL(b) : null), [b]);
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+  return src;
 }
 
 /* ───────── The public page ───────── */
