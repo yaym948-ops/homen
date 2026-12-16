@@ -137,9 +137,9 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("تعذّر تجهيز الصورة"))), "image/jpeg", 0.9));
 }
 
-/** Shares the picture with the link where the device can; else saves the picture and copies the link. */
+/** Shares the picture (or video) with the link where the device can; else saves the picture and copies the link. */
 export async function shareWithImage(blob: Blob, url: string, title: string, name = "homen-card.jpg"): Promise<"shared" | "saved" | "cancelled"> {
-  const file = new File([blob], name, { type: "image/jpeg" });
+  const file = new File([blob], name, { type: blob.type || "image/jpeg" });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], text: `${title}\n${url}` }); return "shared"; }
     catch (e) { if ((e as Error).name === "AbortError") return "cancelled"; }
@@ -169,4 +169,9 @@ export function useShareImage(data: ShareCardData | null, photo: string | null |
 /** Whether this device can attach a picture when sharing (phones, mostly). */
 export const canShareImage = () => {
   try { return !!navigator.canShare?.({ files: [new File([new Blob(["x"], { type: "image/jpeg" })], "x.jpg", { type: "image/jpeg" })] }); } catch { return false; }
+};
+
+/** Whether this device can attach a file of this type when sharing. */
+export const canShareType = (type: string) => {
+  try { return !!navigator.canShare?.({ files: [new File([new Blob(["x"], { type })], "x", { type })] }); } catch { return false; }
 };

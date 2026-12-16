@@ -1,5 +1,5 @@
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { Check, CheckCircle2, ChevronLeft, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
@@ -8,7 +8,8 @@ import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { JoinNudge, SpecCard, type Slide } from "../components/ListingCard";
 import type { MotionMedia } from "../components/Motion";
-import { canShareImage, shareWithImage, useShareImage } from "../lib/shareCard";
+import { canShareImage, canShareType, shareWithImage, useShareImage, type ShareCardData } from "../lib/shareCard";
+import { makeStoryVideo, videoType } from "../lib/storyVideo";
 import { Mark } from "../components/Logo";
 import { db, errorText } from "../lib/firebase";
 import { FREQUENCY_LABEL, addDays, canAddUnits, normalizePhone, phoneText, toHalalas, todayRiyadh, type Company, type Property } from "../lib/format";
@@ -171,6 +172,67 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
         <button type="button" className="btn-ghost justify-center" disabled={!story} onClick={() => share("story")} data-card-share-story><Smartphone className="h-4 w-4" /> {phone ? "نشر في القصة" : "صورة القصة"}</button>
       </div>
       {note && <p className="rounded-xl bg-saudi-50 p-3 text-sm text-saudi-800" data-share-note>{note}</p>}
+      <StoryVideo id={id} listing={listing} data={data} url={url} />
+    </div>
+  );
+}
+
+/** «قصة متحركة»: a short 9:16 video of the card, recorded in the browser, to share or save. */
+function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing | null; data: ShareCardData | null; url: string }) {
+  const { cid } = useSession();
+  const [state, setState] = useState<{ step: "idle" } | { step: "making"; p: number } | { step: "ready"; blob: Blob; ext: string } | { step: "error"; msg: string }>({ step: "idle" });
+  const [note, setNote] = useState<string | null>(null);
+  const src = useObjectUrl(state.step === "ready" ? state.blob : null);
+  const supported = typeof window !== "undefined" && !!videoType();
+  async function make() {
+    if (!listing || !data) return;
+    setNote(null);
+    setState({ step: "making", p: 0 });
+    try {
+      const ids = [...(listing.thumb ? [id] : []), ...(listing.gallery || [])].slice(0, 4);
+      const photos = (await Promise.all(ids.map(async (pid) => (await getDoc(doc(db, "companies", cid!, "listingPhotos", pid))).data()?.data as string | undefined))).filter((x): x is string => !!x);
+      const m = listing.media ? (await getDoc(doc(db, "companies", cid!, "listingMedia", id))).data() : undefined;
+      const media = m?.frames?.length > 1 ? { kind: m!.kind, frames: m!.frames as string[] } : null;
+      const r = await makeStoryVideo(data, photos, media, url, (p) => setState({ step: "making", p }));
+      setState({ step: "ready", ...r });
+    } catch (e) {
+      setState({ step: "error", msg: e instanceof Error ? e.message : "تعذّر تجهيز الفيديو." });
+    }
+  }
+  async function share() {
+    if (state.step !== "ready" || !listing) return;
+    const r = await shareWithImage(state.blob, url, adTitle(listing), `homen-story.${state.ext}`);
+    setNote(r === "saved" ? "حُفظ الفيديو على جهازك ونُسخ الرابط: انشره في القصة وأضف ملصق «رابط» والصقه فيه." : null);
+  }
+  if (!supported) return null;
+  return (
+    <div className="rounded-2xl border border-slate-200 p-3 dark:border-white/10" data-story-video>
+      {state.step === "ready" && src ? (
+        <div className="flex items-start gap-3">
+          <video src={src} className="aspect-[9/16] w-24 shrink-0 rounded-lg bg-ink-950" autoPlay muted loop playsInline data-story-video-preview />
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="text-sm font-semibold">قصة متحركة جاهزة</div>
+            <p className="text-xs leading-5 text-slate-500">الصور والجولة والسعر في مقطع قصير. انشره في القصة وأضف ملصق الرابط.</p>
+            <button type="button" className="btn-primary w-full justify-center" onClick={share} data-story-video-share><Share2 className="h-4 w-4" /> {canShareType(state.blob.type) ? "نشر في القصة" : "تنزيل الفيديو"}</button>
+            <button type="button" className="text-xs text-slate-400 hover:text-ink-900" onClick={make}>إعادة التجهيز</button>
+          </div>
+        </div>
+      ) : state.step === "making" ? (
+        <div className="space-y-2" data-story-video-making>
+          <div className="flex items-center justify-between text-sm font-semibold"><span className="inline-flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> جارٍ تصوير القصة…</span><span className="num text-slate-500">{Math.round(state.p * 100)}%</span></div>
+          <div className="h-1.5 overflow-hidden rounded bg-slate-100"><div className="h-full bg-ink-950 transition-all dark:bg-white" style={{ width: `${state.p * 100}%` }} /></div>
+          <p className="text-xs text-slate-400">أبقِ هذه الصفحة مفتوحة حتى ينتهي (بضع ثوانٍ).</p>
+        </div>
+      ) : (
+        <button type="button" className="flex w-full items-center gap-3 text-start" disabled={!listing} onClick={make} data-story-video-make>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950"><Clapperboard className="h-5 w-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">قصة متحركة (فيديو)</span>
+            <span className="block text-xs text-slate-500">{state.step === "error" ? <span className="text-red-600" data-story-video-error>{state.msg}</span> : "مقطع 9:16 من الصور والجولة والسعر، للقصص والريلز"}</span>
+          </span>
+        </button>
+      )}
+      {note && <p className="mt-2 rounded-xl bg-saudi-50 p-3 text-sm text-saudi-800" data-story-video-note>{note}</p>}
     </div>
   );
 }
