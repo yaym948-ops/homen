@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
-import { drawSadu, drawTile, paletteOf } from "./cardThemes";
+import { drawLogo, drawSadu, drawTile, loadLogo, paletteOf } from "./cardThemes";
 
 /**
  * The share pictures of a listing card, drawn in the browser (nothing is uploaded):
@@ -27,6 +27,8 @@ export interface ShareCardData {
   rooms?: number;
   baths?: number;
   companyName: string;
+  /** Office logo (data URL), drawn beside the name in the footer. */
+  companyLogo?: string;
   media?: ListingMediaKind;
   cardTheme?: CardTheme;
 }
@@ -43,6 +45,7 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   const story = format === "story";
   await Promise.all(['700 84px "Masmak"', '700 40px "Alexandria"', '500 32px "Alexandria"'].map((f) => document.fonts?.load(f).catch(() => null)));
   const img = photo ? await loadImage(photo).catch(() => null) : null;
+  const logo = await loadLogo(l.companyLogo);
   const c = document.createElement("canvas");
   c.width = W;
   c.height = H;
@@ -133,13 +136,17 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
     // Under the tiles: what the link holds. In the footer band: office, then the link, above the reply bar.
     ctx.font = font(600, 30); ctx.fillStyle = pal.ink;
     ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
+    const lx = logo ? 112 + 28 : 0;
+    if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-    ctx.fillText(l.companyName || "homeN", W - P, FY + 86, W - 2 * P);
+    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 86, W - 2 * P - lx);
     ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
-    ctx.fillText(link, W - P, FY + 136, W - 2 * P);
+    ctx.fillText(link, W - P - lx, FY + 136, W - 2 * P - lx);
   } else {
+    const lx = logo ? 64 + 20 : 0;
+    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24, 64);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
-    ctx.fillText(l.companyName || "homeN", W - P, FY + 66, (W - 2 * P) * 0.5);
+    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 66, (W - 2 * P) * 0.5 - lx);
     ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.footMuted;
     ctx.fillText(link, P, FY + 64, (W - 2 * P) * 0.46);
   }

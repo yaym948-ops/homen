@@ -12,7 +12,7 @@ import { Money } from "./ui";
 
 export type Slide = { kind: "photo"; src: string } | { kind: "media"; media: MotionMedia };
 export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "district" | "price"> &
-  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status" | "cardTheme">>;
+  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName">>;
 
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
@@ -169,7 +169,9 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
                 <div className="font-display text-3xl leading-tight sm:text-4xl">{l.category}</div>
                 <div className="text-sm text-white/70">حي {l.district}</div>
               </div>
-              <Mark className="h-12 w-12 opacity-80" tone="light" />
+              {l.companyLogo
+                ? <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white p-1.5 shadow-sm" data-card-logo><img src={l.companyLogo} alt={l.companyName || "شعار المكتب"} className="max-h-full max-w-full object-contain" /></span>
+                : <Mark className="h-12 w-12 opacity-80" tone="light" />}
             </div>
           }
         />
@@ -179,6 +181,11 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             <Title className={`mt-2 font-display leading-tight !text-white ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
             <div className={`mt-1 font-display leading-none tracking-tight ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`} data-card-price-over>{priceText}</div>
           </div>
+        )}
+        {l.companyLogo && slides.length > 0 && (
+          <span className="pointer-events-none absolute start-3 top-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white/95 p-1 shadow-md ring-1 ring-black/5" data-card-logo>
+            <img src={l.companyLogo} alt={l.companyName || "شعار المكتب"} className="max-h-full max-w-full object-contain" />
+          </span>
         )}
         {theme === "najdi" && <span className="sadu-najdi absolute inset-x-0 bottom-0 h-2" aria-hidden="true" />}
       </div>

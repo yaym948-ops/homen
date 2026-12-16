@@ -87,3 +87,21 @@ export function drawTile(ctx: CanvasRenderingContext2D, pal: Palette, x: number,
     ctx.strokeStyle = pal.rule; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, h);
   }
 }
+
+/** The office logo (a data URL) as an image, or null when there is none or it fails to load. */
+export const loadLogo = (src?: string) =>
+  src ? new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; }) : Promise.resolve(null);
+
+/** The logo on a white rounded square (so any logo reads on any template), fitted inside with a margin. */
+export function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, s: number) {
+  ctx.save();
+  ctx.fillStyle = "#FFFFFF";
+  ctx.beginPath();
+  if (typeof ctx.roundRect === "function") ctx.roundRect(x, y, s, s, s * 0.24); else ctx.rect(x, y, s, s);
+  ctx.fill();
+  ctx.clip();
+  const pad = s * 0.12, k = Math.min((s - 2 * pad) / img.width, (s - 2 * pad) / img.height);
+  const w = img.width * k, h = img.height * k;
+  ctx.drawImage(img, x + (s - w) / 2, y + (s - h) / 2, w, h);
+  ctx.restore();
+}

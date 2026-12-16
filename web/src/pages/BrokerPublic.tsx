@@ -154,8 +154,8 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   const data = useMemo(() => (listing ? {
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
     price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media,
-    companyName: company?.displayName || company?.name || "", cardTheme: theme,
-  } : null), [listing, company?.displayName, company?.name, theme]);
+    companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme,
+  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, theme]);
   const post = useShareImage(data, photo, url, "post");
   const story = useShareImage(data, photo, url, "story");
   const postSrc = useObjectUrl(post);

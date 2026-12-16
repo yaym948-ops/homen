@@ -71,7 +71,17 @@ function Saved({ ok, text = "تم الحفظ" }: { ok: boolean; text?: string })
   return ok ? <span className="text-sm font-semibold text-saudi-600" data-saved>{text} ✓</span> : null;
 }
 
-/** The company logo: saved as soon as it is picked; shown on invoices, owner statements and the home page. */
+/** Published listing cards carry a copy of the logo; keep them in step when it changes. */
+async function syncCardLogos(cid: string, logo: string) {
+  const docs = (await getDocs(query(collection(db, "publicListings"), where("cid", "==", cid)))).docs;
+  for (let i = 0; i < docs.length; i += 200) {
+    const b = writeBatch(db);
+    for (const x of docs.slice(i, i + 200)) b.update(x.ref, { companyLogo: logo && logo.length < 120_000 ? logo : deleteField() });
+    await b.commit();
+  }
+}
+
+/** The company logo: saved as soon as it is picked; shown on invoices, owner statements, listing cards and the home page. */
 function LogoField() {
   const { company, cid } = useSession();
   const [busy, setBusy] = useState(false);
@@ -82,7 +92,9 @@ function LogoField() {
     setErr(null);
     setBusy(true);
     try {
-      await updateDoc(doc(db, "companies", cid), { logoUrl: await logoDataUrl(file) });
+      const url = await logoDataUrl(file);
+      await updateDoc(doc(db, "companies", cid), { logoUrl: url });
+      await syncCardLogos(cid, url).catch(() => null);
     } catch (e) {
       setErr(e instanceof Error && !("code" in e) ? e.message : errorText(e));
     } finally {
@@ -96,14 +108,14 @@ function LogoField() {
       </div>
       <div className="min-w-0 flex-1">
         <div className="text-sm font-semibold">شعار الشركة</div>
-        <p className="text-xs text-slate-500">يظهر في الفواتير وكشوف الملاك والصفحة الرئيسية. PNG بخلفية شفافة أفضل.</p>
+        <p className="text-xs text-slate-500">يظهر في الفواتير وكشوف الملاك وبطاقات العروض وصورها. PNG بخلفية شفافة أفضل.</p>
         {err && <p className="mt-1 text-xs text-red-600">{err}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
           <label className={`btn-ghost cursor-pointer px-3 py-1.5 text-sm ${busy ? "pointer-events-none opacity-60" : ""}`}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} {logo ? "تغيير الشعار" : "رفع الشعار"}
             <input type="file" accept="image/png,image/jpeg,image/webp" className="sr-only" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} data-logo-input />
           </label>
-          {logo && <button type="button" className="btn-ghost px-3 py-1.5 text-sm text-red-600" onClick={() => confirm("حذف الشعار؟") && updateDoc(doc(db, "companies", cid), { logoUrl: "" })} data-logo-remove><Trash2 className="h-4 w-4" /> حذف</button>}
+          {logo && <button type="button" className="btn-ghost px-3 py-1.5 text-sm text-red-600" onClick={() => confirm("حذف الشعار؟") && updateDoc(doc(db, "companies", cid), { logoUrl: "" }).then(() => syncCardLogos(cid, "")).catch(() => null)} data-logo-remove><Trash2 className="h-4 w-4" /> حذف</button>}
         </div>
       </div>
     </div>
@@ -241,7 +253,7 @@ function BrokerSettings() {
         setApplyAll(false);
       }
       setOk(applyAll ? (n ? `حُدّث ${n} عرض` : "كل العروض على هذا القالب") : "تم الحفظ");
-      setTimeout(() => setOk(false), 2500);
+      setTimeout(() => setOk(false), applyAll ? 6000 : 2500);
     } catch (e) {
       setErr(errorText(e));
     }

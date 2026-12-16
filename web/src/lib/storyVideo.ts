@@ -1,7 +1,7 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
 import type { ShareCardData } from "./shareCard";
-import { drawSadu, drawTile, paletteOf, type Palette } from "./cardThemes";
+import { drawLogo, drawSadu, drawTile, loadLogo, paletteOf, type Palette } from "./cardThemes";
 
 /**
  * A short 9:16 story video of a listing card, recorded in the browser (canvas + MediaRecorder):
@@ -46,7 +46,7 @@ function cover(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: 
 }
 
 /** The card's lower panel (title, price, specs, office), drawn once and slid in. */
-function panel(l: ShareCardData, url: string, pal: Palette): HTMLCanvasElement {
+function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageElement | null): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = W; c.height = H - PH;
   const ctx = c.getContext("2d")!;
@@ -83,15 +83,17 @@ function panel(l: ShareCardData, url: string, pal: Palette): HTMLCanvasElement {
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, 280);
   if (pal.sadu) drawSadu(ctx, FY, W, 20, pal.footBg, pal.accent);
   else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
+  const lx = logo ? 112 + 28 : 0;
+  if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
   ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-  ctx.fillText(l.companyName || "homeN", W - P, FY + 86, W - 2 * P);
+  ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 86, W - 2 * P - lx);
   ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
-  ctx.fillText(url.replace(/^https?:\/\//, ""), W - P, FY + 136, W - 2 * P);
+  ctx.fillText(url.replace(/^https?:\/\//, ""), W - P - lx, FY + 136, W - 2 * P - lx);
   return c;
 }
 
 /** The last scene: the office, and where the full card is. */
-function endCard(l: ShareCardData, url: string, pal: Palette): HTMLCanvasElement {
+function endCard(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageElement | null): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
@@ -99,6 +101,7 @@ function endCard(l: ShareCardData, url: string, pal: Palette): HTMLCanvasElement
   if (pal.sadu) drawSadu(ctx, 0, W, 28, pal.footBg, pal.accent);
   else { ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 12); }
   ctx.direction = "rtl"; ctx.textAlign = "right";
+  if (logo) drawLogo(ctx, logo, W - P - 200, 470, 200);
   ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 40);
   ctx.fillText(`${dealLabel(l.deal)} · ${l.category} في حي ${l.district}`, W - P, 760, W - 2 * P);
   ctx.fillStyle = "#fff"; ctx.font = font(700, 110, true);
@@ -158,8 +161,9 @@ export async function makeStoryVideo(
   const total = body + END;
 
   const pal = paletteOf(l.cardTheme);
-  const pane = panel(l, url, pal);
-  const end = endCard(l, url, pal);
+  const logo = await loadLogo(l.companyLogo);
+  const pane = panel(l, url, pal, logo);
+  const end = endCard(l, url, pal, logo);
   const c = document.createElement("canvas");
   c.width = OUT_W; c.height = OUT_H;
   const ctx = c.getContext("2d")!;
