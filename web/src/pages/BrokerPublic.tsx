@@ -1,4 +1,4 @@
-import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -10,6 +10,8 @@ import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/List
 import type { MotionMedia } from "../components/Motion";
 import { canShareImage, canShareType, shareWithImage, useShareImage, type ShareCardData } from "../lib/shareCard";
 import { makeStoryVideo, videoType } from "../lib/storyVideo";
+import { countTap, countView, takeSource, tagged } from "../lib/cardStats";
+import { CardStatsPanel, type Totals } from "../components/CardStats";
 import { Mark } from "../components/Logo";
 import { db, errorText } from "../lib/firebase";
 import { FREQUENCY_LABEL, addDays, canAddUnits, normalizePhone, phoneText, toHalalas, todayRiyadh, type Company, type Property } from "../lib/format";
@@ -79,11 +81,15 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [views, setViews] = useState<number | null>(null);
+  const [totals, setTotals] = useState<Totals | undefined>(undefined);
+  const views = totals?.views ?? null;
   const url = publicUrl(cid!, listing.id);
   useEffect(() => {
-    if (!listing.published) return setViews(null);
-    getDoc(doc(db, "publicListings", publicKey(cid!, listing.id))).then((s) => setViews((s.data()?.views as number) ?? 0)).catch(() => setViews(null));
+    if (!listing.published) return setTotals(undefined);
+    return onSnapshot(doc(db, "publicListings", publicKey(cid!, listing.id)), (s) => {
+      const x = s.data();
+      setTotals(x ? { views: x.views || 0, waTaps: x.waTaps || 0, callTaps: x.callTaps || 0, shares: x.shares || 0 } : undefined);
+    }, () => setTotals(undefined));
   }, [listing.published, listing.id, cid]);
   async function toggle(on: boolean) {
     if (!on && !confirm("إيقاف صفحة العرض؟ الرابط لن يعمل بعد ذلك، ويمكنك نشرها من جديد في أي وقت.")) return;
@@ -108,6 +114,7 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
       </div>
       {listing.published ? (
         <div className="mt-4 space-y-3">
+          <div className="max-w-md"><CardStatsPanel cid={cid!} id={listing.id} t={totals} /></div>
           <div className="max-w-sm"><ShareImages id={listing.id} listing={listing} /></div>
           <div className="flex gap-2"><input className="input num text-start text-sm" readOnly value={url} data-public-url onFocus={(e) => e.target.select()} /><button type="button" className="btn-ghost shrink-0 border border-slate-200" onClick={copy}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ"}</button></div>
           <div className="flex flex-wrap gap-2">
@@ -175,7 +182,7 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   async function share(kind: "post" | "story") {
     const b = kind === "post" ? post : story;
     if (!b || !listing) return;
-    const r = await shareWithImage(b, url, adTitle(listing), kind === "post" ? "homen-card.jpg" : "homen-story.jpg");
+    const r = await shareWithImage(b, tagged(url, kind), adTitle(listing), kind === "post" ? "homen-card.jpg" : "homen-story.jpg");
     setNote(r !== "saved" ? null : kind === "post"
       ? "حُفظت الصورة على جهازك ونُسخ الرابط: أرفق الصورة والصق الرابط في إعلانك."
       : "حُفظت صورة القصة ونُسخ الرابط: انشرها في القصة وأضف ملصق «رابط» والصقه فيه.");
@@ -235,7 +242,7 @@ function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing |
   }
   async function share() {
     if (state.step !== "ready" || !listing) return;
-    const r = await shareWithImage(state.blob, url, adTitle(listing), `homen-story.${state.ext}`);
+    const r = await shareWithImage(state.blob, tagged(url, "video"), adTitle(listing), `homen-story.${state.ext}`);
     setNote(r === "saved" ? "حُفظ الفيديو على جهازك ونُسخ الرابط: انشره في القصة وأضف ملصق «رابط» والصقه فيه." : null);
   }
   if (!supported) return null;
@@ -300,10 +307,15 @@ export function PublicListingPage() {
       const ps = await getDocs(collection(db, "publicListings", key, "photos"));
       setPhotos(ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => p.data().data as string).slice(0, d.photoCount || 8));
       setPhotosReady(true);
-      const seen = `homen.viewed.${key}`;
-      try { if (!sessionStorage.getItem(seen)) { sessionStorage.setItem(seen, "1"); await updateDoc(ref, { views: (d.views || 0) + 1 }); } } catch { /* counted once at most */ }
     }).catch(() => setL(null));
   }, [key]);
+  // One view per visit, with the channel the link was shared on; the office's own staff are not counted.
+  const [src] = useState(takeSource);
+  const { loading: sessionLoading, cid: myCid } = useSession();
+  const mine = !!l && !!myCid && myCid === l.cid;
+  const counts = !!l && !sessionLoading && !mine;
+  useEffect(() => { if (counts) void countView(key, src); }, [counts, key, src]);
+  const tap = (t: "wa" | "call" | "share") => { if (counts) countTap(key, t); };
   // The animated photo or 360° turn comes second, after the cover, so the card opens on a still.
   const slides = useMemo<Slide[]>(() => {
     const ph: Slide[] = photos.map((src) => ({ kind: "photo", src }));
@@ -322,10 +334,11 @@ export function PublicListingPage() {
   );
   const closed = l.status === "closed";
   const title = adTitle(l);
-  const wa = l.contactPhone && !closed ? `https://wa.me/${l.contactPhone}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن: ${title}\n${location.href}`)}` : "";
+  const wa = l.contactPhone && !closed ? `https://wa.me/${l.contactPhone}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن: ${title}\n${location.origin + location.pathname}`)}` : "";
   const officeHref = `/o/${l.cid}`;
   async function share() {
-    const url = location.href;
+    tap("share");
+    const url = tagged(location.origin + location.pathname, "share");
     // Phones get the card's picture with the link, so the chat shows the property, not a bare link.
     if (shareImg && canShareImage()) return void (await shareWithImage(shareImg, url, title));
     if (typeof navigator.share === "function") return navigator.share({ url, title }).catch(() => null);
@@ -367,8 +380,8 @@ export function PublicListingPage() {
       {wa && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur" data-public-cta>
           <div className="mx-auto flex max-w-xl gap-2">
-            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer"><MessageCircle className="h-5 w-5" /> تواصل واتساب</a>
-            <a className="btn-ghost border border-slate-200 px-4 py-3" href={`tel:${phoneText(l.contactPhone)}`} aria-label="اتصال"><Phone className="h-5 w-5" /></a>
+            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")} data-public-wa><MessageCircle className="h-5 w-5" /> تواصل واتساب</a>
+            <a className="btn-ghost border border-slate-200 px-4 py-3" href={`tel:${phoneText(l.contactPhone)}`} aria-label="اتصال" onClick={() => tap("call")} data-public-call><Phone className="h-5 w-5" /></a>
           </div>
         </div>
       )}

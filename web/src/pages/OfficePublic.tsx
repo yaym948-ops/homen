@@ -142,7 +142,7 @@ export function OfficePage() {
               const key = publicKey(l.cid, l.listingId);
               return (
                 <li key={key} className="reveal in">
-                  <Link to={`/l/${key}`} className="card card-hover group block overflow-hidden p-0" data-office-card>
+                  <Link to={`/l/${key}?s=office`} className="card card-hover group block overflow-hidden p-0" data-office-card>
                     <div className="relative aspect-[4/3] overflow-hidden bg-ink-950">
                       {thumbs[key] ? <img src={thumbs[key]} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
                       <span className={`absolute start-3 top-3 rounded px-2.5 py-1 text-xs font-bold shadow ${l.deal === "sale" ? "bg-ink-900 text-white" : "bg-saudi-500 text-white"}`}>{dealLabel(l.deal)}</span>

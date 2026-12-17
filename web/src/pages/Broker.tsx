@@ -6,6 +6,8 @@ import { SpecCard, ThemePicker } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ShareImages, ToContract, publicUrl, resyncIfPublished, syncPublic, unpublish } from "./BrokerPublic";
+import { tagged } from "../lib/cardStats";
+import { CardsWeek, StatLine, useCardTotals } from "../components/CardStats";
 import { UnitNote, VacancySuggestions } from "./BrokerVacancy";
 import { LeadListChips, ListActions, ListPicker, ListsBar, useLeadLists } from "./BrokerLists";
 import { useUnitKinds } from "./PropertyBulk";
@@ -265,6 +267,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
     return new Map(listings.filter((l) => l.status === "active").map((l) => [l.id, marketPosition(l, reports, closedAll, t)]));
   }, [listings, reports, closedAll]);
   const staleDays = staleDaysOf(company);
+  const totals = useCardTotals(cid);
   const now = Date.now();
   const inTab = (l: Listing, t: typeof show) => (t === "stale" ? isStale(l, now, staleDays) : l.status === t);
   const staleCount = listings.filter((l) => isStale(l, now, staleDays)).length;
@@ -296,6 +299,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
       <Commissions listings={listings} leads={leads} onFollow={onFollow} onStale={() => setShow("stale")} />
       <NewMatches listings={listings} leads={leads} />
       <OfficeLink listings={listings} />
+      {cid && <CardsWeek cid={cid} listings={listings} totals={totals} />}
       <VacancySuggestions listings={listings} autoUnit={autoUnit} onList={(p) => { setPrefill(p); setEdit("new"); }} />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex rounded-xl bg-white p-1 text-sm font-semibold ring-1 ring-slate-200">
@@ -395,6 +399,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
                             <PlaceTags l={l} />
                           </div>
                           <div className="text-xs text-slate-500">{l.city}{l.areaSqm ? <> · <span className="num">{l.areaSqm}</span> م²</> : null}{l.rooms ? <> · <span className="num">{l.rooms}</span> غرف</> : null}</div>
+                          {l.published && <StatLine t={totals.get(l.id)} className="mt-0.5" />}
                           {l.status === "active" && market.get(l.id) && <div className="mt-1"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div>}
                         </div>
                       </div>
@@ -457,6 +462,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
               <div className="flex flex-1 flex-col p-5">
               <h3 className="font-bold">{l.category} في {l.district}</h3>
               <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} /></p>
+              {l.published && <StatLine t={totals.get(l.id)} className="mt-1" />}
               <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <button className="mt-1 text-xs font-semibold text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button>)}
               {l.status === "active" && isReduced(l) && <div className="text-xs font-semibold text-red-700" data-reduced><TrendingDown className="inline h-3.5 w-3.5" /> سعر مخفّض، كان <span className="line-through"><Money h={l.previousPrice!} /></span></div>}
@@ -1662,15 +1668,16 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
   const [ai, setAi] = useState<"busy" | "done" | null>(null);
   const [aiErr, setAiErr] = useState<string | null>(null);
   const link = listing?.published ? publicUrl(cid!, listing.id) : "";
-  const withLink = (t: string) => (link && !t.includes(link) ? `${t}\n\nالصور والتفاصيل: ${link}` : t);
-  const build = (l: Listing) => ({ whatsapp: withLink(adText(l, "whatsapp", company?.displayName, company?.districtZones)), instagram: adText(l, "instagram", company?.displayName, company?.districtZones), x: withLink(adText(l, "x", company?.displayName, company?.districtZones)) });
+  // The WhatsApp text's link says it came from WhatsApp, so the card's statistics can tell.
+  const withLink = (t: string, wa = false) => (link && !t.includes(link) ? `${t}\n\nالصور والتفاصيل: ${wa ? tagged(link, "wa") : link}` : t);
+  const build = (l: Listing) => ({ whatsapp: withLink(adText(l, "whatsapp", company?.displayName, company?.districtZones), true), instagram: adText(l, "instagram", company?.displayName, company?.districtZones), x: withLink(adText(l, "x", company?.displayName, company?.districtZones)) });
   const templates = () => listing && setTexts(build(listing));
   async function improve() {
     setAi("busy");
     setAiErr(null);
     try {
       const r = await call<{ listingId: string }, Record<AdPlatform, string>>("improveAd")({ listingId: listing!.id });
-      setTexts({ ...r, whatsapp: withLink(r.whatsapp), x: withLink(r.x) });
+      setTexts({ ...r, whatsapp: withLink(r.whatsapp, true), x: withLink(r.x) });
       setAi("done");
     } catch (e) {
       setAiErr(errorText(e));

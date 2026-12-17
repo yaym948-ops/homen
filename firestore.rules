@@ -4,6 +4,13 @@ rules_version = '2';
 // Anything that sends messages, takes money or changes reminder state goes through Cloud Functions.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // A counter that went up by exactly one (missing counts as nought).
+    function bumped(k) { return request.resource.data[k] == resource.data.get(k, 0) + 1; }
+    // The only change is this counter, up by one.
+    function onlyBumped(f) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly([f]) && bumped(f); }
+    // This field was left alone, or went up by one.
+    function bumpedIfChanged(f) { return !request.resource.data.diff(resource.data).affectedKeys().hasAny([f]) || bumped(f); }
+    function dayFields() { return ['v', 'wa', 'call', 'share', 's_wa', 's_post', 's_story', 's_video', 's_office', 's_share', 's_direct']; }
     function profile() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
     function signedIn() { return request.auth != null; }
     function active(cid) { return get(/databases/$(database)/documents/companies/$(cid)).data.get('suspended', false) != true; }
@@ -104,12 +111,15 @@ service cloud.firestore {
         && key == request.resource.data.cid + '_' + request.resource.data.listingId
         && request.resource.data.views == 0 && request.resource.data.price is int
         && request.resource.data.status in ['active', 'closed'];
+      // The office edits its card but not its counters; a visitor may only add one to a single counter.
       allow update: if (staff(resource.data.cid) && writable(resource.data.cid)
           && request.resource.data.cid == resource.data.cid && request.resource.data.listingId == resource.data.listingId
           && request.resource.data.views == resource.data.views && request.resource.data.price is int
+          && request.resource.data.get('waTaps', 0) == resource.data.get('waTaps', 0)
+          && request.resource.data.get('callTaps', 0) == resource.data.get('callTaps', 0)
+          && request.resource.data.get('shares', 0) == resource.data.get('shares', 0)
           && request.resource.data.status in ['active', 'closed'])
-        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['views'])
-          && request.resource.data.views == resource.data.views + 1);
+        || onlyBumped('views') || onlyBumped('waTaps') || onlyBumped('callTaps') || onlyBumped('shares');
       allow delete: if staff(resource.data.cid);
       match /photos/{n} {
         allow read: if true;
@@ -118,6 +128,20 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['data'])
           && request.resource.data.data is string && request.resource.data.data.size() <= 700000
           && request.resource.data.data.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
+      }
+      // Card statistics, one doc per day (yyyymmdd): visitors add one to a counter or two (a view and its
+      // source); only the office reads them.
+      match /days/{d} {
+        allow read: if staff(get(/databases/$(database)/documents/publicListings/$(key)).data.cid);
+        allow create: if d.matches('^20[0-9]{6}$') && exists(/databases/$(database)/documents/publicListings/$(key))
+          && request.resource.data.keys().hasOnly(dayFields()) && request.resource.data.size() >= 1 && request.resource.data.size() <= 2
+          && request.resource.data.values().hasOnly([1]);
+        allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(dayFields())
+          && request.resource.data.diff(resource.data).affectedKeys().size() >= 1
+          && request.resource.data.diff(resource.data).affectedKeys().size() <= 2
+          && bumpedIfChanged('v') && bumpedIfChanged('wa') && bumpedIfChanged('call') && bumpedIfChanged('share')
+          && bumpedIfChanged('s_wa') && bumpedIfChanged('s_post') && bumpedIfChanged('s_story') && bumpedIfChanged('s_video')
+          && bumpedIfChanged('s_office') && bumpedIfChanged('s_share') && bumpedIfChanged('s_direct');
       }
       match /media/{n} {
         allow read: if true;

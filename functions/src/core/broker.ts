@@ -118,6 +118,10 @@ export interface PublicListing {
   /** The office colour, for the «brand» template. */
   brandColor?: string;
   views: number;
+  /** Taps on the card's WhatsApp and call buttons, and visitors' shares (see web/src/lib/cardStats.ts). */
+  waTaps?: number;
+  callTaps?: number;
+  shares?: number;
   updatedAt: number;
 }
 
