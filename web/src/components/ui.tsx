@@ -81,9 +81,11 @@ export function Modal({ open, title, onClose, children, wide }: { open: boolean;
   if (!open) return null;
   // Portalled to <body> so no transformed or clipped ancestor can trap it inside the page.
   return createPortal(
-    <div className="fade-in fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/50 sm:items-center sm:p-4" onMouseDown={onClose}>
+    // Centred by auto margins, not align-items: a dialog taller than the screen then starts at the top and
+    // scrolls, instead of spilling above the top where it cannot be reached.
+    <div className="fade-in fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto overscroll-contain bg-ink-950/50 sm:p-4" onMouseDown={onClose}>
       {/* Phones: a full screen with a sticky title bar; wider screens: a ruled panel. */}
-      <div className={`modal-in w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"} min-h-full bg-white px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:min-h-0 sm:rounded-xl sm:border-t-[3px] sm:border-ink-950 sm:px-6 sm:pb-6 sm:shadow-2xl dark:sm:border-white/60`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title} data-modal>
+      <div className={`modal-in w-full ${wide ? "sm:max-w-3xl" : "sm:max-w-lg"} min-h-full bg-white sm:my-auto px-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:min-h-0 sm:rounded-xl sm:border-t-[3px] sm:border-ink-950 sm:px-6 sm:pb-6 sm:shadow-2xl dark:sm:border-white/60`} onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label={title} data-modal>
         <div className="sticky top-0 z-10 -mx-4 mb-5 flex h-14 items-center justify-between gap-3 border-b border-ink-950 bg-white px-4 sm:static sm:-mx-6 sm:h-auto sm:border-slate-200 sm:px-6 sm:py-4 dark:border-white/15">
           <h2 className="no-rule min-w-0 truncate text-lg font-bold">{title}</h2>
           <button className="-me-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-slate-500 transition hover:bg-slate-100 hover:text-ink-950" onClick={onClose} aria-label="إغلاق"><X className="h-5 w-5" /></button>
