@@ -11,12 +11,15 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine";
+export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine" | "hijazi" | "asiri" | "sadu";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
   { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
+  { id: "hijazi", label: "حجازي", hint: "خشب الروشن وشبك المشربية" },
+  { id: "najdi", label: "نجدي", hint: "طين وشُرافات ومثلثات" },
+  { id: "asiri", label: "عسيري", hint: "ألوان القط العسيري" },
+  { id: "sadu", label: "سدو", hint: "نسيج السدو الأحمر" },
   { id: "night", label: "فاخر", hint: "أسود وذهبي" },
-  { id: "najdi", label: "نجدي", hint: "رملي بنقش السدو" },
   { id: "bold", label: "جريء", hint: "فيروزي لافت" },
   { id: "marine", label: "بحري", hint: "كحلي وسماوي" },
   { id: "palm", label: "نخيل", hint: "أخضر هادئ" },

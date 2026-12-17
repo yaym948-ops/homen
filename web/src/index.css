@@ -158,6 +158,22 @@
     #7A3E1D;
 }
 
+/* ───────── Heritage bands of the card templates (the drawn pictures use drawMotif in lib/cardThemes.ts) ───────── */
+/* Hijazi roshan: a diagonal wooden lattice (المشربية) between dark rails. */
+.motif-roshan {
+  background:
+    linear-gradient(#3B2616, #3B2616) top / 100% 3px no-repeat,
+    linear-gradient(#3B2616, #3B2616) bottom / 100% 3px no-repeat,
+    repeating-linear-gradient(45deg, transparent 0 6px, #C49A6C 6px 7.5px),
+    repeating-linear-gradient(-45deg, transparent 0 6px, #C49A6C 6px 7.5px),
+    #5B3A21;
+}
+/* Najdi: stepped crenellations (الشُّرافات) in the mud-wall colour, and a row of white triangular vents. */
+.motif-najdi { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='22' viewBox='0 0 42 22'%3E%3Cpath d='M0 22V16H5V13H9V10H13V7H17V4H25V7H29V10H33V13H37V16H42V22Z' fill='%23EBDCC2'/%3E%3Cpath d='M17.5 14.5L21 8L24.5 14.5Z' fill='%23A0703F'/%3E%3Crect y='16' width='42' height='6' fill='%23A0703F'/%3E%3C/svg%3E") repeat-x bottom / 42px 22px; }
+.motif-najdi-vents { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='12' viewBox='0 0 15 12'%3E%3Cpath d='M3 10L7.5 2L12 10Z' fill='%23F6EBD8'/%3E%3C/svg%3E") repeat-x center / 15px 12px, #6B4426; }
+/* Asiri: Al-Qatt Al-Asiri stripes over outlined triangles. */
+.motif-qatt { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18' viewBox='0 0 24 18'%3E%3Crect width='24' height='18' fill='%231A1A1A'/%3E%3Crect y='1' width='24' height='3' fill='%23C62828'/%3E%3Crect y='5' width='24' height='3' fill='%23F2B705'/%3E%3Cg stroke='%231A1A1A' stroke-width='1'%3E%3Cpath d='M-6 9L0 17L6 9Z' fill='%23C62828'/%3E%3Cpath d='M0 17L6 9L12 17Z' fill='%232E7D32'/%3E%3Cpath d='M6 9L12 17L18 9Z' fill='%23F2B705'/%3E%3Cpath d='M12 17L18 9L24 17Z' fill='%231E5AA8'/%3E%3Cpath d='M18 9L24 17L30 9Z' fill='%23C62828'/%3E%3C/g%3E%3C/svg%3E") repeat-x center / 24px 18px; }
+
 /* ───────── Landing hero: Najdi dusk ───────── */
 .hero-dusk {
   background:

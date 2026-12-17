@@ -29,6 +29,21 @@ const SKINS: Record<CardTheme, Skin> = {
     deal: () => "bg-[#E9C873] text-[#1D1405]", plain: "bg-[#141416]",
   },
   najdi: {
+    card: "border-[#DCC7A4] bg-[#EBDCC2] text-[#3E2614]", title: "!text-[#3E2614]", muted: "text-[#86664A]", price: "text-[#8A4B22]", rule: "border-[#D6C09E]",
+    tile: "bg-[#E0CDAE]", icon: "text-[#8A4B22]", val: "text-[#3E2614]", feat: "bg-[#8A4B22]/10 text-[#6B3A1C]", featIcon: "text-[#8A4B22]",
+    deal: () => "bg-[#8A4B22] text-white", plain: "bg-[#A0703F]",
+  },
+  hijazi: {
+    card: "border-[#E3D9C8] bg-[#F4EFE6] text-[#2B1D14]", title: "!text-[#2B1D14]", muted: "text-[#7A6A5A]", price: "text-[#6B3F22]", rule: "border-[#E0D6C6]",
+    tile: "bg-[#EAE1D2]", icon: "text-[#2F7D6D]", val: "text-[#2B1D14]", feat: "bg-[#2F7D6D]/10 text-[#24594F]", featIcon: "text-[#2F7D6D]",
+    deal: () => "bg-[#2F7D6D] text-white", plain: "bg-[#6B3F22]",
+  },
+  asiri: {
+    card: "border-[#EDE6D6] bg-[#FFFDF7] text-[#1A1A1A]", title: "!text-[#1A1A1A]", muted: "text-[#6B6B6B]", price: "text-[#C62828]", rule: "border-[#E8E2D5]",
+    tile: "bg-[#F4EFE3]", icon: "text-[#1E5AA8]", val: "text-[#1A1A1A]", feat: "bg-[#F2B705]/20 text-[#5C4600]", featIcon: "text-[#2E7D32]",
+    deal: () => "bg-[#1E5AA8] text-white", plain: "bg-[#1E5AA8]",
+  },
+  sadu: {
     card: "border-[#E2D2B6] bg-[#F3E9D8] text-[#3E2614]", title: "!text-[#3E2614]", muted: "text-[#8A6A4E]", price: "text-[#7A3E1D]", rule: "border-[#D9C4A3]",
     tile: "bg-[#E9DBC2]", icon: "text-[#A0522D]", val: "text-[#3E2614]", feat: "bg-[#7A3E1D]/10 text-[#6B3A1C]", featIcon: "text-[#7A3E1D]",
     deal: () => "bg-[#7A3E1D] text-white", plain: "bg-[#7A3E1D]", stripe: "sadu-najdi",
@@ -80,16 +95,24 @@ const SKINS: Record<CardTheme, Skin> = {
   },
 };
 
+/** Heritage bands on the page card: [under the photo, along the bottom of the card]. */
+const MOTIF: Record<NonNullable<ReturnType<typeof paletteOf>["motif"]>, [string, string]> = {
+  roshan: ["motif-roshan h-5", "motif-roshan h-3"],
+  najdi: ["motif-najdi h-[22px]", "motif-najdi-vents h-3"],
+  qatt: ["motif-qatt h-[18px]", "motif-qatt h-[18px]"],
+  sadu: ["sadu-najdi h-2", "sadu-najdi h-1.5"],
+};
+
 /** The template choice: a small drawing of each design, the chosen one ringed. */
 export function ThemePicker({ value, onChange, busy, brand }: { value?: CardTheme; onChange: (t: CardTheme) => void; busy?: boolean; brand?: string }) {
   const cur = cardThemeOf(value);
-  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string; layout?: string } => {
+  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string; layout?: string; motif?: string } => {
     const p = paletteOf(id, brand);
     if (p.layout === "priceTop") return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.ink, band: p.plainBg, layout: p.layout };
     if (p.layout) return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.price, layout: p.layout };
     if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" };
     if (id === "frame") return { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" };
-    return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price, band: p.sadu ? p.plainBg : undefined };
+    return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price, motif: p.motif };
   };
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5" role="radiogroup" aria-label="قالب البطاقة" data-theme-picker>
@@ -118,7 +141,10 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
               ) : (
                 <>
                   <span className={`absolute block ${m.layout === "inset" ? "inset-x-1.5 top-1.5 h-[44%] rounded-lg" : "inset-x-0 top-0"}`} style={{ height: t.id === "frame" ? "100%" : m.layout === "inset" ? undefined : "48%", background: t.id === "frame" ? "linear-gradient(#6b7f7e, #111 85%)" : m.photo }} />
-                  {m.band && <span className="absolute inset-x-0 top-[48%] block h-[5px]" style={{ background: `repeating-linear-gradient(135deg, ${m.band} 0 3px, #C9A227 3px 5px)` }} />}
+                  {m.motif === "sadu" && <span className="sadu-najdi absolute inset-x-0 top-[48%] block h-[5px] [background-size:10px_5px]" />}
+                  {m.motif === "roshan" && <span className="motif-roshan absolute inset-x-0 top-[44%] block h-[9px]" />}
+                  {m.motif === "najdi" && <span className="motif-najdi absolute inset-x-0 top-[calc(48%-11px)] block h-[12px] [background-size:23px_12px]" />}
+                  {m.motif === "qatt" && <span className="motif-qatt absolute inset-x-0 top-[44%] block h-[9px] [background-size:12px_9px]" />}
                   <span className="absolute bottom-[30%] end-2 block h-[5px] w-9 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
                   <span className="absolute bottom-[14%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.price }} />
                 </>
@@ -207,7 +233,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const Title = compact ? "h3" : "h1";
   const theme = cardThemeOf(l.cardTheme);
   const k = SKINS[theme];
-  const layout = paletteOf(theme).layout;
+  const { layout, motif } = paletteOf(theme);
   // «Full photo»: title and price sit on the picture itself, over a dark fade.
   const over = !!k.overlay && slides.length > 0;
   const priceText = l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>;
@@ -272,7 +298,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             <img src={l.companyLogo} alt={l.companyName || "شعار المكتب"} className="max-h-full max-w-full object-contain" />
           </span>
         )}
-        {theme === "najdi" && <span className="sadu-najdi absolute inset-x-0 bottom-0 h-2" aria-hidden="true" />}
+        {motif && <span className={`pointer-events-none absolute inset-x-0 bottom-0 block ${MOTIF[motif][0]}`} aria-hidden="true" data-card-motif={motif} />}
       </div>
       <div className={compact ? "p-4" : "p-5 sm:p-6"}>
         {!over && layout !== "titleTop" && (
@@ -308,6 +334,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         {l.adLicense && <p className={`mt-4 text-[11px] opacity-80 ${k.muted}`} data-card-license>رقم ترخيص الإعلان <span className="num">{l.adLicense}</span></p>}
         {children}
       </div>
+      {motif && <span className={`block ${MOTIF[motif][1]}`} aria-hidden="true" />}
     </article>
   );
 }

@@ -1,7 +1,7 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
 import type { ShareCardData } from "./shareCard";
-import { drawLogo, drawSadu, drawTile, loadLogo, paletteOf, type Palette } from "./cardThemes";
+import { drawLogo, drawMotif, drawTile, loadLogo, paletteOf, type Palette } from "./cardThemes";
 
 /**
  * A short 9:16 story video of a listing card, recorded in the browser (canvas + MediaRecorder):
@@ -51,7 +51,6 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
   c.width = W; c.height = H - PH;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, c.height);
-  if (pal.sadu) drawSadu(ctx, 0, W, 24, pal.plainBg, pal.accent);
   ctx.direction = "rtl"; ctx.textAlign = "right";
   let y = 100;
   ctx.fillStyle = pal.ink; ctx.font = font(700, 74, true);
@@ -81,7 +80,7 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
   // Office band at the bottom, above where the story's reply bar sits.
   const FY = c.height - 280;
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, 280);
-  if (pal.sadu) drawSadu(ctx, FY, W, 20, pal.footBg, pal.accent);
+  if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
   else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
   const lx = logo ? 112 + 28 : 0;
   if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
@@ -98,7 +97,7 @@ function endCard(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEle
   c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, 0, W, H);
-  if (pal.sadu) drawSadu(ctx, 0, W, 28, pal.footBg, pal.accent);
+  if (pal.motif) drawMotif(ctx, pal, "foot", 0, W);
   else { ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 12); }
   ctx.direction = "rtl"; ctx.textAlign = "right";
   if (logo) drawLogo(ctx, logo, W - P - 200, 470, 200);
@@ -200,6 +199,7 @@ export async function makeStoryVideo(
     // The card panel slides up.
     ctx.globalAlpha = a;
     ctx.drawImage(pane, 0, PH + (1 - a) * 140);
+    if (pal.motif) drawMotif(ctx, pal, "top", PH + (1 - a) * 140, W);
     ctx.globalAlpha = 1;
     // End card.
     if (t > body) {

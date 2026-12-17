@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
-import { drawLogo, drawSadu, drawTile, loadLogo, paletteOf } from "./cardThemes";
+import { MOTIF_H, drawLogo, drawMotif, drawTile, loadLogo, paletteOf } from "./cardThemes";
 
 /**
  * The share pictures of a listing card, drawn in the browser (nothing is uploaded):
@@ -90,7 +90,7 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
     ctx.fillStyle = g; ctx.fillRect(0, PH * 0.55, W, PH * 0.45 + 120);
     ctx.fillStyle = "rgba(0,0,0,0.88)"; ctx.fillRect(0, PH + 120, W, H - PH - 120);
   }
-  if (pal.sadu) drawSadu(ctx, PH, W, 26, pal.plainBg, pal.accent);
+  if (pal.motif) drawMotif(ctx, pal, "top", bodyTop, W);
   ctx.direction = "rtl";
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";
@@ -179,8 +179,9 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
 
   // Footer: the office, and where to see the card.
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, H - FY);
-  if (pal.sadu) drawSadu(ctx, FY, W, 20, pal.footBg, pal.accent);
+  if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
   else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
+  const fo = !story && pal.motif ? Math.max(0, MOTIF_H[pal.motif].foot - 14) : 0; // keep the office clear of the band
   const link = url.replace(/^https?:\/\//, "");
   if (story) {
     // Under the tiles: what the link holds. In the footer band: office, then the link, above the reply bar.
@@ -194,11 +195,11 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
     ctx.fillText(link, W - P - lx, FY + 136, W - 2 * P - lx);
   } else {
     const lx = logo ? 64 + 20 : 0;
-    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24, 64);
+    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24 + fo / 2, 64 - fo / 2);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
-    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 66, (W - 2 * P) * 0.5 - lx);
+    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 66 + fo / 2, (W - 2 * P) * 0.5 - lx);
     ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.footMuted;
-    ctx.fillText(link, P, FY + 64, (W - 2 * P) * 0.46);
+    ctx.fillText(link, P, FY + 64 + fo / 2, (W - 2 * P) * 0.46);
   }
 
   return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("تعذّر تجهيز الصورة"))), "image/jpeg", 0.9));
