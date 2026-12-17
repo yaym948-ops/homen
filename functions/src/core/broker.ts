@@ -11,9 +11,13 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine" | "hijazi" | "asiri" | "sadu";
+export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine" | "hijazi" | "asiri" | "sadu" | "arch" | "poster" | "collage" | "blueprint";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
+  { id: "arch", label: "قوس", hint: "الصورة داخل نافذة قوس نجدية" },
+  { id: "poster", label: "ملصق", hint: "صورة بلون المكتب وسعر ضخم" },
+  { id: "collage", label: "كولاج", hint: "ثلاث صور في شبكة واحدة" },
+  { id: "blueprint", label: "مخطط", hint: "ورق مخطط هندسي وخطوط قياس" },
   { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
   { id: "hijazi", label: "حجازي", hint: "خشب الروشن وشبك المشربية" },
   { id: "najdi", label: "نجدي", hint: "طين وشُرافات ومثلثات" },

@@ -18,6 +18,26 @@ export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "distr
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
 const SKINS: Record<CardTheme, Skin> = {
+  arch: {
+    card: "border-[#DCCDB5] bg-[#EFE4D2] text-[#3A2A1C]", title: "!text-[#3A2A1C]", muted: "text-[#8A7560]", price: "text-[#9C4A2A]", rule: "border-[#DCCDB5]",
+    tile: "", icon: "text-[#C98B4E]", val: "text-[#3A2A1C]", feat: "bg-[#C98B4E]/15 text-[#6B4A2A]", featIcon: "text-[#9C4A2A]",
+    deal: () => "bg-[#3A2A1C] text-[#EFE4D2]", plain: "bg-[#9C4A2A]",
+  },
+  poster: {
+    card: "border-transparent bg-[color:var(--k-bg)] text-white", title: "!text-white", muted: "text-white/70", price: "text-white", rule: "border-white/15",
+    tile: "bg-white/[0.08]", icon: "text-[color:var(--k-accent)]", val: "text-white", feat: "bg-white/10 text-white", featIcon: "text-[color:var(--k-accent)]",
+    deal: () => "bg-white text-[color:var(--k-bg)]", plain: "bg-[color:var(--k-plain)]",
+  },
+  collage: {
+    card: "border-black/[0.06] bg-[#FAF8F3] text-[#141414]", title: "!text-[#141414]", muted: "text-[#75716A]", price: "text-[#141414]", rule: "border-[#E6E1D6]",
+    tile: "bg-[#F0ECE3]", icon: "text-[#E4572E]", val: "text-[#141414]", feat: "bg-[#E4572E]/10 text-[#A33A1A]", featIcon: "text-[#E4572E]",
+    deal: () => "bg-[#E4572E] text-white", plain: "bg-[#141414]",
+  },
+  blueprint: {
+    card: "bp-grid border-transparent bg-[#123A6B] text-white", title: "!text-white", muted: "text-white/70", price: "text-white", rule: "border-dashed border-white/35",
+    tile: "border border-dashed border-white/40", icon: "text-[#9FD3FF]", val: "text-white", feat: "border border-dashed border-white/40 text-white", featIcon: "text-[#9FD3FF]",
+    deal: () => "bg-white text-[#123A6B]", plain: "bg-[#0E3160]",
+  },
   classic: {
     card: "border-black/[0.05] bg-white dark:border-white/10", title: "", muted: "text-slate-500", price: "text-ink-950 dark:text-white", rule: "border-slate-200 dark:border-white/10",
     tile: "bg-black/[0.035] dark:bg-white/[0.06]", icon: "text-brand-600", val: "", feat: "bg-saudi-500/10 text-saudi-700 dark:text-saudi-300", featIcon: "text-saudi-600",
@@ -108,6 +128,7 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
   const cur = cardThemeOf(value);
   const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string; layout?: string; motif?: string } => {
     const p = paletteOf(id, brand);
+    if (p.layout === "arch" || p.layout === "poster" || p.layout === "collage" || p.layout === "blueprint") return { bg: p.bg, photo: p.tint ?? "#C9D6D5", line: p.ink, price: p.layout === "poster" ? "#FFFFFF" : p.price, band: p.accent, layout: p.layout };
     if (p.layout === "priceTop") return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.ink, band: p.plainBg, layout: p.layout };
     if (p.layout) return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.price, layout: p.layout };
     if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" };
@@ -122,7 +143,34 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
           <button key={t.id} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => onChange(t.id)}
             title={t.hint} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 transition ${on ? "bg-brand-500/10 ring-2 ring-brand-500" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`} data-theme-option={t.id}>
             <span className="relative block h-[84px] w-full overflow-hidden rounded-xl shadow-sm ring-1 ring-black/10" style={{ background: m.bg }} aria-hidden="true">
-              {m.layout === "priceTop" ? (
+              {m.layout === "arch" ? (
+                <>
+                  <span className="absolute left-1/2 top-2 block h-[50%] w-[56%] -translate-x-1/2 rounded-t-full border-[3px] border-b-0" style={{ background: m.photo, borderColor: m.band }} />
+                  <span className="absolute bottom-[26%] left-1/2 block h-[5px] w-10 -translate-x-1/2 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
+                  <span className="absolute bottom-[12%] left-1/2 block h-[8px] w-12 -translate-x-1/2 rounded-full" style={{ background: m.price }} />
+                </>
+              ) : m.layout === "poster" ? (
+                <>
+                  <span className="absolute inset-x-0 top-0 block h-[62%]" style={{ background: `linear-gradient(${m.photo}, ${m.bg})` }} />
+                  <span className="absolute end-2 top-[50%] block h-[13px] w-[70%] rounded-sm" style={{ background: m.price }} />
+                  <span className="absolute bottom-[12%] end-2 block h-[5px] w-10 rounded-full" style={{ background: m.band }} />
+                </>
+              ) : m.layout === "collage" ? (
+                <>
+                  <span className="absolute end-1 top-1 block h-[50%] w-[58%] rounded-md" style={{ background: "#C9D6D5" }} />
+                  <span className="absolute start-1 top-1 block h-[calc(25%-2px)] w-[calc(42%-10px)] rounded-md" style={{ background: "#A9BDBB" }} />
+                  <span className="absolute start-1 top-[calc(25%+3px)] block h-[calc(25%-2px)] w-[calc(42%-10px)] rounded-md" style={{ background: "#8FA7A5" }} />
+                  <span className="absolute bottom-[26%] end-2 block h-[5px] w-9 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
+                  <span className="absolute bottom-[12%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.band }} />
+                </>
+              ) : m.layout === "blueprint" ? (
+                <>
+                  <span className="bp-grid absolute inset-0 block [background-size:30px_30px,30px_30px,6px_6px,6px_6px]" />
+                  <span className="absolute inset-x-3 top-3 block h-[40%] border-2 border-white" style={{ background: "#C9D6D5" }} />
+                  <span className="absolute inset-x-3 top-[calc(40%+18px)] block border-t-2 border-dashed border-white/80" />
+                  <span className="absolute bottom-[12%] end-3 block h-[8px] w-12 rounded-sm border border-dashed border-white" />
+                </>
+              ) : m.layout === "priceTop" ? (
                 <>
                   <span className="absolute inset-x-0 top-0 block h-[24%]" style={{ background: m.band ?? "#111113" }} />
                   <span className="absolute end-2 top-[7%] block h-[8px] w-12 rounded-full bg-white" />
@@ -162,7 +210,7 @@ export const featureList = (f: unknown): string[] =>
   (Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
 
 /** Swipe (or the arrows, or the keyboard) between the slides; tapping a photo opens it full size. */
-export function Gallery({ slides, closed, onZoom, fallback }: { slides: Slide[]; closed?: boolean; onZoom?: (i: number) => void; fallback: ReactNode }) {
+export function Gallery({ slides, closed, onZoom, fallback, overlay }: { slides: Slide[]; closed?: boolean; onZoom?: (i: number) => void; fallback: ReactNode; overlay?: ReactNode }) {
   const track = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
   const n = slides.length;
@@ -197,6 +245,7 @@ export function Gallery({ slides, closed, onZoom, fallback }: { slides: Slide[];
           </div>
         ))}
       </div>
+      {overlay}
       {n > 1 && (
         <>
           <button type="button" className="absolute start-3 top-1/2 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 text-ink-900 transition hover:bg-white [@media(pointer:fine)]:flex" onClick={() => go(idx - 1)} aria-label="السابقة" data-card-prev><ChevronRight className="h-5 w-5" /></button>
@@ -209,6 +258,37 @@ export function Gallery({ slides, closed, onZoom, fallback }: { slides: Slide[];
           <span className="pointer-events-none absolute end-3 top-3 rounded-full bg-black/45 px-2.5 py-1 text-xs font-semibold text-white" data-card-count><span className="num">{idx + 1} / {n}</span></span>
         </>
       )}
+    </div>
+  );
+}
+
+/** «Collage»: the cover large on the right and the next two photos stacked beside it; the last says how many more. */
+function Mosaic({ slides, closed, onZoom }: { slides: Slide[]; closed?: boolean; onZoom?: (i: number) => void }) {
+  const idx = slides.map((s, i) => (s.kind === "photo" ? i : -1)).filter((i) => i >= 0).slice(0, 3);
+  const rest = slides.length - idx.length;
+  return (
+    <div className="grid aspect-[4/3] grid-cols-[1.6fr_1fr] grid-rows-2 gap-1.5" data-card-mosaic>
+      {idx.map((i, k) => {
+        const s = slides[i] as Extract<Slide, { kind: "photo" }>;
+        return (
+          <button key={i} type="button" onClick={() => onZoom?.(i)} aria-label={`الصورة ${i + 1}`}
+            className={`relative overflow-hidden rounded-[18px] bg-ink-950 ${k === 0 ? "row-span-2" : ""}`} data-card-mosaic-tile>
+            <img src={s.src} alt="" draggable={false} className={`h-full w-full object-cover transition duration-500 hover:scale-[1.04] ${closed ? "grayscale" : ""}`} />
+            {k === 2 && rest > 0 && <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-lg font-bold text-white" data-card-more>+<span className="num">{rest}</span></span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A measuring line under the «blueprint» photo: ticks at both ends and the label in the middle. */
+function DimLine({ label }: { label: string }) {
+  return (
+    <div className="flex items-center gap-2 text-[#9FD3FF]" aria-hidden="true" data-card-dim>
+      <span className="h-4 w-0.5 bg-current" /><span className="h-0.5 flex-1 bg-current" />
+      <span className="num shrink-0 text-xs font-bold text-white">{label}</span>
+      <span className="h-0.5 flex-1 bg-current" /><span className="h-4 w-0.5 bg-current" />
     </div>
   );
 }
@@ -236,6 +316,8 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const { layout, motif } = paletteOf(theme);
   // «Full photo»: title and price sit on the picture itself, over a dark fade.
   const over = !!k.overlay && slides.length > 0;
+  // «Collage» shows three photos at once when the ad has them.
+  const mosaic = layout === "collage" && slides.filter((s) => s.kind === "photo").length >= 3;
   const priceText = l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>;
   const dealTag = <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : k.deal(l.deal === "sale")}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>;
   const priceBlock = (
@@ -253,7 +335,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
     </>
   );
   return (
-    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" ? (brandVars(l.brandColor) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme} data-card-layout={layout}>
+    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" || theme === "poster" ? (brandVars(l.brandColor, theme) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme} data-card-layout={layout}>
       {layout === "priceTop" && (
         <div className={`relative flex flex-wrap items-end justify-between gap-x-4 gap-y-1 bg-[#111113] ${compact ? "px-4 py-3.5" : "px-5 py-5 sm:px-6"}`} data-card-price data-card-price-top>
           {priceBlock}
@@ -267,8 +349,29 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
           <div className="mt-3 h-1 bg-[#111111]" aria-hidden="true" />
         </div>
       )}
-      <div className={`relative ${layout === "inset" ? "m-3 mb-0 overflow-hidden rounded-[22px]" : layout === "titleTop" ? (compact ? "mx-4" : "mx-5 sm:mx-6") : ""}`}>
-        <Gallery
+      {layout === "blueprint" && (
+        <div className={`flex items-center justify-between gap-3 text-xs font-bold ${compact ? "px-4 pt-4" : "px-5 pt-5 sm:px-6"}`} data-card-masthead>
+          <span className="text-[#9FD3FF]">{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)} · {l.category}</span>
+          <span dir="ltr" className="font-mono text-[10px] tracking-[0.2em] text-white/60">PLAN</span>
+        </div>
+      )}
+      <div className={`relative ${
+        layout === "inset" ? "m-3 mb-0 overflow-hidden rounded-[22px]"
+        : layout === "titleTop" ? (compact ? "mx-4" : "mx-5 sm:mx-6")
+        : layout === "arch" ? `${compact ? "mx-8 mt-5" : "mx-8 mt-7 sm:mx-14"} rounded-t-full bg-[#C98B4E] p-[5px] pb-0 shadow-[0_0_0_14px_#E6D8C1] [&>*:first-child]:overflow-hidden [&>*:first-child]:rounded-t-full [&_[data-card-count]]:hidden`
+        : layout === "blueprint" ? `${compact ? "mx-6 mt-3" : "mx-7 mt-3 sm:mx-9"} bg-white p-1.5`
+        : layout === "poster" ? "[&_[data-card-dots]]:hidden"
+        : layout === "collage" && mosaic ? "m-3 mb-0" : ""}`}>
+        {layout === "blueprint" && ["-start-3 -top-3 border-s-2 border-t-2", "-end-3 -top-3 border-e-2 border-t-2", "-start-3 -bottom-3 border-s-2 border-b-2", "-end-3 -bottom-3 border-e-2 border-b-2"].map((c) => (
+          <span key={c} className={`pointer-events-none absolute h-5 w-5 border-[#9FD3FF] ${c}`} aria-hidden="true" />
+        ))}
+        {mosaic ? <Mosaic slides={slides} closed={closed} onZoom={onZoom} /> : <Gallery
+          overlay={layout === "poster" && (
+            <>
+              <span className="pointer-events-none absolute inset-0 bg-[color:var(--k-tint)] mix-blend-color" aria-hidden="true" data-card-tint />
+              <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-[color:var(--k-bg)] to-transparent" aria-hidden="true" />
+            </>
+          )}
           slides={slides}
           closed={closed}
           onZoom={onZoom}
@@ -285,7 +388,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
                 : <Mark className="h-12 w-12 opacity-80" tone="light" />}
             </div>
           }
-        />
+        />}
         {over && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-5 pb-9 pt-20 text-white sm:px-6" data-card-overlay>
             <div className="flex items-center gap-2 text-xs font-semibold">{dealTag}<span className="text-white/75">{l.category}</span></div>
@@ -293,38 +396,70 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             <div className={`mt-1 font-display leading-none tracking-tight ${compact ? "text-2xl" : "text-3xl sm:text-4xl"}`} data-card-price-over>{priceText}</div>
           </div>
         )}
-        {l.companyLogo && slides.length > 0 && (
+        {l.companyLogo && slides.length > 0 && layout !== "arch" && (
           <span className="pointer-events-none absolute start-3 top-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white/95 p-1 shadow-md ring-1 ring-black/5" data-card-logo>
             <img src={l.companyLogo} alt={l.companyName || "شعار المكتب"} className="max-h-full max-w-full object-contain" />
           </span>
         )}
         {motif && <span className={`pointer-events-none absolute inset-x-0 bottom-0 block ${MOTIF[motif][0]}`} aria-hidden="true" data-card-motif={motif} />}
       </div>
-      <div className={compact ? "p-4" : "p-5 sm:p-6"}>
+      {layout === "blueprint" && l.areaSqm ? <div className={compact ? "mx-6 mt-4" : "mx-7 mt-5 sm:mx-9"}><DimLine label={`المساحة ${l.areaSqm.toLocaleString("en-US")} م²`} /></div> : null}
+      <div className={`${compact ? "p-4" : "p-5 sm:p-6"} ${layout === "arch" ? "text-center" : ""}`}>
+        {layout === "poster" && (
+          <div className={`relative z-10 ${slides.length ? (compact ? "-mt-12" : "-mt-16 sm:-mt-20") : ""}`} data-card-price data-card-price-big>
+            <div className="text-[11px] font-semibold text-[color:var(--k-accent)]">{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
+            <div className={`whitespace-nowrap font-display leading-[0.95] tracking-tight text-white ${compact ? "text-[clamp(1.9rem,9vw,2.75rem)]" : "text-[clamp(2.2rem,10.5vw,4.25rem)]"}`}>{priceText}</div>
+            {l.previousPrice && l.previousPrice > l.price && !closed && <div className="mt-1 text-xs text-white/70" data-card-was><span className="line-through"><Money h={l.previousPrice} /></span> · خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>}
+          </div>
+        )}
+        {layout === "arch" && l.companyLogo && (
+          <span className="mx-auto -mt-1 mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white p-1 shadow-sm" data-card-logo>
+            <img src={l.companyLogo} alt={l.companyName || "شعار المكتب"} className="max-h-full max-w-full object-contain" />
+          </span>
+        )}
         {!over && layout !== "titleTop" && (
           <>
-            <div className="flex items-center gap-2 text-xs font-semibold">{dealTag}<span className={k.muted}>{l.category}</span></div>
+            {layout !== "blueprint" && <div className={`flex items-center gap-2 text-xs font-semibold ${layout === "arch" ? "justify-center" : ""} ${layout === "poster" ? "mt-4" : ""}`}>{dealTag}<span className={k.muted}>{l.category}</span></div>}
             <Title className={`mt-2 font-display leading-tight ${k.title} ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
           </>
         )}
-        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}</p>
+        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}</p>
 
-        {layout !== "priceTop" ? (
+        {layout === "arch" ? (
+          <div className="mt-4" data-card-price>
+            <div className="flex items-center justify-center gap-2 text-[#C98B4E]" aria-hidden="true"><span className="h-px w-16 bg-current" /><span className="h-2.5 w-2.5 rotate-45 bg-current" /><span className="h-px w-16 bg-current" /></div>
+            <div className={`mt-1 text-[11px] font-semibold ${k.muted}`}>{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
+            <div className={`font-display leading-none tracking-tight ${k.price} ${compact ? "text-3xl" : "text-4xl sm:text-5xl"}`}>{priceText}</div>
+            {l.previousPrice && l.previousPrice > l.price && !closed && <div className={`mt-1 text-xs ${k.muted}`} data-card-was><span className="line-through"><Money h={l.previousPrice} /></span> · خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>}
+          </div>
+        ) : layout === "poster" ? <div className={`mt-4 border-t ${k.rule}`} /> : layout !== "priceTop" ? (
           <div className={`mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-1 border-y py-3 ${k.rule}`} data-card-price>{priceBlock}</div>
         ) : <div className={`mt-3 border-t ${k.rule}`} />}
 
-        <dl className={`mt-4 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`} data-card-specs>
-          {specs.map(([I, v, label]) => (
-            <div key={label} className={`rounded-[16px] px-3 py-3 ${k.tile}`} data-card-spec={label}>
-              <I className={`h-4 w-4 ${k.icon}`} />
-              <dd className={`num mt-1.5 truncate text-[15px] font-bold leading-tight ${k.val}`}>{v}</dd>
-              <dt className={`truncate text-[11px] ${k.muted}`}>{label}</dt>
-            </div>
-          ))}
-        </dl>
+        {layout === "arch" ? (
+          <dl className="mt-5 grid grid-cols-3 gap-y-4 border-t border-[#DCCDB5] pt-4" data-card-specs>
+            {specs.map(([I, v, label]) => (
+              <div key={label} className="flex min-w-0 flex-col items-center px-1" data-card-spec={label}>
+                <I className={`h-3.5 w-3.5 ${k.icon}`} />
+                <dd className={`num mt-1 max-w-full truncate font-display text-2xl leading-tight ${k.val}`}>{v}</dd>
+                <dt className={`truncate text-[11px] ${k.muted}`}>{label}</dt>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <dl className={`mt-4 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`} data-card-specs>
+            {specs.map(([I, v, label]) => (
+              <div key={label} className={`rounded-[16px] px-3 py-3 ${k.tile}`} data-card-spec={label}>
+                <I className={`h-4 w-4 ${k.icon}`} />
+                <dd className={`num mt-1.5 truncate text-[15px] font-bold leading-tight ${k.val}`}>{v}</dd>
+                <dt className={`truncate text-[11px] ${k.muted}`}>{label}</dt>
+              </div>
+            ))}
+          </dl>
+        )}
 
         {feats.length > 0 && (
-          <ul className="mt-4 flex flex-wrap gap-1.5" data-card-features>
+          <ul className={`mt-4 flex flex-wrap gap-1.5 ${layout === "arch" ? "justify-center" : ""}`} data-card-features>
             {feats.slice(0, compact ? 6 : 30).map((f) => (
               <li key={f} className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${k.feat}`}><Check className={`h-3 w-3 ${k.featIcon}`} />{f}</li>
             ))}

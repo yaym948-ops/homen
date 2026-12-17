@@ -152,13 +152,23 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
     if (!listing.thumb) return setPhoto(null);
     getDoc(doc(db, "companies", cid!, "listingPhotos", id)).then((d) => setPhoto((d.data()?.data as string) || listing.thumb || null)).catch(() => setPhoto(listing.thumb || null));
   }, [cid, id, listing?.thumb]); // eslint-disable-line react-hooks/exhaustive-deps
+  // «Collage» draws two more photos beside the cover.
+  const [more, setMore] = useState<string[]>([]);
+  const galleryKey = (listing?.gallery || []).slice(0, 2).join(",");
+  useEffect(() => {
+    if (theme !== "collage" || !galleryKey) return setMore([]);
+    let stop = false;
+    Promise.all(galleryKey.split(",").map(async (pid) => (await getDoc(doc(db, "companies", cid!, "listingPhotos", pid))).data()?.data as string | undefined))
+      .then((xs) => { if (!stop) setMore(xs.filter((x): x is string => !!x)); }).catch(() => null);
+    return () => { stop = true; };
+  }, [cid, theme, galleryKey]);
   const data = useMemo(() => (listing ? {
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
     price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media,
     companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme, brandColor: company?.brokerBrandColor,
   } : null), [listing, company?.displayName, company?.name, company?.logoUrl, company?.brokerBrandColor, theme]);
-  const post = useShareImage(data, photo, url, "post");
-  const story = useShareImage(data, photo, url, "story");
+  const post = useShareImage(data, photo, url, "post", more);
+  const story = useShareImage(data, photo, url, "story", more);
   const postSrc = useObjectUrl(post);
   const storySrc = useObjectUrl(story);
   const phone = canShareImage();
@@ -204,6 +214,9 @@ function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing |
   const [state, setState] = useState<{ step: "idle" } | { step: "making"; p: number } | { step: "ready"; blob: Blob; ext: string } | { step: "error"; msg: string }>({ step: "idle" });
   const [note, setNote] = useState<string | null>(null);
   const src = useObjectUrl(state.step === "ready" ? state.blob : null);
+  // A video made in another template (or office colour) is out of date: make it again.
+  const look = `${data?.cardTheme ?? ""}|${data?.brandColor ?? ""}`;
+  useEffect(() => { setState((s) => (s.step === "ready" || s.step === "error" ? { step: "idle" } : s)); setNote(null); }, [look]);
   const supported = typeof window !== "undefined" && !!videoType();
   async function make() {
     if (!listing || !data) return;
@@ -297,7 +310,8 @@ export function PublicListingPage() {
     return media ? [...ph.slice(0, 1), { kind: "media", media }, ...ph.slice(1)] : ph;
   }, [photos, media]);
   const shareData = useMemo(() => (l ? { ...l, companyName: l.companyName } : null), [l]);
-  const shareImg = useShareImage(shareData, photosReady ? photos[0] ?? null : undefined, typeof location === "undefined" ? "" : location.origin + location.pathname);
+  const morePhotos = useMemo(() => (l?.cardTheme === "collage" ? photos.slice(1, 3) : []), [l?.cardTheme, photos]);
+  const shareImg = useShareImage(shareData, photosReady ? photos[0] ?? null : undefined, typeof location === "undefined" ? "" : location.origin + location.pathname, "post", morePhotos);
   if (l === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
   if (l === null) return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center" data-public-missing>

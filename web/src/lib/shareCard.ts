@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
-import { MOTIF_H, drawLogo, drawMotif, drawTile, loadLogo, paletteOf } from "./cardThemes";
+import { MOTIF_H, archPath, collageBoxes, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawMotif, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
  * The share pictures of a listing card, drawn in the browser (nothing is uploaded):
@@ -42,7 +42,173 @@ const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { 
 const font = (w: number, s: number, display = false) => `${w} ${s}px ${display ? '"Masmak", ' : ""}"Alexandria", system-ui, sans-serif`;
 const num = (n: number) => n.toLocaleString("en-US");
 
-export async function drawShareCard(l: ShareCardData, photo: string | null, url: string, format: ShareFormat = "post"): Promise<Blob> {
+/** Up to three specs for the drawn pictures: value, label. */
+export function shareSpecs(l: ShareCardData): [string, string][] {
+  const specs: [string, string][] = [];
+  if (l.areaSqm) specs.push([`${num(l.areaSqm)} م²`, "المساحة"]);
+  if (l.rooms) specs.push([String(l.rooms), "غرف"]);
+  if (l.baths) specs.push([String(l.baths), "دورات مياه"]);
+  if (specs.length < 3 && l.zone) specs.push([l.zone, "الجهة"]);
+  if (specs.length < 3) specs.push([l.category, "النوع"]);
+  return specs.slice(0, 3);
+}
+
+const priceOf = (l: ShareCardData) => (l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل");
+const placeOf = (l: ShareCardData) => [l.zone ? `${l.zone} ${l.city}` : l.city, l.grade && `فئة ${l.grade}`].filter(Boolean).join("  ·  ");
+
+/** The photo, or the plain panel with the property type when there is none, inside the current clip. */
+function photoOrPlain(ctx: CanvasRenderingContext2D, img: HTMLImageElement | null, b: { x: number; y: number; w: number; h: number }, l: ShareCardData, pal: Palette) {
+  if (img) return coverBox(ctx, img, b);
+  ctx.fillStyle = pal.plainBg; ctx.fillRect(b.x, b.y, b.w, b.h);
+  ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(255,255,255,0.92)";
+  ctx.font = font(700, Math.min(150, b.w / 4), true); ctx.fillText(l.category, b.x + b.w / 2, b.y + b.h * 0.62, b.w - 2 * P);
+  ctx.textAlign = "right";
+}
+
+/** A pill with the deal, its right edge at x (or centred on x). */
+function dealPill(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, x: number, y: number, centre = false) {
+  const tag = dealLabel(l.deal);
+  ctx.font = font(700, 36); ctx.direction = "rtl"; ctx.textAlign = "right";
+  const tw = ctx.measureText(tag).width + 56;
+  const left = centre ? x - tw / 2 : x - tw;
+  ctx.fillStyle = pal.tagBg(l.deal);
+  ctx.beginPath(); if (typeof ctx.roundRect === "function") ctx.roundRect(left, y, tw, 66, 33); else ctx.rect(left, y, tw, 66); ctx.fill();
+  ctx.fillStyle = pal.tagText; ctx.fillText(tag, left + tw - 28, y + 46);
+}
+
+/** Footer band: the office (with its logo) and the link; on a story, also what the link holds just above it. */
+function drawFooter(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, logo: HTMLImageElement | null, url: string, FY: number, H: number, story: boolean) {
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, H - FY);
+  if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
+  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
+  const fo = !story && pal.motif ? Math.max(0, MOTIF_H[pal.motif].foot - 14) : 0; // keep the office clear of the band
+  const link = url.replace(/^https?:\/\//, "");
+  if (story) {
+    ctx.font = font(600, 30); ctx.fillStyle = pal.layout === "poster" ? "#FFFFFF" : pal.ink;
+    ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
+    const lx = logo ? 112 + 28 : 0;
+    if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
+    ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
+    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 86, W - 2 * P - lx);
+    ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
+    ctx.fillText(link, W - P - lx, FY + 136, W - 2 * P - lx);
+  } else {
+    const lx = logo ? 64 + 20 : 0;
+    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24 + fo / 2, 64 - fo / 2);
+    ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
+    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 66 + fo / 2, (W - 2 * P) * 0.5 - lx);
+    ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.footMuted;
+    ctx.fillText(link, P, FY + 64 + fo / 2, (W - 2 * P) * 0.46);
+    ctx.direction = "rtl"; ctx.textAlign = "right";
+  }
+}
+
+/** «Arch»: the photo in a round-topped window on sand, everything centred under it, specs as large figures. */
+function drawArch(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, img: HTMLImageElement | null, story: boolean, FY: number) {
+  const top = story ? 320 : 70, ah = story ? 760 : 690, aw = 740, ax = (W - aw) / 2;
+  // A soft halo, then the window frame and the photo inside it.
+  ctx.fillStyle = pal.rule; archPath(ctx, ax - 36, top - 36, aw + 72, ah + 36); ctx.fill();
+  ctx.fillStyle = pal.accent; archPath(ctx, ax - 14, top - 14, aw + 28, ah + 14); ctx.fill();
+  ctx.save(); archPath(ctx, ax, top, aw, ah); ctx.clip();
+  photoOrPlain(ctx, img, { x: ax, y: top, w: aw, h: ah }, l, pal);
+  ctx.restore();
+  dealPill(ctx, l, pal, W / 2, top + ah - 33, true);
+  ctx.direction = "rtl"; ctx.textAlign = "center";
+  let y = top + ah + 110;
+  ctx.fillStyle = pal.ink; ctx.font = font(700, 66, true);
+  ctx.fillText(`${l.category} في حي ${l.district}`, W / 2, y, W - 2 * P);
+  y += 60; ctx.font = font(500, 32); ctx.fillStyle = pal.muted; ctx.fillText(placeOf(l), W / 2, y, W - 2 * P);
+  // A small diamond between two rules.
+  y += 34; ctx.fillStyle = pal.accent;
+  ctx.fillRect(W / 2 - 150, y, 110, 2); ctx.fillRect(W / 2 + 40, y, 110, 2);
+  ctx.beginPath(); ctx.moveTo(W / 2, y - 12); ctx.lineTo(W / 2 + 12, y + 1); ctx.lineTo(W / 2, y + 14); ctx.lineTo(W / 2 - 12, y + 1); ctx.closePath(); ctx.fill();
+  y += 96; ctx.fillStyle = pal.price; ctx.font = font(700, 84, true); ctx.fillText(priceOf(l), W / 2, y, W - 2 * P);
+  // Specs as figures, divided by thin rules.
+  const specs = shareSpecs(l), col = (W - 2 * P) / specs.length;
+  y += 92;
+  specs.forEach(([v, label], i) => {
+    const cx = W - P - col * (i + 0.5);
+    ctx.fillStyle = pal.ink; ctx.font = font(700, 52, true); ctx.fillText(v, cx, y, col - 24);
+    ctx.fillStyle = pal.muted; ctx.font = font(500, 24); ctx.fillText(label, cx, y + 40, col - 24);
+    if (i) { ctx.fillStyle = pal.rule; ctx.fillRect(W - P - col * i - 1, y - 50, 2, 96); }
+  });
+  ctx.textAlign = "right";
+  void FY;
+}
+
+/** «Poster»: the photo tinted in the office colour; a huge price riding over its lower edge. */
+function drawPoster(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, img: HTMLImageElement | null, story: boolean) {
+  const ph = story ? 1150 : 820;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, ph); ctx.clip();
+  photoOrPlain(ctx, img, { x: 0, y: 0, w: W, h: ph }, l, pal);
+  if (img) tintBox(ctx, 0, 0, W, ph, pal.tint ?? pal.plainBg);
+  const g = ctx.createLinearGradient(0, ph * 0.5, 0, ph);
+  g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, pal.bg);
+  ctx.fillStyle = g; ctx.fillRect(0, ph * 0.5, W, ph * 0.5);
+  ctx.restore();
+  dealPill(ctx, l, pal, W - P, story ? 250 : 64);
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  // The price: the figure huge, «ريال» small beside it.
+  let y = ph + 60;
+  ctx.font = font(600, 30); ctx.fillStyle = pal.accent;
+  ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P, y - 165);
+  if (l.price > 0) {
+    const n = num(Math.round(l.price / 100));
+    let size = 190; ctx.font = font(700, size, true);
+    while (size > 90 && ctx.measureText(n).width > W - 2 * P - 130) { size -= 8; ctx.font = font(700, size, true); }
+    const nw = ctx.measureText(n).width;
+    ctx.fillStyle = "#FFFFFF"; ctx.fillText(n, W - P, y);
+    ctx.font = font(600, 46); ctx.fillStyle = pal.accent; ctx.fillText("ريال", W - P - nw - 20, y);
+  } else { ctx.font = font(700, 110, true); ctx.fillStyle = "#FFFFFF"; ctx.fillText("عند التواصل", W - P, y, W - 2 * P); }
+  y += 90; ctx.fillStyle = "#FFFFFF"; ctx.font = font(700, 56, true);
+  ctx.fillText(`${l.category} في حي ${l.district}`, W - P, y, W - 2 * P);
+  y += 56; ctx.font = font(500, 32); ctx.fillStyle = pal.muted; ctx.fillText(placeOf(l), W - P, y, W - 2 * P);
+  y += 70; ctx.fillStyle = pal.accent; ctx.fillRect(W - P - 8, y - 34, 8, 44);
+  ctx.font = font(700, 40); ctx.fillStyle = "#FFFFFF";
+  ctx.fillText(shareSpecs(l).map(([v, k]) => (/^\d/.test(v) && k !== "المساحة" ? `${v} ${k}` : v)).join("   ·   "), W - P - 28, y, W - 2 * P - 28);
+}
+
+/** «Blueprint»: drawing paper, the photo as a framed plate, the area and rooms as measuring lines. */
+function drawBlueprint(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, img: HTMLImageElement | null, story: boolean, H: number) {
+  drawGrid(ctx, 0, 0, W, H);
+  const y0 = story ? 250 : 0;
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  ctx.font = font(700, 30); ctx.fillStyle = pal.accent;
+  ctx.fillText(`${dealLabel(l.deal)}  ·  ${l.category}`, W - P, y0 + 56);
+  ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.muted;
+  ctx.fillText(`PLAN · ${l.district}`.slice(0, 40), P, y0 + 56);
+  const box = { x: P + 40, y: y0 + 90, w: W - 2 * P - 80, h: story ? 660 : 530 };
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(box.x - 8, box.y - 8, box.w + 16, box.h + 16);
+  ctx.save(); ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
+  photoOrPlain(ctx, img, box, l, pal);
+  ctx.restore();
+  cornerMarks(ctx, box.x - 8, box.y - 8, box.w + 16, box.h + 16, pal.accent);
+  if (l.areaSqm) dimLine(ctx, box.x - 8, box.x + box.w + 8, box.y + box.h + 50, `المساحة ${num(l.areaSqm)} م²`, "#FFFFFF", pal.bg, 30);
+  if (l.rooms) dimLine(ctx, box.y - 8, box.y + box.h + 8, box.x - 34, `${l.rooms} غرف`, "#FFFFFF", pal.bg, 24, 1, true);
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  let y = box.y + box.h + 150;
+  ctx.fillStyle = pal.ink; ctx.font = font(700, 64, true); ctx.fillText(`${l.category} في حي ${l.district}`, W - P, y, W - 2 * P);
+  y += 58; ctx.font = font(500, 32); ctx.fillStyle = pal.muted; ctx.fillText(placeOf(l), W - P, y, W - 2 * P);
+  // The price in a dashed box, the specs in dashed cells beside it.
+  y += 40;
+  const pw = (W - 2 * P) * 0.5, bh = 128;
+  ctx.setLineDash([10, 8]); ctx.strokeStyle = pal.rule; ctx.lineWidth = 2;
+  ctx.strokeRect(W - P - pw, y, pw, bh);
+  ctx.font = font(500, 24); ctx.fillStyle = pal.accent; ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P - 22, y + 38);
+  ctx.font = font(700, 58, true); ctx.fillStyle = "#FFFFFF"; ctx.fillText(priceOf(l), W - P - 22, y + 104, pw - 44);
+  const specs = shareSpecs(l).slice(0, 2), sw = (W - 2 * P - pw - 16 - 16 * (specs.length - 1)) / specs.length;
+  ctx.textAlign = "center";
+  specs.forEach(([v, label], i) => {
+    const x = W - P - pw - 16 - (i + 1) * sw - i * 16;
+    ctx.strokeRect(x, y, sw, bh);
+    ctx.font = font(700, 40); ctx.fillStyle = "#FFFFFF"; ctx.fillText(v, x + sw / 2, y + 64, sw - 20);
+    ctx.font = font(500, 22); ctx.fillStyle = pal.muted; ctx.fillText(label, x + sw / 2, y + 100, sw - 20);
+  });
+  ctx.setLineDash([]); ctx.textAlign = "right";
+}
+
+export async function drawShareCard(l: ShareCardData, photo: string | null, url: string, format: ShareFormat = "post", more: string[] = []): Promise<Blob> {
   const { H, PH, tagY, FY } = LAYOUT[format];
   const story = format === "story";
   await Promise.all(['700 84px "Masmak"', '700 40px "Alexandria"', '500 32px "Alexandria"'].map((f) => document.fonts?.load(f).catch(() => null)));
@@ -55,6 +221,15 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   const pal = paletteOf(l.cardTheme, l.brandColor);
   ctx.fillStyle = pal.bg;
   ctx.fillRect(0, 0, W, H);
+  const done = () => new Promise<Blob>((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("تعذّر تجهيز الصورة"))), "image/jpeg", 0.9));
+  if (pal.layout === "arch" || pal.layout === "poster" || pal.layout === "blueprint") {
+    if (pal.layout === "arch") drawArch(ctx, l, pal, img, story, FY);
+    else if (pal.layout === "poster") drawPoster(ctx, l, pal, img, story);
+    else drawBlueprint(ctx, l, pal, img, story, H);
+    drawFooter(ctx, l, pal, logo, url, FY, H, story);
+    return done();
+  }
+  const extra = pal.layout === "collage" && img ? (await Promise.all(more.slice(0, 2).map((m) => loadImage(m).catch(() => null)))).filter((x): x is HTMLImageElement => !!x) : [];
 
   // Where things go, by the template's arrangement.
   const y0 = story ? 250 : 0; // the top of a story is covered by the app's bar
@@ -71,7 +246,11 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   ctx.beginPath();
   if (box.r && typeof ctx.roundRect === "function") ctx.roundRect(box.x, box.y, box.w, box.h, box.r); else ctx.rect(box.x, box.y, box.w, box.h);
   ctx.clip();
-  if (img) {
+  if (img && extra.length === 2) {
+    // «Collage»: the cover large on the right, two more photos stacked on the left.
+    ctx.restore(); ctx.save();
+    collageBoxes(24, 24, W - 48, bodyTop - 36, 12).forEach((b, i) => coverBox(ctx, i ? extra[i - 1] : img, b, 26));
+  } else if (img) {
     const k = Math.max(box.w / img.width, box.h / img.height);
     ctx.drawImage(img, box.x + (box.w - img.width * k) / 2, box.y + (box.h - img.height * k) / 2, img.width * k, img.height * k);
   } else {
@@ -160,13 +339,7 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   }
 
   // Up to three spec tiles in a row under the price, first on the right.
-  const specs: [string, string][] = [];
-  if (l.areaSqm) specs.push([`${num(l.areaSqm)} م²`, "المساحة"]);
-  if (l.rooms) specs.push([String(l.rooms), "غرف"]);
-  if (l.baths) specs.push([String(l.baths), "دورات مياه"]);
-  if (specs.length < 3 && l.zone) specs.push([l.zone, "الجهة"]);
-  if (specs.length < 3) specs.push([l.category, "النوع"]);
-  const tiles = specs.slice(0, 3);
+  const tiles = shareSpecs(l);
   const gap = 16, tile = (W - 2 * P - gap * 2) / 3, ty = y + 40;
   tiles.forEach(([v, label], i) => {
     const x = W - P - (i + 1) * tile - i * gap;
@@ -177,32 +350,8 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
   });
   ctx.textAlign = "right";
 
-  // Footer: the office, and where to see the card.
-  ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, H - FY);
-  if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
-  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
-  const fo = !story && pal.motif ? Math.max(0, MOTIF_H[pal.motif].foot - 14) : 0; // keep the office clear of the band
-  const link = url.replace(/^https?:\/\//, "");
-  if (story) {
-    // Under the tiles: what the link holds. In the footer band: office, then the link, above the reply bar.
-    ctx.font = font(600, 30); ctx.fillStyle = pal.ink;
-    ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
-    const lx = logo ? 112 + 28 : 0;
-    if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
-    ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 86, W - 2 * P - lx);
-    ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
-    ctx.fillText(link, W - P - lx, FY + 136, W - 2 * P - lx);
-  } else {
-    const lx = logo ? 64 + 20 : 0;
-    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24 + fo / 2, 64 - fo / 2);
-    ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
-    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 66 + fo / 2, (W - 2 * P) * 0.5 - lx);
-    ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.footMuted;
-    ctx.fillText(link, P, FY + 64 + fo / 2, (W - 2 * P) * 0.46);
-  }
-
-  return new Promise((ok, bad) => c.toBlob((b) => (b ? ok(b) : bad(new Error("تعذّر تجهيز الصورة"))), "image/jpeg", 0.9));
+  drawFooter(ctx, l, pal, logo, url, FY, H, story);
+  return done();
 }
 
 /** Shares the picture (or video) with the link where the device can; else saves the picture and copies the link. */
@@ -222,15 +371,16 @@ export async function shareWithImage(blob: Blob, url: string, title: string, nam
 }
 
 /** The share picture, drawn once the data and photo are known (photo undefined = still loading). */
-export function useShareImage(data: ShareCardData | null, photo: string | null | undefined, url: string, format: ShareFormat = "post"): Blob | null {
+export function useShareImage(data: ShareCardData | null, photo: string | null | undefined, url: string, format: ShareFormat = "post", more: string[] = []): Blob | null {
   const [blob, setBlob] = useState<Blob | null>(null);
   const key = data ? JSON.stringify(data) : "";
+  const moreKey = more.map((m) => m.length + m.slice(-24)).join("|");
   useEffect(() => {
     if (!data || photo === undefined) return;
     let stop = false;
-    drawShareCard(data, photo, url, format).then((b) => { if (!stop) setBlob(b); }).catch(() => null);
+    drawShareCard(data, photo, url, format, more).then((b) => { if (!stop) setBlob(b); }).catch(() => null);
     return () => { stop = true; };
-  }, [key, photo, url, format]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key, photo, url, format, moreKey]); // eslint-disable-line react-hooks/exhaustive-deps
   return blob;
 }
 

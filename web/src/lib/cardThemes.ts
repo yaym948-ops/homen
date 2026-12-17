@@ -28,7 +28,9 @@ export interface Palette {
   motif?: "roshan" | "najdi" | "qatt" | "sadu";
   /** Arrangement: "inset" = photo inside a rounded frame; "priceTop" = a dark band with the price above the photo;
    *  "titleTop" = a magazine-style title above the photo. Missing = photo on top, then title and price. */
-  layout?: "inset" | "priceTop" | "titleTop";
+  layout?: "inset" | "priceTop" | "titleTop" | "arch" | "poster" | "collage" | "blueprint";
+  /** «Poster»: the colour the photo is tinted with (the office colour). */
+  tint?: string;
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -54,7 +56,34 @@ function brandPalette(c: string): Palette {
   };
 }
 
+/** «Poster»: the photo tinted in the office colour, on a deep shade of it, with white type. */
+function posterPalette(c: string): Palette {
+  const deep = mixColor(c, "#000000", 0.62);
+  return {
+    bg: deep, ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.2)", tile: "rgba(255,255,255,0.1)", price: "#FFFFFF",
+    tagBg: () => "#FFFFFF", tagText: deep,
+    footBg: mixColor(c, "#000000", 0.8), footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.65)",
+    accent: luminance(c) > 0.42 ? c : mixColor(c, "#FFFFFF", 0.55), plainBg: c, layout: "poster", tint: c,
+  };
+}
+
 const PALETTES: Record<CardTheme, Palette> = {
+  arch: {
+    bg: "#EFE4D2", ink: "#3A2A1C", muted: "#8A7560", rule: "#DCCDB5", tile: null, price: "#9C4A2A",
+    tagBg: () => "#3A2A1C", tagText: "#EFE4D2",
+    footBg: "#3A2A1C", footText: "#EFE4D2", footMuted: "rgba(239,228,210,0.72)", accent: "#C98B4E", plainBg: "#9C4A2A", layout: "arch",
+  },
+  poster: posterPalette(DEFAULT_BRAND_COLOR),
+  collage: {
+    bg: "#FAF8F3", ink: "#141414", muted: "#75716A", rule: "#E6E1D6", tile: "#F0ECE3", price: "#141414",
+    tagBg: () => "#E4572E", tagText: "#FFFFFF",
+    footBg: "#141414", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#E4572E", plainBg: "#141414", layout: "collage",
+  },
+  blueprint: {
+    bg: "#123A6B", ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.35)", tile: null, price: "#FFFFFF",
+    tagBg: () => "#FFFFFF", tagText: "#123A6B",
+    footBg: "#0B2649", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.65)", accent: "#9FD3FF", plainBg: "#0E3160", layout: "blueprint",
+  },
   brand: brandPalette(DEFAULT_BRAND_COLOR),
   inset: {
     bg: "#F6F3EE", ink: "#1D1D1F", muted: "#77736B", rule: "#E2DDD3", tile: "#FFFFFF", price: "#0A615F",
@@ -130,13 +159,103 @@ const PALETTES: Record<CardTheme, Palette> = {
 
 export const paletteOf = (t: unknown, brand?: string): Palette => {
   const id = cardThemeOf(t);
-  return id === "brand" && isHexColor(brand) ? brandPalette(brand) : PALETTES[id];
+  if (!isHexColor(brand)) return PALETTES[id];
+  return id === "brand" ? brandPalette(brand) : id === "poster" ? posterPalette(brand) : PALETTES[id];
 };
 
-/** CSS variables for the on-page «brand» card (ListingCard.tsx reads them). */
-export function brandVars(brand?: string): Record<string, string> {
-  const p = paletteOf("brand", brand);
-  return { "--k-bg": p.bg, "--k-ink": p.ink, "--k-muted": p.muted, "--k-rule": p.rule, "--k-tile": p.tile ?? "transparent", "--k-tag": p.tagBg("sale"), "--k-tag-ink": p.tagText, "--k-plain": p.plainBg, "--k-accent": p.accent };
+/** CSS variables for the on-page cards drawn in the office colour («brand», «poster»; ListingCard.tsx reads them). */
+export function brandVars(brand?: string, theme: CardTheme = "brand"): Record<string, string> {
+  const p = paletteOf(theme, brand);
+  return { "--k-bg": p.bg, "--k-ink": p.ink, "--k-muted": p.muted, "--k-rule": p.rule, "--k-tile": p.tile ?? "transparent", "--k-tag": p.tagBg("sale"), "--k-tag-ink": p.tagText, "--k-plain": p.plainBg, "--k-accent": p.accent, "--k-tint": p.tint ?? p.plainBg };
+}
+
+/* ───────── Signature templates: shapes shared by the share pictures and the story video ───────── */
+
+/** A window with a round top (a Najdi arch): straight sides, a half circle across the top. */
+export function archPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  const r = w / 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + r);
+  ctx.arc(x + r, y + r, r, Math.PI, 0);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+}
+
+/** Tints what is already drawn in the box with one colour, keeping its light and shade (a duotone look). */
+export function tintBox(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
+  ctx.save();
+  ctx.globalCompositeOperation = "color";
+  ctx.fillStyle = color; ctx.fillRect(x, y, w, h);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = mixColor(color, "#FFFFFF", 0.55); ctx.fillRect(x, y, w, h);
+  ctx.restore();
+}
+
+/** Blueprint paper: fine lines every `step`, stronger ones every five. */
+export function drawGrid(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, step = 40, alpha = 1) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  for (let i = 0, gx = x; gx <= x + w; i++, gx += step) { ctx.fillStyle = `rgba(255,255,255,${(i % 5 ? 0.07 : 0.16) * alpha})`; ctx.fillRect(gx, y, i % 5 ? 1 : 2, h); }
+  for (let i = 0, gy = y; gy <= y + h; i++, gy += step) { ctx.fillStyle = `rgba(255,255,255,${(i % 5 ? 0.07 : 0.16) * alpha})`; ctx.fillRect(x, gy, w, i % 5 ? 1 : 2); }
+  ctx.restore();
+}
+
+/** A measuring line (as on a drawing) from x1 to x2 at y, with end ticks and arrows, and its label in a gap in the middle.
+ *  `p` (0..1) draws it growing out from the middle. Vertical when `vertical` (x1..x2 are then y values, y is the x). */
+export function dimLine(ctx: CanvasRenderingContext2D, x1: number, x2: number, y: number, label: string, color: string, bg: string, size = 30, p = 1, vertical = false) {
+  if (p <= 0) return;
+  ctx.save();
+  if (vertical) { ctx.translate(y, (x1 + x2) / 2); ctx.rotate(-Math.PI / 2); const half = (x2 - x1) / 2; x1 = -half; x2 = half; y = 0; }
+  const mid = (x1 + x2) / 2, half = ((x2 - x1) / 2) * p;
+  const a = mid - half, b = mid + half;
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(b, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(a, y - 16); ctx.lineTo(a, y + 16); ctx.moveTo(b, y - 16); ctx.lineTo(b, y + 16); ctx.stroke();
+  const arrow = (x: number, d: number) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + d * 14, y - 7); ctx.lineTo(x + d * 14, y + 7); ctx.closePath(); ctx.fill(); };
+  arrow(a, 1); arrow(b, -1);
+  if (label && p > 0.6) {
+    ctx.globalAlpha *= Math.min(1, (p - 0.6) / 0.4);
+    ctx.font = `600 ${size}px "Alexandria", system-ui, sans-serif`;
+    ctx.direction = "rtl"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    const tw = ctx.measureText(label).width + 28;
+    ctx.fillStyle = bg; ctx.fillRect(mid - tw / 2, y - size * 0.75, tw, size * 1.5);
+    ctx.fillStyle = color; ctx.fillText(label, mid, y + 1);
+  }
+  ctx.restore();
+}
+
+/** Registration corners around a box (blueprint). */
+export function cornerMarks(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string, len = 28, gap = 12) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.lineWidth = 3;
+  for (const [cx, cy, dx, dy] of [[x, y, 1, 1], [x + w, y, -1, 1], [x, y + h, 1, -1], [x + w, y + h, -1, -1]]) {
+    ctx.beginPath();
+    ctx.moveTo(cx - dx * gap, cy - dy * gap + dy * len); ctx.lineTo(cx - dx * gap, cy - dy * gap); ctx.lineTo(cx - dx * gap + dx * len, cy - dy * gap);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** «Collage»: a large photo on the right and two stacked on the left, inside the box. */
+export function collageBoxes(x: number, y: number, w: number, h: number, gap: number) {
+  const big = Math.round((w - gap) * 0.62), small = w - gap - big, half = (h - gap) / 2;
+  return [
+    { x: x + small + gap, y, w: big, h },
+    { x, y, w: small, h: half },
+    { x, y: y + half + gap, w: small, h: half },
+  ];
+}
+
+/** Draws an image cover-cropped into a box (optionally zoomed and shifted), clipped to it, with rounded corners. */
+export function coverBox(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, b: { x: number; y: number; w: number; h: number }, r = 0, zoom = 1, dx = 0) {
+  ctx.save();
+  ctx.beginPath();
+  if (r && typeof ctx.roundRect === "function") ctx.roundRect(b.x, b.y, b.w, b.h, r); else ctx.rect(b.x, b.y, b.w, b.h);
+  ctx.clip();
+  const k = Math.max(b.w / img.width, b.h / img.height) * zoom;
+  ctx.drawImage(img, b.x + (b.w - img.width * k) / 2 + dx, b.y + (b.h - img.height * k) / 2, img.width * k, img.height * k);
+  ctx.restore();
 }
 
 /** The main colour of a logo (data URL): the average of its strongly coloured pixels, or null for a black/white/grey logo. */
