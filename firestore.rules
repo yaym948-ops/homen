@@ -146,12 +146,14 @@ service cloud.firestore {
       match /media/{n} {
         allow read: if true;
         allow delete: if staff(get(/databases/$(database)/documents/publicListings/$(key)).data.cid);
-        allow create, update: if n == 'main'
+        // A long animated photo is split over main, main1 and main2 (web/src/lib/mediaStore.ts).
+        allow create, update: if n in ['main', 'main1', 'main2']
           && staff(get(/databases/$(database)/documents/publicListings/$(key)).data.cid)
-          && request.resource.data.keys().hasOnly(['kind', 'frames'])
+          && request.resource.data.keys().hasOnly(['kind', 'frames', 'parts'])
+          && (!('parts' in request.resource.data) || (n == 'main' && request.resource.data.parts is int && request.resource.data.parts >= 2 && request.resource.data.parts <= 3))
           && request.resource.data.kind in ['spin', 'motion']
           && request.resource.data.frames is list
-          && request.resource.data.frames.size() >= 2 && request.resource.data.frames.size() <= 36
+          && request.resource.data.frames.size() >= 1 && request.resource.data.frames.size() <= 36
           && request.resource.data.frames[0] is string
           && request.resource.data.frames[0].matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+');
       }
@@ -267,15 +269,16 @@ service cloud.firestore {
               || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 90000
                   && request.resource.data.thumb.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));
       }
-      // A listing's animated photo or 360° turn: JPEG frames, one doc per listing, same id.
+      // A listing's animated photo or 360° turn: JPEG frames in the doc with the listing's id, a long one continued in {id}_p1 and {id}_p2.
       match /listingMedia/{id} {
         allow read: if member(cid);
         allow delete: if staff(cid) && writable(cid);
         allow create, update: if staff(cid) && writable(cid)
-          && request.resource.data.keys().hasOnly(['kind', 'frames', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['kind', 'frames', 'updatedAt', 'parts'])
+          && (!('parts' in request.resource.data) || (request.resource.data.parts is int && request.resource.data.parts >= 2 && request.resource.data.parts <= 3))
           && request.resource.data.kind in ['spin', 'motion']
           && request.resource.data.frames is list
-          && request.resource.data.frames.size() >= 2 && request.resource.data.frames.size() <= 36
+          && request.resource.data.frames.size() >= 1 && request.resource.data.frames.size() <= 36
           && request.resource.data.frames[0] is string
           && request.resource.data.frames[0].matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')
           && request.resource.data.updatedAt is int;

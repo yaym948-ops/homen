@@ -443,6 +443,17 @@ export function leadMessage(l: Listing, lead: Pick<Lead, "name">, company?: stri
   return `السلام عليكم ${first}،\nعندنا عرض يناسب طلبك:\n\n${adText(l, "whatsapp", company, overrides)}`;
 }
 
+/** Days a new client request keeps alerting about listings it suits (web: «طلبات تطابق عروضك»). */
+export const NEW_REQUEST_DAYS = 14;
+
+/** Answer to any client request with up to 3 fitting listings: a page request gets the office-page thanks, others a plain greeting. */
+export function requestReply(lead: Pick<Lead, "name" | "deal" | "city" | "categories" | "source">, matches: { l: Listing; link?: string }[], company?: string): string {
+  if (lead.source === "office" || !matches.length) return officeReply(lead, matches, company);
+  const first = lead.name.trim().split(/\s+/)[0] || "";
+  const lines = matches.slice(0, 3).map(({ l, link }) => `• ${l.category} في ${l.district} · ${(l.price / 100).toLocaleString("en-US")} ريال${l.deal === "rent" ? " سنوياً" : ""}${link ? `\n${link}` : ""}`);
+  return `السلام عليكم ${first}،\nعندنا ${matches.length > 1 ? "عروض تناسب" : "عرض يناسب"} طلبك:\n\n${lines.join("\n\n")}\n\nأي واحد يناسبك نرتب لك معاينة؟`;
+}
+
 /** First answer to a request from the office page: thanks, then up to 3 fitting listings (with links) or a promise to send. */
 export function officeReply(lead: Pick<Lead, "name" | "deal" | "city" | "categories">, matches: { l: Listing; link?: string }[], company?: string): string {
   const first = lead.name.trim().split(/\s+/)[0] || "";

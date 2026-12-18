@@ -184,7 +184,7 @@ function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardD
   } else if (s.kind === "photo") cover(ctx, s.img, W, PH, 1.02 + 0.12 * p, s.pan * 40 * (p - 0.5));
   else if (s.kind === "frames") {
     const n = s.imgs.length;
-    const k = Math.floor(t * (s.spin ? 12 : 10));
+    const k = Math.floor(t * (s.spin ? 12 : MOTION_FPS));
     const i = s.spin ? k % n : (() => { const m = k % (2 * n - 2); return m < n ? m : 2 * n - 2 - m; })();
     cover(ctx, s.imgs[i], W, PH);
   } else {
@@ -197,6 +197,9 @@ function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardD
   }
   ctx.restore();
 }
+
+/** An animated photo plays at the speed it was shot (a frame every 140 ms). */
+const MOTION_FPS = 7;
 
 export async function makeStoryVideo(
   l: ShareCardData, photos: string[], media: MotionMedia | null, url: string, onProgress: (p: number) => void,
@@ -213,9 +216,9 @@ export async function makeStoryVideo(
   if (pal.layout === "collage" && imgs.length >= 3) segs.push({ kind: "collage", imgs: imgs.slice(0, 3), dur: 3.2 });
   imgs.forEach((img, i) => {
     segs.push({ kind: "photo", img, dur: i === 0 ? 2.6 : 2.2, pan: i % 2 ? -1 : 1 });
-    if (i === 0 && frames.length > 1) segs.push({ kind: "frames", imgs: frames, spin: media!.kind === "spin", dur: media!.kind === "spin" ? Math.max(2.4, frames.length / 12 * 1.5) : 2.4 });
+    if (i === 0 && frames.length > 1) segs.push({ kind: "frames", imgs: frames, spin: media!.kind === "spin", dur: media!.kind === "spin" ? Math.max(2.4, frames.length / 12 * 1.5) : Math.max(2.4, frames.length / MOTION_FPS) });
   });
-  if (!imgs.length && frames.length > 1) segs.push({ kind: "frames", imgs: frames, spin: media!.kind === "spin", dur: 3 });
+  if (!imgs.length && frames.length > 1) segs.push({ kind: "frames", imgs: frames, spin: media!.kind === "spin", dur: media!.kind === "spin" ? 3 : Math.max(3, frames.length / MOTION_FPS) });
   if (!segs.length) segs.push({ kind: "plain", dur: 3.4 });
   const starts: number[] = [];
   let acc = 0;

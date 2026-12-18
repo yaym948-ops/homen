@@ -1,4 +1,5 @@
 import { FilePlus2, LayoutGrid, LogOut, Megaphone, Menu, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
+import { RequestAlerts } from "./RequestAlerts";
 import { Suspense, useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
@@ -150,7 +151,7 @@ export function Layout() {
   // Permission errors while the subscription is over are explained as such.
   setReadOnlyHint(isReadOnly(company?.subscription));
   const canAct = profile?.role === "admin" || profile?.role === "agent";
-  return <Shell items={items} who={profile?.name} sub={`${profile ? ROLE_LABEL[profile.role] : ""} · ${company?.displayName || ""}`} banner={<SubscriptionBanner />} company={{ canAct }} />;
+  return <Shell items={items} who={profile?.name} sub={`${profile ? ROLE_LABEL[profile.role] : ""} · ${company?.displayName || ""}`} banner={<><SubscriptionBanner /><RequestAlerts /></>} company={{ canAct }} />;
 }
 
 export function AdminLayout() {

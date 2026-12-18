@@ -248,6 +248,8 @@ function BrokerRows() {
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
   const requests = leads.filter(isOfficeRequest);
+  // How many of the office page's listings suit those requests (shown in the alert, sent from the broker page).
+  const pageFits = new Set(requests.flatMap((x) => listings.filter((l) => l.published && matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)).map((l) => l.id))).size;
   const { rows: market } = useCompanyCollection<MarketAd & { sentTo?: string[] }>("marketAds", [where("status", "==", "new")]);
   const marketFits = unsentMarketMatches(market, leads, (l, x) => matchesLead(l, x, ov));
   const { company } = useSession();
@@ -259,7 +261,7 @@ function BrokerRows() {
   const fitClients = new Set(marketFits.flatMap((f) => f.leads.map((x) => x.id))).size;
   return (
     <>
-      {requests.length > 0 && <Row to="/broker?tab=leads&show=office" icon={SearchCheck} tone="gold" pulse title={<>{plural(requests.length, "طلب جديد", "طلبات جديدة")} من صفحة المكتب</>} sub={firstNames(requests.map((x) => x.name))} cta="تواصل" attr={{ "data-office-requests-banner": "" }} />}
+      {requests.length > 0 && <Row to={pageFits ? "/broker" : "/broker?tab=leads&show=office"} icon={SearchCheck} tone="gold" pulse title={<>{plural(requests.length, "طلب جديد", "طلبات جديدة")} من صفحة المكتب</>} sub={pageFits ? `يطابق ${pageFits === 1 ? "عرضاً" : pageFits + " عروض"} في صفحتك · ${firstNames(requests.map((x) => x.name))}` : firstNames(requests.map((x) => x.name))} cta={pageFits ? "أرسل العروض" : "تواصل"} attr={{ "data-office-requests-banner": "" }} />}
       {marketFits.length > 0 && <Row to="/broker?tab=market&matched=1" icon={Radar} tone="emerald" title={<>{plural(marketFits.length, "عرض سوق يناسب", "عروض سوق تناسب")} {fitClients === 1 ? "عميلاً لديك" : <><span className="num">{fitClients}</span> من عملائك</>}</>} sub="لم تُرسل لهم بعد" cta="أرسل" attr={{ "data-market-banner": "" }} />}
       {waiting.length > 0 && <Row to="/broker?tab=leads" icon={Users} tone="brand" title={<>{plural(waiting.length, "عميل يناسبه عرض", "عملاء يناسبهم عروض")} لديك</>} sub={`لم تُرسل بعد · ${firstNames(waiting.map((x) => x.name))}`} cta="إرسال" attr={{ "data-match-row": "" }} />}
       {follow.length > 0 && <Row to="/broker?tab=leads&show=follow" icon={Hourglass} tone="amber" title={<>{plural(follow.length, "عميل", "عملاء")} بلا تواصل منذ أسبوع</>} sub={firstNames(follow.map((x) => x.name))} cta="متابعة" attr={{ "data-follow-banner": "" }} />}

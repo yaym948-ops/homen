@@ -8,6 +8,7 @@ import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/ListingCard";
 import type { MotionMedia } from "../components/Motion";
+import { deleteMedia, loadMedia, privateMedia, publicMedia, saveMedia } from "../lib/mediaStore";
 import { canShareImage, canShareType, shareWithImage, useShareImage, type ShareCardData } from "../lib/shareCard";
 import { makeStoryVideo, videoType } from "../lib/storyVideo";
 import { countTap, countView, takeSource, tagged } from "../lib/cardStats";
@@ -43,14 +44,13 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     cardTheme: l.cardTheme && l.cardTheme !== "classic" ? l.cardTheme : undefined,
     brandColor: isHexColor(company?.brokerBrandColor) ? company!.brokerBrandColor : undefined,
   }));
-  const media = l.media ? (await getDoc(doc(db, "companies", cid, "listingMedia", id))).data() : undefined;
-  if ((media?.frames?.length ?? 0) > 1) data.media = media!.kind;
+  const media = l.media ? await loadMedia(privateMedia(db, cid, id)) : null;
+  if (media) data.media = media.kind;
   const exists = (await getDoc(ref)).exists();
   if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }) }, { merge: true });
   else await setDoc(ref, { ...data, views: 0 });
-  const mediaRef = doc(db, "publicListings", key, "media", "main");
-  if (data.media) await setDoc(mediaRef, { kind: media!.kind, frames: media!.frames });
-  else await deleteDoc(mediaRef).catch(() => null);
+  if (media) await saveMedia(publicMedia(db, key), media);
+  else await deleteMedia(publicMedia(db, key));
   // Photos after the page doc: the photo rules look the company up on it.
   for (let i = 0; i < MAX_PHOTOS; i++) {
     const p = doc(db, "publicListings", key, "photos", String(i));
@@ -63,8 +63,8 @@ export async function unpublish(cid: string, id: string) {
   const key = publicKey(cid, id);
   const b = writeBatch(db);
   for (let i = 0; i < MAX_PHOTOS; i++) b.delete(doc(db, "publicListings", key, "photos", String(i)));
-  b.delete(doc(db, "publicListings", key, "media", "main"));
   await b.commit();
+  await deleteMedia(publicMedia(db, key));
   await deleteDoc(doc(db, "publicListings", key));
 }
 
@@ -232,8 +232,7 @@ function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing |
     try {
       const ids = [...(listing.thumb ? [id] : []), ...(listing.gallery || [])].slice(0, 4);
       const photos = (await Promise.all(ids.map(async (pid) => (await getDoc(doc(db, "companies", cid!, "listingPhotos", pid))).data()?.data as string | undefined))).filter((x): x is string => !!x);
-      const m = listing.media ? (await getDoc(doc(db, "companies", cid!, "listingMedia", id))).data() : undefined;
-      const media = m?.frames?.length > 1 ? { kind: m!.kind, frames: m!.frames as string[] } : null;
+      const media = listing.media ? await loadMedia(privateMedia(db, cid!, id)) : null;
       const r = await makeStoryVideo(data, photos, media, url, (p) => setState({ step: "making", p }));
       setState({ step: "ready", ...r });
     } catch (e) {
@@ -302,7 +301,7 @@ export function PublicListingPage() {
       const d = s.data() as PublicListing;
       setL(d);
       document.title = `${adTitle(d)} | ${d.companyName || "homeN"}`;
-      if (d.media) getDoc(doc(db, "publicListings", key, "media", "main")).then((m) => { const x = m.data(); if (x && x.frames?.length > 1) setMedia({ kind: x.kind, frames: x.frames }); }).catch(() => null);
+      if (d.media) loadMedia(publicMedia(db, key)).then((m) => m && setMedia(m)).catch(() => null);
       getDocs(query(collection(db, "publicListings"), where("cid", "==", d.cid), where("status", "==", "active"))).then((o) => setOthers(o.size)).catch(() => null);
       const ps = await getDocs(collection(db, "publicListings", key, "photos"));
       setPhotos(ps.docs.sort((a, b) => Number(a.id) - Number(b.id)).map((p) => p.data().data as string).slice(0, d.photoCount || 8));

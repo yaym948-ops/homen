@@ -4,9 +4,9 @@ import type { ListingMediaKind } from "../../../functions/src/core/broker";
 import { Modal } from "./ui";
 
 /**
- * Animated photos and 360° turns shot on the phone. Both are a short run of small JPEG frames
- * (4:3, like the card's photos) kept in one Firestore doc, so they need no storage bucket:
- *  - "motion": about two seconds of a live scene, played back and forth like a live photo.
+ * Animated photos and 360° turns shot on the phone. Both are a run of small JPEG frames
+ * (4:3, like the card's photos) kept in Firestore docs (lib/mediaStore.ts), so they need no storage bucket:
+ *  - "motion": about five seconds of a live scene, played back and forth like a live photo.
  *  - "spin": frames taken while turning around in place; the viewer drags to look around.
  */
 
@@ -15,12 +15,12 @@ export interface MotionMedia { kind: ListingMediaKind; frames: string[] }
 const W = 560;
 const H = 420;
 const SPIN_FRAMES = 24;
-const MOTION_FRAMES = 14;
+const MOTION_FRAMES = 36;
 const MOTION_MS = 140;
 const SPIN_MS = 420;
 const MIN_FRAMES = 6;
-/** Total characters of all frames; keeps the doc well under Firestore's 1 MiB. */
-const BUDGET = 860_000;
+/** Total characters of all frames: a 360° turn fits one doc; an animated photo is split over up to three (lib/mediaStore.ts). */
+const BUDGET: Record<ListingMediaKind, number> = { spin: 860_000, motion: 2_400_000 };
 
 export const MEDIA_LABEL: Record<ListingMediaKind, string> = { spin: "جولة ⁦360°⁩", motion: "صورة متحركة" };
 
@@ -36,15 +36,28 @@ function grab(src: CanvasImageSource, sw: number, sh: number): HTMLCanvasElement
   return c;
 }
 
-/** JPEG frames that fit the budget: lower quality first, then fewer frames. */
-export function encodeFrames(canvases: HTMLCanvasElement[]): string[] {
+/** A smaller copy of a frame (the viewer scales it back up to fill the card). */
+function shrink(c: HTMLCanvasElement, f: number): HTMLCanvasElement {
+  const o = document.createElement("canvas");
+  o.width = Math.round(c.width * f);
+  o.height = Math.round(c.height * f);
+  o.getContext("2d")!.drawImage(c, 0, 0, o.width, o.height);
+  return o;
+}
+
+/** JPEG frames that fit the budget: lower quality first, then smaller frames, and only then fewer frames
+ *  (dropping frames would make an animated photo shorter again). */
+export function encodeFrames(canvases: HTMLCanvasElement[], kind: ListingMediaKind): string[] {
   let list = canvases;
   for (;;) {
-    for (const q of [0.62, 0.52, 0.43, 0.35]) {
-      const out = list.map((c) => c.toDataURL("image/jpeg", q));
-      if (out.reduce((n, f) => n + f.length, 0) <= BUDGET) return out;
+    for (const scale of [1, 0.8, 0.64]) {
+      const src = scale === 1 ? list : list.map((c) => shrink(c, scale));
+      for (const q of [0.62, 0.52, 0.43, 0.35]) {
+        const out = src.map((c) => c.toDataURL("image/jpeg", q));
+        if (out.reduce((n, f) => n + f.length, 0) <= BUDGET[kind]) return out;
+      }
     }
-    if (list.length <= MIN_FRAMES) return list.map((c) => c.toDataURL("image/jpeg", 0.3));
+    if (list.length <= MIN_FRAMES) return list.map((c) => shrink(c, 0.64).toDataURL("image/jpeg", 0.3));
     list = list.filter((_, i) => i % 2 === 0);
   }
 }
@@ -63,7 +76,7 @@ async function framesFromVideo(file: File, kind: ListingMediaKind): Promise<HTML
     if (!isFinite(dur)) { v.currentTime = 1e7; await new Promise((ok) => { v.onseeked = ok; }); dur = v.duration; }
     if (!isFinite(dur) || dur <= 0) throw new Error("تعذّرت قراءة مدة الفيديو.");
     const n = kind === "spin" ? SPIN_FRAMES : MOTION_FRAMES;
-    const span = kind === "spin" ? dur : Math.min(dur, 3);
+    const span = kind === "spin" ? dur : Math.min(dur, (MOTION_FRAMES * MOTION_MS) / 1000);
     const out: HTMLCanvasElement[] = [];
     for (let i = 0; i < n; i++) {
       v.currentTime = Math.min(dur - 0.01, (span * (i + 0.5)) / n);
@@ -90,7 +103,7 @@ export function MotionViewer({ media, className = "", compact = false }: { media
   // Motion plays forwards then back; a spin turns slowly until someone takes hold of it.
   useEffect(() => {
     if (paused || held || n < 2) return;
-    const t = setInterval(() => setK((x) => x + 1), spin ? 180 : 110);
+    const t = setInterval(() => setK((x) => x + 1), spin ? 180 : MOTION_MS);
     return () => clearInterval(t);
   }, [paused, held, spin, n]);
   const idx = spin ? ((k % n) + n) % n : (() => { const m = k % (2 * n - 2); return m < n ? m : 2 * n - 2 - m; })();
@@ -127,6 +140,7 @@ export function MotionViewer({ media, className = "", compact = false }: { media
       onClick={(e) => e.stopPropagation()}
       data-motion-viewer={media.kind}
       data-frame={idx}
+      data-frames={n}
       role="img"
       aria-label={MEDIA_LABEL[media.kind]}
     >
@@ -189,7 +203,7 @@ export function MotionCapture({ onUse, onClose }: { onUse: (m: MotionMedia) => v
     if (got.length < MIN_FRAMES) { setErr("اللقطة قصيرة جداً؛ أعد التصوير."); setPhase("live"); return; }
     setPhase("busy");
     setTimeout(() => {
-      setResult({ kind, frames: encodeFrames(got) });
+      setResult({ kind, frames: encodeFrames(got, kind) });
       setPhase("review");
       stopCamera();
     }, 30);
@@ -242,7 +256,7 @@ export function MotionCapture({ onUse, onClose }: { onUse: (m: MotionMedia) => v
     try {
       const got = await framesFromVideo(file, kind);
       stopCamera();
-      setResult({ kind, frames: encodeFrames(got) });
+      setResult({ kind, frames: encodeFrames(got, kind) });
       setPhase("review");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "تعذّرت قراءة الفيديو.");
@@ -264,7 +278,7 @@ export function MotionCapture({ onUse, onClose }: { onUse: (m: MotionMedia) => v
         {phase !== "review" && (
           <p className="text-sm leading-6 text-slate-500" data-motion-tip>
             {kind === "motion"
-              ? "ثبّت الجوال على مشهد فيه حركة (نافورة، ستارة، إطلالة) واضغط «تصوير»: نلتقط ثانيتين تُعرضان كصورة حيّة في البطاقة."
+              ? "ثبّت الجوال على مشهد فيه حركة (نافورة، ستارة، إطلالة) واضغط «تصوير»: نلتقط خمس ثوانٍ تُعرض كصورة حيّة في البطاقة."
               : "قف في منتصف المكان، اضغط «تصوير» ثم استدر ببطء حول نفسك دورة كاملة. يتجوّل الزائر فيها بالسحب."}
           </p>
         )}

@@ -1,6 +1,6 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Tags, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
 import { SpecCard, ThemePicker } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -58,6 +58,8 @@ import {
   type AdPlatform,
   isOfficeRequest,
   officeReply,
+  requestReply,
+  NEW_REQUEST_DAYS,
   isOfficeSlug,
   RESERVED_SLUGS,
   type Listing,
@@ -68,6 +70,8 @@ import {
   officeLook,
 } from "../../../functions/src/core/broker";
 import { call, db, errorText } from "../lib/firebase";
+import { deleteMedia, loadMedia, privateMedia, saveMedia } from "../lib/mediaStore";
+import { RequestNotifyToggle } from "../components/RequestAlerts";
 import { normalizePhone, toHalalas, phoneText } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
@@ -293,11 +297,12 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
     await deleteDoc(doc(db, "companies", cid!, "listings", l.id));
     if (l.thumb) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", l.id)).catch(() => null);
     for (const g of l.gallery || []) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", g)).catch(() => null);
-    if (l.media) await deleteDoc(doc(db, "companies", cid!, "listingMedia", l.id)).catch(() => null);
+    if (l.media) await deleteMedia(privateMedia(db, cid!, l.id));
   }
   return (
     <>
       <Commissions listings={listings} leads={leads} onFollow={onFollow} onStale={() => setShow("stale")} />
+      <NewRequests listings={listings} leads={leads} />
       <NewMatches listings={listings} leads={leads} />
       <OfficeLink listings={listings} />
       {cid && <CardsWeek cid={cid} listings={listings} totals={totals} />}
@@ -519,6 +524,58 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
 
 const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme };
 
+/** New client requests (from the office page or added by the team) that fit listings already on the office page:
+ *  each one tap from a WhatsApp reply with up to three of them and their links. */
+function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[] }) {
+  const ov = useZoneOverrides();
+  const { cid, company } = useSession();
+  const since = Date.now() - NEW_REQUEST_DAYS * 86_400_000;
+  const onPage = listings.filter((l) => l.status === "active" && l.published);
+  const rows = leads
+    .filter((x) => isOpenLead(x.status) && x.createdAt >= since)
+    .map((lead) => ({ lead, fits: onPage.filter((l) => matchesLead(l, lead, ov) && !lead.sentListings?.includes(l.id)) }))
+    .filter((r) => r.fits.length)
+    .sort((a, b) => Number(isOfficeRequest(b.lead)) - Number(isOfficeRequest(a.lead)) || b.lead.createdAt - a.lead.createdAt);
+  if (!rows.length || !cid) return null;
+  const send = (lead: WithId<LeadDoc>, picks: WithId<Listing>[]) =>
+    updateDoc(doc(db, "companies", cid, "leads", lead.id), { sentListings: arrayUnion(...picks.map((l) => l.id)), contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) }).catch(() => undefined);
+  return (
+    <section className="card relative mb-4 overflow-hidden p-0" data-new-requests>
+      <span className="absolute inset-y-0 start-0 w-1 bg-rose-400" aria-hidden="true" />
+      <div className="flex items-center gap-3 p-4">
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-md text-rose-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><SearchCheck className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-rose-400" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-rose-500" /></span>
+        <span>
+          <span className="block font-bold">طلبات تطابق عروض صفحتك</span>
+          <span className="block text-xs text-slate-500"><span className="num">{rows.length}</span> {rows.length === 1 ? "عميل يبحث عن عقار متاح عندك" : "عملاء يبحثون عن عقارات متاحة عندك"}، أرسل لهم العروض بضغطة</span>
+        </span>
+      </div>
+      <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-white/10 dark:border-white/10">
+        {rows.map(({ lead, fits }) => {
+          const picks = fits.slice(0, 3);
+          const text = requestReply(lead, picks.map((l) => ({ l, link: publicUrl(cid, l.id) })), company?.displayName || company?.name);
+          return (
+            <li key={lead.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-new-request={lead.id}>
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="font-semibold">{lead.name}</span>
+                {lead.source === "office" && <span className="ms-1.5 rounded bg-[#F1D78C]/60 px-1.5 py-0.5 text-[11px] font-semibold text-ink-900">من صفحة المكتب</span>}
+                <span className="text-slate-500"> · يبحث عن {lead.categories.length ? lead.categories.join(" أو ") : "عقار"} {dealLabel(lead.deal)} في {lead.city}</span>
+                <span className="mt-1 flex flex-wrap gap-1.5" data-request-fits>
+                  {fits.slice(0, 4).map((l) => <span key={l.id} className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-white/10 dark:text-slate-300">{l.category} في {l.district} · <Money h={l.price} /></span>)}
+                  {fits.length > 4 && <span className="num self-center text-[11px] text-slate-400">+{fits.length - 4}</span>}
+                </span>
+              </span>
+              <a href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => void send(lead, picks)} data-send-request
+                className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
+                <MessageCircle className="h-3.5 w-3.5" /> أرسل {picks.length === 1 ? "العرض" : <><span className="num">{picks.length}</span> عروض</>}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 /** Days a new (or newly reduced) listing keeps alerting about clients it suits. */
 const NEW_MATCH_DAYS = 14;
 
@@ -528,9 +585,11 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
   const { cid, company } = useSession();
   const [open, setOpen] = useState(true);
   const since = Date.now() - NEW_MATCH_DAYS * 86_400_000;
+  // A new client already shown under «طلبات تطابق عروض صفحتك» is not repeated here for the same published listing.
+  const requestsSince = Date.now() - NEW_REQUEST_DAYS * 86_400_000;
   const rows = listings
     .filter((l) => l.status === "active" && Math.max(l.createdAt, l.repricedAt ?? 0) >= since)
-    .map((l) => ({ l, who: leads.filter((x) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)) }))
+    .map((l) => ({ l, who: leads.filter((x) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id) && !(l.published && isOpenLead(x.status) && x.createdAt >= requestsSince)) }))
     .filter((r) => r.who.length);
   if (!rows.length) return null;
   const total = rows.reduce((n, r) => n + r.who.length, 0);
@@ -588,6 +647,7 @@ function OfficeLink({ listings }: { listings: Listing[] }) {
         <div className="min-w-0">
           <div className="text-sm font-bold">صفحة عروض مكتبك {slug && <span className="num ms-1 rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600" dir="ltr" data-office-slug>/o/{slug}</span>}</div>
           <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}{!slug && admin && " · اختر اسماً للرابط ليظهر زر «أبحث عن عقار»"}</div>
+          {slug && <div className="mt-1"><RequestNotifyToggle /></div>}
         </div>
       </div>
       <div className="flex gap-2">
@@ -898,7 +958,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const [publishNow, setPublishNow] = useState(!!publishDefault);
   useEffect(() => {
     if (!listing?.media) return;
-    getDoc(doc(db, "companies", cid!, "listingMedia", listing.id)).then((d) => { const x = d.data(); if (x?.frames?.length) setSavedMedia({ kind: x.kind, frames: x.frames }); }).catch(() => null);
+    loadMedia(privateMedia(db, cid!, listing.id)).then((m) => m && setSavedMedia(m)).catch(() => null);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const shownMedia = media === undefined ? savedMedia : media;
   // Extra photos: kept ones are loaded from listingPhotos; new ones are written on save.
@@ -975,9 +1035,8 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
         for (const g of gallery.filter((x) => x.fresh)) await setDoc(doc(db, "companies", cid!, "listingPhotos", g.id), { data: g.data, updatedAt: Date.now() });
         for (const old of listing?.gallery || []) if (!gallery.some((g) => g.id === old)) await deleteDoc(doc(db, "companies", cid!, "listingPhotos", old)).catch(() => null);
       }
-      const mediaRef = doc(db, "companies", cid!, "listingMedia", id!);
-      if (media) await setDoc(mediaRef, { kind: media.kind, frames: media.frames, updatedAt: Date.now() });
-      else if (media === null && listing?.media) await deleteDoc(mediaRef).catch(() => null);
+      if (media) await saveMedia(privateMedia(db, cid!, id!), media, { updatedAt: Date.now() });
+      else if (media === null && listing?.media) await deleteMedia(privateMedia(db, cid!, id!));
       if (listing?.published) await resyncIfPublished(cid!, id!, company);
       if (!listing && publishNow) {
         // The card is a bonus on top of the saved listing: if publishing fails it can be done from the ad tab.
