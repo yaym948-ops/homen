@@ -1,4 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
+import { MapIcon, MapText } from "../components/MapLink";
 import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, MessageCircle, Radar, Wand2, Trash2, Users, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dealLabel, isOpenLead, LISTING_CATEGORIES, matchesLead, SAUDI_CITIES, type Lead, type ListingDeal } from "../../../functions/src/core/broker";
@@ -209,10 +210,11 @@ function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?
           {matches.length > 6 && <span className="text-slate-400">+{matches.length - 6}</span>}
         </div>
       )}
-      <p className={`mt-2 whitespace-pre-line text-sm text-slate-600 ${more ? "" : "line-clamp-2"}`}>{a.text}</p>
+      <p className={`mt-2 whitespace-pre-line text-sm text-slate-600 ${more ? "" : "line-clamp-2"}`} data-market-text><MapText text={a.text} /></p>
       {a.text.length > 120 && <button className="text-xs font-semibold text-brand-700" onClick={() => setMore(!more)}>{more ? "أقل" : "النص كاملاً"}</button>}
       <div className="mt-3 flex flex-wrap gap-2">
         {ask && a.status !== "dismissed" && <a className="btn-primary px-3 py-1.5 text-xs" href={ask} target="_blank" rel="noreferrer" onClick={() => { if (a.status === "new") void set("contacted"); }} data-market-ask><MessageCircle className="h-3.5 w-3.5" /> اسأل المعلن</a>}
+        {a.mapUrl && <MapIcon url={a.mapUrl} className="!rounded-lg px-3 py-1.5" />}
         {a.url && <a className="btn-ghost px-3 py-1.5 text-xs" href={a.url} target="_blank" rel="noopener noreferrer nofollow" data-market-open><ExternalLink className="h-3.5 w-3.5" /> الإعلان</a>}
         {a.listingId ? <button className="btn-ghost px-3 py-1.5 text-xs text-emerald-700" onClick={onListings} data-market-converted><Check className="h-3.5 w-3.5" /> صار من عروضك</button>
           : a.status !== "dismissed" && marketAsListing(a) && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setConverting(true)} data-market-convert><PlusCircle className="h-3.5 w-3.5" /> أضف لعروضي</button>}

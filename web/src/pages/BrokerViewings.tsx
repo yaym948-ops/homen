@@ -1,6 +1,7 @@
 // Broker client stages and property viewings (المعاينات): book a viewing with a client, send the
 // confirmation and reminder on WhatsApp, record what happened, and move the client along.
 import { collection, deleteDoc, deleteField, doc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
+import { MapText } from "../components/MapLink";
 import { BellRing, CalendarCheck, CalendarCheck2, CalendarClock, CalendarPlus, Copy, Smartphone, CheckCircle2, Clock, MessageCircle, Phone, ThumbsDown, ThumbsUp, UserX, XCircle, HelpCircle } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { buildIcs, googleCalendarUrl, viewingEvent } from "../../../functions/src/core/vcal";
@@ -320,7 +321,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
             <a href={`tel:+${v.leadPhone}`} className="num inline-flex items-center gap-1 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(v.leadPhone)}</a>
             {v.createdByName && <span className="text-slate-400">· {v.createdByName}</span>}
           </div>
-          {v.notes && <div className="mt-1 text-xs text-slate-400">{v.notes}</div>}
+          {v.notes && <div className="mt-1 text-xs text-slate-400"><MapText text={v.notes} /></div>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5 max-sm:w-full max-sm:justify-end">
           {when === "past" ? (

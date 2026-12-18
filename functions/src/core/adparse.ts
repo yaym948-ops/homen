@@ -3,6 +3,7 @@
  * Pure and rule based: no AI, works offline. Anything it misses the broker fills in the form.
  */
 import { LISTING_CATEGORIES, SAUDI_CITIES, type ListingDeal } from "./broker";
+import { findMapLink, stripMapLinks } from "./maplink";
 import { gradeFromText, zoneFromText, zoneOfDistrict, type Grade, type Zone } from "./zones";
 
 export interface ParsedAd {
@@ -22,12 +23,14 @@ export interface ParsedAd {
   contactPhone?: string;
   adLicense?: string;
   features?: string;
+  /** Google Maps link found in the text (it is left out of the features). */
+  mapUrl?: string;
 }
 
 /** Field keys found, in form order (for the "we found…" summary). */
 export const PARSED_LABELS: Record<keyof ParsedAd, string> = {
   deal: "نوع الصفقة", category: "نوع العقار", city: "المدينة", district: "الحي", zone: "الجهة", grade: "الفئة", price: "السعر", areaSqm: "المساحة",
-  rooms: "الغرف", baths: "دورات المياه", contactPhone: "الجوال", adLicense: "رقم الترخيص", features: "المميزات",
+  rooms: "الغرف", baths: "دورات المياه", contactPhone: "الجوال", adLicense: "رقم الترخيص", features: "المميزات", mapUrl: "الموقع على الخريطة",
 };
 
 const L = "\\p{L}";
@@ -130,7 +133,9 @@ export function parseAdText(input: string): ParsedAd {
   if (baths && baths > 0 && baths < 40) out.baths = baths;
 
   // Features: bullet / emoji lines that are not price, phone, licence or location lines.
-  const features = text.split(/\r?\n/).map((s) => s.trim())
+  const map = findMapLink(input);
+  if (map) out.mapUrl = map;
+  const features = stripMapLinks(text).split(/\r?\n/).map((s) => s.trim())
     .filter((s) => /^(?:[-–•▪*✔✅☑️🔹🔸◾️▫️⭐️✨📌]|\p{Extended_Pictographic})/u.test(s))
     .map((s) => s.replace(/^[^\p{L}\d]+/u, "").trim())
     .filter((s) => s.length > 1 && !/ريال|السعر|بسعر|للتواصل|جوال|واتس|ترخيص|رخصة|فال|(?<!\d)05\d|966|^حي\s|(?<!\p{L})حي\s|للبيع|للإيجار|للايجار|المدينة|مليون/u.test(s));

@@ -1,3 +1,4 @@
+import { stripMapLinks } from "./maplink";
 import { gradeOf, zoneOf, type ZoneOverrides } from "./zones";
 /**
  * Real-estate broker tools: listing ads for WhatsApp, Instagram and X, and the district tally of
@@ -58,6 +59,8 @@ export interface Listing {
   baths?: number;
   /** Short highlights, one per line or comma separated. */
   features?: string;
+  /** Google Maps link to the property, shown as a map icon (taken out of a pasted ad's text). */
+  mapUrl?: string;
   contactPhone?: string;
   /** REGA advertising licence number (رقم ترخيص الإعلان), shown on every ad when set. */
   adLicense?: string;
@@ -110,6 +113,7 @@ export interface PublicListing {
   rooms?: number;
   baths?: number;
   features?: string;
+  mapUrl?: string;
   contactPhone?: string;
   adLicense?: string;
   status: ListingStatus;
@@ -151,7 +155,7 @@ export function hashtag(s: string): string {
 }
 
 function featureList(f?: string | string[]): string[] {
-  return (Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "")
+  return stripMapLinks(Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "")
     .split(/[\n،,]+/)
     .map((x) => x.trim())
     .filter(Boolean)
@@ -213,6 +217,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string, overr
       l.areaSqm ? `📐 المساحة: ${l.areaSqm} م²` : "",
       l.rooms || l.baths ? `🛏️ ${[l.rooms ? `${l.rooms} غرف` : "", l.baths ? `${l.baths} دورات مياه` : ""].filter(Boolean).join(" · ")}` : "",
       ...feats.map((f) => `✅ ${f}`),
+      l.mapUrl ? `🗺️ الموقع على الخريطة: ${l.mapUrl}` : "",
       "",
       l.contactPhone ? `📞 للتواصل: ${l.contactPhone}` : "",
       company ? `🏢 ${company}` : "",

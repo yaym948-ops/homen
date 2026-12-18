@@ -1,4 +1,6 @@
 import { Award, Bath, BedDouble, Building2, Calculator, Check, ChevronLeft, ChevronRight, Compass, MapPin, Maximize2, Rotate3d } from "lucide-react";
+import { MapIcon } from "./MapLink";
+import { stripMapLinks } from "../../../functions/src/core/maplink";
 import { useRef, useState, type ReactNode } from "react";
 import { CARD_THEMES, cardThemeOf, dealLabel, type CardTheme, type PublicListing } from "../../../functions/src/core/broker";
 import { brandVars, paletteOf } from "../lib/cardThemes";
@@ -13,7 +15,7 @@ import { Money } from "./ui";
 
 export type Slide = { kind: "photo"; src: string } | { kind: "media"; media: MotionMedia };
 export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "district" | "price"> &
-  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName" | "brandColor">>;
+  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "mapUrl" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName" | "brandColor">>;
 
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
@@ -207,7 +209,7 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
 }
 
 export const featureList = (f: unknown): string[] =>
-  (Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
+  stripMapLinks(Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
 
 /** Swipe (or the arrows, or the keyboard) between the slides; tapping a photo opens it full size. */
 export function Gallery({ slides, closed, onZoom, fallback, overlay }: { slides: Slide[]; closed?: boolean; onZoom?: (i: number) => void; fallback: ReactNode; overlay?: ReactNode }) {
@@ -423,7 +425,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             <Title className={`mt-2 font-display leading-tight ${k.title} ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
           </>
         )}
-        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}</p>
+        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}{!compact && l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" className="ms-1.5" />}</p>
 
         {layout === "arch" ? (
           <div className="mt-4" data-card-price>

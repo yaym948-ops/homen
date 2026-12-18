@@ -105,12 +105,17 @@ service cloud.firestore {
 
     // Public listing pages (broker): a copy of an ad that anyone with the link can read.
     // Staff of the company write it; visitors may only add one to the view counter.
+    // The map link on a public card is shown as a link, so it must be a plain https address.
+    function publicMapOk() {
+      return !('mapUrl' in request.resource.data)
+        || (request.resource.data.mapUrl is string && request.resource.data.mapUrl.size() <= 500 && request.resource.data.mapUrl.matches('https://[^ ]+'));
+    }
     match /publicListings/{key} {
       allow read: if true;
       allow create: if staff(request.resource.data.cid) && writable(request.resource.data.cid)
         && key == request.resource.data.cid + '_' + request.resource.data.listingId
         && request.resource.data.views == 0 && request.resource.data.price is int
-        && request.resource.data.status in ['active', 'closed'];
+        && request.resource.data.status in ['active', 'closed'] && publicMapOk();
       // The office edits its card but not its counters; a visitor may only add one to a single counter.
       allow update: if (staff(resource.data.cid) && writable(resource.data.cid)
           && request.resource.data.cid == resource.data.cid && request.resource.data.listingId == resource.data.listingId
@@ -118,7 +123,7 @@ service cloud.firestore {
           && request.resource.data.get('waTaps', 0) == resource.data.get('waTaps', 0)
           && request.resource.data.get('callTaps', 0) == resource.data.get('callTaps', 0)
           && request.resource.data.get('shares', 0) == resource.data.get('shares', 0)
-          && request.resource.data.status in ['active', 'closed'])
+          && request.resource.data.status in ['active', 'closed'] && publicMapOk())
         || onlyBumped('views') || onlyBumped('waTaps') || onlyBumped('callTaps') || onlyBumped('shares');
       allow delete: if staff(resource.data.cid);
       match /photos/{n} {

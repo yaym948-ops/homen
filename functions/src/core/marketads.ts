@@ -1,4 +1,5 @@
 import { findAds, parseAdText, type ParsedAd } from "./adparse";
+import { stripMapLinks } from "./maplink";
 import { dealLabel, type Lead, type Listing, type ListingDeal } from "./broker";
 import { gradeOf, zoneOf, type ZoneOverrides } from "./zones";
 
@@ -95,7 +96,8 @@ export function findMarketAds(input: string, known: Iterable<string> = [], url?:
   // A single page clipped by the browser button may not look like a classic ad; still take it whole.
   const list = found.length ? found.map((f) => ({ text: f.text, parsed: f.parsed })) : input.trim() ? [{ text: input.trim(), parsed: parseAdText(input) }] : [];
   return list.map(({ text, parsed }) => {
-    const u = cleanUrl(url ?? text.match(/https?:\/\/\S+/)?.[0]);
+    // The ad's own link, not a Google Maps link inside it (that one becomes the map icon).
+    const u = cleanUrl(url ?? stripMapLinks(text).match(/https?:\/\/\S+/)?.[0]);
     const ad = { ...stripUndefined(parsed), text: text.trim().slice(0, MAX_TEXT), ...(u ? { url: u } : {}), source: sourceOf(u, text), key: "" };
     ad.key = adKey(ad);
     const duplicate = seen.has(ad.key);
@@ -160,7 +162,7 @@ export function marketToListing(a: MarketAd, by: string, adLicense?: string, now
     deal: a.deal as ListingDeal, category: a.category, city: a.city, district: a.district ?? "", price: a.price,
     ...(a.zone ? { zone: a.zone } : {}), ...(a.grade ? { grade: a.grade } : {}),
     ...(a.areaSqm ? { areaSqm: a.areaSqm } : {}), ...(a.rooms ? { rooms: a.rooms } : {}), ...(a.baths ? { baths: a.baths } : {}),
-    ...(a.features ? { features: a.features } : {}), ...(adLicense ? { adLicense } : {}),
+    ...(a.features ? { features: a.features } : {}), ...(a.mapUrl ? { mapUrl: a.mapUrl } : {}), ...(adLicense ? { adLicense } : {}),
     status: "active", createdAt: now, createdBy: by,
   };
   return l;

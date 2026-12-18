@@ -1,4 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
+import { MapText } from "../components/MapLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
 import { Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
@@ -80,6 +81,8 @@ import { Market } from "./BrokerMarket";
 import { ContactsImport } from "./BrokerContacts";
 import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
+import { MapIcon } from "../components/MapLink";
+import { cleanMapUrl, findMapLink, stripMapLinks } from "../../../functions/src/core/maplink";
 
 const DemandMap = lazy(() => import("./BrokerDemandMap").then((m) => ({ default: m.DemandMap })));
 const PriceMap = lazy(() => import("./BrokerPriceMap").then((m) => ({ default: m.PriceMap })));
@@ -522,7 +525,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", mapUrl: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme };
 
 /** New client requests (from the office page or added by the team) that fit listings already on the office page:
  *  each one tap from a WhatsApp reply with up to three of them and their links. */
@@ -757,7 +760,7 @@ type ListingFormState = typeof emptyForm;
 function parsedToForm(p: ParsedAd): Partial<ListingFormState> {
   const out: Partial<ListingFormState> = {};
   if (p.deal) out.deal = p.deal;
-  for (const k of ["category", "city", "district", "features", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k]) out[k] = p[k]!;
+  for (const k of ["category", "city", "district", "features", "mapUrl", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k]) out[k] = p[k]!;
   if (p.price) out.price = String(p.price / 100);
   for (const k of ["areaSqm", "rooms", "baths"] as const) if (p[k]) out[k] = String(p[k]);
   return out;
@@ -813,6 +816,7 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
     if (k === "price") return `${riyalText(v as number)} ريال`;
     if (k === "areaSqm") return `${v} م²`;
     if (k === "features") return `${String(v).split("\n").length} ميزة`;
+    if (k === "mapUrl") return <MapPin className="inline h-3.5 w-3.5" aria-label="مرفق" />;
     return String(v);
   };
   return (
@@ -823,10 +827,10 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
       {many.length >= 2 ? <BulkAds ads={many} listings={listings} onDone={(added) => { onClose(); onAdded?.(added); }} /> : <>
       {text.trim() && (
         <div className="mt-4" data-ad-found>
-          <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.length} من ${Object.keys(PARSED_LABELS).length} حقول` : "لم نجد بيانات عقار في النص"}</div>
+          <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.filter((k) => k !== "mapUrl").length} من ${Object.keys(PARSED_LABELS).length - 1} حقول${parsed.mapUrl ? " والموقع على الخريطة" : ""}` : "لم نجد بيانات عقار في النص"}</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {(Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).map((k) => (
-              <span key={k} className={`rounded px-2.5 py-1 text-xs ${parsed[k] != null ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>
+            {(Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).filter((k) => k !== "mapUrl" || parsed.mapUrl).map((k) => (
+              <span key={k} data-found-field={k} className={`rounded px-2.5 py-1 text-xs ${parsed[k] != null ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>
                 {PARSED_LABELS[k]}{parsed[k] != null && <>: {k === "contactPhone" || k === "adLicense" ? <span className="num">{show(k)}</span> : show(k)}</>}
               </span>
             ))}
@@ -838,7 +842,7 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
           <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500"><span>معاينة البطاقة</span><span className="font-normal text-slate-400">أضف الصور والتصوير المتحرك في الخطوة التالية</span></div>
           <div className="mb-3"><ThemePicker value={theme} onChange={setTheme} brand={company?.brokerBrandColor} /></div>
           <div className="mx-auto max-w-sm">
-            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, features: parsed.features, adLicense: parsed.adLicense, cardTheme: theme, companyLogo: company?.logoUrl || undefined, brandColor: company?.brokerBrandColor }} />
+            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, mapUrl: parsed.mapUrl, features: parsed.features, adLicense: parsed.adLicense, cardTheme: theme, companyLogo: company?.logoUrl || undefined, brandColor: company?.brokerBrandColor }} />
           </div>
         </div>
       )}
@@ -882,7 +886,7 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
         for (const { r } of chosen.slice(i, i + 400)) {
           const p = r.p;
           const data: Record<string, unknown> = { deal: p.deal, category: p.category, city: p.city, district: p.district, price: p.price, status: "active", createdAt: now, createdBy: user!.uid, createdByName: profile?.name ?? "" };
-          for (const k of ["areaSqm", "rooms", "baths", "features", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k] != null) data[k] = p[k];
+          for (const k of ["areaSqm", "rooms", "baths", "features", "mapUrl", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k] != null) data[k] = p[k];
           if (company?.brokerCardTheme) data.cardTheme = cardThemeOf(company.brokerCardTheme);
           const ref = doc(collection(db, "companies", cid!, "listings"));
           b.set(ref, data);
@@ -942,7 +946,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const unitKinds = useUnitKinds();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme) }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", mapUrl: listing.mapUrl ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme) }
       : { ...emptyForm, cardTheme: cardThemeOf(company?.brokerCardTheme), contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -998,12 +1002,17 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
     if (f.contactPhone.trim() && !phone) return setErr("رقم الجوال غير صحيح");
     const pct = f.commissionPct.trim() === "" ? null : Number(f.commissionPct);
     if (pct !== null && !(pct >= 0 && pct <= 10)) return setErr("نسبة العمولة بين 0 و10%");
+    // A Google Maps link typed or pasted into the features moves to the map field (shown as a pin icon).
+    const mapUrl = f.mapUrl.trim() ? cleanMapUrl(f.mapUrl) : findMapLink(f.features) ?? "";
+    if (mapUrl === null) return setErr("رابط الموقع غير صحيح، انسخه من خرائط Google: مشاركة ← نسخ الرابط.");
     const data: Record<string, unknown> = {
       commissionPct: pct === null ? (listing ? deleteField() : undefined) : Math.round(pct * 100) / 100,
       deal: f.deal, category: f.category, city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), price,
       areaSqm: int(f.areaSqm) ?? null, rooms: int(f.rooms) ?? null, baths: int(f.baths) ?? null,
-      features: f.features.trim(), contactPhone: f.contactPhone.trim(), adLicense: f.adLicense.trim(),
+      features: stripMapLinks(f.features), contactPhone: f.contactPhone.trim(), adLicense: f.adLicense.trim(),
+      mapUrl: mapUrl || (listing ? deleteField() : undefined),
     };
+    if (data.mapUrl === undefined) delete data.mapUrl;
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
     if (data.commissionPct === undefined) delete data.commissionPct;
     if (f.unitId) data.unitId = f.unitId;
@@ -1156,6 +1165,14 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
         <div className="sm:col-span-2">
           <Field label="المميزات" hint="كل ميزة في سطر أو بفاصلة: مسبح، مدخل خاص، قريبة من المترو">
             <textarea className="input min-h-[84px]" value={f.features} onChange={set("features")} />
+          </Field>
+        </div>
+        <div className="sm:col-span-2">
+          <Field label="موقع العقار على الخريطة" hint="رابط من خرائط Google: مشاركة ← نسخ الرابط. يظهر في البطاقة كأيقونة الموقع.">
+            <div className="flex items-center gap-2">
+              <input className="input min-w-0 flex-1 text-start" dir="ltr" inputMode="url" maxLength={500} placeholder="https://maps.app.goo.gl/…" value={f.mapUrl} onChange={set("mapUrl")} data-listing-map />
+              {cleanMapUrl(f.mapUrl) && <MapIcon url={cleanMapUrl(f.mapUrl)!} className="shrink-0" />}
+            </div>
           </Field>
         </div>
         <Field label="جوال التواصل في الإعلان"><input className="input num" inputMode="tel" placeholder="05XXXXXXXX" value={f.contactPhone} onChange={set("contactPhone")} /></Field>
@@ -1447,7 +1464,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                       {lead.grade && <span className="rounded-lg bg-saudi-50 px-2 py-1 font-semibold text-saudi-700" data-lead-grade-tag>فئة {lead.grade}</span>}
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><Coins className="h-3.5 w-3.5 text-slate-400" /><span className="num">{budgetText(lead)}</span></span>
                     </div>
-                    {lead.notes && <p className="mt-2 rounded-lg bg-sand-50 px-2.5 py-1.5 text-xs text-slate-500">{lead.notes}</p>}
+                    {lead.notes && <p className="mt-2 rounded-lg bg-sand-50 px-2.5 py-1.5 text-xs text-slate-500" data-lead-notes><MapText text={lead.notes} /></p>}
                     {lead.status === "lost" && lead.lostReason && <p className="mt-2 text-xs text-slate-500" data-lost-text>السبب: {lead.lostReason}</p>}
                     {(() => { const v = nextViewingOf(viewings, lead.id); return v ? <LeadViewingLine v={v} /> : null; })()}
                     {isOpenLead(lead.status) && (() => {
