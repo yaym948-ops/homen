@@ -36,6 +36,10 @@ export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
 /** The office colour used by the «brand» template when none is chosen. */
 export const DEFAULT_BRAND_COLOR = "#1F4E8C";
 export const isHexColor = (x: unknown): x is string => typeof x === "string" && /^#[0-9A-Fa-f]{6}$/.test(x);
+
+/** What the public office page (/o/…) needs to dress itself like the office's cards. */
+export const officeLook = (c?: { brokerCardTheme?: unknown; brokerBrandColor?: unknown } | null): { theme: CardTheme; brandColor?: string } =>
+  ({ theme: cardThemeOf(c?.brokerCardTheme), ...(isHexColor(c?.brokerBrandColor) ? { brandColor: c!.brokerBrandColor as string } : {}) });
 export const cardThemeOf = (x: unknown): CardTheme => (CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : "classic");
 
 export interface Listing {

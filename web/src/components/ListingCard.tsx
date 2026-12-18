@@ -17,7 +17,7 @@ export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "distr
 
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
-const SKINS: Record<CardTheme, Skin> = {
+export const SKINS: Record<CardTheme, Skin> = {
   arch: {
     card: "border-[#DCCDB5] bg-[#EFE4D2] text-[#3A2A1C]", title: "!text-[#3A2A1C]", muted: "text-[#8A7560]", price: "text-[#9C4A2A]", rule: "border-[#DCCDB5]",
     tile: "", icon: "text-[#C98B4E]", val: "text-[#3A2A1C]", feat: "bg-[#C98B4E]/15 text-[#6B4A2A]", featIcon: "text-[#9C4A2A]",
@@ -116,7 +116,7 @@ const SKINS: Record<CardTheme, Skin> = {
 };
 
 /** Heritage bands on the page card: [under the photo, along the bottom of the card]. */
-const MOTIF: Record<NonNullable<ReturnType<typeof paletteOf>["motif"]>, [string, string]> = {
+export const MOTIF: Record<NonNullable<ReturnType<typeof paletteOf>["motif"]>, [string, string]> = {
   roshan: ["motif-roshan h-5", "motif-roshan h-3"],
   najdi: ["motif-najdi h-[22px]", "motif-najdi-vents h-3"],
   qatt: ["motif-qatt h-[18px]", "motif-qatt h-[18px]"],
@@ -283,7 +283,7 @@ function Mosaic({ slides, closed, onZoom }: { slides: Slide[]; closed?: boolean;
 }
 
 /** A measuring line under the «blueprint» photo: ticks at both ends and the label in the middle. */
-function DimLine({ label }: { label: string }) {
+export function DimLine({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-2 text-[#9FD3FF]" aria-hidden="true" data-card-dim>
       <span className="h-4 w-0.5 bg-current" /><span className="h-0.5 flex-1 bg-current" />

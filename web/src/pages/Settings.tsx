@@ -247,6 +247,8 @@ function BrokerSettings() {
       const colorChanged = color.toLowerCase() !== (company?.brokerBrandColor || "").toLowerCase();
       await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent }, brokerCardTheme: v, ...(colorChanged ? { brokerBrandColor: color } : {}) });
       if (colorChanged) await syncPublicCards(cid, { brandColor: color });
+      // The office page (/o/…) follows the office template and colour.
+      if (company?.officeSlug) await updateDoc(doc(db, "offices", company.officeSlug), { theme, ...(isHexColor(color) ? { brandColor: color } : {}), updatedAt: Date.now() });
       let n = 0;
       if (applyAll) {
         // Existing listings (and their public cards) take the office template too.

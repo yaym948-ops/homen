@@ -65,6 +65,7 @@ import {
   type MarketReport,
   cardThemeOf,
   type CardTheme,
+  officeLook,
 } from "../../../functions/src/core/broker";
 import { call, db, errorText } from "../lib/firebase";
 import { normalizePhone, toHalalas, phoneText } from "../lib/format";
@@ -634,7 +635,7 @@ function OfficeSettings({ onClose }: { onClose: () => void }) {
       }
       const b = writeBatch(db);
       if (old && old !== s) b.delete(doc(db, "offices", old));
-      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", about: info.about.trim().slice(0, 400), address: info.address.trim().slice(0, 150), fal: fal.slice(0, 15), mapUrl, updatedAt: Date.now() });
+      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", about: info.about.trim().slice(0, 400), address: info.address.trim().slice(0, 150), fal: fal.slice(0, 15), mapUrl, ...officeLook(company), updatedAt: Date.now() });
       b.update(doc(db, "companies", cid), { officeSlug: s || deleteField(), officePhone: p || deleteField() });
       await b.commit();
       onClose();
