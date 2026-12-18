@@ -475,19 +475,15 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
 }
 
 /** A quiet invitation for brokers who land on a card: no pop-up, no banner, one line at the end. */
+/** The page's quiet footer: who made it, and a small link for visitors who want one of their own. */
 export function JoinNudge({ where }: { where: "card" | "office" }) {
   return (
-    <a
-      href={`/login?signup=1&from=${where}`}
-      className="group flex items-center gap-3 rounded-2xl border border-dashed border-slate-300 px-4 py-3 text-sm text-slate-500 transition hover:border-slate-400 hover:text-ink-900 dark:border-white/15"
-      data-join-nudge
-    >
-      <Mark className="h-7 w-7 shrink-0" />
-      <span className="min-w-0 flex-1 leading-6">
-        {where === "card" ? "وسيط أو مكتب عقاري؟ " : "تدير عقارات أو تسوّقها؟ "}
-        <span className="font-semibold text-ink-900 dark:text-white">{where === "card" ? "الصق نص إعلانك واحصل على بطاقة مثل هذه مجاناً" : "اصنع صفحة عروض مثل هذه مجاناً"}</span>
-      </span>
-      <ChevronLeft className="h-4 w-4 shrink-0 transition group-hover:-translate-x-0.5" />
-    </a>
+    <p className="text-center text-xs leading-6 text-slate-400" data-join-footer>
+      {where === "card" ? "بطاقة عرض عبر" : "يعمل بواسطة"} <a href="/" className="font-semibold text-brand-700">homeN</a>
+      <span className="mx-1.5" aria-hidden="true">·</span>
+      <a href={`/login?signup=1&from=${where}`} className="underline-offset-4 transition hover:text-ink-900 hover:underline dark:hover:text-white" data-join-nudge>
+        {where === "card" ? "اصنع بطاقتك مجاناً" : "اصنع صفحتك مجاناً"}
+      </a>
+    </p>
   );
 }

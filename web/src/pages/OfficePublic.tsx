@@ -131,7 +131,7 @@ export function OfficePage() {
           )} />
       )}
 
-      <main className={`relative mx-auto max-w-6xl px-4 pb-16 sm:px-8 ${!classic && paletteOf(theme).motif ? "pt-6" : "-mt-8"}`}>
+      <main className={`relative mx-auto max-w-6xl px-4 pb-28 sm:px-8 ${!classic && paletteOf(theme).motif ? "pt-6" : "-mt-8"}`}>
         <div className="card mb-6 space-y-3 p-4" data-office-filters>
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[12rem] flex-1">
@@ -179,8 +179,7 @@ export function OfficePage() {
           </div>
         )}
         {extras}
-        <div className="mx-auto mt-10 max-w-xl"><JoinNudge where="office" /></div>
-        <p className="mt-4 text-center text-xs text-slate-400">يعمل بواسطة <a href="/" className="font-semibold text-brand-700">homeN</a></p>
+        <div className="mt-10"><JoinNudge where="office" /></div>
       </main>
     </div>
   );

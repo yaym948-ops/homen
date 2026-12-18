@@ -374,8 +374,7 @@ export function PublicListingPage() {
           </span>
           <ChevronLeft className="h-5 w-5 text-slate-400" />
         </Link>
-        <JoinNudge where="card" />
-        <p className="pb-2 text-center text-xs text-slate-400">بطاقة عرض عبر <a href="/" className="font-semibold text-brand-700">homeN</a></p>
+        <div className="pb-2"><JoinNudge where="card" /></div>
       </main>
       {wa && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur" data-public-cta>
