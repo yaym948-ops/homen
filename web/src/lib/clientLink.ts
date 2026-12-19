@@ -1,11 +1,12 @@
 import { collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where, type DocumentReference } from "firebase/firestore";
 import { useEffect, useRef, useState } from "react";
-import { officeLook, type Lead } from "../../../functions/src/core/broker";
-import { clientLinkOf, sameClientLink, type ClientLink } from "../../../functions/src/core/clientlink";
+import { isOpenLead, officeLook, type Lead } from "../../../functions/src/core/broker";
+import { clientLinkOf, sameClientLink, withClientLink, type ClientLink } from "../../../functions/src/core/clientlink";
 import { newPortalToken } from "../../../functions/src/core/portal";
 import type { Company } from "../../../functions/src/core/types";
 import { db } from "./firebase";
 import { normalizePhone } from "./format";
+import { useSession } from "./session";
 
 /** The client's own page: their fitting listings, live. */
 export const clientLinkUrl = (token: string) => `${location.origin}/c/${token}`;
@@ -76,4 +77,31 @@ export function useSyncClientLinks(cid: string | null | undefined, leads: (Lead 
       void write(doc(db, "clientLinks", lead.linkToken), next, true).catch(() => undefined).finally(() => busy.current.delete(lead.id));
     }
   }, [cid, on, leads, links, company]);
+}
+
+/**
+ * Every offer sent to a client carries their page. A client without one gets it on that first send:
+ * the token is picked when the message is drawn (so the link is in the WhatsApp text) and the page is
+ * written when the broker taps send.
+ */
+const pending = new Map<string, string>();
+const tokenFor = (lead: { id: string; linkToken?: string }) => {
+  if (lead.linkToken) return lead.linkToken;
+  if (!pending.has(lead.id)) pending.set(lead.id, newClientToken());
+  return pending.get(lead.id)!;
+};
+
+export function useClientLinkAttach() {
+  const { cid, company, profile } = useSession();
+  const can = !!cid && (profile?.role === "admin" || profile?.role === "agent");
+  return {
+    /** The message with the client's page added (unchanged when this user can't make pages). */
+    attach: (lead: Lead & { id: string }, text: string) => (can && isOpenLead(lead.status) ? withClientLink(text, clientLinkUrl(tokenFor(lead))) : text),
+    /** Call on send: makes the page if the client has none yet. */
+    ensure: (lead: Lead & { id: string }) => {
+      if (!can || lead.linkToken || !isOpenLead(lead.status)) return;
+      const token = tokenFor(lead);
+      void openClientLink(cid!, lead.id, lead, company, token).then(() => pending.delete(lead.id)).catch(() => undefined);
+    },
+  };
 }

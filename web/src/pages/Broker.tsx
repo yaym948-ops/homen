@@ -1,7 +1,7 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { MapText } from "../components/MapLink";
 import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../components/ClientLinkPanel";
-import { removeClientLink, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
+import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
 import { Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
@@ -538,6 +538,7 @@ const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "ال
 function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[] }) {
   const ov = useZoneOverrides();
   const { cid, company } = useSession();
+  const page = useClientLinkAttach();
   const since = Date.now() - NEW_REQUEST_DAYS * 86_400_000;
   const onPage = listings.filter((l) => l.status === "active" && l.published);
   const rows = leads
@@ -561,7 +562,7 @@ function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: 
       <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-white/10 dark:border-white/10">
         {rows.map(({ lead, fits }) => {
           const picks = fits.slice(0, 3);
-          const text = requestReply(lead, picks.map((l) => ({ l, link: publicUrl(cid, l.id) })), company?.displayName || company?.name);
+          const text = page.attach(lead, requestReply(lead, picks.map((l) => ({ l, link: publicUrl(cid, l.id) })), company?.displayName || company?.name));
           return (
             <li key={lead.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-new-request={lead.id}>
               <span className="min-w-0 flex-1 text-sm">
@@ -573,7 +574,7 @@ function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: 
                   {fits.length > 4 && <span className="num self-center text-[11px] text-slate-400">+{fits.length - 4}</span>}
                 </span>
               </span>
-              <a href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => void send(lead, picks)} data-send-request
+              <a href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void send(lead, picks); }} data-send-request
                 className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
                 <MessageCircle className="h-3.5 w-3.5" /> أرسل {picks.length === 1 ? "العرض" : <><span className="num">{picks.length}</span> عروض</>}
               </a>
@@ -592,6 +593,7 @@ const NEW_MATCH_DAYS = 14;
 function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[] }) {
   const ov = useZoneOverrides();
   const { cid, company } = useSession();
+  const page = useClientLinkAttach();
   const [open, setOpen] = useState(true);
   const since = Date.now() - NEW_MATCH_DAYS * 86_400_000;
   // A new client already shown under «طلبات تطابق عروض صفحتك» is not repeated here for the same published listing.
@@ -624,7 +626,7 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
               <span className="min-w-0 flex-1 text-sm"><span className="font-semibold">{l.category} في {l.district}</span> <span className="text-slate-500">· <Money h={l.price} /></span>{isReduced(l) && <span className="ms-1.5 rounded bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">مخفّض</span>}</span>
               <span className="flex flex-wrap gap-1.5">
                 {who.slice(0, 6).map((lead) => (
-                  <a key={lead.id} href={leadWhatsAppUrl(lead.phone, leadMessage(l, lead, company?.displayName, ov))} target="_blank" rel="noreferrer" onClick={() => sent(lead, l)} data-send-match
+                  <a key={lead.id} href={leadWhatsAppUrl(lead.phone, page.attach(lead, leadMessage(l, lead, company?.displayName, ov)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void sent(lead, l); }} data-send-match
                     className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
                     <MessageCircle className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"}
                   </a>
@@ -1382,10 +1384,11 @@ function Leads({ leads, links, viewings, listings, loading, listingId, initialSh
     await deleteDoc(doc(db, "companies", cid!, "leads", lead.id));
     await removeClientLink(lead.linkToken);
   }
+  const page = useClientLinkAttach();
   const SendLink = ({ lead, listing }: { lead: WithId<LeadDoc>; listing: WithId<Listing> }) => {
     const done = lead.sentListings?.includes(listing.id);
     return (
-      <a className={done ? "btn-ghost px-3 py-1.5 text-xs" : "btn-saudi px-3 py-1.5 text-xs"} href={leadWhatsAppUrl(lead.phone, leadMessage(listing, lead, company?.displayName, company?.districtZones))} target="_blank" rel="noreferrer" onClick={() => sent(lead, listing)}>
+      <a className={done ? "btn-ghost px-3 py-1.5 text-xs" : "btn-saudi px-3 py-1.5 text-xs"} href={leadWhatsAppUrl(lead.phone, page.attach(lead, leadMessage(listing, lead, company?.displayName, company?.districtZones)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void sent(lead, listing); }} data-send-listing>
         <MessageCircle className="h-3.5 w-3.5" /> {done ? "أُرسل · إرسال مجدداً" : "إرسال على واتساب"}
       </a>
     );
@@ -1484,11 +1487,11 @@ function Leads({ leads, links, viewings, listings, loading, listingId, initialSh
                       return (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-follow={late ? "due" : "ok"}>
                           <span className={late ? "font-semibold text-amber-700" : "text-slate-400"}>{lead.contactedAt ? `آخر تواصل ${when}` : `أُضيف ${when} ولم يُتواصل معه`}</span>
-                          {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, followUpMessage(lead, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => logContact(lead)}><MessageCircle className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
+                          {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, page.attach(lead, followUpMessage(lead, company?.displayName)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void logContact(lead); }} data-follow-send><MessageCircle className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
                           {isOfficeRequest(lead) && (() => {
                             const picks = matches.slice(0, 3);
-                            const text = officeReply(lead, picks.map((l) => ({ l, link: l.published ? publicUrl(cid!, l.id) : undefined })), company?.displayName || company?.name);
-                            return <a className="btn-gold px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => void updateDoc(doc(db, "companies", cid!, "leads", lead.id), { ...touched(lead), ...(picks.length ? { sentListings: arrayUnion(...picks.map((l) => l.id)) } : {}) })} data-office-reply><MessageCircle className="h-3.5 w-3.5" /> رد جاهز{picks.length ? ` بـ${picks.length} عروض` : ""}</a>;
+                            const text = page.attach(lead, officeReply(lead, picks.map((l) => ({ l, link: l.published ? publicUrl(cid!, l.id) : undefined })), company?.displayName || company?.name));
+                            return <a className="btn-gold px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void updateDoc(doc(db, "companies", cid!, "leads", lead.id), { ...touched(lead), ...(picks.length ? { sentListings: arrayUnion(...picks.map((l) => l.id)) } : {}) }); }} data-office-reply><MessageCircle className="h-3.5 w-3.5" /> رد جاهز{picks.length ? ` بـ${picks.length} عروض` : ""}</a>;
                           })()}
                           <button className="font-semibold text-brand-700 hover:underline" onClick={() => logContact(lead)}>تواصلت معه</button>
                           <button className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline" onClick={() => setBooking(lead)} data-book-viewing><CalendarPlus className="h-3.5 w-3.5" /> حجز معاينة</button>

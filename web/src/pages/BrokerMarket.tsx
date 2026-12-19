@@ -1,4 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
+import { useClientLinkAttach } from "../lib/clientLink";
 import { MapIcon, MapText } from "../components/MapLink";
 import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, MessageCircle, Radar, Wand2, Trash2, Users, X as XIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -162,6 +163,7 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
 
 function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?: string[]; listingId?: string }>; matches: WithId<Lead>[]; onListings?: () => void }) {
   const { cid, company } = useSession();
+  const page = useClientLinkAttach();
   const [converting, setConverting] = useState(false);
   const ov = useZoneOverrides();
   const [more, setMore] = useState(false);
@@ -196,10 +198,11 @@ function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?
           <span className="text-emerald-700">يناسب:</span>
           {matches.slice(0, 6).map((m) => {
             const sent = a.sentTo?.includes(m.id);
-            const href = `https://wa.me/${m.phone.replace(/\D/g, "")}?text=${encodeURIComponent(marketClientMessage(a, m, company?.displayName || company?.name, ov))}`;
+            const href = `https://wa.me/${m.phone.replace(/\D/g, "")}?text=${encodeURIComponent(page.attach(m, marketClientMessage(a, m, company?.displayName || company?.name, ov)))}`;
             return (
               <a key={m.id} href={href} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-semibold ring-1 ${sent ? "bg-slate-50 text-slate-500 ring-slate-200" : "bg-emerald-50 text-emerald-800 ring-emerald-200 hover:bg-emerald-100"}`}
                 onClick={() => {
+                  page.ensure(m);
                   void updateDoc(ref, { sentTo: arrayUnion(m.id) });
                   void updateDoc(doc(db, "companies", cid!, "leads", m.id), { contactedAt: Date.now(), ...(m.status === "new" ? { status: "contacted" } : {}) });
                 }} title="أرسل له العرض بدون رابط المعلن" data-market-send={m.id}>

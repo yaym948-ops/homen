@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Lead, PublicListing } from "../src/core/broker";
-import { clientActionText, clientLinkMessage, clientLinkOf, clientMatches, sameClientLink, wantChips } from "../src/core/clientlink";
+import { withClientLink, clientActionText, clientLinkMessage, clientLinkOf, clientMatches, sameClientLink, wantChips } from "../src/core/clientlink";
 
 const lead: Lead = { name: "فهد بن سعد الدوسري", phone: "966550000000", deal: "rent", city: "الرياض", categories: ["شقة"], districts: [], zones: ["شمال"], budgetMin: 0, budgetMax: 6000000, status: "contacted", createdAt: 0, createdBy: "x" };
 const pub = (id: string, p: Partial<PublicListing>): PublicListing => ({ cid: "c1", listingId: id, deal: "rent", category: "شقة", city: "الرياض", district: "النرجس", zone: "شمال", price: 5500000, status: "active", companyName: "الديار", photoCount: 0, views: 0, updatedAt: 1, ...p } as PublicListing);
@@ -35,5 +35,11 @@ describe("client page", () => {
     expect(m).toContain("https://homen1.web.app/c/abc");
     expect(clientLinkMessage(lead, "u", 0)).toContain("أول ما تنزل");
     expect(clientActionText("viewing", "فهد", { category: "شقة", district: "النرجس" })).toBe("فهد يطلب معاينة شقة في النرجس");
+  });
+  it("adds the client's page to a message once", () => {
+    const t = withClientLink("السلام عليكم", "https://x/c/abc");
+    expect(t).toBe("السلام عليكم\n\n🔗 كل العروض المناسبة لك في صفحتك الخاصة، وتتحدّث وحدها:\nhttps://x/c/abc");
+    expect(withClientLink(t, "https://x/c/abc")).toBe(t);
+    expect(withClientLink("hi")).toBe("hi");
   });
 });

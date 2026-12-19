@@ -104,3 +104,9 @@ export function clientActionText(kind: ClientAction, name: string, listing?: Pic
   const what = listing ? `${listing.category} في ${listing.district}` : "عرض";
   return kind === "viewing" ? `${name} يطلب معاينة ${what}` : kind === "like" ? `${name} أعجبه ${what}` : `${name}: ${what} لا يناسبه`;
 }
+
+/** Adds the client's page to a message sent to them (once). */
+export function withClientLink(text: string, url?: string): string {
+  if (!url || text.includes(url)) return text;
+  return `${text}\n\n🔗 كل العروض المناسبة لك في صفحتك الخاصة، وتتحدّث وحدها:\n${url}`;
+}
