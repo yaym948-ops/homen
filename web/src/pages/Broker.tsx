@@ -1,9 +1,10 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { MapText } from "../components/MapLink";
 import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../components/ClientLinkPanel";
+import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
 import { SpecCard, ThemePicker } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -149,7 +150,7 @@ export function Broker() {
         })}
       </div>
       {hero}
-      {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
+      {tab === "listings" && <Listings links={links} onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
       {tab === "leads" && <Leads leads={leads} links={links} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
@@ -257,7 +258,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
 /* ───────── Listings ───────── */
 type ListingSort = "new" | "oldest" | "priceHigh" | "priceLow";
 
-function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, onAd, onLeads, onFollow, onCompare }: { onCompare: (l: Listing) => void; autoUnit?: string; onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
+function Listings({ listings, leads, links, loading, startNew, autoUnit, initialShow, onAd, onLeads, onFollow, onCompare }: { links: Record<string, LinkRow>; onCompare: (l: Listing) => void; autoUnit?: string; onFollow: () => void; listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; loading: boolean; startNew: boolean; initialShow: "active" | "stale"; onAd: (id: string) => void; onLeads: (id: string) => void }) {
   const ov = useZoneOverrides();
   const { cid } = useSession();
   const [edit, setEdit] = useState<WithId<Listing> | "new" | null>(startNew ? "new" : null);
@@ -312,6 +313,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
     <>
       <Commissions listings={listings} leads={leads} onFollow={onFollow} onStale={() => setShow("stale")} />
       <NewRequests listings={listings} leads={leads} />
+      <PriceDrops listings={listings} leads={leads} links={links} />
       <NewMatches listings={listings} leads={leads} />
       <OfficeLink listings={listings} />
       {cid && <CardsWeek cid={cid} listings={listings} totals={totals} />}
@@ -479,7 +481,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
               <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} />{l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" />}</p>
               {l.published && <StatLine t={totals.get(l.id)} className="mt-1" />}
               <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
-              {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <button className="mt-1 text-xs font-semibold text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button>)}
+              {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <span className="mt-1 flex flex-wrap items-center gap-x-3 text-xs font-semibold"><button className="text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button><button className="inline-flex items-center gap-1 text-red-700 hover:underline" onClick={() => setReducing(l)} data-reduce-price><TrendingDown className="h-3.5 w-3.5" /> خفّض السعر</button></span>)}
               {l.status === "active" && isReduced(l) && <div className="text-xs font-semibold text-red-700" data-reduced><TrendingDown className="inline h-3.5 w-3.5" /> سعر مخفّض، كان <span className="line-through"><Money h={l.previousPrice!} /></span></div>}
               <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-saudi-700" data-commission>
                 <Coins className="h-3.5 w-3.5" /> {l.status === "closed" ? "العمولة" : "العمولة المتوقعة"}: <Money h={commissionOf(l)} /> <span className="num font-normal text-slate-400">({commissionPctOf(l)}%)</span>
@@ -526,7 +528,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
       {fromText && <AdTextImport listings={listings} onAdded={(added) => { const ids = added.filter(([, l]) => leads.some((x) => matchesLead(l, x, ov))).map(([id]) => id); if (ids.length) onLeads(ids.join(",")); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setFromAd(true); setEdit("new"); }} />}
       {closing && <CloseDeal listing={closing} onClose={() => setClosing(null)} onContract={(l) => { setClosing(null); setContracting(l); }} />}
       {contracting && <ToContract listing={contracting} leads={leads} onClose={() => setContracting(null)} />}
-      {reducing && <ReducePrice market={market.get(reducing.id) ?? null} listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
+      {reducing && <ReducePrice leads={leads} links={links} market={market.get(reducing.id) ?? null} listing={reducing} onClose={() => setReducing(null)} onDone={() => { const id = reducing.id; setReducing(null); onAd(id); }} />}
     </>
   );
 }
@@ -586,7 +588,82 @@ function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: 
   );
 }
 
-/** Days a new (or newly reduced) listing keeps alerting about clients it suits. */
+/** The message for one client about a cut: the client's page or the listing's page, else the full ad. */
+function useDropMessage() {
+  const ov = useZoneOverrides();
+  const { cid, company } = useSession();
+  const page = useClientLinkAttach();
+  const name = company?.displayName || company?.name;
+  return (l: WithId<Listing>, lead: WithId<LeadDoc>) => {
+    const head = priceDropMessage(l, lead, l.published && cid ? tagged(publicUrl(cid, l.id), "wa") : undefined, l.published ? name : undefined);
+    return page.attach(lead, l.published ? head : `${head}\n\n${adText(l, "whatsapp", name, ov)}`);
+  };
+}
+
+/** Records that the client was told about this cut (and sent the listing), so they are not asked again. */
+function toldDrop(cid: string, lead: WithId<LeadDoc>, l: WithId<Listing>) {
+  return updateDoc(doc(db, "companies", cid, "leads", lead.id), {
+    [`priceTold.${l.id}`]: l.repricedAt ?? Date.now(), sentListings: arrayUnion(l.id), contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}),
+  }).catch(() => undefined);
+}
+
+/** One button per client: their first name, why they care, and WhatsApp with the «نزل السعر» message. */
+function DropButtons({ l, who, done, onSend }: { l: WithId<Listing>; who: DropTarget<WithId<LeadDoc>>[]; done?: Set<string>; onSend?: (id: string) => void }) {
+  const { cid } = useSession();
+  const page = useClientLinkAttach();
+  const message = useDropMessage();
+  return (
+    <span className="flex flex-wrap gap-1.5" data-drop-buttons>
+      {who.map(({ lead, reason }) => done?.has(lead.id) ? (
+        <span key={lead.id} className="inline-flex items-center gap-1 rounded bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:bg-white/10" data-drop-sent={lead.id}><Check className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0]}</span>
+      ) : (
+        <a key={lead.id} href={leadWhatsAppUrl(lead.phone, message(l, lead))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); onSend?.(lead.id); void toldDrop(cid!, lead, l); }} data-send-drop={lead.id} data-drop-reason={reason}
+          className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
+          <MessageCircle className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"} <span className="font-normal opacity-80">· {DROP_REASON_LABEL[reason]}</span>
+        </a>
+      ))}
+    </span>
+  );
+}
+
+/** «نزل السعر»: listings cut in the last two weeks, with the clients who have not heard yet. */
+function PriceDrops({ listings, leads, links }: { listings: WithId<Listing>[]; leads: WithId<LeadDoc>[]; links: Record<string, LinkRow> }) {
+  const ov = useZoneOverrides();
+  const now = Date.now();
+  const rows = listings
+    .filter((l) => recentDrop(l, now))
+    .map((l) => ({ l, who: dropAudience(l, leads, links, ov) }))
+    .filter((r) => r.who.length)
+    .sort((a, b) => (b.l.repricedAt ?? 0) - (a.l.repricedAt ?? 0));
+  if (!rows.length) return null;
+  const total = new Set(rows.flatMap((r) => r.who.map((w) => w.lead.id))).size;
+  return (
+    <section className="card relative mb-4 overflow-hidden p-0" data-price-drops>
+      <span className="absolute inset-y-0 start-0 w-1 bg-red-500" aria-hidden="true" />
+      <div className="flex items-center gap-3 p-4">
+        <span className="relative flex h-10 w-10 items-center justify-center rounded-md text-red-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><TrendingDown className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-red-400" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-red-500" /></span>
+        <span>
+          <span className="block font-bold">نزل السعر، أبلغ المهتمين</span>
+          <span className="block text-xs text-slate-500"><span className="num">{total}</span> {total === 1 ? "عميل لم يصله" : "عملاء لم يصلهم"} خبر التخفيض، والرسالة جاهزة بالسعر القديم والجديد</span>
+        </span>
+      </div>
+      <ul className="divide-y divide-slate-100 border-t border-slate-100 dark:divide-white/10 dark:border-white/10">
+        {rows.map(({ l, who }) => (
+          <li key={l.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-price-drop={l.id}>
+            <span className="min-w-0 flex-1 text-sm">
+              <span className="font-semibold">{l.category} في {l.district}</span>
+              <span className="text-slate-500"> · <span className="line-through opacity-70"><Money h={l.previousPrice!} /></span> ← <span className="font-semibold text-red-700"><Money h={l.price} /></span></span>
+            </span>
+            <DropButtons l={l} who={who.slice(0, 8)} />
+            {who.length > 8 && <span className="num self-center text-xs text-slate-500">+{who.length - 8}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Days a new listing keeps alerting about clients it suits. */
 const NEW_MATCH_DAYS = 14;
 
 /** New listings that suit clients who have not been sent them yet, each client one tap from WhatsApp. */
@@ -599,7 +676,8 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
   // A new client already shown under «طلبات تطابق عروض صفحتك» is not repeated here for the same published listing.
   const requestsSince = Date.now() - NEW_REQUEST_DAYS * 86_400_000;
   const rows = listings
-    .filter((l) => l.status === "active" && Math.max(l.createdAt, l.repricedAt ?? 0) >= since)
+    // A just-reduced listing is announced under «نزل السعر» instead.
+    .filter((l) => l.status === "active" && l.createdAt >= since && !recentDrop(l))
     .map((l) => ({ l, who: leads.filter((x) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id) && !(l.published && isOpenLead(x.status) && x.createdAt >= requestsSince)) }))
     .filter((r) => r.who.length);
   if (!rows.length) return null;
@@ -1001,6 +1079,9 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
   const int = (v: string) => (v.trim() ? Math.round(Number(v)) : undefined);
 
+  /** Editing an active listing's price down: announce it as a cut (old price struck through, interested clients told). */
+  const [asCut, setAsCut] = useState(true);
+  const lowered = !!listing && listing.status === "active" && toHalalas(f.price) > 0 && toHalalas(f.price) < listing.price;
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const price = toHalalas(f.price);
@@ -1021,6 +1102,8 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
       mapUrl: mapUrl || (listing ? deleteField() : undefined),
     };
     if (data.mapUrl === undefined) delete data.mapUrl;
+    if (lowered && asCut) { data.previousPrice = Math.max(listing!.previousPrice ?? 0, listing!.price); data.repricedAt = Date.now(); }
+    else if (listing?.previousPrice && price >= listing.previousPrice) data.previousPrice = deleteField();
     for (const k of ["areaSqm", "rooms", "baths"]) if (data[k] === null) delete data[k];
     if (data.commissionPct === undefined) delete data.commissionPct;
     if (f.unitId) data.unitId = f.unitId;
@@ -1164,7 +1247,14 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
           </div>
         </Field>
         </div>
-        <Field label={f.deal === "sale" ? "السعر (ريال)" : "الإيجار السنوي (ريال)"}><input className="input num" inputMode="decimal" value={f.price} onChange={set("price")} required /></Field>
+        <Field label={f.deal === "sale" ? "السعر (ريال)" : "الإيجار السنوي (ريال)"}><input className="input num" inputMode="decimal" value={f.price} onChange={set("price")} required />
+          {lowered && (
+            <label className="mt-1.5 flex items-start gap-2 text-xs text-red-800" data-form-cut>
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-red-600" checked={asCut} onChange={(e) => setAsCut(e.target.checked)} />
+              <span>أعلنه كتخفيض: يظهر السعر القديم <span className="num line-through">{riyalText(listing!.price)}</span> مشطوباً، ونبلّغ العملاء المهتمين</span>
+            </label>
+          )}
+        </Field>
         <div className="grid grid-cols-3 gap-3 sm:col-span-2">
         <Field label="المساحة (م²)"><input className="input num" inputMode="numeric" value={f.areaSqm} onChange={set("areaSqm")} /></Field>
         <Field label="الغرف"><input className="input num" inputMode="numeric" value={f.rooms} onChange={set("rooms")} /></Field>
@@ -1252,10 +1342,14 @@ function MarketBadge({ p, onReduce }: { p: MarketPosition; onReduce: () => void 
   );
 }
 
-function ReducePrice({ listing, market, onClose, onDone }: { listing: WithId<Listing>; market?: MarketPosition | null; onClose: () => void; onDone: () => void }) {
+function ReducePrice({ listing, market, leads, links, onClose, onDone }: { listing: WithId<Listing>; market?: MarketPosition | null; leads: WithId<LeadDoc>[]; links: Record<string, LinkRow>; onClose: () => void; onDone: () => void }) {
   const { cid, company } = useSession();
+  const ov = useZoneOverrides();
   const [price, setPrice] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  /** After saving: the clients to tell, worked out once so a sent one stays on the list with a tick. */
+  const [after, setAfter] = useState<{ l: WithId<Listing>; who: DropTarget<WithId<LeadDoc>>[] } | null>(null);
+  const [sent, setSent] = useState<Set<string>>(new Set());
   const cut = (pct: number) => setPrice(String(Math.round((listing.price * (100 - pct)) / 100 / 1000) * 10));
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -1263,12 +1357,35 @@ function ReducePrice({ listing, market, onClose, onDone }: { listing: WithId<Lis
     if (!(h > 0)) return setErr("أدخل السعر الجديد");
     if (h >= listing.price) return setErr("السعر الجديد يجب أن يكون أقل من الحالي");
     try {
-      await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { price: h, previousPrice: Math.max(listing.previousPrice ?? 0, listing.price), repricedAt: Date.now() });
+      const cut = { price: h, previousPrice: Math.max(listing.previousPrice ?? 0, listing.price), repricedAt: Date.now() };
+      await updateDoc(doc(db, "companies", cid!, "listings", listing.id), cut);
       resyncIfPublished(cid!, listing.id, company);
-      onDone();
+      const l = { ...listing, ...cut };
+      const who = dropAudience(l, leads, links, ov);
+      if (who.length) setAfter({ l, who });
+      else onDone();
     } catch (e) {
       setErr(errorText(e));
     }
+  }
+  if (after) {
+    const { l, who } = after;
+    return (
+      <Modal open title="نزل السعر" onClose={onClose}>
+        <div className="space-y-4" data-drop-after>
+          <p className="flex items-center gap-2 rounded-xl bg-saudi-50 px-3 py-2 text-sm text-saudi-800 ring-1 ring-saudi-200 dark:bg-saudi-500/10 dark:text-saudi-200"><Check className="h-4 w-4 shrink-0" /> صار السعر <Money h={l.price} /> بدل <span className="line-through opacity-70"><Money h={l.previousPrice!} /></span></p>
+          <div>
+            <div className="text-sm font-bold"><span className="num">{who.length}</span> {who.length === 1 ? "عميل مهتم" : "عملاء مهتمون"} بهذا العرض</div>
+            <p className="mt-0.5 text-xs text-slate-500">رسالة جاهزة لكل واحد بالسعر القديم والجديد ورابط صفحته. يظهر التخفيض أيضاً في صفحته الخاصة.</p>
+          </div>
+          <DropButtons l={l} who={who} done={sent} onSend={(id) => setSent((x) => new Set(x).add(id))} />
+          <div className="flex gap-2 pt-1">
+            <button className="btn-primary flex-1" onClick={onDone} data-drop-ad>تجهيز الإعلان</button>
+            <button className="btn-ghost" onClick={onClose}>إغلاق</button>
+          </div>
+        </div>
+      </Modal>
+    );
   }
   return (
     <Modal open title="تخفيض السعر" onClose={onClose}>
@@ -1336,7 +1453,7 @@ function CloseDeal({ listing, onClose, onContract }: { listing: WithId<Listing>;
 
 /* ───────── Leads ───────── */
 
-type LeadDoc = Lead & { sentListings?: string[] };
+type LeadDoc = Lead & { sentListings?: string[]; priceTold?: Record<string, number> };
 const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 

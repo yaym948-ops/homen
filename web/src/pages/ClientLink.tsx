@@ -1,9 +1,10 @@
 import { arrayRemove, arrayUnion, collection, doc, getDoc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
-import { CalendarCheck, Check, ChevronDown, Heart, Loader2, MessageCircle, SearchCheck, Sparkles, X } from "lucide-react";
+import { CalendarCheck, Check, ChevronDown, Heart, Loader2, MessageCircle, SearchCheck, Sparkles, TrendingDown, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { isHexColor, publicKey, type PublicListing } from "../../../functions/src/core/broker";
 import { clientMatches, wantChips, type ClientAction, type ClientLink } from "../../../functions/src/core/clientlink";
+import { dropSince, recentDrop } from "../../../functions/src/core/pricedrop";
 import { JoinNudge } from "../components/ListingCard";
 import { brandVars } from "../lib/cardThemes";
 import { db } from "../lib/firebase";
@@ -73,10 +74,15 @@ export function ClientLinkPage() {
   const look = lookOf(theme, brand);
   const classic = theme === "classic";
   const passed = new Set(link.passed ?? []), liked = new Set(link.liked ?? []), viewing = new Set(link.viewing ?? []);
-  const shown = fits.filter((l) => !passed.has(l.listingId));
-  const hidden = fits.filter((l) => passed.has(l.listingId));
-  const fresh = (l: PublicListing) => prevSeen.current != null && l.updatedAt > prevSeen.current;
+  // A listing the client set aside comes back to the list when its price drops after their last visit.
+  const cutSince = (l: PublicListing) => dropSince(l, prevSeen.current);
+  const back = (l: PublicListing) => passed.has(l.listingId) && prevSeen.current != null && cutSince(l);
+  const shown = fits.filter((l) => !passed.has(l.listingId) || back(l)).sort((a, b) => Number(cutSince(b)) - Number(cutSince(a)));
+  const hidden = fits.filter((l) => passed.has(l.listingId) && !back(l));
+  const cut = (l: PublicListing) => recentDrop(l);
+  const fresh = (l: PublicListing) => prevSeen.current != null && l.updatedAt > prevSeen.current && !cut(l);
   const newCount = shown.filter(fresh).length;
+  const cutCount = prevSeen.current != null ? shown.filter(cutSince).length : 0;
   const officeHref = officeUrl(link.cid, link.office.slug);
   const wa = (text: string) => (link.office.phone ? `https://wa.me/${link.office.phone}?text=${encodeURIComponent(text)}` : "");
 
@@ -103,14 +109,16 @@ export function ClientLinkPage() {
   const card = (l: PublicListing) => {
     const id = l.listingId;
     const key = publicKey(l.cid, id);
-    const on = liked.has(id), view = viewing.has(id), out = passed.has(id);
+    const on = liked.has(id), view = viewing.has(id), out = passed.has(id) && !back(l);
     const btn = "inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-xs font-semibold ring-1 transition";
     return (
       <div key={key} className={`flex flex-col gap-2 ${out ? "opacity-60" : ""}`} data-client-card={id}>
         <div className="relative">
           {fresh(l) && !out && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#E9C873] px-2.5 py-0.5 text-[11px] font-bold text-ink-900 shadow" data-client-new><Sparkles className="h-3 w-3" />جديد</span>}
+          {cut(l) && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow" data-client-cut><TrendingDown className="h-3 w-3" />نزل السعر{l.previousPrice ? <> · أقل بـ <span className="num">{Math.round((l.previousPrice - l.price) / 100).toLocaleString("en-US")}</span> ريال</> : null}</span>}
           <OfficeCard l={l} thumb={thumbs[key]} theme={theme} brand={brand} />
         </div>
+        {back(l) && <p className="-mb-0.5 text-xs font-semibold text-red-700" data-client-back>قلت إنه لا يناسبك، ونزل سعره. تبغى تعيد النظر؟</p>}
         <div className="flex gap-1.5">
           <button className={`${btn} ${on ? "bg-rose-500 text-white ring-rose-500" : "bg-white text-rose-600 ring-rose-200 hover:bg-rose-50"}`} onClick={() => void mark(l, "like")} aria-pressed={on} data-client-like>
             <Heart className={`h-3.5 w-3.5 ${on ? "fill-current" : ""}`} /> {on ? "أعجبني" : "يعجبني"}
@@ -152,6 +160,7 @@ export function ClientLinkPage() {
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm" data-client-count>
               <span className="font-bold">{shown.length ? <><span className="num">{shown.length}</span> {shown.length === 1 ? "عرض يناسبك" : "عروض تناسبك"}</> : "لا يوجد عرض مطابق الآن"}</span>
+              {cutCount > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200" data-client-cut-count><TrendingDown className="h-3 w-3" />نزل سعر <span className="num">{cutCount}</span> منذ زيارتك</span>}
               {newCount > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#E9C873]/60 px-2.5 py-0.5 text-xs font-semibold text-ink-900" data-client-new-count><Sparkles className="h-3 w-3" /><span className="num">{newCount}</span> جديد منذ زيارتك</span>}
             </div>
             {shown.length ? (

@@ -109,6 +109,8 @@ export interface PublicListing {
   grade?: string;
   price: number;
   previousPrice?: number;
+  /** When the price was last cut (ms), while it is reduced: the client's page marks it «نزل السعر». */
+  repricedAt?: number;
   areaSqm?: number;
   rooms?: number;
   baths?: number;
@@ -375,6 +377,8 @@ export interface Lead {
   lists?: string[];
   /** The client's own page (/c/{token}): fitting listings that update themselves. */
   linkToken?: string;
+  /** listingId → time of the price cut the client was told about (see core/pricedrop.ts). */
+  priceTold?: Record<string, number>;
 }
 
 /* ───────── Client lists (قوائم العملاء) ───────── */

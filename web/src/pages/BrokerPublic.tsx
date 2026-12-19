@@ -38,6 +38,7 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     cid, listingId: id, deal: l.deal, category: l.category, city: l.city, district: l.district, price: l.price,
     zone: zoneOf(l, company?.districtZones), grade: gradeOf(l, company?.districtZones),
     previousPrice: l.previousPrice && l.previousPrice > l.price ? l.previousPrice : undefined,
+    repricedAt: l.previousPrice && l.previousPrice > l.price ? l.repricedAt : undefined,
     areaSqm: l.areaSqm, rooms: l.rooms, baths: l.baths, features: l.features || undefined, mapUrl: l.mapUrl && /^https:\/\//.test(l.mapUrl) ? l.mapUrl : undefined,
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,
     status: l.status, companyName: company?.displayName || company?.name || "", companyLogo: logo, photoCount: photos.length, updatedAt: Date.now(),
@@ -47,7 +48,7 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
   const media = l.media ? await loadMedia(privateMedia(db, cid, id)) : null;
   if (media) data.media = media.kind;
   const exists = (await getDoc(ref)).exists();
-  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.mapUrl ? {} : { mapUrl: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }) }, { merge: true });
+  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.mapUrl ? {} : { mapUrl: deleteField() }), ...(data.previousPrice ? {} : { previousPrice: deleteField() }), ...(data.repricedAt ? {} : { repricedAt: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }) }, { merge: true });
   else await setDoc(ref, { ...data, views: 0 });
   if (media) await saveMedia(publicMedia(db, key), media);
   else await deleteMedia(publicMedia(db, key));

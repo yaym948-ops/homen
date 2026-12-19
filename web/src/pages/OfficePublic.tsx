@@ -304,7 +304,7 @@ export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb
   const { layout, motif } = p;
   const full = !!k.overlay && !!thumb;
   const poster = layout === "poster" && !!thumb;
-  const price = <>{l.price > 0 ? <Money h={l.price} /> : "عند التواصل"}{l.deal === "rent" && l.price > 0 && <span className="text-xs font-normal opacity-60"> / سنوياً</span>}</>;
+  const price = <>{l.price > 0 ? <Money h={l.price} /> : "عند التواصل"}{l.deal === "rent" && l.price > 0 && <span className="text-xs font-normal opacity-60"> / سنوياً</span>}{l.previousPrice && l.previousPrice > l.price && l.status === "active" && <span className="ms-1.5 align-middle text-xs font-normal line-through opacity-60" data-office-was><Money h={l.previousPrice} /></span>}</>;
   const deal = <span className={`rounded-full px-2.5 py-1 text-xs font-bold shadow ${k.deal(l.deal === "sale")}`} data-office-deal-tag>{dealLabel(l.deal)}</span>;
   const title = `${l.category} في ${l.district}`;
   const place = l.zone ? `${l.zone} ${l.city}` : l.city;

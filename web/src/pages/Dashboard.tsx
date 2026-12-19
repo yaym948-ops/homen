@@ -1,9 +1,10 @@
 import { PORTAL_REQUEST_LABEL, type PortalRequest } from "../../../functions/src/core/portal";
 import { clientActed } from "../components/ClientLinkPanel";
+import { dropAudience, recentDrop } from "../../../functions/src/core/pricedrop";
 import { useClientLinks } from "../lib/clientLink";
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { Heart, AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { TrendingDown, Heart, AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Money, Stat } from "../components/ui";
@@ -246,7 +247,8 @@ function BrokerRows() {
   const ov = useZoneOverrides();
   const { rows: listings } = useCompanyCollection<Listing>("listings", [where("status", "==", "active")]);
   const { rows: leads } = useCompanyCollection<Lead & { sentListings?: string[] }>("leads", [where("status", "in", ["new", "contacted", "viewing", "negotiating"])]);
-  const waiting = leads.filter((x) => listings.some((l) => matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)));
+  // A just-reduced listing is counted under «نزل السعر» instead.
+  const waiting = leads.filter((x) => listings.some((l) => !recentDrop(l) && matchesLead(l, x, ov) && !x.sentListings?.includes(l.id)));
   const now = Date.now();
   const follow = leads.filter((x) => needsFollowUp(x, now));
   const requests = leads.filter(isOfficeRequest);
@@ -266,8 +268,12 @@ function BrokerRows() {
   const links = useClientLinks(cid, profile?.role === "admin" || profile?.role === "agent");
   const acted = leads.filter((x) => clientActed(x, links[x.id]));
   const askViewing = acted.filter((x) => links[x.id]?.lastAction?.kind === "viewing").length;
+  // Price cuts the interested clients have not heard about yet.
+  const cuts = listings.filter((l) => recentDrop(l, now)).map((l) => dropAudience(l, leads, links, ov)).filter((w) => w.length);
+  const cutLeads = [...new Map(cuts.flat().map((w) => [w.lead.id, w.lead])).values()];
   return (
     <>
+      {cuts.length > 0 && <Row to="/broker" icon={TrendingDown} tone="red" pulse title={<>نزل سعر {cuts.length === 1 ? "عرض" : cuts.length === 2 ? "عرضين" : <><span className="num">{cuts.length}</span> عروض</>}، {cutLeads.length === 1 ? "وعميل مهتم لم يصله الخبر" : <>و<span className="num">{cutLeads.length}</span> عملاء مهتمون لم يصلهم الخبر</>}</>} sub={firstNames(cutLeads.map((x) => x.name))} cta="أبلغهم" attr={{ "data-price-drop-banner": "" }} />}
       {acted.length > 0 && <Row to="/broker?tab=leads" icon={Heart} tone="gold" pulse title={<>{plural(acted.length, "عميل تفاعل", "عملاء تفاعلوا")} مع صفحته الخاصة</>} sub={`${askViewing ? `${askViewing === 1 ? "طلب معاينة" : `${askViewing} طلبات معاينة`} · ` : ""}${firstNames(acted.map((x) => x.name))}`} cta={askViewing ? "رتّب المعاينة" : "تواصل"} attr={{ "data-client-acted-banner": "" }} />}
       {requests.length > 0 && <Row to={pageFits ? "/broker" : "/broker?tab=leads&show=office"} icon={SearchCheck} tone="gold" pulse title={<>{plural(requests.length, "طلب جديد", "طلبات جديدة")} من صفحة المكتب</>} sub={pageFits ? `يطابق ${pageFits === 1 ? "عرضاً" : pageFits + " عروض"} في صفحتك · ${firstNames(requests.map((x) => x.name))}` : firstNames(requests.map((x) => x.name))} cta={pageFits ? "أرسل العروض" : "تواصل"} attr={{ "data-office-requests-banner": "" }} />}
       {marketFits.length > 0 && <Row to="/broker?tab=market&matched=1" icon={Radar} tone="emerald" title={<>{plural(marketFits.length, "عرض سوق يناسب", "عروض سوق تناسب")} {fitClients === 1 ? "عميلاً لديك" : <><span className="num">{fitClients}</span> من عملائك</>}</>} sub="لم تُرسل لهم بعد" cta="أرسل" attr={{ "data-market-banner": "" }} />}
