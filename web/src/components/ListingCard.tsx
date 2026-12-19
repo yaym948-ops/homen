@@ -425,7 +425,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             <Title className={`mt-2 font-display leading-tight ${k.title} ${compact ? "text-xl" : "text-2xl sm:text-3xl"}`} data-card-title>{l.category} في حي {l.district}</Title>
           </>
         )}
-        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}{!compact && l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" className="ms-1.5" />}</p>
+        <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}{l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" className="ms-1.5" />}</p>
 
         {layout === "arch" ? (
           <div className="mt-4" data-card-price>

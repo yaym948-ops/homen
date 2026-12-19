@@ -470,7 +470,7 @@ function Listings({ listings, leads, loading, startNew, autoUnit, initialShow, o
               ); })()}
               <div className="flex flex-1 flex-col p-5">
               <h3 className="font-bold">{l.category} في {l.district}</h3>
-              <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} /></p>
+              <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} />{l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" />}</p>
               {l.published && <StatLine t={totals.get(l.id)} className="mt-1" />}
               <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <button className="mt-1 text-xs font-semibold text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button>)}

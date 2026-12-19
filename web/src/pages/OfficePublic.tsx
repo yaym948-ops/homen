@@ -1,4 +1,5 @@
 import { addDoc, collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
+import { MapIcon } from "../components/MapLink";
 import { BadgeCheck, Rotate3d, BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -363,7 +364,7 @@ function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb?: stri
         {poster && <div className="relative z-10 -mt-12 whitespace-nowrap font-display text-[clamp(1.9rem,8vw,2.5rem)] leading-none text-white" data-office-card-price>{price}</div>}
         {layout === "arch" && <div className="mb-1 flex justify-center">{deal}</div>}
         {!full && layout !== "titleTop" && <h2 className={`font-bold ${poster ? "mt-3" : ""} ${k.title}`}>{title}</h2>}
-        <p className={`mt-0.5 flex items-center gap-1 text-sm ${k.muted} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-3.5 w-3.5 shrink-0" />{place}</p>
+        <p className={`mt-0.5 flex items-center gap-1 text-sm ${k.muted} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" inLink className="ms-1.5" />}</p>
         {layout === "arch" && <div className="mt-3 flex items-center justify-center gap-2 text-[#C98B4E]" aria-hidden="true"><span className="h-px w-10 bg-current" /><span className="h-2 w-2 rotate-45 bg-current" /><span className="h-px w-10 bg-current" /></div>}
         {!full && !poster && layout !== "priceTop" && <div className={`mt-2 font-display text-xl font-bold ${k.price}`} data-office-card-price>{price}</div>}
         {layout === "blueprint" && l.areaSqm ? <div className="mt-3"><DimLine label={`${l.areaSqm.toLocaleString("en-US")} م²`} /></div> : null}
