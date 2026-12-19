@@ -182,7 +182,7 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   async function share(kind: "post" | "story") {
     const b = kind === "post" ? post : story;
     if (!b || !listing) return;
-    const r = await shareWithImage(b, tagged(url, kind), adTitle(listing), kind === "post" ? "homen-card.jpg" : "homen-story.jpg");
+    const r = await shareWithImage(b, tagged(url, kind), adTitle(listing), kind === "post" ? "listing-card.jpg" : "listing-story.jpg");
     setNote(r !== "saved" ? null : kind === "post"
       ? "حُفظت الصورة على جهازك ونُسخ الرابط: أرفق الصورة والصق الرابط في إعلانك."
       : "حُفظت صورة القصة ونُسخ الرابط: انشرها في القصة وأضف ملصق «رابط» والصقه فيه.");
@@ -241,7 +241,7 @@ function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing |
   }
   async function share() {
     if (state.step !== "ready" || !listing) return;
-    const r = await shareWithImage(state.blob, tagged(url, "video"), adTitle(listing), `homen-story.${state.ext}`);
+    const r = await shareWithImage(state.blob, tagged(url, "video"), adTitle(listing), `listing-story.${state.ext}`);
     setNote(r === "saved" ? "حُفظ الفيديو على جهازك ونُسخ الرابط: انشره في القصة وأضف ملصق «رابط» والصقه فيه." : null);
   }
   if (!supported) return null;

@@ -136,9 +136,7 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
   const lx = logo ? 112 + 28 : 0;
   if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
   ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-  ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 86, W - 2 * P - lx);
-  ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
-  ctx.fillText(url.replace(/^https?:\/\//, ""), W - P - lx, FY + 136, W - 2 * P - lx);
+  ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx);
   return c;
 }
 
@@ -155,14 +153,11 @@ function endCard(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEle
   ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 40);
   ctx.fillText(`${dealLabel(l.deal)} · ${l.category} في حي ${l.district}`, W - P, 760, W - 2 * P);
   ctx.fillStyle = "#fff"; ctx.font = font(700, 110, true);
-  ctx.fillText(l.companyName || "homeN", W - P, 900, W - 2 * P);
+  ctx.fillText(l.companyName || "", W - P, 900, W - 2 * P);
   ctx.fillStyle = pal.accent; ctx.fillRect(W - P - 160, 950, 160, 8);
   ctx.fillStyle = "#fff"; ctx.font = font(600, 46);
   ctx.fillText(l.media === "spin" ? "تجوّل في العقار وشاهد الصور في الرابط" : "شاهد الصور والتفاصيل في الرابط", W - P, 1070, W - 2 * P);
-  ctx.font = font(500, 34); ctx.fillStyle = "rgba(255,255,255,0.7)";
-  ctx.fillText(url.replace(/^https?:\/\//, ""), W - P, 1140, W - 2 * P);
-  ctx.font = font(500, 26); ctx.fillStyle = "rgba(255,255,255,0.4)";
-  ctx.fillText("بطاقة عرض عبر homeN", W - P, H - 300);
+  void url;
   return c;
 }
 

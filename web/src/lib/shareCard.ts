@@ -76,31 +76,27 @@ function dealPill(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette,
   ctx.fillStyle = pal.tagText; ctx.fillText(tag, left + tw - 28, y + 46);
 }
 
-/** Footer band: the office (with its logo) and the link; on a story, also what the link holds just above it. */
+/** Footer band: the office (with its logo) only — the picture shows the listing, not the platform or its link
+ *  (the link travels with the picture as text); on a story, what the link sticker holds just above it. */
 function drawFooter(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, logo: HTMLImageElement | null, url: string, FY: number, H: number, story: boolean) {
   ctx.direction = "rtl"; ctx.textAlign = "right";
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, H - FY);
   if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
   else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
   const fo = !story && pal.motif ? Math.max(0, MOTIF_H[pal.motif].foot - 14) : 0; // keep the office clear of the band
-  const link = url.replace(/^https?:\/\//, "");
+  void url;
   if (story) {
     ctx.font = font(600, 30); ctx.fillStyle = pal.layout === "poster" ? "#FFFFFF" : pal.ink;
     ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
     const lx = logo ? 112 + 28 : 0;
     if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 86, W - 2 * P - lx);
-    ctx.font = font(500, 28); ctx.fillStyle = pal.footMuted;
-    ctx.fillText(link, W - P - lx, FY + 136, W - 2 * P - lx);
+    ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx);
   } else {
     const lx = logo ? 64 + 20 : 0;
     if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24 + fo / 2, 64 - fo / 2);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
-    ctx.fillText(l.companyName || "homeN", W - P - lx, FY + 66 + fo / 2, (W - 2 * P) * 0.5 - lx);
-    ctx.direction = "ltr"; ctx.textAlign = "left"; ctx.font = font(500, 26); ctx.fillStyle = pal.footMuted;
-    ctx.fillText(link, P, FY + 64 + fo / 2, (W - 2 * P) * 0.46);
-    ctx.direction = "rtl"; ctx.textAlign = "right";
+    ctx.fillText(l.companyName || "", W - P - lx, FY + 66 + fo / 2, W - 2 * P - lx);
   }
 }
 
@@ -355,7 +351,7 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
 }
 
 /** Shares the picture (or video) with the link where the device can; else saves the picture and copies the link. */
-export async function shareWithImage(blob: Blob, url: string, title: string, name = "homen-card.jpg"): Promise<"shared" | "saved" | "cancelled"> {
+export async function shareWithImage(blob: Blob, url: string, title: string, name = "listing-card.jpg"): Promise<"shared" | "saved" | "cancelled"> {
   const file = new File([blob], name, { type: blob.type || "image/jpeg" });
   if (navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], text: `${title}\n${url}` }); return "shared"; }
