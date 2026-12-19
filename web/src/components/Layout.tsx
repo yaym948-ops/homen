@@ -40,12 +40,10 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
         <Fragment key={to}>
         {group && group !== items[i - 1]?.group && <div className="mt-5 flex items-center gap-2 px-3 pb-1.5 text-[12px] font-semibold text-slate-400" data-nav-group>{group}</div>}
         {soon ? (
-          <div className="flex cursor-default items-center gap-3 rounded-[10px] px-3 py-1.5 text-sm font-medium text-slate-400" aria-disabled="true" title="قريباً" data-nav-soon={to}>
+          <div className="flex cursor-default items-center gap-3 rounded-[10px] px-3 py-1.5 text-sm font-medium text-slate-400 max-lg:py-2.5 max-lg:text-[15px]" aria-disabled="true" title="قريباً" data-nav-soon={to}>
             <Icon className="h-[18px] w-[18px] text-slate-300" strokeWidth={1.8} />
-            <span className="flex flex-col leading-tight">
-              <span className="text-[10px] font-semibold text-amber-600">قريباً</span>
-              {label}
-            </span>
+            <span className="min-w-0 flex-1 truncate">{label}</span>
+            <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-px text-[10px] font-semibold text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">قريباً</span>
           </div>
         ) : (
         <NavLink
@@ -54,7 +52,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           end={to === "/" || to === "/admin" || to === "/host" || to === "/ops"}
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
-            `nav-item group relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[14px] font-medium transition max-lg:py-3 max-lg:text-[16px] ${
+            `nav-item group relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[14px] font-medium transition max-lg:py-2.5 max-lg:text-[15px] ${
               isActive ? "nav-active font-semibold text-brand-800 dark:text-brand-300" : "text-ink-900/80 hover:bg-black/[0.04] dark:text-white/75 dark:hover:bg-white/[0.06]"
             }`
           }
@@ -126,7 +124,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
       {(open || drag.shown !== null) && (
         <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" style={{ touchAction: "pan-y" }} role="dialog" aria-modal="true" aria-label="القائمة" data-drawer-wrap>
           <div className={`absolute inset-0 bg-black/40 ${drag.shown === null ? "fade-in" : ""}`} style={drag.shown !== null ? { opacity: drag.shown } : undefined} onClick={() => setOpen(false)} />
-          <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[86%] max-w-sm flex-col overflow-y-auto overscroll-contain rounded-e-[28px] shadow-2xl ${SIDE}`} style={drag.style} data-drawer>
+          <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[74%] min-w-[244px] max-w-[288px] flex-col overflow-y-auto overscroll-contain rounded-e-[28px] shadow-2xl ${SIDE}`} style={drag.style} data-drawer>
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
               {nav}
               <div className="relative">{footer}</div>
@@ -256,7 +254,7 @@ function useDrawerSwipe(open: boolean, setOpen: (v: boolean) => void, enabled: b
   useEffect(() => {
     const rtl = () => document.documentElement.dir !== "ltr";
     let g: { x0: number; y0: number; w: number; from: number; axis: "x" | "y" | null; f: number } | null = null;
-    const width = () => Math.min(window.innerWidth * 0.86, 384);
+    const width = () => Math.min(Math.max(window.innerWidth * 0.74, 244), 288);
     const start = (e: TouchEvent) => {
       if (window.innerWidth >= 1024 || e.touches.length !== 1) return;
       const t = e.touches[0];

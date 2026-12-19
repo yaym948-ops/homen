@@ -92,11 +92,21 @@ const Subscription = page("./pages/Subscription", "Subscription");
 const SubscriptionPaid = page("./pages/Subscription", "SubscriptionPaid");
 const AdminSubscriptions = page("./pages/AdminSubscriptions", "AdminSubscriptions");
 
-/** After sign-in, quietly fetch the other pages so moving between them never waits for the network. */
+/** The pages a company user moves between, most used first. */
+const COMPANY_PAGES = ["./pages/Dashboard", "./pages/Broker", "./pages/Contracts", "./pages/Payments", "./pages/Units", "./pages/Owners", "./pages/BrokerMarket", "./pages/Settings", "./pages/Services", "./pages/Insights"];
+
+/** After sign-in, once the first screen has loaded, quietly fetch the company pages one at a time,
+ *  so moving between them never waits for the network. Admin and hosting pages are left out, and
+ *  nothing is fetched at once, so a phone's connection stays free for the data of the first screen. */
 export function prefetchPages() {
-  const go = () => Object.values(LOADERS).forEach((load) => load().catch(() => null));
-  if ("requestIdleCallback" in window) (window as Window & { requestIdleCallback: (f: () => void) => void }).requestIdleCallback(go);
-  else setTimeout(go, 1500);
+  let i = 0;
+  const idle = (f: () => void) => ("requestIdleCallback" in window ? (window as Window & { requestIdleCallback: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 300));
+  const next = () => {
+    const path = COMPANY_PAGES[i++];
+    if (!path) return;
+    LOADERS[path]().catch(() => null).finally(() => idle(next));
+  };
+  setTimeout(() => idle(next), 3500);
 }
 
 function Splash() {

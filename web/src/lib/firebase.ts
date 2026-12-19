@@ -1,5 +1,5 @@
 import { initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth } from "firebase/auth";
 import { clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
@@ -13,7 +13,9 @@ export const app = initializeApp({
   appId: env.VITE_FIREBASE_APP_ID || "demo-app",
 });
 
-export const auth = getAuth(app);
+// Email and password only: no popup/redirect helper, so the app does not load Google's extra
+// sign-in script and frame (apis.google.com) on every start.
+export const auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] });
 // Kept on the device too: pages open straight from the saved copy and then catch up with the server,
 // instead of waiting on the network each time. Falls back to memory where the browser refuses.
 export const db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });

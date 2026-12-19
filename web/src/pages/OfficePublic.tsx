@@ -49,7 +49,7 @@ export function OfficePage() {
       .then(async (s) => {
         const list = s.docs.map((d) => d.data() as PublicListing).sort((a, b) => b.updatedAt - a.updatedAt);
         setRows(list);
-        if (list[0]) document.title = `عروض ${list[0].companyName || "المكتب"} | homeN`;
+        if (list[0]) document.title = `عروض ${list[0].companyName || "المكتب"}`;
         for (const l of list.filter((x) => x.photoCount > 0).slice(0, 60)) {
           const key = publicKey(l.cid, l.listingId);
           getDoc(doc(db, "publicListings", key, "photos", "0")).then((p) => { const d = p.data()?.data as string | undefined; if (d) setThumbs((t) => ({ ...t, [key]: d })); }).catch(() => undefined);

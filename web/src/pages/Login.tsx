@@ -22,6 +22,8 @@ export function Login() {
   }, []);
   // Self sign-up is on unless the system admin switched it off (platform/signup.enabled = false).
   const [open, setOpen] = useState(true);
+  // Fetch the first screen after sign-in while the user types, so it opens without waiting.
+  useEffect(() => { import("./Dashboard").catch(() => null); }, []);
   useEffect(() => { getDoc(doc(db, "platform", "signup")).then((d) => setOpen(d.data()?.enabled !== false)).catch(() => null); }, []);
   const [params, setParams] = useSearchParams();
   const can = open && serverUp;

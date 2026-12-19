@@ -300,7 +300,7 @@ export function PublicListingPage() {
       if (!s.exists()) return setL(null);
       const d = s.data() as PublicListing;
       setL(d);
-      document.title = `${adTitle(d)} | ${d.companyName || "homeN"}`;
+      document.title = `${adTitle(d)} | ${d.companyName || "عرض عقاري"}`;
       if (d.media) loadMedia(publicMedia(db, key)).then((m) => m && setMedia(m)).catch(() => null);
       getDocs(query(collection(db, "publicListings"), where("cid", "==", d.cid), where("status", "==", "active"))).then((o) => setOthers(o.size)).catch(() => null);
       const ps = await getDocs(collection(db, "publicListings", key, "photos"));

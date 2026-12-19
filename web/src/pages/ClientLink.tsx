@@ -51,7 +51,7 @@ export function ClientLinkPage() {
         asked.add(key);
         getDoc(doc(db, "publicListings", key, "photos", "0")).then((p) => { const d = p.data()?.data as string | undefined; if (d) setThumbs((t) => ({ ...t, [key]: d })); }).catch(() => undefined);
       }
-      if (list[0]) document.title = `عروضك من ${list[0].companyName || "المكتب"} | homeN`;
+      if (list[0]) document.title = `عروضك من ${list[0].companyName || "المكتب"}`;
     }, () => setRows([]));
   }, [cid]);
 
