@@ -1,7 +1,9 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
 import { MapText } from "../components/MapLink";
+import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../components/ClientLinkPanel";
+import { removeClientLink, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
 import { SpecCard, ThemePicker } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -108,6 +110,10 @@ export function Broker() {
   const { rows: listings, loading } = useCompanyCollection<Listing>("listings", [orderBy("createdAt", "desc")]);
   const { rows: leads, loading: leadsLoading } = useCompanyCollection<LeadDoc>("leads", [orderBy("createdAt", "desc")]);
   const { rows: viewings, loading: viewingsLoading } = useCompanyCollection<Viewing>("viewings", [orderBy("at", "desc"), limit(500)]);
+  const { cid: bcid, company: bcompany, profile: bprofile } = useSession();
+  const linkStaff = bprofile?.role === "admin" || bprofile?.role === "agent";
+  const links = useClientLinks(bcid, linkStaff);
+  useSyncClientLinks(bcid, leads, links, bcompany, linkStaff);
   const today = new Date(Date.now() + 3 * 3_600_000).toISOString().slice(0, 10);
   const hero = (() => {
     const now = Date.now();
@@ -145,7 +151,7 @@ export function Broker() {
       {hero}
       {tab === "listings" && <Listings onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
-      {tab === "leads" && <Leads leads={leads} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
+      {tab === "leads" && <Leads leads={leads} links={links} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices listings={listings} initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} leads={leads} />}
@@ -1332,7 +1338,7 @@ type LeadDoc = Lead & { sentListings?: string[] };
 const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 
-function Leads({ leads, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow" | "office"; onAll: () => void }) {
+function Leads({ leads, links, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; links: Record<string, LinkRow>; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow" | "office"; onAll: () => void }) {
   const ov = useZoneOverrides();
   const { cid, company } = useSession();
   const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
@@ -1347,6 +1353,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   const [stage, setStage] = useState<LeadStatus | null>(null);
   const [booking, setBooking] = useState<WithId<LeadDoc> | null>(null);
   const [losing, setLosing] = useState<WithId<LeadDoc> | null>(null);
+  const [linking, setLinking] = useState<WithId<LeadDoc> | null>(null);
   const { rows: lists } = useLeadLists();
   const [listId, setListId] = useState<string | null>(null);
   const [tagging, setTagging] = useState<string | null>(null);
@@ -1371,7 +1378,9 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
   }
   const logContact = (lead: WithId<LeadDoc>) => updateDoc(doc(db, "companies", cid!, "leads", lead.id), touched(lead));
   async function remove(lead: WithId<LeadDoc>) {
-    if (confirm(`حذف العميل «${lead.name}»؟`)) await deleteDoc(doc(db, "companies", cid!, "leads", lead.id));
+    if (!confirm(`حذف العميل «${lead.name}»؟`)) return;
+    await deleteDoc(doc(db, "companies", cid!, "leads", lead.id));
+    await removeClientLink(lead.linkToken);
   }
   const SendLink = ({ lead, listing }: { lead: WithId<LeadDoc>; listing: WithId<Listing> }) => {
     const done = lead.sentListings?.includes(listing.id);
@@ -1465,6 +1474,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600"><Coins className="h-3.5 w-3.5 text-slate-400" /><span className="num">{budgetText(lead)}</span></span>
                     </div>
                     {lead.notes && <p className="mt-2 rounded-lg bg-sand-50 px-2.5 py-1.5 text-xs text-slate-500" data-lead-notes><MapText text={lead.notes} /></p>}
+                    <ClientLinkLine lead={lead} link={links[lead.id]} listings={listings} />
                     {lead.status === "lost" && lead.lostReason && <p className="mt-2 text-xs text-slate-500" data-lost-text>السبب: {lead.lostReason}</p>}
                     {(() => { const v = nextViewingOf(viewings, lead.id); return v ? <LeadViewingLine v={v} /> : null; })()}
                     {isOpenLead(lead.status) && (() => {
@@ -1493,6 +1503,9 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
                         <span className="num">{matches.length}</span> عرض مناسب{(() => { const u = matches.filter((l) => !lead.sentListings?.includes(l.id)).length; return u > 0 && <> · <span className="num">{u}</span> لم يُرسل</>; })()}
                       </button>
                     )}
+                    <button className={`relative rounded-lg p-1.5 hover:bg-slate-100 ${links[lead.id] ? "text-brand-600" : "text-slate-400 hover:text-ink-900"}`} onClick={() => setLinking(lead)} aria-label="صفحة العميل" title="صفحة العميل الخاصة: عروضه المناسبة في رابط واحد" data-client-link-btn>
+                      <Link2 className="h-4 w-4" />{clientActed(lead, links[lead.id]) && <span className="absolute end-0.5 top-0.5 h-2 w-2 rounded-full bg-rose-500" />}
+                    </button>
                     <button className={`rounded-lg p-1.5 hover:bg-slate-100 ${lead.lists?.length ? "text-brand-600" : "text-slate-400 hover:text-ink-900"}`} onClick={() => setTagging(lead.id)} aria-label="القوائم" title="أضفه إلى قائمة" data-lead-lists-btn><Tags className="h-4 w-4" /></button>
                     <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-ink-900" onClick={() => setEdit(lead)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
                     <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-red-600" onClick={() => remove(lead)} aria-label="حذف"><Trash2 className="h-4 w-4" /></button>
@@ -1518,6 +1531,7 @@ function Leads({ leads, viewings, listings, loading, listingId, initialShow, onA
       )}
       {edit && <LeadForm lead={edit === "new" ? null : edit} prefill={edit === "new" ? prefill : undefined} onSaved={prefill ? (id) => setAdded([id]) : undefined} onClose={() => { setEdit(null); setPrefill(undefined); }} />}
       {booking && <BookViewing lead={booking} listings={listings} onClose={() => setBooking(null)} />}
+      {linking && (() => { const cur = leads.find((x) => x.id === linking.id) ?? linking; return <ClientLinkModal lead={cur} link={links[cur.id]} fits={listings.filter((l) => l.published && matchesLead(l, cur, ov)).length} listings={listings} onClose={() => setLinking(null)} />; })()}
       {tagging && leads.some((x) => x.id === tagging) && <ListPicker lead={leads.find((x) => x.id === tagging)!} lists={lists} onClose={() => setTagging(null)} />}
       {losing && <LostModal lead={losing} onClose={() => setLosing(null)} />}
       {fromText && <LeadTextImport leads={leads} onAdded={(ids) => { setFromText(false); setAdded(ids); }} onClose={() => setFromText(false)} onUse={(p) => { setFromText(false); setPrefill(p); setEdit("new"); }} />}

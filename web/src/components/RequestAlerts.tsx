@@ -1,8 +1,9 @@
 import { collection, getDocs, onSnapshot, query, where } from "firebase/firestore";
-import { Bell, BellOff, BellRing, SearchCheck, X } from "lucide-react";
+import { Bell, BellOff, BellRing, Heart, SearchCheck, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { dealLabel, matchesLead, type Lead, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { clientActionText, type ClientLink } from "../../../functions/src/core/clientlink";
 import { db } from "../lib/firebase";
 import { useSession } from "../lib/session";
 
@@ -16,27 +17,36 @@ import { useSession } from "../lib/session";
 const WHERE = "/broker";
 const notifySupported = () => typeof window !== "undefined" && "Notification" in window;
 
-type Alert = { id: string; name: string; want: string; fits: number };
+type Alert = { id: string; title: string; body: string; cta: string; to: string; kind: "request" | "client" };
+
+const requestAlert = (id: string, name: string, want: string, fits: number): Alert => ({
+  id, kind: "request", to: WHERE,
+  title: fits ? `طلب جديد يطابق ${fits === 1 ? "عرضاً" : `${fits} عروض`} في صفحتك` : "طلب جديد من صفحة المكتب",
+  body: `${name} يبحث عن ${want}`,
+  cta: fits ? "أرسل له العروض" : "تواصل معه",
+});
 
 async function systemNotify(a: Alert) {
   if (!notifySupported() || Notification.permission !== "granted") return;
-  const title = a.fits ? `طلب جديد يطابق ${a.fits === 1 ? "عرضاً" : `${a.fits} عروض`} في صفحتك` : "طلب جديد من صفحة المكتب";
-  const opts: NotificationOptions = { body: `${a.name} يبحث عن ${a.want}`, icon: "/icon-192.png", badge: "/icon-192.png", tag: `request-${a.id}`, data: { url: WHERE } };
+  const title = a.title;
+  const opts: NotificationOptions = { body: a.body, icon: "/icon-192.png", badge: "/icon-192.png", tag: `${a.kind}-${a.id}`, data: { url: a.to } };
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
     if (reg) return void (await reg.showNotification(title, opts));
     const n = new Notification(title, opts);
-    n.onclick = () => { window.focus(); location.assign(WHERE); };
+    n.onclick = () => { window.focus(); location.assign(a.to); };
   } catch { /* some browsers only allow notifications from the service worker */ }
 }
 
-/** Listens for new office-page requests while signed in as admin or agent of an office with a public page. */
+/** Listens, as admin or agent, for new office-page requests (when the office has a page) and for clients acting on their own pages. */
 export function RequestAlerts() {
   const { cid, company, profile } = useSession();
   const nav = useNavigate();
   const [shown, setShown] = useState<Alert[]>([]);
   const seen = useRef(new Set<string>());
-  const on = !!cid && !!company?.officeSlug && (profile?.role === "admin" || profile?.role === "agent");
+  const on = !!cid && (profile?.role === "admin" || profile?.role === "agent");
+  // Office-page requests need a page; client pages (/c/…) work without one.
+  const pageOn = on && !!company?.officeSlug;
 
   useEffect(() => {
     if (!on || !cid) return;
@@ -46,30 +56,46 @@ export function RequestAlerts() {
       if (!page) page = (await getDocs(query(collection(db, "publicListings"), where("cid", "==", cid), where("status", "==", "active"))).catch(() => null))?.docs.map((d) => d.data() as PublicListing) ?? [];
       return page;
     };
-    return onSnapshot(query(collection(db, "companies", cid, "leads"), where("createdAt", ">", since)), async (s) => {
+    // A client on their own page (/c/…) liked a listing or asked to view it.
+    const offLinks = onSnapshot(query(collection(db, "clientLinks"), where("cid", "==", cid)), async (s) => {
+      for (const d of s.docs) {
+        const link = d.data() as ClientLink;
+        const act = link.lastAction;
+        if (!act || act.kind === "pass" || act.at <= since) continue;
+        const key = `${d.id}:${act.at}`;
+        if (seen.current.has(key)) continue;
+        seen.current.add(key);
+        const l = (await pageListings()).find((x) => x.listingId === act.listingId);
+        const a: Alert = { id: key, kind: "client", to: `${WHERE}?tab=leads`, title: clientActionText(act.kind, link.name || "عميل", l), body: act.kind === "viewing" ? "من صفحته الخاصة · رتّب له موعداً" : "من صفحته الخاصة", cta: act.kind === "viewing" ? "احجز المعاينة" : "تواصل معه" };
+        setShown((x) => [a, ...x].slice(0, 3));
+        void systemNotify(a);
+      }
+    }, () => undefined);
+    const offLeads = !pageOn ? () => undefined : onSnapshot(query(collection(db, "companies", cid, "leads"), where("createdAt", ">", since)), async (s) => {
       for (const d of s.docs) {
         const lead = d.data() as Lead;
         if (lead.source !== "office" || seen.current.has(d.id)) continue;
         seen.current.add(d.id);
         page = null; // listings may have changed since the last request
         const fits = (await pageListings()).filter((l) => matchesLead({ ...l, status: "active" } as unknown as Listing, lead)).length;
-        const a = { id: d.id, name: lead.name.split(/\s+/)[0] || "عميل", want: `${lead.categories[0] ?? "عقار"} ${dealLabel(lead.deal)} في ${lead.city}`, fits };
+        const a = requestAlert(d.id, lead.name.split(/\s+/)[0] || "عميل", `${lead.categories[0] ?? "عقار"} ${dealLabel(lead.deal)} في ${lead.city}`, fits);
         setShown((x) => [a, ...x].slice(0, 3));
         void systemNotify(a);
       }
     }, () => undefined);
-  }, [on, cid]);
+    return () => { offLinks(); offLeads(); };
+  }, [on, pageOn, cid]);
 
   if (!shown.length) return null;
   return (
     <div className="fixed inset-x-3 top-3 z-50 mx-auto flex max-w-md flex-col gap-2 sm:inset-x-auto sm:end-5 sm:start-auto sm:top-5" role="status" aria-live="polite" data-request-toasts>
       {shown.map((a) => (
-        <div key={a.id} className="flex items-start gap-3 rounded-2xl bg-ink-950 p-3.5 text-white shadow-2xl ring-1 ring-white/10" data-request-toast>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9C873] text-ink-900"><SearchCheck className="h-5 w-5" /></span>
-          <button className="min-w-0 flex-1 text-start" onClick={() => { setShown((x) => x.filter((y) => y.id !== a.id)); nav(WHERE); }}>
-            <span className="block text-sm font-bold">{a.fits ? <>طلب جديد يطابق {a.fits === 1 ? "عرضاً" : <><span className="num">{a.fits}</span> عروض</>} في صفحتك</> : "طلب جديد من صفحة المكتب"}</span>
-            <span className="block text-xs text-white/70">{a.name} يبحث عن {a.want}</span>
-            <span className="mt-1 block text-xs font-semibold text-[#E9C873]">{a.fits ? "أرسل له العروض" : "تواصل معه"} ←</span>
+        <div key={a.id} className="flex items-start gap-3 rounded-2xl bg-ink-950 p-3.5 text-white shadow-2xl ring-1 ring-white/10" data-request-toast data-toast-kind={a.kind}>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#E9C873] text-ink-900">{a.kind === "client" ? <Heart className="h-5 w-5" /> : <SearchCheck className="h-5 w-5" />}</span>
+          <button className="min-w-0 flex-1 text-start" onClick={() => { setShown((x) => x.filter((y) => y.id !== a.id)); nav(a.to); }}>
+            <span className="block text-sm font-bold">{a.title}</span>
+            <span className="block text-xs text-white/70">{a.body}</span>
+            <span className="mt-1 block text-xs font-semibold text-[#E9C873]">{a.cta} ←</span>
           </button>
           <button className="rounded-lg p-1 text-white/50 hover:bg-white/10 hover:text-white" onClick={() => setShown((x) => x.filter((y) => y.id !== a.id))} aria-label="إغلاق"><X className="h-4 w-4" /></button>
         </div>

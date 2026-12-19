@@ -195,6 +195,34 @@ service cloud.firestore {
       allow delete: if staff(resource.data.cid);
     }
 
+    // A client's own page (/c/{token}): their request (first name, what they want) and the office's
+    // contact, written by the office's staff. Whoever holds the link may only add their marks
+    // (liked / not suitable / wants a viewing) and their last visit; the office lists its own links.
+    match /clientLinks/{token} {
+      function marks(d) {
+        return (!('liked' in d) || d.liked is list && d.liked.size() <= 60)
+          && (!('passed' in d) || d.passed is list && d.passed.size() <= 60)
+          && (!('viewing' in d) || d.viewing is list && d.viewing.size() <= 60)
+          && (!('seenAt' in d) || d.seenAt is int && d.seenAt <= request.time.toMillis() + 300000)
+          && (!('lastAction' in d) || d.lastAction is map && d.lastAction.keys().hasOnly(['kind', 'listingId', 'at'])
+              && d.lastAction.kind in ['like', 'pass', 'viewing'] && d.lastAction.listingId is string && d.lastAction.listingId.size() <= 60
+              && d.lastAction.at is int && d.lastAction.at <= request.time.toMillis() + 300000);
+      }
+      allow get: if token.matches('^[A-Za-z0-9]{24}$');
+      allow list: if staff(resource.data.cid);
+      allow create, update: if staff(request.resource.data.cid) && writable(request.resource.data.cid)
+        && (resource == null || resource.data.cid == request.resource.data.cid && resource.data.leadId == request.resource.data.leadId)
+        && request.resource.data.keys().hasOnly(['cid', 'leadId', 'name', 'want', 'open', 'office', 'theme', 'brandColor', 'updatedAt', 'liked', 'passed', 'viewing', 'seenAt', 'lastAction'])
+        && request.resource.data.leadId is string && request.resource.data.name is string && request.resource.data.name.size() <= 40
+        && request.resource.data.want is map && request.resource.data.open is bool
+        && request.resource.data.office is map && request.resource.data.office.keys().hasOnly(['name', 'phone', 'slug'])
+        && request.resource.data.updatedAt is int && marks(request.resource.data);
+      allow update: if token.matches('^[A-Za-z0-9]{24}$')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['liked', 'passed', 'viewing', 'seenAt', 'lastAction'])
+        && marks(request.resource.data);
+      allow delete: if staff(resource.data.cid);
+    }
+
     // Public office page names (/o/{slug}) → company; one name per office, chosen by its admin.
     match /offices/{slug} {
       function officeInfo() {

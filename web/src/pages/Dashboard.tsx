@@ -1,7 +1,9 @@
 import { PORTAL_REQUEST_LABEL, type PortalRequest } from "../../../functions/src/core/portal";
+import { clientActed } from "../components/ClientLinkPanel";
+import { useClientLinks } from "../lib/clientLink";
 import { RemindButton } from "../components/RemindButton";
 import { limit, orderBy, where } from "firebase/firestore";
-import { AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { Heart, AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Money, Stat } from "../components/ui";
@@ -259,8 +261,14 @@ function BrokerRows() {
   const vacant = lu || lc || lp ? [] : vacancies(units, contracts, properties, listings, todayRiyadh(), units.map((u) => u.listDismissed).filter((x): x is string => !!x));
   const stale = listings.filter((l) => isStale(l, now, staleDaysOf(company)));
   const fitClients = new Set(marketFits.flatMap((f) => f.leads.map((x) => x.id))).size;
+  // Clients who liked a listing or asked to view one on their own page since the office last reached them.
+  const { cid, profile } = useSession();
+  const links = useClientLinks(cid, profile?.role === "admin" || profile?.role === "agent");
+  const acted = leads.filter((x) => clientActed(x, links[x.id]));
+  const askViewing = acted.filter((x) => links[x.id]?.lastAction?.kind === "viewing").length;
   return (
     <>
+      {acted.length > 0 && <Row to="/broker?tab=leads" icon={Heart} tone="gold" pulse title={<>{plural(acted.length, "عميل تفاعل", "عملاء تفاعلوا")} مع صفحته الخاصة</>} sub={`${askViewing ? `${askViewing === 1 ? "طلب معاينة" : `${askViewing} طلبات معاينة`} · ` : ""}${firstNames(acted.map((x) => x.name))}`} cta={askViewing ? "رتّب المعاينة" : "تواصل"} attr={{ "data-client-acted-banner": "" }} />}
       {requests.length > 0 && <Row to={pageFits ? "/broker" : "/broker?tab=leads&show=office"} icon={SearchCheck} tone="gold" pulse title={<>{plural(requests.length, "طلب جديد", "طلبات جديدة")} من صفحة المكتب</>} sub={pageFits ? `يطابق ${pageFits === 1 ? "عرضاً" : pageFits + " عروض"} في صفحتك · ${firstNames(requests.map((x) => x.name))}` : firstNames(requests.map((x) => x.name))} cta={pageFits ? "أرسل العروض" : "تواصل"} attr={{ "data-office-requests-banner": "" }} />}
       {marketFits.length > 0 && <Row to="/broker?tab=market&matched=1" icon={Radar} tone="emerald" title={<>{plural(marketFits.length, "عرض سوق يناسب", "عروض سوق تناسب")} {fitClients === 1 ? "عميلاً لديك" : <><span className="num">{fitClients}</span> من عملائك</>}</>} sub="لم تُرسل لهم بعد" cta="أرسل" attr={{ "data-market-banner": "" }} />}
       {waiting.length > 0 && <Row to="/broker?tab=leads" icon={Users} tone="brand" title={<>{plural(waiting.length, "عميل يناسبه عرض", "عملاء يناسبهم عروض")} لديك</>} sub={`لم تُرسل بعد · ${firstNames(waiting.map((x) => x.name))}`} cta="إرسال" attr={{ "data-match-row": "" }} />}

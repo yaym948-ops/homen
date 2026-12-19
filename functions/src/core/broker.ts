@@ -373,6 +373,8 @@ export interface Lead {
   source?: "office";
   /** Ids of the broker's own lists (leadLists) the client is in. */
   lists?: string[];
+  /** The client's own page (/c/{token}): fitting listings that update themselves. */
+  linkToken?: string;
 }
 
 /* ───────── Client lists (قوائم العملاء) ───────── */

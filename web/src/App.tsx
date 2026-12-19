@@ -30,6 +30,7 @@ const LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {
   "./pages/Login": () => import("./pages/Login"),
   "./pages/OfficePublic": () => import("./pages/OfficePublic"),
   "./pages/OwnerPortal": () => import("./pages/OwnerPortal"),
+  "./pages/ClientLink": () => import("./pages/ClientLink"),
   "./pages/Owners": () => import("./pages/Owners"),
   "./pages/Payments": () => import("./pages/Payments"),
   "./pages/Services": () => import("./pages/Services"),
@@ -84,6 +85,7 @@ const PublicListingPage = page("./pages/BrokerPublic", "PublicListingPage");
 const OfficePage = page("./pages/OfficePublic", "OfficePage");
 const TenantPortalPage = page("./pages/TenantPortal", "TenantPortalPage");
 const OwnerPortalPage = page("./pages/OwnerPortal", "OwnerPortalPage");
+const ClientLinkPage = page("./pages/ClientLink", "ClientLinkPage");
 const ShareTarget = page("./pages/BrokerMarket", "ShareTarget");
 const AdminCare = page("./pages/AdminCare", "AdminCare");
 const Subscription = page("./pages/Subscription", "Subscription");
@@ -169,6 +171,7 @@ export function App() {
       <Route path="/o/:cid" element={<OfficePage />} />
       <Route path="/t/:token" element={<TenantPortalPage />} />
       <Route path="/ow/:token" element={<OwnerPortalPage />} />
+      <Route path="/c/:token" element={<ClientLinkPage />} />
       <Route path="/share" element={<ShareTarget />} />
       <Route path="/s/:cid/:code" element={<Landing />} />
       <Route path="/s/:cid/:code/paid" element={<LandingPaid />} />

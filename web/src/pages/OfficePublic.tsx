@@ -194,12 +194,12 @@ export function officeTheme(saved: unknown, rows: Pick<PublicListing, "cardTheme
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "classic";
 }
 
-type Look = { bg: string; ink: string; muted: string; accent: string; btnInk: string; page: string; pill: string; pillInk: string; dark: boolean };
+export type Look = { bg: string; ink: string; muted: string; accent: string; btnInk: string; page: string; pill: string; pillInk: string; dark: boolean };
 /** Dark or white text, whichever reads better on `c` (WCAG contrast). */
 const inkOn = (c: string) => { const L = luminance(c); return (L + 0.05) / 0.0557 >= 1.05 / (L + 0.05) ? "#111113" : "#FFFFFF"; };
 
 /** The colours of the page's top band and controls, taken from the template's palette. */
-function lookOf(theme: CardTheme, brand?: string): Look {
+export function lookOf(theme: CardTheme, brand?: string): Look {
   const p = paletteOf(theme, brand);
   let bg = p.footBg, ink = p.footText, muted = p.footMuted, accent = p.accent;
   if (theme === "brand") { bg = p.bg; ink = p.ink; muted = p.muted; accent = p.ink; }
@@ -297,7 +297,7 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
 }
 
 /** One listing in the office grid, dressed in the office's template (a lighter cousin of the ad card). */
-function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb?: string; theme: CardTheme; brand?: string }) {
+export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb?: string; theme: CardTheme; brand?: string }) {
   const key = publicKey(l.cid, l.listingId);
   const k = SKINS[theme];
   const p = paletteOf(theme, brand);
