@@ -1,4 +1,5 @@
-import { AlertTriangle, Building2, Clock, CreditCard, FileText, MessageCircle, RefreshCw, Search, Activity, Wallet } from "lucide-react";
+import { AlertTriangle, Building2, Clock, CreditCard, FileText, RefreshCw, Search, Activity, Wallet } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BarList, SERIES, SplitBar, riyals } from "../components/charts";
@@ -60,7 +61,7 @@ export function AdminOverview() {
     { label: "عقود نشطة", icon: FileText, value: dash(sum("contracts").toLocaleString("en-US")), sub: data ? `${units.toLocaleString("en-US")} وحدة` : "" },
     { label: "محصّل الشهر", icon: Wallet, value: data ? riyals(sum("collected")) : "…", sub: "كل الشركات" },
     { label: "دفعات متأخرة", icon: AlertTriangle, value: dash(sum("late").toLocaleString("en-US")), warn: sum("late") > 0, sub: "لدى كل الشركات" },
-    { label: "رسائل واتساب", icon: MessageCircle, value: dash(sum("messages").toLocaleString("en-US")), sub: "آخر 30 يوماً" },
+    { label: "رسائل واتساب", icon: WaIcon, value: dash(sum("messages").toLocaleString("en-US")), sub: "آخر 30 يوماً" },
   ];
 
   return (

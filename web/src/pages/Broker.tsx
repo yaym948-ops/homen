@@ -4,7 +4,8 @@ import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../c
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, MessageCircle, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
 import { SpecCard, ThemePicker } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -478,7 +479,7 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
               ); })()}
               <div className="flex flex-1 flex-col p-5">
               <h3 className="font-bold">{l.category} في {l.district}</h3>
-              <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} />{l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" />}</p>
+              <p className="flex flex-wrap items-center gap-1 text-sm text-slate-500"><MapPin className="h-3.5 w-3.5" /> {l.city}<PlaceTags l={l} />{l.mapUrl && <MapIcon url={l.mapUrl} label="الموقع" />}</p>
               {l.published && <StatLine t={totals.get(l.id)} className="mt-1" />}
               <div className="mt-3 text-2xl font-bold tracking-tight"><Money h={l.status === "closed" ? l.closedPrice ?? l.price : l.price} />{l.deal === "rent" && <span className="text-sm font-normal text-slate-400"> / سنوياً</span>}</div>
               {l.status === "active" && (market.get(l.id) ? <div className="mt-1.5"><MarketBadge p={market.get(l.id)!} onReduce={() => setReducing(l)} /></div> : <span className="mt-1 flex flex-wrap items-center gap-x-3 text-xs font-semibold"><button className="text-brand-700 hover:underline" onClick={() => onCompare(l)} data-compare>قارن بسعر السوق ←</button><button className="inline-flex items-center gap-1 text-red-700 hover:underline" onClick={() => setReducing(l)} data-reduce-price><TrendingDown className="h-3.5 w-3.5" /> خفّض السعر</button></span>)}
@@ -578,7 +579,7 @@ function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: 
               </span>
               <a href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void send(lead, picks); }} data-send-request
                 className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
-                <MessageCircle className="h-3.5 w-3.5" /> أرسل {picks.length === 1 ? "العرض" : <><span className="num">{picks.length}</span> عروض</>}
+                <WaIcon className="h-3.5 w-3.5" /> أرسل {picks.length === 1 ? "العرض" : <><span className="num">{picks.length}</span> عروض</>}
               </a>
             </li>
           );
@@ -619,7 +620,7 @@ function DropButtons({ l, who, done, onSend }: { l: WithId<Listing>; who: DropTa
       ) : (
         <a key={lead.id} href={leadWhatsAppUrl(lead.phone, message(l, lead))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); onSend?.(lead.id); void toldDrop(cid!, lead, l); }} data-send-drop={lead.id} data-drop-reason={reason}
           className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-2.5 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
-          <MessageCircle className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"} <span className="font-normal opacity-80">· {DROP_REASON_LABEL[reason]}</span>
+          <WaIcon className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"} <span className="font-normal opacity-80">· {DROP_REASON_LABEL[reason]}</span>
         </a>
       ))}
     </span>
@@ -706,7 +707,7 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
                 {who.slice(0, 6).map((lead) => (
                   <a key={lead.id} href={leadWhatsAppUrl(lead.phone, page.attach(lead, leadMessage(l, lead, company?.displayName, ov)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void sent(lead, l); }} data-send-match
                     className="inline-flex items-center gap-1.5 rounded bg-saudi-500 px-3 py-1 text-xs font-semibold text-white shadow-sm transition hover:bg-saudi-600">
-                    <MessageCircle className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"}
+                    <WaIcon className="h-3.5 w-3.5" /> {lead.name.split(/\s+/)[0] || "عميل"}
                   </a>
                 ))}
                 {who.length > 6 && <span className="num self-center text-xs text-slate-500">+{who.length - 6}</span>}
@@ -1309,7 +1310,7 @@ function CardReady({ id, onClose }: { id: string; onClose: () => void }) {
         <input className="input num text-start text-sm" dir="ltr" readOnly value={url} onFocus={(e) => e.target.select()} data-card-url />
         <div className="grid grid-cols-2 gap-2">
           <button type="button" className="btn-ghost justify-center" onClick={copy} data-card-copy>{copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ الرابط"}</button>
-          <a className="btn-ghost justify-center" href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> واتساب</a>
+          <a className="btn-ghost justify-center" href={`https://wa.me/?text=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer"><WaIcon className="h-4 w-4" /> واتساب</a>
           <a className="btn-ghost col-span-2 justify-center" href={url} target="_blank" rel="noreferrer" data-card-open><ExternalLink className="h-4 w-4" /> فتح البطاقة</a>
         </div>
       </div>
@@ -1506,7 +1507,7 @@ function Leads({ leads, links, viewings, listings, loading, listingId, initialSh
     const done = lead.sentListings?.includes(listing.id);
     return (
       <a className={done ? "btn-ghost px-3 py-1.5 text-xs" : "btn-saudi px-3 py-1.5 text-xs"} href={leadWhatsAppUrl(lead.phone, page.attach(lead, leadMessage(listing, lead, company?.displayName, company?.districtZones)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void sent(lead, listing); }} data-send-listing>
-        <MessageCircle className="h-3.5 w-3.5" /> {done ? "أُرسل · إرسال مجدداً" : "إرسال على واتساب"}
+        <WaIcon className="h-3.5 w-3.5" /> {done ? "أُرسل · إرسال مجدداً" : "إرسال على واتساب"}
       </a>
     );
   };
@@ -1604,11 +1605,11 @@ function Leads({ leads, links, viewings, listings, loading, listingId, initialSh
                       return (
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-follow={late ? "due" : "ok"}>
                           <span className={late ? "font-semibold text-amber-700" : "text-slate-400"}>{lead.contactedAt ? `آخر تواصل ${when}` : `أُضيف ${when} ولم يُتواصل معه`}</span>
-                          {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, page.attach(lead, followUpMessage(lead, company?.displayName)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void logContact(lead); }} data-follow-send><MessageCircle className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
+                          {late && <a className="btn-saudi px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, page.attach(lead, followUpMessage(lead, company?.displayName)))} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void logContact(lead); }} data-follow-send><WaIcon className="h-3.5 w-3.5" /> متابعة على واتساب</a>}
                           {isOfficeRequest(lead) && (() => {
                             const picks = matches.slice(0, 3);
                             const text = page.attach(lead, officeReply(lead, picks.map((l) => ({ l, link: l.published ? publicUrl(cid!, l.id) : undefined })), company?.displayName || company?.name));
-                            return <a className="btn-gold px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void updateDoc(doc(db, "companies", cid!, "leads", lead.id), { ...touched(lead), ...(picks.length ? { sentListings: arrayUnion(...picks.map((l) => l.id)) } : {}) }); }} data-office-reply><MessageCircle className="h-3.5 w-3.5" /> رد جاهز{picks.length ? ` بـ${picks.length} عروض` : ""}</a>;
+                            return <a className="btn-gold px-2.5 py-1 text-xs" href={leadWhatsAppUrl(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => { page.ensure(lead); void updateDoc(doc(db, "companies", cid!, "leads", lead.id), { ...touched(lead), ...(picks.length ? { sentListings: arrayUnion(...picks.map((l) => l.id)) } : {}) }); }} data-office-reply><WaIcon className="h-3.5 w-3.5" /> رد جاهز{picks.length ? ` بـ${picks.length} عروض` : ""}</a>;
                           })()}
                           <button className="font-semibold text-brand-700 hover:underline" onClick={() => logContact(lead)}>تواصلت معه</button>
                           <button className="inline-flex items-center gap-1 font-semibold text-violet-700 hover:underline" onClick={() => setBooking(lead)} data-book-viewing><CalendarPlus className="h-3.5 w-3.5" /> حجز معاينة</button>
@@ -1863,10 +1864,10 @@ function LeadForm({ lead, prefill, onClose, onSaved }: { lead: WithId<LeadDoc> |
 
 /* ───────── Ads ───────── */
 
-const PLATFORMS: { key: AdPlatform; label: string; color: string }[] = [
-  { key: "whatsapp", label: "واتساب (قروبات وقنوات)", color: "bg-[#25D366]" },
-  { key: "instagram", label: "إنستقرام", color: "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF]" },
-  { key: "x", label: "X (تويتر)", color: "bg-black" },
+const PLATFORMS: { key: AdPlatform; label: string; brand: Brand }[] = [
+  { key: "whatsapp", label: "واتساب (قروبات وقنوات)", brand: "WhatsApp" },
+  { key: "instagram", label: "إنستقرام", brand: "Instagram" },
+  { key: "x", label: "X (تويتر)", brand: "X" },
 ];
 
 function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: string; onPick: (id: string) => void }) {
@@ -1945,15 +1946,15 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
             return (
               <section key={p.key} className="card">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="flex items-center gap-2 font-bold"><span className={`h-3 w-3 rounded-full ${p.color}`} />{p.label}</h3>
+                  <h3 className="flex items-center gap-2 font-bold"><AppBadge name={p.brand} className="h-7 w-7" />{p.label}</h3>
                   {p.key === "x" && <span className={`num text-xs ${over ? "text-red-600" : "text-slate-400"}`}>{[...t].length}/280</span>}
                 </div>
                 <textarea className="input min-h-[150px] leading-7" value={t} onChange={(e) => setTexts({ ...texts, [p.key]: e.target.value })} aria-label={`نص إعلان ${p.label}`} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn-ghost" onClick={() => copy(p.key, t)}><Copy className="h-4 w-4" /> {copied === p.key ? "تم النسخ" : "نسخ النص"}</button>
-                  {p.key === "whatsapp" && <a className="btn-brand" href={shareUrl("whatsapp", t)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> فتح واتساب واختيار القروب</a>}
-                  {p.key === "x" && <a className={`btn-brand ${over ? "pointer-events-none opacity-50" : ""}`} href={shareUrl("x", t)} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> نشر على X</a>}
-                  {p.key === "instagram" && <button className="btn-brand" onClick={download} disabled={!image}><Download className="h-4 w-4" /> تنزيل الصورة</button>}
+                  {p.key === "whatsapp" && <a className="btn bg-[#25D366] text-white hover:bg-[#1EBE5A]" href={shareUrl("whatsapp", t)} target="_blank" rel="noreferrer" data-ad-wa><WaIcon className="h-4 w-4" /> فتح واتساب واختيار القروب</a>}
+                  {p.key === "x" && <a className={`btn bg-black text-white hover:bg-black/85 dark:bg-white dark:text-black ${over ? "pointer-events-none opacity-50" : ""}`} href={shareUrl("x", t)} target="_blank" rel="noreferrer" data-ad-x><BrandIcon name="X" color="currentColor" className="h-4 w-4" /> نشر على X</a>}
+                  {p.key === "instagram" && <button className="btn bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white hover:opacity-90" onClick={download} disabled={!image} data-ad-ig><BrandIcon name="Instagram" color="currentColor" className="h-4 w-4" /> تنزيل الصورة لإنستقرام</button>}
                   {typeof navigator !== "undefined" && "share" in navigator && <button className="btn-ghost" onClick={() => share(t)}><Share2 className="h-4 w-4" /> مشاركة{canShareFiles ? " مع الصورة" : ""}</button>}
                 </div>
               </section>

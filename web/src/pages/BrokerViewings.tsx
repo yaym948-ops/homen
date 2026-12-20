@@ -2,7 +2,8 @@
 // confirmation and reminder on WhatsApp, record what happened, and move the client along.
 import { collection, deleteDoc, deleteField, doc, getDocs, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
 import { MapText } from "../components/MapLink";
-import { BellRing, CalendarCheck, CalendarCheck2, CalendarClock, CalendarPlus, Copy, Smartphone, CheckCircle2, Clock, MessageCircle, Phone, ThumbsDown, ThumbsUp, UserX, XCircle, HelpCircle } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarCheck2, CalendarClock, CalendarPlus, Copy, Smartphone, CheckCircle2, Clock, Phone, ThumbsDown, ThumbsUp, UserX, XCircle, HelpCircle } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useState } from "react";
 import { buildIcs, googleCalendarUrl, viewingEvent } from "../../../functions/src/core/vcal";
 import {
@@ -198,7 +199,7 @@ export function BookViewing({ lead, listings, viewing, onClose }: { lead: LeadRo
           </div>
           <p className="text-sm text-slate-500">أرسل للعميل تأكيد الموعد، وسيظهر لك تذكير يوم المعاينة في تبويب «المعاينات».</p>
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <a className="btn-saudi" href={leadWhatsAppUrl(lead.phone, viewingMessage(saved, company?.displayName, link))} target="_blank" rel="noreferrer" onClick={onClose} data-viewing-confirm><MessageCircle className="h-4 w-4" /> إرسال التأكيد على واتساب</a>
+            <a className="btn-saudi" href={leadWhatsAppUrl(lead.phone, viewingMessage(saved, company?.displayName, link))} target="_blank" rel="noreferrer" onClick={onClose} data-viewing-confirm><WaIcon className="h-4 w-4" /> إرسال التأكيد على واتساب</a>
             <button className="btn-ghost" onClick={() => setCal(true)} data-viewing-booked-cal><CalendarPlus className="h-4 w-4" /> أضفه لتقويمي</button>
             <button className="btn-ghost" onClick={onClose}>لاحقاً</button>
           </div>
@@ -333,7 +334,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
             <>
               {when !== "pending" && (
                 <a className={remindedToday ? "btn-ghost px-2.5 py-1.5 text-xs" : "btn-saudi px-2.5 py-1.5 text-xs"} href={leadWhatsAppUrl(v.leadPhone, viewingReminder(v, now, company?.displayName))} target="_blank" rel="noreferrer" onClick={() => reminded(v)} data-viewing-remind>
-                  <MessageCircle className="h-3.5 w-3.5" /> {remindedToday ? "ذُكّر · مجدداً" : "تذكير"}
+                  <WaIcon className="h-3.5 w-3.5" /> {remindedToday ? "ذُكّر · مجدداً" : "تذكير"}
                 </a>
               )}
               {when !== "pending" && <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => setCalOf(v)} data-viewing-cal><CalendarPlus className="h-3.5 w-3.5" /> للتقويم</button>}

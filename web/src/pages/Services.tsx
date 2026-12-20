@@ -1,4 +1,5 @@
-import { AlertCircle, ArrowDownLeft, Bot, CheckCheck, MessageCircle, MinusCircle, RotateCw, Search, Send } from "lucide-react";
+import { AlertCircle, ArrowDownLeft, Bot, CheckCheck, MinusCircle, RotateCw, Search, Send } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { waUrl } from "../../../functions/src/core/messages";
 import { addDoc, collection, doc, limit, orderBy, updateDoc, where } from "firebase/firestore";
 import { useState } from "react";
@@ -273,7 +274,7 @@ function Bubble({ m, person, onOpenThread, inThread }: { m: WithId<MessageLog>; 
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           {inbound ? (
             <a href={`https://wa.me/${m.to}`} target="_blank" rel="noreferrer" className="btn-saudi inline-flex px-3 py-1.5 text-sm" data-reply>
-              <MessageCircle className="h-4 w-4" /> ردّ على واتساب
+              <WaIcon className="h-4 w-4" /> ردّ على واتساب
             </a>
           ) : undelivered ? (
             <a href={waUrl(m.to, m.body)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-slate-50 px-3 py-1.5 text-sm font-semibold text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50" data-resend title="يفتح واتساب والرسالة جاهزة، اضغط إرسال">
@@ -303,7 +304,7 @@ function Thread({ phone, person, onClose }: { phone: string | null; person?: Per
               {person && <div className="font-semibold">{person.name} · <span className="text-slate-500">{person.unit}</span></div>}
               <div className="num text-xs text-slate-500">{phoneText(phone)} · <span className="num">{list.length}</span> {list.length === 1 ? "رسالة" : "رسائل"}</div>
             </div>
-            <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="btn-saudi px-3 py-1.5 text-sm"><MessageCircle className="h-4 w-4" /> فتح في واتساب</a>
+            <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="btn-saudi px-3 py-1.5 text-sm"><WaIcon className="h-4 w-4" /> فتح في واتساب</a>
           </div>
           <ul className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
             {list.map((m) => <Bubble key={m.id} m={m} person={person} inThread />)}

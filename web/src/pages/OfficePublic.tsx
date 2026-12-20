@@ -1,6 +1,7 @@
 import { addDoc, collection, doc, getDoc, getDocs, limit, query, where } from "firebase/firestore";
 import { MapIcon } from "../components/MapLink";
-import { BadgeCheck, Rotate3d, BedDouble, CheckCircle2, Loader2, MapPin, MessageCircle, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
+import { BadgeCheck, Rotate3d, BedDouble, CheckCircle2, Loader2, MapPin, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { cardThemeOf, dealLabel, isHexColor, publicKey, type CardTheme, type ListingDeal, type PublicListing } from "../../../functions/src/core/broker";
@@ -73,7 +74,7 @@ export function OfficePage() {
   const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`السلام عليكم، أتواصل من صفحة عروض ${company || "المكتب"}\n${location.href}`)}` : "";
   const extras = (
     <>
-      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-office-wa><MessageCircle className="h-7 w-7" /></a>}
+      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-office-wa><WaIcon className="h-7 w-7" /></a>}
       {office?.named && <AskModal open={asking} onClose={() => setAsking(false)} cid={cid} company={company} cities={[...new Set(all.map((l) => l.city))]} />}
     </>
   );
@@ -116,7 +117,7 @@ export function OfficePage() {
             {(askBtn || waHref) && (
               <div className="mt-6 flex flex-wrap gap-2">
                 {askBtn}
-                {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" data-office-wa-hero><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+                {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" data-office-wa-hero><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
               </div>
             )}
             <span className="sadu-gold absolute inset-x-4 bottom-6 h-[6px] opacity-60 sm:inset-x-8" aria-hidden="true" />
@@ -127,7 +128,7 @@ export function OfficePage() {
           actions={(askBtn || waHref) && (
             <>
               {askBtn}
-              {waHref && <a href={waHref} target="_blank" rel="noreferrer" className={`btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ring-1 ${look.dark ? "bg-white/10 ring-white/25 hover:bg-white/20" : "bg-black/[0.04] ring-black/15 hover:bg-black/[0.08]"}`} style={{ color: look.ink }} data-office-wa-hero><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+              {waHref && <a href={waHref} target="_blank" rel="noreferrer" className={`btn inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold ring-1 ${look.dark ? "bg-white/10 ring-white/25 hover:bg-white/20" : "bg-black/[0.04] ring-black/15 hover:bg-black/[0.08]"}`} style={{ color: look.ink }} data-office-wa-hero><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
             </>
           )} />
       )}
@@ -364,7 +365,7 @@ export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb
         {poster && <div className="relative z-10 -mt-12 whitespace-nowrap font-display text-[clamp(1.9rem,8vw,2.5rem)] leading-none text-white" data-office-card-price>{price}</div>}
         {layout === "arch" && <div className="mb-1 flex justify-center">{deal}</div>}
         {!full && layout !== "titleTop" && <h2 className={`font-bold ${poster ? "mt-3" : ""} ${k.title}`}>{title}</h2>}
-        <p className={`mt-0.5 flex items-center gap-1 text-sm ${k.muted} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الخريطة" inLink className="ms-1.5" />}</p>
+        <p className={`mt-0.5 flex items-center gap-1 text-sm ${k.muted} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الموقع" inLink className="ms-1.5" />}</p>
         {layout === "arch" && <div className="mt-3 flex items-center justify-center gap-2 text-[#C98B4E]" aria-hidden="true"><span className="h-px w-10 bg-current" /><span className="h-2 w-2 rotate-45 bg-current" /><span className="h-px w-10 bg-current" /></div>}
         {!full && !poster && layout !== "priceTop" && <div className={`mt-2 font-display text-xl font-bold ${k.price}`} data-office-card-price>{price}</div>}
         {layout === "blueprint" && l.areaSqm ? <div className="mt-3"><DimLine label={`${l.areaSqm.toLocaleString("en-US")} م²`} /></div> : null}

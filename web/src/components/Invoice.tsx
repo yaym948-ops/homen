@@ -1,5 +1,6 @@
 import { doc, getDoc } from "firebase/firestore";
-import { FileText, Loader2, MessageCircle, Printer } from "lucide-react";
+import { FileText, Loader2, Printer } from "lucide-react";
+import { WaIcon } from "./BrandIcons";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { call, db, errorText } from "../lib/firebase";
@@ -110,7 +111,7 @@ function InvoiceBody({ d, share }: { d: InvoiceData; share?: boolean }) {
       {qrSrc && <img src={qrSrc} alt="رمز الفاتورة الضريبية" className="mx-auto mt-4 h-36 w-36" />}
       <div className={`mt-4 grid gap-2 ${share ? "sm:grid-cols-2" : ""}`}>
         <button className="btn-primary" onClick={() => printInvoice(d, inv, qrSrc)}><Printer className="h-4 w-4" /> طباعة / حفظ PDF</button>
-        {share && <a className="btn-ghost" href={`https://wa.me/${d.inst.tenantPhone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><MessageCircle className="h-4 w-4" /> إرسال عبر واتساب</a>}
+        {share && <a className="btn-ghost" href={`https://wa.me/${d.inst.tenantPhone}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer"><WaIcon className="h-4 w-4" /> إرسال عبر واتساب</a>}
       </div>
     </>
   );

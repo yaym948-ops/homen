@@ -2,7 +2,8 @@ import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDo
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { ReadDocButton, readFile } from "../components/ReadDoc";
 import type { InvoiceDraft } from "../../../functions/src/core/docread";
-import { ArrowLeft, Check, Copy, ExternalLink, Link2, Banknote, Building2, DoorOpen, HandCoins, Landmark, Loader2, MessageCircle, Paperclip, Pencil, Percent, Phone, Plus, Printer, Receipt, ScanText, Search, Trash2, Users, Wallet } from "lucide-react";
+import { ArrowLeft, Check, Copy, ExternalLink, Link2, Banknote, Building2, DoorOpen, HandCoins, Landmark, Loader2, Paperclip, Pencil, Percent, Phone, Plus, Printer, Receipt, ScanText, Search, Trash2, Users, Wallet } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
@@ -305,7 +306,7 @@ export function OwnerDetail() {
           <MonthStepper month={month} max={todayRiyadh().slice(0, 7)} onChange={setMonth} />
         </div>
         <div className="flex flex-wrap gap-2 [&>*]:max-sm:flex-1 [&>*]:whitespace-nowrap">
-          <button className="btn-saudi" onClick={send} disabled={sending}><MessageCircle className="h-4 w-4" /> إرسال الكشف للمالك</button>
+          <button className="btn-saudi" onClick={send} disabled={sending}><WaIcon className="h-4 w-4" /> إرسال الكشف للمالك</button>
           <button className="btn-ghost" onClick={() => setModal("expense")}><Receipt className="h-4 w-4" /> تسجيل مصروف</button>
           <button className="btn-ghost" onClick={() => setModal("bulk")}><ScanText className="h-4 w-4" /> مصاريف من صور فواتير</button>
           <button className="btn-ghost" onClick={() => setModal("payout")}><Banknote className="h-4 w-4" /> تحويل للمالك</button>
@@ -418,7 +419,7 @@ function OwnerLinkBar({ cid, id, owner, hasProperties }: { cid: string; id: stri
       </div>
       {token ? (
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full [&>*]:max-sm:flex-1">
-          {phone && <a className="btn-saudi justify-center text-sm" href={invite(token)} target="_blank" rel="noreferrer" data-owner-link-wa><MessageCircle className="h-4 w-4" /> إرسال</a>}
+          {phone && <a className="btn-saudi justify-center text-sm" href={invite(token)} target="_blank" rel="noreferrer" data-owner-link-wa><WaIcon className="h-4 w-4" /> إرسال</a>}
           <a className="btn-ghost justify-center text-sm" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> معاينة</a>
           <button className="px-2 text-xs font-semibold text-red-600 hover:underline disabled:opacity-50" disabled={busy} onClick={() => confirm("إيقاف رابط المالك؟ لن يعمل الرابط القديم.") && run(() => closeOwnerPortal(cid, id, token))} data-owner-link-close>إيقاف</button>
         </div>

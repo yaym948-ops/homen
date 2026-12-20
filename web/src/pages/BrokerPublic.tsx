@@ -1,9 +1,10 @@
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, Phone, Share2, X } from "lucide-react";
+import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
-import { adTitle, cardThemeOf, isHexColor, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { adTitle, cardThemeOf, shareUrl, isHexColor, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/ListingCard";
@@ -210,6 +211,25 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
         <button type="button" className="btn-primary justify-center" disabled={!post} onClick={() => share("post")} data-card-share-image><Share2 className="h-4 w-4" /> {phone ? "مشاركة مع الصورة" : "تنزيل الصورة"}</button>
         <button type="button" className="btn-ghost justify-center" disabled={!story} onClick={() => share("story")} data-card-share-story><Smartphone className="h-4 w-4" /> {phone ? "نشر في القصة" : "صورة القصة"}</button>
       </div>
+      <div data-share-apps>
+        <div className="mb-1.5 text-xs font-semibold text-slate-500">شارك على</div>
+        <div className="grid grid-cols-6 gap-1">
+          {([
+            // Phones share the card picture (pick the app from the list); elsewhere WhatsApp opens with the text and link.
+            ["WhatsApp", "واتساب", () => (phone ? share("post") : window.open(shareUrl("whatsapp", `${adTitle(listing!)}\n${tagged(url, "wa")}`), "_blank", "noopener"))],
+            ["Instagram", "إنستقرام", () => share("story")],
+            ["Snapchat", "سناب", () => share("story")],
+            ["TikTok", "تيك توك", () => share("story")],
+            ["X", "X", () => window.open(shareUrl("x", `${adTitle(listing!)}\n${tagged(url, "share")}`), "_blank", "noopener")],
+            ["Telegram", "تيليجرام", () => window.open(`https://t.me/share/url?url=${encodeURIComponent(tagged(url, "share"))}&text=${encodeURIComponent(adTitle(listing!))}`, "_blank", "noopener")],
+          ] as [Brand, string, () => void][]).map(([b, label, go]) => (
+            <button key={b} type="button" className="group flex flex-col items-center gap-1 rounded-xl py-1.5 transition hover:bg-slate-100 disabled:opacity-40 dark:hover:bg-white/10" disabled={!post || !listing} onClick={go} data-share-app={b}>
+              <AppBadge name={b} className="h-10 w-10 shadow-sm transition group-active:scale-95" />
+              <span className="text-[10.5px] font-semibold text-slate-500">{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
       {note && <p className="rounded-xl bg-saudi-50 p-3 text-sm text-saudi-800" data-share-note>{note}</p>}
       <StoryVideo id={id} listing={listing} data={data} url={url} />
     </div>
@@ -366,6 +386,16 @@ export function PublicListingPage() {
         <div data-public-photos={photos.length > 0 ? "" : undefined}>
           <SpecCard l={l} slides={slides} onZoom={(i) => photoAt(i) && setZoom(i)} />
         </div>
+        {l.mapUrl && /^https:\/\//.test(l.mapUrl) && (
+          <a href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 rounded-2xl border border-[#1A56C4]/20 bg-white p-4 transition hover:border-[#1A56C4]/50 hover:bg-[#F5F8FF] dark:border-white/10 dark:bg-white/5" data-public-map>
+            <AppBadge name="GoogleMaps" className="h-11 w-11" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold">موقع العقار على الخريطة</span>
+              <span className="block text-sm text-slate-500">{l.district}، {l.city} · يفتح في خرائط Google</span>
+            </span>
+            <ChevronLeft className="h-5 w-5 text-[#1A56C4]" />
+          </a>
+        )}
         <Link to={officeHref} className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 dark:border-white/10" data-public-office>
           {logo}
           <span className="min-w-0 flex-1">
@@ -379,7 +409,8 @@ export function PublicListingPage() {
       {wa && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur" data-public-cta>
           <div className="mx-auto flex max-w-xl gap-2">
-            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")} data-public-wa><MessageCircle className="h-5 w-5" /> تواصل واتساب</a>
+            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")} data-public-wa><WaIcon className="h-5 w-5" /> تواصل واتساب</a>
+            {l.mapUrl && /^https:\/\//.test(l.mapUrl) && <a className="btn-ghost border border-slate-200 px-4 py-3" href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="الموقع على الخريطة" data-public-map-btn><BrandIcon name="GoogleMaps" className="h-5 w-5" /></a>}
             <a className="btn-ghost border border-slate-200 px-4 py-3" href={`tel:${phoneText(l.contactPhone)}`} aria-label="اتصال" onClick={() => tap("call")} data-public-call><Phone className="h-5 w-5" /></a>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { collection, onSnapshot, query, where } from "firebase/firestore";
-import { BarChart3, Eye, MessageCircle, Phone, Share2, TrendingDown, TrendingUp } from "lucide-react";
+import { BarChart3, Eye, Phone, Share2, TrendingDown, TrendingUp } from "lucide-react";
+import { WaIcon } from "./BrandIcons";
 import { useEffect, useMemo, useState } from "react";
 import { adTitle, publicKey, type Listing } from "../../../functions/src/core/broker";
 import { SOURCES, contactRate, dayKey, loadDays, sumDays, type Day, type Source } from "../lib/cardStats";
@@ -29,7 +30,7 @@ export function StatLine({ t, className = "" }: { t?: Totals; className?: string
   return (
     <span className={`inline-flex items-center gap-2.5 text-xs text-slate-500 ${className}`} data-card-stat-line>
       <span className="inline-flex items-center gap-1" title="مشاهدات البطاقة"><Eye className="h-3.5 w-3.5" />{n(t.views)}</span>
-      <span className="inline-flex items-center gap-1" title="ضغطات واتساب"><MessageCircle className="h-3.5 w-3.5 text-saudi-600" />{n(t.waTaps)}</span>
+      <span className="inline-flex items-center gap-1" title="ضغطات واتساب"><WaIcon className="h-3.5 w-3.5 text-saudi-600" />{n(t.waTaps)}</span>
       {t.callTaps > 0 && <span className="inline-flex items-center gap-1" title="ضغطات الاتصال"><Phone className="h-3.5 w-3.5" />{n(t.callTaps)}</span>}
     </span>
   );
@@ -53,8 +54,8 @@ export function CardStatsPanel({ cid, id, t }: { cid: string; id: string; t?: To
   const sources = (Object.keys(SOURCES) as Source[]).map((s) => [s, month.src[s] || 0] as const).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const srcMax = Math.max(1, ...sources.map(([, v]) => v));
   const h = hover !== null ? series[hover] : null;
-  const tiles: [typeof Eye, string, number, string][] = [
-    [Eye, "مشاهدة", t.views, "text-brand-600"], [MessageCircle, "واتساب", t.waTaps, "text-saudi-600"], [Phone, "اتصال", t.callTaps, "text-slate-600"], [Share2, "مشاركة", t.shares, "text-slate-600"],
+  const tiles: [React.ComponentType<{ className?: string }>, string, number, string][] = [
+    [Eye, "مشاهدة", t.views, "text-brand-600"], [WaIcon, "واتساب", t.waTaps, "text-saudi-600"], [Phone, "اتصال", t.callTaps, "text-slate-600"], [Share2, "مشاركة", t.shares, "text-slate-600"],
   ];
   return (
     <section className="rounded-2xl border border-slate-200 p-4 dark:border-white/10" data-card-stats>
@@ -134,7 +135,7 @@ export function CardsWeek({ cid, listings, totals }: { cid: string; listings: Wi
           <span data-week-views><Eye className="me-1 inline h-4 w-4 text-brand-600" /><b>{n(views)}</b> مشاهدة
             {delta !== null && delta !== 0 && <span className={`ms-1.5 inline-flex items-center gap-0.5 text-xs font-semibold ${delta > 0 ? "text-saudi-700" : "text-amber-700"}`} data-week-delta>{delta > 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}<span className="num">{Math.abs(delta)}%</span></span>}
           </span>
-          <span data-week-contacts><MessageCircle className="me-1 inline h-4 w-4 text-saudi-600" /><b>{n(contacts)}</b> تواصل</span>
+          <span data-week-contacts><WaIcon className="me-1 inline h-4 w-4 text-saudi-600" /><b>{n(contacts)}</b> تواصل</span>
         </div>
       </div>
       {top.length > 0 ? (

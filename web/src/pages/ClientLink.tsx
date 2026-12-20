@@ -1,5 +1,6 @@
 import { arrayRemove, arrayUnion, collection, doc, getDoc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
-import { CalendarCheck, Check, ChevronDown, Heart, Loader2, MessageCircle, SearchCheck, Sparkles, TrendingDown, X } from "lucide-react";
+import { CalendarCheck, Check, ChevronDown, Heart, Loader2, SearchCheck, Sparkles, TrendingDown, X } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { isHexColor, publicKey, type PublicListing } from "../../../functions/src/core/broker";
@@ -189,7 +190,7 @@ export function ClientLinkPage() {
         )}
         <div className="mt-12"><JoinNudge where="office" /></div>
       </main>
-      {greeting && <a href={greeting} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-client-wa><MessageCircle className="h-7 w-7" /></a>}
+      {greeting && <a href={greeting} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-client-wa><WaIcon className="h-7 w-7" /></a>}
     </div>
   );
 }

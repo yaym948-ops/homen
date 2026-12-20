@@ -3,7 +3,8 @@
 // until that line is connected (or for a month the office wants to send now) the office walks the
 // owners here, each chat opening with the owner's figures and live link ready.
 import { doc, updateDoc } from "firebase/firestore";
-import { CalendarClock, Check, CheckCircle2, FileText, Loader2, MessageCircle, Send, SkipForward } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, FileText, Loader2, Send, SkipForward } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useMemo, useState } from "react";
 import { buildStatement, monthRange, ownerStatementText, previousMonth, statementHasActivity, type Expense, type OwnerAccount, type Payout, type Statement } from "../../../functions/src/core/statement";
 import type { Installment, Property, Unit } from "../../../functions/src/core/types";
@@ -163,7 +164,7 @@ function SendQueue({ rows, month, onClose }: { rows: Row[]; month: string; onClo
             <ErrorNote text={err} />
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={onClose}>إلغاء</button>
-              <button className="btn-saudi" disabled={busy} onClick={prepare} data-statement-start>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <MessageCircle className="h-4 w-4" />} {busy ? "تجهيز الروابط…" : "ابدأ الإرسال"}</button>
+              <button className="btn-saudi" disabled={busy} onClick={prepare} data-statement-start>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <WaIcon className="h-4 w-4" />} {busy ? "تجهيز الروابط…" : "ابدأ الإرسال"}</button>
             </div>
           </>
         ) : (
@@ -185,7 +186,7 @@ function SendQueue({ rows, month, onClose }: { rows: Row[]; month: string; onClo
                   {noPhone(next) ? (
                     <span className="flex-1 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-800 ring-1 ring-amber-200">لا يوجد جوال صحيح لهذا المالك. أضفه من بطاقته.</span>
                   ) : (
-                    <a className="btn-saudi flex-1 justify-center" href={href(next)} target="_blank" rel="noreferrer" onClick={() => opened(next)} data-statement-send><MessageCircle className="h-4 w-4" /> افتح واتساب {next.owner.name.split(/\s+/)[0]}</a>
+                    <a className="btn-saudi flex-1 justify-center" href={href(next)} target="_blank" rel="noreferrer" onClick={() => opened(next)} data-statement-send><WaIcon className="h-4 w-4" /> افتح واتساب {next.owner.name.split(/\s+/)[0]}</a>
                   )}
                   <button className="btn-ghost" onClick={() => setDone((d) => ({ ...d, [next.owner.id]: "skip" }))} data-statement-skip><SkipForward className="h-4 w-4" /> تخطٍّ</button>
                 </div>

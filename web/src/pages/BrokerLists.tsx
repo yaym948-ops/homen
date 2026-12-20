@@ -1,7 +1,8 @@
 // Client lists (قوائم العملاء): the broker's own groups — VIP, investors, cash buyers… — to sort
 // clients beyond their stage, filter by them and see them on each card.
 import { addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
-import { ArrowLeftRight, Check, CheckCircle2, Copy, ListPlus, MessageCircle, Plus, Settings2, SkipForward, Trash2 } from "lucide-react";
+import { ArrowLeftRight, Check, CheckCircle2, Copy, ListPlus, Plus, Settings2, SkipForward, Trash2 } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useState } from "react";
 import { LIST_COLORS, MAX_LISTS, NAME_TOKEN, broadcastTemplate, isOpenLead, leadWhatsAppUrl, personalize, type Lead, type LeadList, type LeadListColor, type LeadStatus } from "../../../functions/src/core/broker";
 import { ErrorNote, Modal } from "../components/ui";
@@ -260,7 +261,7 @@ export function ListActions({ list, members, lists, company }: { list: LeadListR
         <span className="num shrink-0 text-xs font-semibold opacity-70">{members.length} {members.length === 1 ? "عميل" : members.length <= 10 ? "عملاء" : "عميلاً"}</span>
       </div>
       <div className="grid w-full grid-cols-2 gap-1.5 sm:flex sm:w-auto sm:flex-wrap">
-        <button className={`${btn} bg-saudi-600 text-white hover:bg-saudi-700`} onClick={() => setMode("send")} data-list-broadcast><MessageCircle className="h-3.5 w-3.5" /> رسالة للجميع</button>
+        <button className={`${btn} bg-saudi-600 text-white hover:bg-saudi-700`} onClick={() => setMode("send")} data-list-broadcast><WaIcon className="h-3.5 w-3.5" /> رسالة للجميع</button>
         <button className={`${btn} bg-white text-ink-900 ring-1 ring-black/5 hover:ring-black/15`} onClick={() => setMode("stage")} data-list-stage><ArrowLeftRight className="h-3.5 w-3.5" /> نقل لمرحلة</button>
         <button className={`${btn} bg-white text-ink-900 ring-1 ring-black/5 hover:ring-black/15`} onClick={() => setMode("tag")} data-list-tag><ListPlus className="h-3.5 w-3.5" /> لقائمة أخرى</button>
         <button className={`${btn} bg-white text-ink-900 ring-1 ring-black/5 hover:ring-black/15`} onClick={copy} data-list-copy>{copied ? <><Check className="h-3.5 w-3.5 text-saudi-600" /> نُسخت</> : <><Copy className="h-3.5 w-3.5" /> نسخ الأرقام</>}</button>
@@ -316,7 +317,7 @@ function Broadcast({ list, members, company, onClose }: { list: LeadListRow; mem
             </div>
             <div className="flex justify-end gap-2">
               <button className="btn-ghost" onClick={onClose}>إلغاء</button>
-              <button className="btn-saudi" disabled={!ready || !queue.length} onClick={() => setStarted(true)} data-broadcast-start><MessageCircle className="h-4 w-4" /> ابدأ الإرسال</button>
+              <button className="btn-saudi" disabled={!ready || !queue.length} onClick={() => setStarted(true)} data-broadcast-start><WaIcon className="h-4 w-4" /> ابدأ الإرسال</button>
             </div>
           </>
         ) : (
@@ -330,7 +331,7 @@ function Broadcast({ list, members, company, onClose }: { list: LeadListRow; mem
                 <div className="text-xs text-slate-500">التالي</div>
                 <div className="mt-0.5 font-bold">{next.name} <span className="num ms-1 text-sm font-normal text-slate-500" dir="ltr">{phoneText(next.phone)}</span></div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <a className="btn-saudi flex-1 justify-center" href={leadWhatsAppUrl(next.phone, personalize(text, next))} target="_blank" rel="noreferrer" onClick={() => opened(next)} data-broadcast-send><MessageCircle className="h-4 w-4" /> افتح واتساب {next.name.split(/\s+/)[0]}</a>
+                  <a className="btn-saudi flex-1 justify-center" href={leadWhatsAppUrl(next.phone, personalize(text, next))} target="_blank" rel="noreferrer" onClick={() => opened(next)} data-broadcast-send><WaIcon className="h-4 w-4" /> افتح واتساب {next.name.split(/\s+/)[0]}</a>
                   <button className="btn-ghost" onClick={() => setDone((d) => ({ ...d, [next.id]: "skip" }))} data-broadcast-skip><SkipForward className="h-4 w-4" /> تخطٍّ</button>
                 </div>
                 <p className="mt-2.5 text-xs text-slate-500">تُفتح المحادثة والرسالة جاهزة: اضغط إرسال في واتساب ثم ارجع هنا للعميل التالي.</p>

@@ -4,7 +4,8 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
-import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircle, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User } from "lucide-react";
+import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { db, errorText, storage } from "../lib/firebase";
 import {
   AR_MONTHS,
@@ -676,7 +677,7 @@ function PortalCard({ cid, id, contract, insts }: { cid: string; id: string; con
             <button className="rounded-lg p-1.5 text-slate-500 hover:bg-white" title="نسخ" aria-label="نسخ الرابط" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />}</button>
           </div>
           <div className="flex flex-wrap gap-2">
-            <a className="btn-saudi flex-1 justify-center text-sm" href={invite(token)} target="_blank" rel="noreferrer" data-portal-send-wa><MessageCircle className="h-4 w-4" /> إرسال واتساب</a>
+            <a className="btn-saudi flex-1 justify-center text-sm" href={invite(token)} target="_blank" rel="noreferrer" data-portal-send-wa><WaIcon className="h-4 w-4" /> إرسال واتساب</a>
             <a className="btn-ghost text-sm" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> معاينة</a>
           </div>
           <button className="text-xs font-semibold text-red-600 hover:underline disabled:opacity-50" disabled={busy} onClick={() => confirm("إيقاف الرابط؟ لن يعمل الرابط القديم، ويمكنك إنشاء رابط جديد لاحقاً.") && run(() => closePortal(cid, id, token))} data-portal-close>إيقاف الرابط</button>

@@ -1,5 +1,6 @@
 import { addDoc, collection, doc, getDoc } from "firebase/firestore";
-import { CalendarDays, Check, CheckCircle2, FileText, Hash, Loader2, MessageCircle, Send, Wrench } from "lucide-react";
+import { CalendarDays, Check, CheckCircle2, FileText, Hash, Loader2, Send, Wrench } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { isPortalToken, nextPayment, payStatus, PORTAL_REQUEST_KINDS, PORTAL_REQUEST_LABEL, type PortalRequestKind, type TenantPortal } from "../../../functions/src/core/portal";
@@ -55,7 +56,7 @@ export function TenantPortalPage() {
             <div className="truncate text-sm font-bold text-[#F1D78C]">{p.office.name}</div>
             <div className="text-[11px] text-white/60">صفحتك الخاصة كمستأجر</div>
           </div>
-          {p.office.phone && <a className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.tenantName} مستأجر ${p.unitName}.`)} target="_blank" rel="noreferrer" data-portal-wa><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.tenantName} مستأجر ${p.unitName}.`)} target="_blank" rel="noreferrer" data-portal-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>

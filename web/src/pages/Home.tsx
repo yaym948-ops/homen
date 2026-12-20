@@ -1,5 +1,6 @@
 import { doc, getDoc } from "firebase/firestore";
-import { BarChart3, Bell, Building2, Camera, CalendarClock, Check, CheckCheck, ChevronDown, FilePlus2, FileText, Hourglass, Landmark, Mail, MessageCircle, ReceiptText, Repeat, ShieldCheck, SprayCan, Wallet } from "lucide-react";
+import { BarChart3, Bell, Building2, Camera, CalendarClock, Check, CheckCheck, ChevronDown, FilePlus2, FileText, Hourglass, Landmark, Mail, ReceiptText, Repeat, ShieldCheck, SprayCan, Wallet } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Logo } from "../components/Logo";
@@ -29,7 +30,7 @@ const PM = [
 const STEPS = [
   { icon: Building2, title: "أضف عقاراتك ووحداتك", text: "سجّل العقارات والوحدات وملاكها في دقائق." },
   { icon: FilePlus2, title: "أنشئ العقد", text: "أدخل بيانات المستأجر والمبلغ والتكرار، فيُولد جدول الدفعات تلقائياً." },
-  { icon: MessageCircle, title: "homeN يتابع عنك", text: "تذكير وتحصيل وإيصالات على الواتساب، وكشوف للملاك كل شهر." },
+  { icon: WaIcon, title: "homeN يتابع عنك", text: "تذكير وتحصيل وإيصالات على الواتساب، وكشوف للملاك كل شهر." },
 ];
 
 const HOST = [
@@ -89,7 +90,7 @@ export function Home() {
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
             <Link to="/login?signup=1" className="btn-primary px-7 py-3.5 text-base" data-home-signup>ابدأ التجربة المجانية</Link>
-            <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1.5 text-base font-semibold text-brand-700 hover:underline"><MessageCircle className="h-5 w-5" /> اطلب عرضاً ‹</a>
+            <a href={demoHref} target={wa ? "_blank" : undefined} rel="noreferrer" className="inline-flex items-center gap-1.5 text-base font-semibold text-brand-700 hover:underline"><WaIcon className="h-5 w-5" /> اطلب عرضاً ‹</a>
           </div>
           <ul className="mt-7 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-slate-500">
             {[<><span className="num">{TRIAL_DAYS}</span> يوماً مجاناً</>, "بلا بطاقة", "عربي بالكامل", "بياناتك داخل المملكة"].map((t, i) => (
@@ -103,7 +104,7 @@ export function Home() {
       <section className="border-b border-slate-200/70" data-home-trust>
         <div className="mx-auto grid max-w-6xl grid-cols-2 gap-px px-4 sm:px-8 lg:grid-cols-4">
           {[
-            [MessageCircle, "واتساب للأعمال الرسمي", "قوالب معتمدة من Meta"],
+            [WaIcon, "واتساب للأعمال الرسمي", "قوالب معتمدة من Meta"],
             [ShieldCheck, "خوادم داخل المملكة", "منطقة الدمام، وكل شركة معزولة"],
             [Landmark, "كشوف شهرية للملاك", "تصلهم على الواتساب مع رابط مباشر"],
             [ReceiptText, "فواتير ضريبية مبسطة", "للعقود التجارية"],
@@ -233,7 +234,7 @@ export function Home() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Link to="/login?signup=1" className="btn bg-white px-5 py-3 text-brand-800 hover:bg-brand-50">ابدأ مجاناً</Link>
-              {wa && <a href={wa} target="_blank" rel="noreferrer" className="btn px-5 py-3 text-white ring-1 ring-white/40 hover:bg-white/10"><MessageCircle className="h-5 w-5" /> واتساب</a>}
+              {wa && <a href={wa} target="_blank" rel="noreferrer" className="btn px-5 py-3 text-white ring-1 ring-white/40 hover:bg-white/10"><WaIcon className="h-5 w-5" /> واتساب</a>}
               {contact.email && <a href={`mailto:${contact.email}`} className="btn px-5 py-3 text-white ring-1 ring-white/40 hover:bg-white/10"><Mail className="h-5 w-5" /> <span className="num">{contact.email}</span></a>}
             </div>
           </div>
@@ -358,7 +359,7 @@ function HeroMock() {
         <span className="rounded-full bg-[#1D1D1F] px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
       </div>
       <div className="absolute -bottom-8 -left-3 w-56 rounded-[18px] bg-[#fff] p-3.5 text-[13px] leading-6 text-[#111b21] shadow-xl sm:-left-20">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#008069]"><MessageCircle className="h-3.5 w-3.5" /> واتساب</div>
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#008069]"><WaIcon className="h-3.5 w-3.5" /> واتساب</div>
         تم استلام إيصالكم للدفعة 2، شكراً لكم.
         <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-[#667781]"><span className="num">9:41</span><CheckCheck className="h-3.5 w-3.5 text-[#53bdeb]" /></div>
       </div>

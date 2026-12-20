@@ -1,5 +1,6 @@
 import { deleteField, doc, updateDoc } from "firebase/firestore";
-import { CalendarCheck, Copy, ExternalLink, Eye, Heart, Link2, MessageCircle, Trash2 } from "lucide-react";
+import { CalendarCheck, Copy, ExternalLink, Eye, Heart, Link2, Trash2 } from "lucide-react";
+import { WaIcon } from "./BrandIcons";
 import { useMemo, useState } from "react";
 import type { Lead, Listing } from "../../../functions/src/core/broker";
 import { clientLinkMessage, wantChips, type ClientLink } from "../../../functions/src/core/clientlink";
@@ -60,7 +61,7 @@ export function ClientLinkModal({ lead, link, fits, listings, onClose }: { lead:
         {link && <input className="input num text-start text-xs" dir="ltr" readOnly value={url} onFocus={(e) => e.target.select()} data-client-url />}
         <div className="flex flex-wrap gap-2">
           <a className="btn-saudi" href={wa(lead.phone, text)} target="_blank" rel="noreferrer" onClick={() => { void ensure().then(touched); }} data-client-send>
-            <MessageCircle className="h-4 w-4" /> {link ? "أرسل الرابط على واتساب" : "أنشئ الرابط وأرسله على واتساب"}
+            <WaIcon className="h-4 w-4" /> {link ? "أرسل الرابط على واتساب" : "أنشئ الرابط وأرسله على واتساب"}
           </a>
           <button className="btn-ghost" disabled={busy} onClick={async () => { setBusy(true); await ensure().catch(() => undefined); await navigator.clipboard?.writeText(url).catch(() => undefined); setCopied(true); setBusy(false); setTimeout(() => setCopied(false), 1500); }} data-client-copy>
             <Copy className="h-4 w-4" /> {copied ? "نُسخ" : link ? "نسخ الرابط" : "أنشئ وانسخ الرابط"}

@@ -1,5 +1,6 @@
 import { doc, getDoc } from "firebase/firestore";
-import { ArrowDownLeft, Banknote, Building2, HandCoins, Loader2, MessageCircle, Printer, Receipt, Wallet } from "lucide-react";
+import { ArrowDownLeft, Banknote, Building2, HandCoins, Loader2, Printer, Receipt, Wallet } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { isPortalToken } from "../../../functions/src/core/portal";
@@ -51,7 +52,7 @@ export function OwnerPortalPage() {
               <div className="text-[11px] text-white/60">كشف حسابك كمالك</div>
             </div>
           </div>
-          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><MessageCircle className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>

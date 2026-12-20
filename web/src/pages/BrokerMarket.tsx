@@ -1,7 +1,8 @@
 import { addDoc, arrayUnion, collection, deleteDoc, doc, orderBy, updateDoc, writeBatch } from "firebase/firestore";
 import { useClientLinkAttach } from "../lib/clientLink";
 import { MapIcon, MapText } from "../components/MapLink";
-import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, MessageCircle, Radar, Wand2, Trash2, Users, X as XIcon } from "lucide-react";
+import { Bookmark, Check, ClipboardPaste, PlusCircle, Send, Smartphone, Copy, ExternalLink, Loader2, Radar, Wand2, Trash2, Users, X as XIcon } from "lucide-react";
+import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { dealLabel, isOpenLead, LISTING_CATEGORIES, matchesLead, SAUDI_CITIES, type Lead, type ListingDeal } from "../../../functions/src/core/broker";
 import { clipBookmarklet, findMarketAds, marketAsListing, marketClientMessage, marketToListing, readClip, SOURCE_LABEL, type MarketAd, type MarketAdStatus, type MarketAdVia, type MarketFound } from "../../../functions/src/core/marketads";
@@ -216,7 +217,7 @@ function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?
       <p className={`mt-2 whitespace-pre-line text-sm text-slate-600 ${more ? "" : "line-clamp-2"}`} data-market-text><MapText text={a.text} /></p>
       {a.text.length > 120 && <button className="text-xs font-semibold text-brand-700" onClick={() => setMore(!more)}>{more ? "أقل" : "النص كاملاً"}</button>}
       <div className="mt-3 flex flex-wrap gap-2">
-        {ask && a.status !== "dismissed" && <a className="btn-primary px-3 py-1.5 text-xs" href={ask} target="_blank" rel="noreferrer" onClick={() => { if (a.status === "new") void set("contacted"); }} data-market-ask><MessageCircle className="h-3.5 w-3.5" /> اسأل المعلن</a>}
+        {ask && a.status !== "dismissed" && <a className="btn-primary px-3 py-1.5 text-xs" href={ask} target="_blank" rel="noreferrer" onClick={() => { if (a.status === "new") void set("contacted"); }} data-market-ask><WaIcon className="h-3.5 w-3.5" /> اسأل المعلن</a>}
         {a.mapUrl && <MapIcon url={a.mapUrl} className="!rounded-lg px-3 py-1.5" />}
         {a.url && <a className="btn-ghost px-3 py-1.5 text-xs" href={a.url} target="_blank" rel="noopener noreferrer nofollow" data-market-open><ExternalLink className="h-3.5 w-3.5" /> الإعلان</a>}
         {a.listingId ? <button className="btn-ghost px-3 py-1.5 text-xs text-emerald-700" onClick={onListings} data-market-converted><Check className="h-3.5 w-3.5" /> صار من عروضك</button>
