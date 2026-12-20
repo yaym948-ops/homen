@@ -5,8 +5,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        // homen identity: turquoise "home" + Saudi green "n" (the flag green, #006C35), on deep ink.
-        brand: { 50: "#ECFAF9", 100: "#CFF2F0", 200: "#9FE5E1", 300: "#6DD6D1", 400: "#3CC6C1", 500: "#19B3AE", 600: "#0F9A96", 700: "#0B7B78", 800: "#0A615F", 900: "#084B4A" },
+        // homen identity: vivid green on deep forest glass, with the Saudi flag green (#006C35) for the "N" and "paid".
+        brand: { 50: "#EFFDF3", 100: "#D7F9E0", 200: "#AEF2C1", 300: "#76E696", 400: "#3DDC6B", 500: "#22C55E", 600: "#16A34A", 700: "#15803D", 800: "#166534", 900: "#14532D" },
+        forest: { 700: "#163324", 800: "#10241A", 900: "#0B1A12", 950: "#07130D" },
         saudi: { 50: "#E9F6EF", 100: "#CBEBD9", 200: "#97D6B3", 300: "#5DBB87", 400: "#2A9A5E", 500: "#006C35", 600: "#005C2D", 700: "#004B25", 800: "#003B1D", 900: "#002A15" },
         ink: { 700: "#3A3A3C", 800: "#2C2C2E", 900: "#1D1D1F", 950: "#0B0B0C" },
         sand: { 50: "rgb(var(--sand-50) / <alpha-value>)", 100: "rgb(var(--sand-100) / <alpha-value>)" },

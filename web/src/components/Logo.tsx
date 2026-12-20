@@ -1,17 +1,17 @@
 /**
  * homen identity.
- * Mark: a turquoise rounded square holding a single-line roof and a Najdi doorway (frame + door).
- * Wordmark: "home" in turquoise + a drawn capital "N" in Saudi green, always LTR; optional Arabic name «هوم إن» under it.
+ * Mark: a green rounded square holding a single-line roof and a Najdi doorway (frame + door).
+ * Wordmark: "home" in green + a drawn capital "N" in Saudi green, always LTR; optional Arabic name «هوم إن» under it.
  * `tone="light"` is for dark backgrounds; `tone="onBrand"` for turquoise surfaces (the badge turns white).
  * `variant="line"` drops the square (large faint watermarks).
  */
 type Tone = "color" | "light" | "onBrand";
 
 const C = {
-  color: { bg: "#19B3AE", roof: "#FFFFFF", door: "#00391C", line: "#19B3AE", lineDoor: "#006C35", home: "text-brand-500", n: "text-saudi-500", ar: "text-ink-900" },
-  light: { bg: "#19B3AE", roof: "#FFFFFF", door: "#00391C", line: "#3CC6C1", lineDoor: "#5DBB87", home: "text-brand-300", n: "text-saudi-300", ar: "text-white/85" },
+  color: { bg: "#22C55E", roof: "#FFFFFF", door: "#07130D", line: "#22C55E", lineDoor: "#006C35", home: "text-brand-600", n: "text-saudi-500", ar: "text-ink-900" },
+  light: { bg: "#3DDC6B", roof: "#FFFFFF", door: "#07130D", line: "#3DDC6B", lineDoor: "#5DBB87", home: "text-brand-400", n: "text-saudi-300", ar: "text-white/85" },
   /** On the turquoise sidebar / header: a white badge, deep green N. */
-  onBrand: { bg: "#FFFFFF", roof: "#19B3AE", door: "var(--logo-door, #006C35)", line: "#FFFFFF", lineDoor: "var(--logo-door, #00391C)", home: "text-white", n: "text-[color:var(--logo-door,#00391C)]", ar: "text-white/90" },
+  onBrand: { bg: "#FFFFFF", roof: "#22C55E", door: "var(--logo-door, #006C35)", line: "#FFFFFF", lineDoor: "var(--logo-door, #00391C)", home: "text-white", n: "text-[color:var(--logo-door,#00391C)]", ar: "text-white/90" },
 };
 
 export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge" }: { className?: string; tone?: Tone; variant?: "badge" | "line" }) {

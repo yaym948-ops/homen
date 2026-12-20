@@ -33,7 +33,8 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [open]);
   const drag = useDrawerSwipe(open, setOpen, !!company && !adding);
-  const SIDE = "sidebar";
+  // The menu is forest glass in both modes: the `dark` class gives everything inside it the night palette.
+  const SIDE = "sidebar dark";
   const nav = (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ to, label, icon: Icon, group, soon }, i) => (
@@ -53,7 +54,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           onClick={() => setOpen(false)}
           className={({ isActive }) =>
             `nav-item group relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[14px] font-medium transition max-lg:py-2.5 max-lg:text-[15px] ${
-              isActive ? "nav-active font-semibold text-brand-800 dark:text-brand-300" : "text-ink-900/80 hover:bg-black/[0.04] dark:text-white/75 dark:hover:bg-white/[0.06]"
+              isActive ? "nav-active font-semibold" : "text-ink-900/80 hover:bg-black/[0.04] dark:text-white/75 dark:hover:bg-white/[0.06]"
             }`
           }
         >
@@ -62,7 +63,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
               {to === "/" ? (
                 <Mark className="h-5 w-5 -translate-y-px" tone="color" />
               ) : (
-                <Icon className={`h-[19px] w-[19px] ${isActive ? "text-brand-600 dark:text-brand-300" : "text-slate-500 group-hover:text-ink-900 dark:group-hover:text-white"}`} strokeWidth={isActive ? 2.1 : 1.8} />
+                <Icon className={`h-[19px] w-[19px] ${isActive ? "" : "text-slate-500 group-hover:text-ink-900 dark:group-hover:text-white"}`} strokeWidth={isActive ? 2.1 : 1.8} />
               )}
               {label}
             </>
@@ -91,7 +92,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
     <div className="min-h-screen lg:flex">
       <aside className={`hidden w-[264px] shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
         <div className="relative px-6 pb-5 pt-7">
-          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="color" ar /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
+          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="light" ar /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
           {badge && <span className="mt-2 block w-fit rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">{badge}</span>}
         </div>
         {company && (
@@ -165,9 +166,9 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
   // A floating capsule: the current tab sits in its own lighter capsule, tinted in the brand colour;
   // the others stay a clear dark grey. «+» floats beside it as a round button of its own.
-  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-black/[0.06] dark:bg-white/[0.12]" : "active:bg-black/[0.04]"}`;
-  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-brand-700 dark:text-brand-300" : "text-ink-700 dark:text-white/80"}`;
-  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-brand-800 dark:text-brand-300" : "font-medium text-ink-700 dark:text-white/75"}`;
+  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#3DDC6B]/[0.14]" : "active:bg-white/[0.06]"}`;
+  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-[#3DDC6B]" : "text-white/70"}`;
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-[#3DDC6B]" : "font-medium text-white/65"}`;
   const tab = (t: NavItem) => (
     <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cell(isActive)} data-tab={t.to}>
       {({ isActive }) => (
@@ -181,7 +182,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   return (
     <nav className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 lg:hidden min-[390px]:px-3" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
       <div className="mx-auto flex max-w-lg items-center gap-1.5 min-[390px]:gap-2">
-        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-[31px] border border-black/[0.06] bg-white p-[5px] shadow-[0_12px_32px_-10px_rgba(0,0,0,0.28)] dark:border-white/10 dark:bg-[#1C1C1E]">
+        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch dark rounded-[31px] border border-white/10 bg-forest-900/95 p-[5px] shadow-[0_14px_34px_-10px_rgba(7,19,13,0.55)] backdrop-blur-xl" data-tabbar-glass>
           {[...left, ...right].map(tab)}
           <button type="button" onClick={onMore} className={cell(false)} data-tab-more>
             <span className={icon(false)}><LayoutGrid className="h-[23px] w-[23px]" strokeWidth={1.8} /></span>
@@ -189,7 +190,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
           </button>
         </div>
         {canAct ? (
-          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-[0_12px_28px_-8px_rgba(11,123,120,0.6)] transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
+          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-[#3DDC6B] text-forest-950 shadow-[0_12px_28px_-8px_rgba(61,220,107,0.65)] ring-4 ring-forest-900/10 transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
             <Plus className="h-7 w-7" strokeWidth={2.4} />
           </button>
         ) : null}

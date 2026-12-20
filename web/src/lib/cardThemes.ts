@@ -88,7 +88,7 @@ const PALETTES: Record<CardTheme, Palette> = {
   inset: {
     bg: "#F6F3EE", ink: "#1D1D1F", muted: "#77736B", rule: "#E2DDD3", tile: "#FFFFFF", price: "#0A615F",
     tagBg: () => "#FFFFFF", tagText: "#1D1D1F",
-    footBg: "#1D1D1F", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#19B3AE", plainBg: "#2C2C2E", layout: "inset",
+    footBg: "#1D1D1F", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#22C55E", plainBg: "#2C2C2E", layout: "inset",
   },
   pricefirst: {
     bg: "#FFFFFF", ink: "#111113", muted: "#6B6B70", rule: "#E5E5EA", tile: "#F2F2F7", price: "#111113",
@@ -118,7 +118,7 @@ const PALETTES: Record<CardTheme, Palette> = {
   classic: {
     bg: "#F2F1EE", ink: "#0A0A0B", muted: "#6B6B70", rule: "#D9D8D3", tile: null, price: "#0A0A0B",
     tagBg: (d) => (d === "sale" ? "#0A0A0B" : "#1F8A52"), tagText: "#fff",
-    footBg: "#0A0A0B", footText: "#fff", footMuted: "rgba(255,255,255,0.72)", accent: "#19B3AE", plainBg: "#0A0A0B",
+    footBg: "#0A0A0B", footText: "#fff", footMuted: "rgba(255,255,255,0.72)", accent: "#3DDC6B", plainBg: "#0A0A0B",
   },
   night: {
     bg: "#0B0B0C", ink: "#FFFFFF", muted: "rgba(255,255,255,0.6)", rule: "rgba(255,255,255,0.16)", tile: "rgba(255,255,255,0.07)", price: "#E9C873",

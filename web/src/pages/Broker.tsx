@@ -2017,11 +2017,11 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
         ctx.fillRect(0, 0, W, W);
       } else {
         const g = ctx.createLinearGradient(0, 0, W, W);
-        g.addColorStop(0, "#0A1F1F");
-        g.addColorStop(1, "#0A615F");
+        g.addColorStop(0, "#07130D");
+        g.addColorStop(1, "#14532D");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, W);
-        ctx.strokeStyle = "rgba(60,198,193,0.10)";
+        ctx.strokeStyle = "rgba(61,220,107,0.10)";
         ctx.lineWidth = 2;
         for (let y = 0; y < W + 60; y += 60) for (let x = 0; x < W + 100; x += 100) { ctx.beginPath(); ctx.moveTo(x, y + 60); ctx.lineTo(x + 50, y); ctx.lineTo(x + 100, y + 60); ctx.stroke(); }
       }
@@ -2032,7 +2032,7 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
       const badge = dealLabel(listing.deal);
       ctx.font = font(700, 40);
       const bw = ctx.measureText(badge).width + 64;
-      ctx.fillStyle = listing.deal === "sale" ? "#19B3AE" : "#2A9A5E";
+      ctx.fillStyle = listing.deal === "sale" ? "#16A34A" : "#0B1A12";
       ctx.beginPath(); ctx.roundRect(W - P - bw, P, bw, 76, 38); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.fillText(badge, W - P - 32, P + 52);
       // Title, place, price, specs

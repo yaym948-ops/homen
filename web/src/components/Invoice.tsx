@@ -78,7 +78,7 @@ function printInvoice(d: InvoiceData, inv: ReturnType<typeof build>, qrSrc: stri
   const co = d.company;
   w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(invoiceNumber(d.inst))}</title>
 <style>body{font-family:Tahoma,Arial,sans-serif;color:#0A1F1F;margin:40px}.h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-h1{font-size:22px;margin:0;color:#19B3AE}.m{color:#64748b;font-size:13px;margin-top:4px}img.l{max-height:56px}
+h1{font-size:22px;margin:0;color:#15803D}.m{color:#64748b;font-size:13px;margin-top:4px}img.l{max-height:56px}
 table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #e2e8f0;font-size:14px}
 td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.paid{display:inline-block;margin-top:16px;border:2px solid #15803d;color:#15803d;border-radius:8px;padding:4px 14px;font-weight:bold}
 .q{margin-top:20px;width:150px;height:150px}.n{margin-top:28px;font-size:12px;color:#64748b}</style></head><body>
