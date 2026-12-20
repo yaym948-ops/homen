@@ -1,5 +1,6 @@
 import { collection, doc, getDocs, writeBatch, type DocumentReference } from "firebase/firestore";
-import { AlertTriangle, Building2, CheckCircle2, Clock, Download, FileSignature, FileSpreadsheet, Home, Loader2, Megaphone, PencilLine, Upload, Users, X } from "lucide-react";
+import { AlertTriangle, Building2, CheckCircle2, Clock, Download, FileSignature, FileSpreadsheet, Home, Loader2, PencilLine, Upload, Users, X } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { useEffect, useRef, useState } from "react";
 import type ExcelJS from "exceljs";
 import { ErrorNote, PageHeader } from "../components/ui";
@@ -464,7 +465,7 @@ function BrokerIO() {
   const total = p ? p.listings.length + p.leads.length : 0;
   return (
     <div className="card space-y-3">
-      <h2 className="flex items-center gap-2 font-bold"><Megaphone className="h-4 w-4" /> الوسيط العقاري: العروض والعملاء المهتمون</h2>
+      <h2 className="flex items-center gap-2 font-bold"><ListingSign className="h-4 w-4" /> الوسيط العقاري: العروض والعملاء المهتمون</h2>
       <p className="text-sm text-slate-500">ملف بورقتين: «العروض» و«العملاء المهتمون». العروض والعملاء الموجودون مسبقاً لا يتكررون.</p>
       <ErrorNote text={err} />
       <div className="flex flex-wrap gap-2">

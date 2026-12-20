@@ -96,8 +96,8 @@ export const SKINS: Record<CardTheme, Skin> = {
     deal: () => "bg-[#B4473A] text-white", plain: "bg-[#B4473A]",
   },
   inset: {
-    card: "border-[#E9E4DA] bg-[#F6F3EE] text-[#1D1D1F]", title: "!text-[#1D1D1F]", muted: "text-[#77736B]", price: "text-[#15803D]", rule: "border-[#E2DDD3]",
-    tile: "bg-white", icon: "text-[#15803D]", val: "text-[#1D1D1F]", feat: "bg-white text-[#1D1D1F]", featIcon: "text-[#16A34A]",
+    card: "border-[#E9E4DA] bg-[#F6F3EE] text-[#1D1D1F]", title: "!text-[#1D1D1F]", muted: "text-[#77736B]", price: "text-[#1E6F48]", rule: "border-[#E2DDD3]",
+    tile: "bg-white", icon: "text-[#1E6F48]", val: "text-[#1D1D1F]", feat: "bg-white text-[#1D1D1F]", featIcon: "text-[#258A59]",
     deal: () => "bg-[#1D1D1F] text-white", plain: "bg-[#2C2C2E]",
   },
   pricefirst: {

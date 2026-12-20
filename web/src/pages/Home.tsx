@@ -79,7 +79,7 @@ export function Home() {
 
       {/* The stage: one sentence, large and centred, then the product itself. */}
       <section className="relative overflow-hidden bg-sand-50" data-home-hero>
-        <div className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto h-[520px] max-w-4xl rounded-full bg-[radial-gradient(closest-side,rgba(34,197,94,0.22),transparent)] blur-2xl dark:opacity-60" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto h-[520px] max-w-4xl rounded-full bg-[radial-gradient(closest-side,rgba(48,164,108,0.22),transparent)] blur-2xl dark:opacity-60" aria-hidden="true" />
         <div className="relative mx-auto max-w-5xl px-4 pb-20 pt-16 text-center sm:px-8 sm:pb-28 sm:pt-24">
           <span className="text-[15px] font-semibold text-brand-700 sm:text-[17px]">إدارة الأملاك والإيجار القصير</span>
           <h1 className="no-rule mx-auto mt-3 max-w-4xl text-[clamp(40px,10.5vw,84px)] font-extrabold leading-[1.15] tracking-tight">
@@ -337,7 +337,7 @@ function HeroMock() {
         </div>
         <div className="mt-4 flex items-center gap-5">
           <div className="relative">
-            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#3DDC6B" width={9} label="86%" />
+            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#30A46C" width={9} label="86%" />
             <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold">86%</span>
           </div>
           <div className="grid flex-1 grid-cols-2 gap-3 text-sm">

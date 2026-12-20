@@ -33,7 +33,12 @@ service cloud.firestore {
       allow read: if signedIn() && request.auth.uid == uid;
       allow read: if signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid)) && hasRole(resource.data.companyId, ['admin']);
       allow read: if platformAdmin();
-      allow write: if false; // addMember / adminCreateCompany
+      // A user may set their own display name, and nothing else (role and company stay server-written).
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 60;
+      allow create, delete: if false; // addMember / adminCreateCompany
     }
 
     match /platformAdmins/{uid} {

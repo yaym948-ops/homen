@@ -4,7 +4,8 @@ import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../c
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Megaphone, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
 import { SpecCard, ThemePicker } from "../components/ListingCard";
@@ -93,7 +94,7 @@ const DemandMap = lazy(() => import("./BrokerDemandMap").then((m) => ({ default:
 const PriceMap = lazy(() => import("./BrokerPriceMap").then((m) => ({ default: m.PriceMap })));
 
 const TABS = [
-  { key: "listings", label: "العروض", icon: Megaphone },
+  { key: "listings", label: "العروض", icon: ListingSign },
   { key: "leads", label: "العملاء المهتمون", icon: Users },
   { key: "market", label: "عروض السوق", icon: Radar },
   { key: "viewings", label: "المعاينات", icon: CalendarClock },
@@ -429,7 +430,7 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
                     <td className="td" data-label="العملاء">{matches > 0 ? <button className="rounded bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200 hover:bg-amber-100" onClick={() => onLeads(l.id)}><span className="num">{matches}</span> مناسب</button> : <span className="text-slate-300">—</span>}</td>
                     <td className="td">
                       <div className="flex items-center justify-end gap-1 max-sm:justify-start">
-                        <button className="btn-brand px-2.5 py-1.5 text-xs" onClick={() => onAd(l.id)}><Megaphone className="h-3.5 w-3.5" /> الإعلان</button>
+                        <button className="btn-brand px-2.5 py-1.5 text-xs" onClick={() => onAd(l.id)}><ListingSign className="h-3.5 w-3.5" /> الإعلان</button>
                         {l.status === "active" ? (
                           <button className="btn-ghost px-2.5 py-1.5 text-xs" onClick={() => setClosing(l)}><CheckCircle2 className="h-3.5 w-3.5" /> تمت الصفقة</button>
                         ) : (
@@ -511,7 +512,7 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
                 </button>
               ); })()}
               <div className="mt-auto flex flex-wrap gap-2 border-t border-slate-100 pt-4 [&>*]:flex-1">
-                <button className="btn-brand px-3 py-2" onClick={() => onAd(l.id)}><Megaphone className="h-4 w-4" /> الإعلان</button>
+                <button className="btn-brand px-3 py-2" onClick={() => onAd(l.id)}><ListingSign className="h-4 w-4" /> الإعلان</button>
                 {l.status === "active" ? (
                   <button className="btn-ghost px-3 py-2" onClick={() => setClosing(l)}><CheckCircle2 className="h-4 w-4" /> تمت الصفقة</button>
                 ) : (
@@ -2018,10 +2019,10 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
       } else {
         const g = ctx.createLinearGradient(0, 0, W, W);
         g.addColorStop(0, "#07130D");
-        g.addColorStop(1, "#14532D");
+        g.addColorStop(1, "#134530");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, W);
-        ctx.strokeStyle = "rgba(61,220,107,0.10)";
+        ctx.strokeStyle = "rgba(48,164,108,0.10)";
         ctx.lineWidth = 2;
         for (let y = 0; y < W + 60; y += 60) for (let x = 0; x < W + 100; x += 100) { ctx.beginPath(); ctx.moveTo(x, y + 60); ctx.lineTo(x + 50, y); ctx.lineTo(x + 100, y + 60); ctx.stroke(); }
       }
@@ -2032,7 +2033,7 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
       const badge = dealLabel(listing.deal);
       ctx.font = font(700, 40);
       const bw = ctx.measureText(badge).width + 64;
-      ctx.fillStyle = listing.deal === "sale" ? "#16A34A" : "#0B1A12";
+      ctx.fillStyle = listing.deal === "sale" ? "#258A59" : "#0B1A12";
       ctx.beginPath(); ctx.roundRect(W - P - bw, P, bw, 76, 38); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.fillText(badge, W - P - 32, P + 52);
       // Title, place, price, specs

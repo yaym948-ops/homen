@@ -10,7 +10,7 @@ import { MapChrome, useCityGeo, usePanZoom } from "./BrokerZoneMap";
 
 const fold = (s: string) => s.replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/^حي\s+/, "").replace(/^ال/, "").replace(/\s+/g, " ").trim();
 /** One hue, light → dark: cheaper districts pale, dearer ones deep. */
-const RAMP = ["#D7F9E0", "#8EEBA8", "#3DDC6B", "#16A34A", "#14532D"];
+const RAMP = ["#D5EFE0", "#79C99D", "#30A46C", "#258A59", "#134530"];
 const INK = ["#0A1F1F", "#0A1F1F", "#0A1F1F", "#fff", "#fff"];
 const MAPPED = Object.keys(DISTRICT_POINTS);
 

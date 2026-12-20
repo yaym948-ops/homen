@@ -1,5 +1,6 @@
 import { where } from "firebase/firestore";
-import { Building2, CornerDownLeft, DoorOpen, FilePlus2, FileText, Landmark, Megaphone, Plus, Search, UserPlus, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { Building2, CornerDownLeft, DoorOpen, FilePlus2, FileText, Landmark, Plus, Search, UserPlus, UserRound, Wallet, X, type LucideIcon } from "lucide-react";
+import { ListingSign } from "./AppIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { searchScore } from "../../../functions/src/core/search";
@@ -52,7 +53,7 @@ function Palette({ pages, canAct, onClose }: { pages: NavItem[]; canAct: boolean
     { key: "a-contract", group: "إجراءات", title: "عقد جديد", icon: FilePlus2, to: "/contracts?new=1", score: 1 },
     { key: "a-pay", group: "إجراءات", title: "تسجيل سداد", sub: "الدفعات غير المسددة", icon: Wallet, to: "/payments", score: 1 },
     { key: "a-prop", group: "إجراءات", title: "إضافة عقار أو أكثر", icon: Plus, to: "/units?new=1", score: 1 },
-    { key: "a-listing", group: "إجراءات", title: "عرض جديد", icon: Megaphone, to: "/broker?new=1", score: 1 },
+    { key: "a-listing", group: "إجراءات", title: "عرض جديد", icon: ListingSign, to: "/broker?new=1", score: 1 },
     { key: "a-owner", group: "إجراءات", title: "مالك جديد", icon: UserPlus, to: "/owners?new=1", score: 1 },
   ] : [];
 
@@ -77,7 +78,7 @@ function Palette({ pages, canAct, onClose }: { pages: NavItem[]; canAct: boolean
     for (const o of owners) add({ key: "o" + o.id, group: "الملاك", title: o.name, sub: "كشف الحساب", icon: Landmark, to: `/owners/${o.id}` }, [o.name], o.phone);
     for (const l of listings) {
       const t = `${l.category} ${l.deal === "rent" ? "للإيجار" : "للبيع"} في ${l.district}`;
-      add({ key: "l" + l.id, group: "العروض", title: t, sub: `${l.city} · ${Math.round(l.price / 100).toLocaleString("en-US")} ر.س`, icon: Megaphone, to: `/broker?tab=ads&id=${l.id}` }, [t, l.city]);
+      add({ key: "l" + l.id, group: "العروض", title: t, sub: `${l.city} · ${Math.round(l.price / 100).toLocaleString("en-US")} ر.س`, icon: ListingSign, to: `/broker?tab=ads&id=${l.id}` }, [t, l.city]);
     }
     for (const x of leads) add({ key: "ld" + x.id, group: "العملاء", title: x.name, sub: [x.deal === "rent" ? "يبحث عن إيجار" : "يبحث عن شراء", x.city, x.districts.slice(0, 2).join("، ")].filter(Boolean).join(" · "), icon: UserRound, to: "/broker?tab=leads" }, [x.name, x.city, ...x.districts], x.phone);
     out.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group) || b.score - a.score);

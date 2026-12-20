@@ -427,7 +427,7 @@ function ReceiptModal({ o, onClose }: { o: PaidOrder; onClose: () => void }) {
     const w = window.open("", "_blank", "width=720,height=900");
     if (!w) return;
     w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال ${esc(o.id)}</title>
-<style>body{font-family:Tahoma,Arial,sans-serif;color:#0A1F1F;margin:40px}h1{color:#15803D;font-size:22px;margin:0}
+<style>body{font-family:Tahoma,Arial,sans-serif;color:#0A1F1F;margin:40px}h1{color:#1E6F48;font-size:22px;margin:0}
 .m{color:#64748b;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #e2e8f0;font-size:14px}
 td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.n{margin-top:28px;font-size:12px;color:#64748b}</style></head><body>
 <h1>homeN — إيصال دفع</h1><div class="m">${esc(seller)}${e.email ? " · " + esc(e.email) : ""}${e.phone ? " · " + esc(e.phone) : ""}</div>

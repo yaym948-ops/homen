@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { PATHS } from "../components/BrandIcons";
 
 export type HeroArt = "listings" | "leads" | "viewings" | "ads" | "prices" | "areas";
 
@@ -71,12 +72,29 @@ function Art({ kind }: { kind: HeroArt }) {
           <circle cx="140" cy="110" r="5" fill={G} />
         </svg>
       );
-    case "ads": // a broadcast: rings leaving a megaphone point
+    case "ads": // one ad, many apps: a phone holding the ad card sends it along flowing lines to WhatsApp, Instagram and X
       return (
-        <svg viewBox="-50 0 260 220" className="h-full w-full">
-          {[0, 1, 2, 3].map((i) => <circle key={i} cx="70" cy="110" r="30" fill="none" stroke={G} strokeWidth="2" className="broadcast" style={{ animationDelay: `${i * 0.7}s` }} />)}
-          <path d="M52 96h18l30-18v64l-30-18H52z" fill={G} fillOpacity=".85" />
-          {[[180, 60], [210, 120], [170, 170]].map(([x, y], i) => <rect key={i} x={x} y={y} width="34" height="22" rx="6" fill="#fff" fillOpacity=".1" stroke={G} strokeOpacity=".4" className="radar-blip" style={{ animationDelay: `${0.8 + i * 0.5}s` }} />)}
+        <svg viewBox="0 0 260 220" className="h-full w-full" data-ads-art>
+          {([[206, 46, "WhatsApp", "#25D366"], [228, 112, "Instagram", "#E4405F"], [204, 178, "X", "#FFFFFF"]] as const).map(([x, y, b, c], i) => (
+            <g key={b}>
+              <path d={`M118 ${92 + i * 22} C 160 ${92 + i * 22}, ${x - 40} ${y}, ${x - 18} ${y}`} fill="none" stroke={G} strokeOpacity=".55" strokeWidth="1.6" strokeDasharray="3 4" className="dash-flow" />
+              <g className="radar-blip" style={{ animationDelay: `${0.4 + i * 0.6}s` }}>
+                <circle cx={x} cy={y} r="17" fill="#fff" fillOpacity=".08" stroke={G} strokeOpacity=".45" />
+                <svg x={x - 9} y={y - 9} width="18" height="18" viewBox="0 0 24 24"><path d={PATHS[b]} fill={c} /></svg>
+              </g>
+            </g>
+          ))}
+          <g className="fan-card">
+            <rect x="52" y="34" width="70" height="138" rx="14" fill="#0B1A12" stroke="#fff" strokeOpacity=".35" strokeWidth="2" />
+            <rect x="77" y="40" width="20" height="4" rx="2" fill="#fff" fillOpacity=".3" />
+            <rect x="60" y="54" width="54" height="40" rx="6" fill={G} fillOpacity=".18" />
+            <path d="M74 82l13-11 13 11" fill="none" stroke={G} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M79 82v8h16v-8" fill="none" stroke={G} strokeWidth="2.4" strokeLinejoin="round" />
+            <rect x="60" y="102" width="40" height="7" rx="3.5" fill="#fff" fillOpacity=".75" />
+            <rect x="60" y="114" width="28" height="5" rx="2.5" fill="#fff" fillOpacity=".3" />
+            <rect x="60" y="128" width="54" height="16" rx="8" fill={G} />
+            <rect x="72" y="134" width="30" height="4" rx="2" fill="#0B1A12" fillOpacity=".6" />
+          </g>
         </svg>
       );
     case "prices": // a price line drawing itself over a soft area

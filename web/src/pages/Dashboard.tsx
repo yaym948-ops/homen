@@ -5,7 +5,8 @@ import { useClientLinks } from "../lib/clientLink";
 import { RemindButton } from "../components/RemindButton";
 import { doc, getDoc, limit, orderBy, where } from "firebase/firestore";
 import { db } from "../lib/firebase";
-import { TrendingDown, Heart, AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Megaphone, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { TrendingDown, Heart, AlertTriangle, CalendarClock, CheckCircle2, ChevronLeft, Circle, DoorOpen, FilePlus2, Gavel, Hourglass, Radar, Receipt, RefreshCw, Search, SearchCheck, UserPlus, Users, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge, Money, Stat } from "../components/ui";
@@ -80,24 +81,24 @@ function HouseArt() {
   return (
     <svg viewBox="0 0 440 280" className="pointer-events-none absolute bottom-0 end-[14%] -z-10 h-[92%] max-w-[60%] opacity-90 max-lg:end-0 max-sm:opacity-35" fill="none" aria-hidden="true" data-hero-house>
       <defs>
-        <linearGradient id="hx-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#3DDC6B" stopOpacity=".55" /><stop offset="1" stopColor="#3DDC6B" stopOpacity=".12" /></linearGradient>
+        <linearGradient id="hx-win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#30A46C" stopOpacity=".55" /><stop offset="1" stopColor="#30A46C" stopOpacity=".12" /></linearGradient>
         <linearGradient id="hx-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity=".1" /><stop offset="1" stopColor="#fff" stopOpacity=".02" /></linearGradient>
       </defs>
-      <path d="M20 262h400" stroke="#3DDC6B" strokeOpacity=".35" />
+      <path d="M20 262h400" stroke="#30A46C" strokeOpacity=".35" />
       <path d="M60 262V150h190v112" fill="url(#hx-wall)" stroke="#fff" strokeOpacity=".35" />
       <path d="M40 150h230" stroke="#fff" strokeOpacity=".7" strokeWidth="5" strokeLinecap="round" />
       <path d="M150 150V64h220v86" fill="url(#hx-wall)" stroke="#fff" strokeOpacity=".35" />
       <path d="M130 64h262" stroke="#fff" strokeOpacity=".8" strokeWidth="6" strokeLinecap="round" />
       <path d="M250 262V150h120v112" fill="url(#hx-wall)" stroke="#fff" strokeOpacity=".3" />
-      <rect x="170" y="84" width="84" height="48" rx="3" fill="url(#hx-win)" stroke="#3DDC6B" strokeOpacity=".6" />
-      <rect x="270" y="84" width="82" height="48" rx="3" fill="url(#hx-win)" stroke="#3DDC6B" strokeOpacity=".6" />
-      <rect x="80" y="172" width="70" height="56" rx="3" fill="url(#hx-win)" stroke="#3DDC6B" strokeOpacity=".5" />
-      <rect x="268" y="170" width="84" height="92" rx="3" fill="url(#hx-win)" stroke="#3DDC6B" strokeOpacity=".5" />
+      <rect x="170" y="84" width="84" height="48" rx="3" fill="url(#hx-win)" stroke="#30A46C" strokeOpacity=".6" />
+      <rect x="270" y="84" width="82" height="48" rx="3" fill="url(#hx-win)" stroke="#30A46C" strokeOpacity=".6" />
+      <rect x="80" y="172" width="70" height="56" rx="3" fill="url(#hx-win)" stroke="#30A46C" strokeOpacity=".5" />
+      <rect x="268" y="170" width="84" height="92" rx="3" fill="url(#hx-win)" stroke="#30A46C" strokeOpacity=".5" />
       <path d="M176 262v-62h40v62" stroke="#fff" strokeOpacity=".45" />
       <path d="M150 150h100" stroke="#fff" strokeOpacity=".25" />
-      <circle cx="398" cy="226" r="20" fill="#3DDC6B" fillOpacity=".12" /><circle cx="398" cy="226" r="11" fill="#3DDC6B" fillOpacity=".25" />
-      <path d="M392 262c0-14 6-24 6-24s6 10 6 24" stroke="#3DDC6B" strokeOpacity=".5" />
-      <g transform="translate(300 30)"><path d="M14 0a14 14 0 0 1 14 14c0 10-14 24-14 24S0 24 0 14A14 14 0 0 1 14 0z" fill="#3DDC6B" /><circle cx="14" cy="14" r="5" fill="#07130D" /></g>
+      <circle cx="398" cy="226" r="20" fill="#30A46C" fillOpacity=".12" /><circle cx="398" cy="226" r="11" fill="#30A46C" fillOpacity=".25" />
+      <path d="M392 262c0-14 6-24 6-24s6 10 6 24" stroke="#30A46C" strokeOpacity=".5" />
+      <g transform="translate(300 30)"><path d="M14 0a14 14 0 0 1 14 14c0 10-14 24-14 24S0 24 0 14A14 14 0 0 1 14 0z" fill="#30A46C" /><circle cx="14" cy="14" r="5" fill="#07130D" /></g>
     </svg>
   );
 }
@@ -110,7 +111,7 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
   const actions = [
     { to: "/contracts?new=1", label: "عقد جديد", icon: FilePlus2 },
     { to: "/owners?new=1", label: "مالك جديد", icon: UserPlus },
-    { to: "/broker?new=1", label: "عرض جديد", icon: Megaphone },
+    { to: "/broker?new=1", label: "عرض جديد", icon: ListingSign },
   ];
   return (
     <section className="forest-panel relative isolate mb-6 overflow-hidden rounded-[30px] p-5 text-white shadow-[0_30px_70px_-34px_rgba(7,19,13,0.75)] sm:mb-9 sm:p-8 lg:p-10" data-hero="today" data-hero-forest>
@@ -124,18 +125,18 @@ function Hero({ name, agent, staff }: { name: string; agent: boolean; staff: boo
               <span className="text-sm font-semibold text-white/80">{company.displayName}</span>
             </div>
           ) : null}
-          <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-white/65">{dateLong(today)}<span className="text-[#3DDC6B]" data-hijri>· {hijriToday()}</span></p>
+          <p className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-white/65">{dateLong(today)}<span className="text-[#30A46C]" data-hijri>· {hijriToday()}</span></p>
           <h1 className="no-rule mt-1 text-[clamp(32px,9vw,54px)] font-extrabold leading-[1.2] tracking-tight !text-white">{greeting()}{name ? `، ${name.split(/\s+/)[0]}` : ""}</h1>
           <p className="mt-1.5 text-sm text-white/60">هذا ما يجري في مكتبك اليوم.</p>
           {agent && (
             <div className="mt-6 flex flex-wrap gap-2.5 max-sm:hidden" data-hero-actions>
               {actions.map((a) => (
-                <Link key={a.to} to={a.to} className="glass group flex w-[92px] flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:border-[#3DDC6B]/50">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[#3DDC6B] transition group-hover:bg-[#3DDC6B] group-hover:text-forest-950"><a.icon className="h-[19px] w-[19px]" /></span>{a.label}
+                <Link key={a.to} to={a.to} className="glass group flex w-[92px] flex-col items-center gap-2 rounded-2xl px-2 py-3 text-center text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:border-[#30A46C]/50">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[#30A46C] transition group-hover:bg-[#30A46C] group-hover:text-forest-950"><a.icon className="h-[19px] w-[19px]" /></span>{a.label}
                 </Link>
               ))}
-              <button type="button" onClick={openPalette} className="glass group flex w-[92px] flex-col items-center gap-2 rounded-2xl px-2 py-3 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:border-[#3DDC6B]/50">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[#3DDC6B] transition group-hover:bg-[#3DDC6B] group-hover:text-forest-950"><Search className="h-[19px] w-[19px]" /></span>بحث
+              <button type="button" onClick={openPalette} className="glass group flex w-[92px] flex-col items-center gap-2 rounded-2xl px-2 py-3 text-xs font-semibold text-white transition hover:-translate-y-0.5 hover:border-[#30A46C]/50">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[#30A46C] transition group-hover:bg-[#30A46C] group-hover:text-forest-950"><Search className="h-[19px] w-[19px]" /></span>بحث
               </button>
             </div>
           )}
@@ -169,7 +170,7 @@ function CollectionMeter() {
     <div className="card flex items-center gap-5 !p-5 text-ink-900 sm:!p-6" data-collection-ring>
       <div className="relative h-[116px] w-[116px] shrink-0" role="img" aria-label={`نسبة التحصيل ${pct}%`}>
         <svg viewBox="0 0 116 116" className="h-full w-full -rotate-90">
-          <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#3DDC6B" /><stop offset="1" stopColor="#15803D" /></linearGradient></defs>
+          <defs><linearGradient id="ring-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#30A46C" /><stop offset="1" stopColor="#1E6F48" /></linearGradient></defs>
           <circle cx="58" cy="58" r={R} fill="none" strokeWidth="12" className="stroke-black/[0.06] dark:stroke-white/10" />
           {latePct > 0 && <circle cx="58" cy="58" r={R} fill="none" stroke="#FBBF24" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(latePct / 100) * C} ${C}`} strokeDashoffset={-(pct / 100) * C} opacity="0.9" />}
           {pct > 0 && <circle cx="58" cy="58" r={R} fill="none" stroke="url(#ring-g)" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${(pct / 100) * C} ${C}`} className="transition-all duration-700" />}
@@ -341,7 +342,7 @@ function BrokerRows() {
       {waiting.length > 0 && <Row to="/broker?tab=leads" icon={Users} tone="brand" title={<>{plural(waiting.length, "عميل يناسبه عرض", "عملاء يناسبهم عروض")} لديك</>} sub={`لم تُرسل بعد · ${firstNames(waiting.map((x) => x.name))}`} cta="إرسال" attr={{ "data-match-row": "" }} />}
       {follow.length > 0 && <Row to="/broker?tab=leads&show=follow" icon={Hourglass} tone="amber" title={<>{plural(follow.length, "عميل", "عملاء")} بلا تواصل منذ أسبوع</>} sub={firstNames(follow.map((x) => x.name))} cta="متابعة" attr={{ "data-follow-banner": "" }} />}
       {vacant.length > 0 && <Row to="/broker" icon={DoorOpen} tone="amber" title={<>{plural(vacant.length, "وحدة تُخلى قريباً أو فارغة", "وحدات تُخلى قريباً أو فارغة")}</>} sub="اعرضها للإيجار قبل أن تفرغ" cta="عرض" attr={{ "data-vacancy-banner": "" }} />}
-      {stale.length > 0 && <Row to="/broker?show=stale" icon={Megaphone} tone="amber" title={<>{plural(stale.length, "عرض معروض منذ مدة طويلة", "عروض معروضة منذ مدة طويلة")}</>} sub="راجع السعر أو أغلقها" cta="مراجعة" attr={{ "data-stale-banner": "" }} />}
+      {stale.length > 0 && <Row to="/broker?show=stale" icon={ListingSign} tone="amber" title={<>{plural(stale.length, "عرض معروض منذ مدة طويلة", "عروض معروضة منذ مدة طويلة")}</>} sub="راجع السعر أو أغلقها" cta="مراجعة" attr={{ "data-stale-banner": "" }} />}
     </>
   );
 }

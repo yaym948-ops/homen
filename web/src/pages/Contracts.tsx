@@ -4,7 +4,8 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
-import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Megaphone, Phone, Repeat, Search, User } from "lucide-react";
+import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { WaIcon } from "../components/BrandIcons";
 import { db, errorText, storage } from "../lib/firebase";
 import {
@@ -516,7 +517,7 @@ export function ContractDetail() {
               <Link className="btn-primary" to={`/contracts?new=1&renew=${id}`} data-renew><Repeat className="h-4 w-4" /> تجديد العقد</Link>
             )}
             {(active || contract.status === "ended") && diffDays(todayRiyadh(), contract.endDate) <= 60 && contract.renewalAnswer !== "yes" && !contracts.some((c) => c.id !== id && c.unitId === contract.unitId && c.startDate > contract.endDate && c.status === "active") && (
-              <Link className="btn-ghost" to={`/broker?unit=${contract.unitId}`} data-list-unit-contract><Megaphone className="h-4 w-4" /> اعرض الوحدة للإيجار</Link>
+              <Link className="btn-ghost" to={`/broker?unit=${contract.unitId}`} data-list-unit-contract><ListingSign className="h-4 w-4" /> اعرض الوحدة للإيجار</Link>
             )}
             {active && (
               <button className="btn-danger" onClick={() => confirm("إنهاء العقد؟ لن تُرسل تذكيرات للدفعات غير المسددة.") && updateDoc(doc(db, "companies", cid, "contracts", id), { status: "ended" })}>

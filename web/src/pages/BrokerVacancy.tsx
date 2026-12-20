@@ -1,6 +1,7 @@
 // Managed units about to be vacated: suggest listing them for rent in the broker section.
 import { doc, updateDoc } from "firebase/firestore";
-import { CalendarClock, DoorOpen, EyeOff, Megaphone } from "lucide-react";
+import { CalendarClock, DoorOpen, EyeOff } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Listing } from "../../../functions/src/core/broker";
 import { categoryOf, vacancies, yearlyRentOf, type Vacancy } from "../../../functions/src/core/vacancy";
@@ -94,7 +95,7 @@ export function VacancySuggestions({ listings, onList, autoUnit }: { listings: L
               </div>
             </div>
             <div className="flex items-center gap-1.5 max-sm:w-full max-sm:justify-end">
-              <button className="btn-primary px-3 py-1.5 text-xs" onClick={() => onList(toPrefill(v, unitOf(v.unitId)))} data-list-unit><Megaphone className="h-3.5 w-3.5" /> اعرضها للإيجار</button>
+              <button className="btn-primary px-3 py-1.5 text-xs" onClick={() => onList(toPrefill(v, unitOf(v.unitId)))} data-list-unit><ListingSign className="h-3.5 w-3.5" /> اعرضها للإيجار</button>
               <button className="btn-ghost px-2.5 py-1.5 text-xs" title="إخفاء حتى نهاية العقد القادم" onClick={() => updateDoc(doc(db, "companies", cid!, "units", v.unitId), { listDismissed: v.key })} data-dismiss-unit><EyeOff className="h-3.5 w-3.5" /> إخفاء</button>
             </div>
           </li>

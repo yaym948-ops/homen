@@ -1,5 +1,6 @@
 import { orderBy, where } from "firebase/firestore";
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CalendarRange, MessageCircleQuestion, Minus, CalendarClock, Clock, Download, Handshake, MapPin, Megaphone, Printer, TrendingUp, Users, Wallet, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, Building2, CalendarRange, MessageCircleQuestion, Minus, CalendarClock, Clock, Download, Handshake, MapPin, Printer, TrendingUp, Users, Wallet, type LucideIcon } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { PageHeader, Ring } from "../components/ui";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -437,7 +438,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
   if (!has) return null;
   const totalLeads = Object.values(s.leads).reduce((a, b) => a + b, 0);
   const kpis = [
-    { label: "عروض معروضة", icon: Megaphone, value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار${s.stale ? ` · ${s.stale} قديمة` : ""}` },
+    { label: "عروض معروضة", icon: ListingSign, value: s.active, sub: `${s.activeByDeal.sale} بيع · ${s.activeByDeal.rent} إيجار${s.stale ? ` · ${s.stale} قديمة` : ""}` },
     { label: "صفقات الفترة", icon: Handshake, value: s.deals, sub: riyals(s.dealsValue) },
     { label: "متوسط مدة الإغلاق", icon: Clock, value: s.avgDaysToClose === null ? "—" : daysText(s.avgDaysToClose), text: true, sub: "من الإضافة إلى الإغلاق" },
     { label: "سعي هذا الشهر", icon: Wallet, value: riyals(c.month), sub: `متوقع ${riyals(c.pipeline)}` },
@@ -446,7 +447,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
     <div className="space-y-6" data-broker-insights>
       <div className="flex items-end justify-between gap-3 pt-2">
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink-950 text-white" aria-hidden="true"><Megaphone className="h-5 w-5" strokeWidth={1.9} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink-950 text-white" aria-hidden="true"><ListingSign className="h-5 w-5" strokeWidth={1.9} /></span>
           <div>
           <h2 className="text-lg font-bold">الوسيط العقاري</h2>
           <p className="mt-0.5 text-xs text-slate-400">{admin ? "كل وسطاء الشركة" : "عروضك وعملاؤك"} · آخر {months.length} أشهر</p>

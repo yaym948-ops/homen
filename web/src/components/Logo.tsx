@@ -1,35 +1,46 @@
 /**
  * homen identity.
- * Mark: a green rounded square holding a single-line roof and a Najdi doorway (frame + door).
- * Wordmark: "home" in green + a drawn capital "N" in Saudi green, always LTR; optional Arabic name «هوم إن» under it.
- * `tone="light"` is for dark backgrounds; `tone="onBrand"` for turquoise surfaces (the badge turns white).
- * `variant="line"` drops the square (large faint watermarks).
+ * Mark: a deep green rounded square holding a cream "h" whose shoulder is a house, under a sage roof, with a doorway.
+ * Wordmark: "home" + a drawn capital "N" in the brand green (#30A46C), always LTR; optional Arabic name «هوم إن» under it.
+ * `tone="light"` is for dark backgrounds; `onBrand` is kept for callers on coloured surfaces.
+ * `variant="line"` draws the same shapes as outlines (large faint watermarks).
  */
 type Tone = "color" | "light" | "onBrand";
 
 const C = {
-  color: { bg: "#22C55E", roof: "#FFFFFF", door: "#07130D", line: "#22C55E", lineDoor: "#006C35", home: "text-brand-600", n: "text-saudi-500", ar: "text-ink-900" },
-  light: { bg: "#3DDC6B", roof: "#FFFFFF", door: "#07130D", line: "#3DDC6B", lineDoor: "#5DBB87", home: "text-brand-400", n: "text-saudi-300", ar: "text-white/85" },
-  /** On the turquoise sidebar / header: a white badge, deep green N. */
-  onBrand: { bg: "#FFFFFF", roof: "#22C55E", door: "var(--logo-door, #006C35)", line: "#FFFFFF", lineDoor: "var(--logo-door, #00391C)", home: "text-white", n: "text-[color:var(--logo-door,#00391C)]", ar: "text-white/90" },
+  color: { line: "#30A46C", home: "text-[#0E4331]", n: "text-brand-500", ar: "text-ink-900" },
+  light: { line: "#8DB87D", home: "text-[#EFE8D8]", n: "text-brand-400", ar: "text-white/85" },
+  onBrand: { line: "#FFFFFF", home: "text-white", n: "text-[#EFE8D8]", ar: "text-white/90" },
+};
+
+/** The glyph inside the square, on a 64-unit grid (shared by the badge and the outline). */
+const GLYPH = {
+  roof: "M26 50V27.6L37.4 20 50.4 29.4V50Z",
+  shoulder: "M17 50V36.2L31.8 26.4 44 35V50Z",
+  roofSide: "M37.4 20 50.4 29.4V50H44V35L31.8 26.4Z",
+  stem: "M13.6 21 26 12.4V50H13.6Z",
+  doorway: "M21.4 50V39.4L31.9 32 41.6 39V50Z",
+  door: "M27.8 50V41.8L31.7 38.6 35.6 41.8V50Z",
 };
 
 export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge" }: { className?: string; tone?: Tone; variant?: "badge" | "line" }) {
-  const c = C[tone];
   if (variant === "line")
     return (
-      <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none">
-        <path d="M8 31 32 9l24 22" stroke={c.line} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" />
-        <path d="M20 58V36h24v22" stroke={c.lineDoor} strokeWidth="3.6" strokeLinejoin="round" />
-        <path d="M28.5 58V46h7v12z" fill={c.lineDoor} />
+      <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none" stroke={C[tone].line} strokeWidth="1.6" strokeLinejoin="round">
+        <path d={GLYPH.stem} /><path d="M26 27.6 37.4 20 50.4 29.4V50" /><path d="M26 36.2 31.8 26.4" /><path d={GLYPH.doorway} /><path d={GLYPH.door} />
       </svg>
     );
   return (
-    <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none">
-      <rect width="64" height="64" rx="16" fill={c.bg} />
-      <path d="M14 31 32 15l18 16" stroke={c.roof} strokeWidth="4.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M22 50V35h20v15" stroke={c.door} strokeWidth="4.4" strokeLinejoin="round" />
-      <path d="M28.5 50v-8.5h7V50z" fill={c.door} />
+    <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+      <rect width="64" height="64" rx="14" fill="#0E4331" />
+      <g transform="translate(32 32) scale(.92) translate(-32 -32)">
+        <path d={GLYPH.roof} fill="#8DB87D" />
+        <path d={GLYPH.shoulder} fill="#EFE8D8" />
+        <path d={GLYPH.roofSide} fill="#8DB87D" />
+        <path d={GLYPH.stem} fill="#EFE8D8" />
+        <path d={GLYPH.doorway} fill="#0D3F2D" />
+        <path d={GLYPH.door} fill="#EFE8D8" />
+      </g>
     </svg>
   );
 }

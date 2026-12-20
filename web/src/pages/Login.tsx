@@ -1,5 +1,6 @@
 import { browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword } from "firebase/auth";
-import { ArrowRight, Bell, Check, CheckCircle2, Eye, EyeOff, Lock, Mail, Megaphone, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowRight, Bell, Check, CheckCircle2, Eye, EyeOff, Lock, Mail, ReceiptText, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { doc, getDoc } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -264,7 +265,7 @@ export function NoAccess({ suspended, owner }: { suspended?: boolean; owner?: bo
 const FEATURES = [
   { icon: Bell, title: "تحصيل يعمل وحده", text: "تذكير المستأجرين على الواتساب، وطلب المهلة، والإنذار." },
   { icon: ReceiptText, title: "مطابقة تلقائية", text: "إيصالات التحويل وكشف البنك تُطابق مع الدفعات." },
-  { icon: Megaphone, title: "وسيط عقاري ذكي", text: "إعلانات جاهزة، وعملاء تُقترح عليهم العروض المناسبة." },
+  { icon: ListingSign, title: "وسيط عقاري ذكي", text: "إعلانات جاهزة، وعملاء تُقترح عليهم العروض المناسبة." },
   { icon: ShieldCheck, title: "بياناتك في المملكة", text: "الخوادم في الدمام، وكل شركة معزولة عن غيرها." },
 ];
 

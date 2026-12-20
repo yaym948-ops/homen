@@ -4,7 +4,8 @@ import { logoColor } from "../lib/cardThemes";
 import { collection, deleteField, doc, getDocs, onSnapshot, query, updateDoc, where, writeBatch } from "firebase/firestore";
 import { ThemePicker } from "../components/ListingCard";
 import { useEffect, useState, type ReactNode } from "react";
-import { BellRing, Building2, ImagePlus, Loader2, Megaphone, Trash2, Users, type LucideIcon } from "lucide-react";
+import { BellRing, Building2, ImagePlus, Loader2, Trash2, Users, type LucideIcon } from "lucide-react";
+import { ListingSign } from "../components/AppIcons";
 import { logoDataUrl } from "../lib/image";
 import { ErrorNote, Field, PageHeader } from "../components/ui";
 import { call, db, errorText } from "../lib/firebase";
@@ -15,7 +16,7 @@ import { MemberRow } from "./Admin";
 const SECTIONS: readonly (readonly [string, string, LucideIcon, string])[] = [
   ["company", "بيانات الشركة", Building2, "بيانات الشركة"],
   ["reminders", "التذكير والإنذار", BellRing, "مراحل التذكير والإنذار"],
-  ["broker", "الوسيط", Megaphone, "الوسيط العقاري"],
+  ["broker", "الوسيط", ListingSign, "الوسيط العقاري"],
   ["team", "فريق العمل", Users, "فريق العمل"],
 ];
 

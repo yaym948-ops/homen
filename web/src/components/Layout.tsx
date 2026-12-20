@@ -1,10 +1,12 @@
-import { FilePlus2, LayoutGrid, LogOut, Megaphone, Menu, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
+import { Check, ChevronDown, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
+import { ListingSign } from "./AppIcons";
 import { RequestAlerts } from "./RequestAlerts";
 import { Suspense, useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
-import { ROLE_LABEL, isReadOnly } from "../lib/format";
-import { setReadOnlyHint } from "../lib/firebase";
+import { isReadOnly } from "../lib/format";
+import { db, setReadOnlyHint } from "../lib/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 import { SubscriptionBanner } from "../pages/Subscription";
 import { useSession } from "../lib/session";
 import { Logo, Mark } from "./Logo";
@@ -12,7 +14,7 @@ import { ThemeToggle } from "./ui";
 import { ADMIN_NAV, COMPANY_NAV, type NavItem } from "./nav";
 export { ADMIN_NAV, type NavItem };
 
-export function Shell({ items, who, sub, badge, banner, company }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode; company?: { canAct: boolean } }) {
+export function Shell({ items, who, sub, badge, banner, company, onRename }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode; company?: { canAct: boolean }; onRename?: (name: string) => Promise<void> }) {
   const { logout } = useSession();
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -77,11 +79,8 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
   const footer = (
     <div className="glass-box relative overflow-hidden rounded-[20px] p-3 text-sm" data-account>
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-saudi-500 text-[15px] font-bold text-white">{(who || "؟").trim().charAt(0)}</span>
-        <span className="min-w-0">
-          <span className="block truncate font-semibold">{who}</span>
-          <span className="block truncate text-xs text-slate-500">{sub}</span>
-        </span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-saudi-500 text-[15px] font-bold text-white">{(who || sub || "؟").trim().charAt(0)}</span>
+        <AccountName who={who} sub={sub} onRename={onRename} />
       </div>
       <button className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" onClick={logout}>
         <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
@@ -104,8 +103,9 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
           </div>
         )}
         <div className={`flex min-h-0 flex-1 flex-col px-4 ${company ? "pb-6 pt-3" : "py-6"}`}>
-          <div className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
+          <div className="no-scrollbar relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" data-menu-scroll>
             {nav}
+            <MenuScrollHint />
           </div>
           <div className="relative mt-2">{footer}</div>
         </div>
@@ -129,6 +129,7 @@ export function Shell({ items, who, sub, badge, banner, company }: { items: NavI
             <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
               {nav}
               <div className="relative">{footer}</div>
+              <MenuScrollHint />
             </div>
           </div>
         </div>
@@ -150,7 +151,8 @@ export function Layout() {
   // Permission errors while the subscription is over are explained as such.
   setReadOnlyHint(isReadOnly(company?.subscription));
   const canAct = profile?.role === "admin" || profile?.role === "agent";
-  return <Shell items={items} who={profile?.name} sub={`${profile ? ROLE_LABEL[profile.role] : ""} · ${company?.displayName || ""}`} banner={<><SubscriptionBanner /><RequestAlerts /></>} company={{ canAct }} />;
+  const rename = async (name: string) => { if (profile) await updateDoc(doc(db, "users", profile.uid), { name }); };
+  return <Shell items={items} who={profile?.name} sub={company?.displayName || ""} banner={<><SubscriptionBanner /><RequestAlerts /></>} company={{ canAct }} onRename={rename} />;
 }
 
 export function AdminLayout() {
@@ -166,9 +168,9 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
   // A floating capsule: the current tab sits in its own lighter capsule, tinted in the brand colour;
   // the others stay a clear dark grey. «+» floats beside it as a round button of its own.
-  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#3DDC6B]/[0.14]" : "active:bg-white/[0.06]"}`;
-  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-[#3DDC6B]" : "text-white/70"}`;
-  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-[#3DDC6B]" : "font-medium text-white/65"}`;
+  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#30A46C]/[0.14]" : "active:bg-white/[0.06]"}`;
+  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-[#30A46C]" : "text-white/70"}`;
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-[#30A46C]" : "font-medium text-white/65"}`;
   const tab = (t: NavItem) => (
     <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cell(isActive)} data-tab={t.to}>
       {({ isActive }) => (
@@ -190,7 +192,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
           </button>
         </div>
         {canAct ? (
-          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-[#3DDC6B] text-forest-950 shadow-[0_12px_28px_-8px_rgba(61,220,107,0.65)] ring-4 ring-forest-900/10 transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
+          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-[#30A46C] text-forest-950 shadow-[0_12px_28px_-8px_rgba(48,164,108,0.65)] ring-4 ring-forest-900/10 transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
             <Plus className="h-7 w-7" strokeWidth={2.4} />
           </button>
         ) : null}
@@ -211,7 +213,7 @@ const QUICK = [
   { to: "/contracts?new=1", label: "عقد جديد", hint: "يُنشأ جدول الدفعات والتذكير", icon: FilePlus2 },
   { to: "/payments", label: "تسجيل سداد", hint: "من الدفعات غير المسددة", icon: Wallet },
   { to: "/units?new=1", label: "عقار أو أكثر", hint: "مع وحداته دفعة واحدة", icon: Plus },
-  { to: "/broker?new=1", label: "عرض جديد", hint: "بيع أو إيجار", icon: Megaphone },
+  { to: "/broker?new=1", label: "عرض جديد", hint: "بيع أو إيجار", icon: ListingSign },
   { to: "/broker?tab=leads", label: "عميل يبحث", hint: "طلب شراء أو إيجار", icon: UserRoundPlus },
   { to: "/owners?new=1", label: "مالك جديد", hint: "وكشف حساب شهري", icon: UserPlus },
 ];
@@ -306,4 +308,71 @@ function useDrawerSwipe(open: boolean, setOpen: (v: boolean) => void, enabled: b
   }, [setOpen]);
   const style: CSSProperties | undefined = shown === null ? undefined : { transform: `translateX(${(document.documentElement.dir === "ltr" ? -1 : 1) * (1 - shown) * 100}%)` };
   return { ref, shown, style };
+}
+
+/** The account's name, with a pencil to set or change it (users name themselves; the role is not shown). */
+function AccountName({ who, sub, onRename }: { who?: string; sub?: string; onRename?: (name: string) => Promise<void> }) {
+  const [edit, setEdit] = useState(false);
+  const [value, setValue] = useState(who ?? "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const name = value.trim().replace(/\s+/g, " ");
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    if (name.length < 2) return setErr("اكتب اسمك");
+    setBusy(true); setErr("");
+    try { await onRename!(name.slice(0, 60)); setEdit(false); } catch { setErr("تعذّر الحفظ، حاول مرة أخرى"); } finally { setBusy(false); }
+  }
+  if (edit && onRename)
+    return (
+      <form onSubmit={save} className="min-w-0 flex-1" data-name-form>
+        <div className="flex items-center gap-1.5">
+          <input autoFocus className="min-w-0 flex-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-sm text-white outline-none placeholder:text-white/40 focus:border-brand-400" maxLength={60} placeholder="اسمك الكامل" value={value} onChange={(e) => setValue(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setEdit(false); }} data-name-input />
+          <button type="submit" disabled={busy} className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-500 text-forest-950 disabled:opacity-50" aria-label="حفظ الاسم" data-name-save><Check className="h-4 w-4" /></button>
+        </div>
+        {err ? <span className="mt-1 block text-[11px] text-amber-300">{err}</span> : <span className="mt-1 block truncate text-xs text-slate-500">{sub}</span>}
+      </form>
+    );
+  return (
+    <span className="min-w-0 flex-1">
+      {who ? (
+        <span className="flex items-center gap-1">
+          <span className="truncate font-semibold" data-account-name>{who}</span>
+          {onRename && <button type="button" onClick={() => { setValue(who); setEdit(true); }} className="shrink-0 rounded-full p-1 text-slate-500 transition hover:bg-white/10 hover:text-white" aria-label="تعديل الاسم" data-name-edit><Pencil className="h-3 w-3" /></button>}
+        </span>
+      ) : onRename ? (
+        <button type="button" onClick={() => { setValue(""); setEdit(true); }} className="flex items-center gap-1 font-semibold text-brand-400 hover:underline" data-name-add><Pencil className="h-3 w-3" /> أضف اسمك</button>
+      ) : null}
+      <span className="block truncate text-xs text-slate-500">{sub}</span>
+    </span>
+  );
+}
+
+/** A fade and a bouncing arrow at the foot of the menu while more of it is below; a tap scrolls down. */
+function MenuScrollHint() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    let box: HTMLElement | null = ref.current?.parentElement ?? null;
+    while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+    box = box ?? ref.current?.closest<HTMLElement>("[data-menu-scroll], [data-drawer]") ?? null;
+    if (!box) return;
+    const el = box;
+    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 12);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check); ro.observe(el);
+    window.addEventListener("resize", check);
+    return () => { el.removeEventListener("scroll", check); ro.disconnect(); window.removeEventListener("resize", check); };
+  }, []);
+  const down = () => {
+    const el = ref.current?.closest<HTMLElement>("[data-menu-scroll], [data-drawer]");
+    el?.scrollBy({ top: el.clientHeight * 0.7, behavior: "smooth" });
+  };
+  return (
+    <div ref={ref} className={`pointer-events-none sticky bottom-0 z-10 -mt-14 flex h-14 shrink-0 items-end justify-center transition-opacity duration-300 ${more ? "opacity-100" : "opacity-0"}`} aria-hidden={!more} data-menu-more={more ? "on" : "off"}>
+      <div className="absolute inset-0 bg-gradient-to-t from-[#0B1A12] via-[#0B1A12]/80 to-transparent" />
+      <button type="button" tabIndex={more ? 0 : -1} onClick={down} className={`relative mb-1.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/80 backdrop-blur transition hover:bg-brand-500 hover:text-forest-950 ${more ? "pointer-events-auto" : ""}`} aria-label="المزيد في القائمة"><ChevronDown className="menu-bounce h-4 w-4" /></button>
+    </div>
+  );
 }
