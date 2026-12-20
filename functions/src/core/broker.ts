@@ -204,6 +204,17 @@ export function placeLine(l: Listing, overrides?: ZoneOverrides): string {
   return parts.length ? parts.join(" · ") : "";
 }
 
+const MAP_LINE = "🗺️ الموقع على الخريطة: ";
+
+/**
+ * Drops the map link line from an ad. WhatsApp previews the first link in a
+ * message, so when the listing or client page link follows (and that page has
+ * its own map button), the map link would put Google Maps' picture on top.
+ */
+export function withoutMapLine(text: string): string {
+  return text.split("\n").filter((line) => !line.startsWith(MAP_LINE)).join("\n");
+}
+
 export function adText(l: Listing, platform: AdPlatform, company?: string, overrides?: ZoneOverrides): string {
   const place = placeLine(l, overrides);
   const feats = featureList(l.features);
@@ -219,7 +230,7 @@ export function adText(l: Listing, platform: AdPlatform, company?: string, overr
       l.areaSqm ? `📐 المساحة: ${l.areaSqm} م²` : "",
       l.rooms || l.baths ? `🛏️ ${[l.rooms ? `${l.rooms} غرف` : "", l.baths ? `${l.baths} دورات مياه` : ""].filter(Boolean).join(" · ")}` : "",
       ...feats.map((f) => `✅ ${f}`),
-      l.mapUrl ? `🗺️ الموقع على الخريطة: ${l.mapUrl}` : "",
+      l.mapUrl ? `${MAP_LINE}${l.mapUrl}` : "",
       "",
       l.contactPhone ? `📞 للتواصل: ${l.contactPhone}` : "",
       company ? `🏢 ${company}` : "",

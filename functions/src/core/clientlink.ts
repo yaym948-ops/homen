@@ -1,4 +1,4 @@
-import { dealLabel, isOpenLead, matchesLead, type Lead, type Listing, type PublicListing } from "./broker";
+import { dealLabel, isOpenLead, matchesLead, withoutMapLine, type Lead, type Listing, type PublicListing } from "./broker";
 
 /**
  * The client's own page (/c/{token}): the office's published listings that fit the client's request,
@@ -108,5 +108,5 @@ export function clientActionText(kind: ClientAction, name: string, listing?: Pic
 /** Adds the client's page to a message sent to them (once). */
 export function withClientLink(text: string, url?: string): string {
   if (!url || text.includes(url)) return text;
-  return `${text}\n\n🔗 كل العروض المناسبة لك في صفحتك الخاصة، وتتحدّث وحدها:\n${url}`;
+  return `${withoutMapLine(text)}\n\n🔗 كل العروض المناسبة لك في صفحتك الخاصة، وتتحدّث وحدها:\n${url}`;
 }

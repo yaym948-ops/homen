@@ -40,6 +40,11 @@ describe("client page", () => {
     const t = withClientLink("السلام عليكم", "https://x/c/abc");
     expect(t).toBe("السلام عليكم\n\n🔗 كل العروض المناسبة لك في صفحتك الخاصة، وتتحدّث وحدها:\nhttps://x/c/abc");
     expect(withClientLink(t, "https://x/c/abc")).toBe(t);
+    const ad = "🏠 *شقة للبيع*\n🗺️ الموقع على الخريطة: https://maps.app.goo.gl/abc\n📞 للتواصل: 055";
+    const withPage = withClientLink(ad, "https://x/c/abc");
+    expect(withPage).not.toContain("maps.app.goo.gl");
+    expect(withPage).toContain("📞 للتواصل: 055");
+    expect(withPage.match(/https:\/\//g)).toHaveLength(1);
     expect(withClientLink("hi")).toBe("hi");
   });
 });

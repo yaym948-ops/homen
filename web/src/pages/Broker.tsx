@@ -73,6 +73,7 @@ import {
   cardThemeOf,
   type CardTheme,
   officeLook,
+  withoutMapLine,
 } from "../../../functions/src/core/broker";
 import { call, db, errorText } from "../lib/firebase";
 import { deleteMedia, loadMedia, privateMedia, saveMedia } from "../lib/mediaStore";
@@ -1881,7 +1882,8 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
   const [aiErr, setAiErr] = useState<string | null>(null);
   const link = listing?.published ? publicUrl(cid!, listing.id) : "";
   // The WhatsApp text's link says it came from WhatsApp, so the card's statistics can tell.
-  const withLink = (t: string, wa = false) => (link && !t.includes(link) ? `${t}\n\nالصور والتفاصيل: ${wa ? tagged(link, "wa") : link}` : t);
+  // The card page has the map, and WhatsApp previews the first link: keep the card's link the only one.
+  const withLink = (t: string, wa = false) => (link && !t.includes(link) ? `${withoutMapLine(t)}\n\nالصور والتفاصيل: ${wa ? tagged(link, "wa") : link}` : t);
   const build = (l: Listing) => ({ whatsapp: withLink(adText(l, "whatsapp", company?.displayName, company?.districtZones), true), instagram: adText(l, "instagram", company?.displayName, company?.districtZones), x: withLink(adText(l, "x", company?.displayName, company?.districtZones)) });
   const templates = () => listing && setTexts(build(listing));
   async function improve() {
