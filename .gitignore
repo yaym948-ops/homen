@@ -9,3 +9,6 @@ functions/.env.local
 *.tsbuildinfo
 web/.env.production
 functions/.env.*
+
+# Office names for link previews, written at deploy time (scripts/share-names.mjs)
+web/share-names.json

@@ -64,6 +64,12 @@ jobs:
         # Region (from the Firestore location) and the web app settings.
         run: node scripts/configure.mjs "$PROJECT"
 
+      - name: Office names for link previews
+        env:
+          PROJECT: ${{ steps.auth.outputs.project_id }}
+        # Each office's listing and office links get a header with its own name and logo (WhatsApp previews).
+        run: node scripts/share-names.mjs "$PROJECT"
+
       - name: Deploy
         env:
           PROJECT: ${{ steps.auth.outputs.project_id }}

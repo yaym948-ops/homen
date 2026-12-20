@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -13,11 +13,11 @@ const SHARE_PAGES: { file: string; title: string; desc: string }[] = [
   { file: "c.html", title: "عروض مختارة لك", desc: "العروض المناسبة لطلبك في صفحة واحدة، وتتحدّث وحدها." },
 ];
 
-const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export function plainHeader(html: string, title: string, desc: string): string {
+export function plainHeader(html: string, title: string, desc: string, check = true): string {
   const out = html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${attr(desc)}" />`)
     .replace(/\s*<meta property="og:site_name"[^>]*>/, "")
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${attr(title)}" />`)
@@ -25,20 +25,45 @@ export function plainHeader(html: string, title: string, desc: string): string {
     .replace(/<meta property="og:image" [^>]*>/, `<meta property="og:image" content="https://homen1.web.app/og-listing.jpg" />`)
     .replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${attr(title)}" />`)
     .replace(/<!-- Link previews[^>]*-->/, "<!-- Link previews: a plain header for pages sent to clients (see vite.config.ts). -->");
-  if (/homen/i.test(out.replace(/https:\/\/homen1\.web\.app/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/(href|src)="[^"]*"/g, "").replace(/homen-theme/g, "").replace(/<!--[\s\S]*?-->/g, "")))
+  if (check && /homen/i.test(out.replace(/https:\/\/homen1\.web\.app/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/(href|src)="[^"]*"/g, "").replace(/homen-theme/g, "").replace(/<!--[\s\S]*?-->/g, "")))
     throw new Error(`share page ${title} still mentions homeN`);
+  return out;
+}
+
+/** An office's own header: its name as the preview title and site name, and its logo as the picture when it has one. */
+interface Office { cid: string; name: string; slug?: string; logo?: string }
+function officeHeader(html: string, o: Office, image?: string): string {
+  let out = plainHeader(html, o.name, "عروض عقارية: الصور والمواصفات والتواصل المباشر.", false)
+    .replace(/(<meta property="og:locale")/, `<meta property="og:site_name" content="${attr(o.name)}" />\n    $1`);
+  if (image) out = out.replace(/<meta property="og:image" [^>]*>/, `<meta property="og:image" content="https://homen1.web.app/${image}" />`).replace(/\s*<meta property="og:image:(width|height)"[^>]*>/g, "");
   return out;
 }
 
 function sharePages(): Plugin {
   let outDir = "dist";
+  let root = ".";
   return {
     name: "share-pages",
     apply: "build",
-    configResolved(c) { outDir = resolve(c.root, c.build.outDir); },
+    configResolved(c) { root = c.root; outDir = resolve(c.root, c.build.outDir); },
     closeBundle() {
       const html = readFileSync(resolve(outDir, "index.html"), "utf8");
       for (const p of SHARE_PAGES) writeFileSync(resolve(outDir, p.file), plainHeader(html, p.title, p.desc));
+      // Written by scripts/share-names.mjs at deploy time (absent in local builds).
+      const names = resolve(root, "share-names.json");
+      if (!existsSync(names)) return;
+      const offices = JSON.parse(readFileSync(names, "utf8")) as Office[];
+      mkdirSync(resolve(outDir, "s"), { recursive: true });
+      for (const o of offices) {
+        if (!/^[A-Za-z0-9-]{1,64}$/.test(o.cid)) continue;
+        let image: string | undefined;
+        const m = o.logo?.match(/^data:image\/(png|jpeg|webp);base64,(.+)$/);
+        if (m) {
+          image = `s/${o.cid}.${m[1] === "jpeg" ? "jpg" : m[1]}`;
+          writeFileSync(resolve(outDir, image), Buffer.from(m[2], "base64"));
+        }
+        writeFileSync(resolve(outDir, "s", `${o.cid}.html`), officeHeader(html, o, image));
+      }
     },
   };
 }
