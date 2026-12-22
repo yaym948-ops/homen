@@ -1,3 +1,4 @@
+import { DocsPanel } from "../components/DocsPanel";
 import { RemindButton } from "../components/RemindButton";
 import { addDoc, collection, doc, orderBy, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
@@ -632,6 +633,7 @@ export function ContractDetail() {
             </dl>
           </section>
           <PortalCard cid={cid} id={id} contract={contract} insts={insts} />
+          <DocsPanel link={{ type: "contract", id, label: `${contract.tenantName} · ${contract.unitName}` }} />
           {(contract.renewalAskedAt || contract.renewalAnswer) && <RenewalCard contract={contract} />}
           <section className="card space-y-3">
             <h2 className="font-bold">التحصيل والفواتير</h2>

@@ -1,3 +1,4 @@
+import { DocsPanel } from "../components/DocsPanel";
 import { addDoc, collection, doc, orderBy, updateDoc, writeBatch, type DocumentReference } from "firebase/firestore";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -546,6 +547,7 @@ export function EditPropertyModal({ property, onClose }: { property: (Property &
         <ErrorNote text={err} />
         <button className="btn-primary w-full" disabled={busy} data-edit-prop-save>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} حفظ</button>
       </form>
+      <div className="mt-5 border-t border-slate-100 pt-4"><DocsPanel flat link={{ type: "property", id: property.id, label: property.name }} /></div>
     </Modal>
   );
 }

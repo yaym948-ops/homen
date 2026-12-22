@@ -1,4 +1,4 @@
-import { FileSpreadsheet, BarChart3, BedDouble, CreditCard, Crown, Building2, FileText, Gauge, Landmark, MessageCircle, MessagesSquare, Settings, SprayCan, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import { Archive, FileSpreadsheet, BarChart3, BedDouble, CreditCard, Crown, Building2, FileText, Gauge, Landmark, MessageCircle, MessagesSquare, Settings, SprayCan, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import { ListingSign } from "./AppIcons";
 import type { Role } from "../lib/format";
 
@@ -20,6 +20,7 @@ export const COMPANY_NAV: NavItem[] = [
   { to: "/payments", group: "الإيجارات", label: "الدفعات والتحصيل", icon: Wallet, roles: ["admin", "agent", "owner"] },
   { to: "/units", group: "الإيجارات", label: "العقارات والوحدات", icon: Building2, roles: ["admin", "agent"] },
   { to: "/owners", group: "الإيجارات", label: "الملاك والكشوف", icon: Landmark, roles: ["admin", "agent"] },
+  { to: "/archive", group: "الإيجارات", label: "الأرشيف", icon: Archive, roles: ["admin", "agent"] },
   { to: "/broker", group: "الوساطة", label: "الوسيط العقاري", icon: ListingSign, roles: ["admin", "agent"] },
   { to: "/care", group: "التشغيل", label: "عقود النظافة والتشغيل", icon: SprayCan, roles: ["admin", "agent"], soon: true },
   { to: "/messages", group: "الإدارة", label: "سجل الرسائل", icon: MessagesSquare, roles: ["admin", "agent"] },

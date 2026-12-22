@@ -32,6 +32,7 @@ const LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {
   "./pages/OwnerPortal": () => import("./pages/OwnerPortal"),
   "./pages/ClientLink": () => import("./pages/ClientLink"),
   "./pages/Owners": () => import("./pages/Owners"),
+  "./pages/Archive": () => import("./pages/Archive"),
   "./pages/Payments": () => import("./pages/Payments"),
   "./pages/Services": () => import("./pages/Services"),
   "./pages/Settings": () => import("./pages/Settings"),
@@ -77,6 +78,7 @@ const Terms = page("./pages/Legal", "Terms");
 const Payments = page("./pages/Payments", "Payments");
 const Messages = page("./pages/Services", "Messages");
 const Settings = page("./pages/Settings", "Settings");
+const Archive = page("./pages/Archive", "Archive");
 const Units = page("./pages/Units", "Units");
 const OwnerDetail = page("./pages/Owners", "OwnerDetail");
 const Owners = page("./pages/Owners", "Owners");
@@ -228,6 +230,7 @@ export function App() {
         <Route path="broker" element={<Broker />} />
         <Route path="data" element={<DataIO />} />
         <Route path="owners/:id" element={<OwnerDetail />} />
+        <Route path="archive" element={<Archive />} />
         <Route path="messages" element={<Messages />} />
         <Route path="subscription" element={<Subscription />} />
         <Route path="subscription/paid" element={<SubscriptionPaid />} />

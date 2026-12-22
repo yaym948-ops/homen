@@ -1,3 +1,4 @@
+import { DocsPanel } from "../components/DocsPanel";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { ReadDocButton, readFile } from "../components/ReadDoc";
@@ -316,6 +317,7 @@ export function OwnerDetail() {
       </div>
       {msg && <p className="no-print rounded-xl bg-brand-50 px-3 py-2 text-sm text-brand-800">{msg}</p>}
       <OwnerLinkBar cid={cid} id={id} owner={owner} hasProperties={properties.length > 0} />
+      <div className="no-print"><DocsPanel link={{ type: "owner", id, label: owner.name }} /></div>
 
       <article className="card space-y-6 print:p-0">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
