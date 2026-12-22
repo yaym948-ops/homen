@@ -298,7 +298,6 @@ function Shell({ children }: { children: React.ReactNode }) {
         <ThemeToggle className="absolute end-4 top-4 z-10 rounded-xl p-2.5 text-slate-500 transition hover:bg-slate-100 max-lg:text-white/80 max-lg:hover:bg-white/10" />
         <Link to="/" className="absolute start-4 top-4 z-10 hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-500 transition hover:bg-slate-100 hover:text-ink-900 lg:flex" data-back-home><ArrowRight className="h-4 w-4" aria-hidden="true" /> الرئيسية</Link>
         <div className="relative w-full overflow-hidden bg-ink-950 px-6 pb-10 pt-12 lg:hidden" data-hero>
-          <div className="najdi-light absolute inset-0" aria-hidden="true" />
           <Mark variant="line" tone="light" className="pointer-events-none absolute -bottom-8 -start-6 h-40 w-40 opacity-15" />
           <div className="relative">
             <Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-3xl" tone="light" ar /></Link>
@@ -314,7 +313,6 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
       <aside className="relative hidden overflow-hidden bg-ink-950 lg:flex lg:flex-col lg:justify-between lg:p-14" data-hero>
-        <div className="najdi-light absolute inset-0" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-28 -left-24 opacity-[0.12]"><Mark className="h-[520px] w-[520px]" tone="light" variant="line" /></div>
         <div className="relative"><Link to="/" aria-label="الصفحة الرئيسية" className="inline-block"><Logo size="text-4xl" tone="light" ar /></Link></div>
         <div className="relative max-w-lg">

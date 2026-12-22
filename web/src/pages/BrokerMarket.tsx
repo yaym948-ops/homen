@@ -93,7 +93,6 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
   return (
     <div data-market>
       <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-8" data-hero>
-        <div className="najdi-light pointer-events-none absolute inset-0 opacity-60" />
         <RadarArt ads={ads} />
         <div className="relative max-w-xl">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-[#F1D78C]"><Radar className="h-4 w-4" /> عروض السوق</p>

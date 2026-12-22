@@ -43,7 +43,6 @@ export function OwnerPortalPage() {
   return (
     <div className="min-h-screen bg-[#F6F3EC] pb-16 print:bg-white dark:bg-ink-950" data-owner-portal>
       <header className="relative overflow-hidden bg-ink-900 px-4 pb-28 pt-5 text-white print:hidden sm:px-6">
-        <div className="najdi-light pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {p.office.logoUrl && <img src={p.office.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5" />}

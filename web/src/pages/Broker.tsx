@@ -198,7 +198,6 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
   return (
     <>
       <section className="relative mb-6 overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-7" data-hero data-commissions>
-        <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
         <div className="relative grid gap-6 lg:grid-cols-[1.25fr_1fr] lg:items-center">
           <div>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3" data-broker-tiles>
@@ -461,7 +460,6 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
                   </>
                 ) : (
                   <>
-                    <div className="najdi-light absolute inset-0" aria-hidden="true" />
                     <Icon className="absolute -bottom-4 end-4 h-24 w-24 text-white/15 transition duration-300 group-hover:scale-105" strokeWidth={1.3} aria-hidden="true" />
                   </>
                 )}
@@ -2178,7 +2176,7 @@ function ReportView({ r, onRefresh }: { r: MarketReport; onRefresh: () => void }
   const unit = r.priceUnit === "sqm" ? "ريال / م²" : "ريال سنوياً";
   return (
     <section className="space-y-4">
-      <div className="najdi rounded-3xl bg-ink-900 p-6 text-white sm:p-8">
+      <div className="rounded-3xl bg-ink-900 p-6 text-white sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="text-sm text-slate-400">{r.category} {r.deal === "sale" ? "للبيع" : "للإيجار"} · {r.district ? `حي ${r.district}، ` : ""}{r.city}</div>

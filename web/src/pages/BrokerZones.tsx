@@ -108,7 +108,6 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
   return (
     <div data-zones>
       <div className="relative mb-5 overflow-hidden rounded-2xl p-5 text-white sm:p-6" data-hero>
-        <div className="najdi-light pointer-events-none absolute inset-0" />
         <div className="relative flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-sm font-semibold text-[#F1D78C]"><Compass className="h-4 w-4" /> الأحياء والجهات</div>

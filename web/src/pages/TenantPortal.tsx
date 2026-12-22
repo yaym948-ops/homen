@@ -50,7 +50,6 @@ export function TenantPortalPage() {
   return (
     <div className="min-h-screen bg-[#F6F3EC] pb-16 dark:bg-ink-950" data-portal>
       <header className="relative overflow-hidden bg-ink-900 px-4 pb-24 pt-5 text-white sm:px-6">
-        <div className="najdi-light pointer-events-none absolute inset-0 opacity-60" aria-hidden="true" />
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="truncate text-sm font-bold text-[#F1D78C]">{p.office.name}</div>

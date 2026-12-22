@@ -63,7 +63,7 @@ export function BeforeAfter({ before, after, compact }: { before: string[]; afte
 /** Dark executive KPI band. */
 export function KpiBand({ items }: { items: { label: string; value: React.ReactNode; sub?: string; accent?: string }[] }) {
   return (
-    <div className="najdi relative overflow-hidden rounded-3xl bg-ink-900 p-6 text-white shadow-soft sm:p-8">
+    <div className="relative overflow-hidden rounded-3xl bg-ink-900 p-6 text-white shadow-soft sm:p-8">
       <div className={`relative grid grid-cols-2 gap-6 ${items.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4"}`}>
         {items.map((k) => (
           <div key={k.label} className="min-w-0">

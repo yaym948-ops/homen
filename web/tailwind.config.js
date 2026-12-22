@@ -8,8 +8,10 @@ export default {
         // homen identity: vivid green on deep forest glass, with the Saudi flag green (#006C35) for the "N" and "paid".
         brand: { 50: "#EEF8F2", 100: "#D5EFE0", 200: "#ABDEC1", 300: "#79C99D", 400: "#4FB683", 500: "#30A46C", 600: "#258A59", 700: "#1E6F48", 800: "#19583A", 900: "#134530" },
         forest: { 700: "#163324", 800: "#10241A", 900: "#0B1A12", 950: "#07130D" },
-        saudi: { 50: "#E9F6EF", 100: "#CBEBD9", 200: "#97D6B3", 300: "#5DBB87", 400: "#2A9A5E", 500: "#006C35", 600: "#005C2D", 700: "#004B25", 800: "#003B1D", 900: "#002A15" },
-        ink: { 700: "#3A3A3C", 800: "#2C2C2E", 900: "#1D1D1F", 950: "#0B0B0C" },
+        // Action green (WhatsApp sends, reminders): the brand family one step deeper, so white text stays readable.
+        saudi: { 50: "#EEF8F2", 100: "#D5EFE0", 200: "#ABDEC1", 300: "#79C99D", 400: "#30A46C", 500: "#1E6F48", 600: "#19583A", 700: "#134530", 800: "#0F3726", 900: "#0B2A1D" },
+        // Text and solid dark surfaces: near-blacks from the forest family, not neutral greys.
+        ink: { 700: "#344139", 800: "#25312A", 900: "#16211B", 950: "#0B1A12" },
         sand: { 50: "rgb(var(--sand-50) / <alpha-value>)", 100: "rgb(var(--sand-100) / <alpha-value>)" },
         // Neutrals come from CSS variables so dark mode can swap the whole scale (see index.css).
         slate: { 50: "rgb(var(--slate-50) / <alpha-value>)", 100: "rgb(var(--slate-100) / <alpha-value>)", 200: "rgb(var(--slate-200) / <alpha-value>)", 300: "rgb(var(--slate-300) / <alpha-value>)", 400: "rgb(var(--slate-400) / <alpha-value>)", 500: "rgb(var(--slate-500) / <alpha-value>)", 600: "rgb(var(--slate-600) / <alpha-value>)", 700: "rgb(var(--slate-700) / <alpha-value>)", 800: "rgb(var(--slate-800) / <alpha-value>)", 900: "rgb(var(--slate-900) / <alpha-value>)", 950: "rgb(var(--slate-950) / <alpha-value>)" },

@@ -143,7 +143,6 @@ export function ClientLinkPage() {
   return (
     <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" || theme === "poster" ? brandVars(brand, theme) : {}) }} data-client-page data-client-theme={theme}>
       <header className={classic ? "hero-dusk relative overflow-hidden text-white" : "relative overflow-hidden"} style={classic ? undefined : { background: look.bg, color: look.ink }}>
-        {classic && <div className="najdi-light pointer-events-none absolute inset-0 opacity-70" />}
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-8 sm:px-8 sm:pt-12">
           <a href={officeHref} className="text-xs font-semibold opacity-75 hover:opacity-100" data-client-office>{link.office.name || "المكتب"}</a>
           <h1 className="mt-2 font-display text-3xl leading-tight sm:text-4xl" style={{ color: classic ? "#FFFFFF" : look.ink }} data-client-hello>أهلاً {link.name}،</h1>

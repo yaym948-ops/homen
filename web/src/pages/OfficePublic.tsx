@@ -102,7 +102,6 @@ export function OfficePage() {
     <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" || theme === "poster" ? brandVars(brand, theme) : {}) }} data-office data-office-theme={theme}>
       {classic ? (
         <header className="hero-dusk relative overflow-hidden text-white" data-hero>
-          <div className="najdi-light pointer-events-none absolute inset-0 opacity-70" />
           <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
             <div className="flex items-center gap-4">
               {logo ? <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-lg"><img src={logo} alt="" className="max-h-full max-w-full object-contain" /></span> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20"><Mark className="h-10 w-10" tone="light" /></span>}
@@ -120,7 +119,6 @@ export function OfficePage() {
                 {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" data-office-wa-hero><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
               </div>
             )}
-            <span className="sadu-gold absolute inset-x-4 bottom-6 h-[6px] opacity-60 sm:inset-x-8" aria-hidden="true" />
           </div>
         </header>
       ) : (
@@ -244,7 +242,6 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
           <span className="absolute inset-0" style={{ background: poster ? `linear-gradient(to top, ${look.bg} 12%, ${look.bg}d9 50%, ${look.bg}73)` : "linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.6) 55%, rgba(0,0,0,.2))" }} aria-hidden="true" />
         </>
       )}
-      {!backdrop && !plan && !mag && look.dark && <div className="najdi-light pointer-events-none absolute inset-0 opacity-60" />}
       <div className={`relative mx-auto max-w-6xl px-4 sm:px-8 ${motif ? "pb-14" : "pb-16"} ${backdrop && full ? "pt-28 sm:pt-40" : "pt-10 sm:pt-14"}`}>
         {layout === "collage" && photos.length > 0 ? (
           <div className="grid items-center gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
@@ -288,9 +285,7 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
             {actions && <div className="mt-6 flex flex-wrap gap-2">{actions}</div>}
           </>
         )}
-        {!motif && !mag && (theme === "night"
-          ? <span className="sadu-gold absolute inset-x-4 bottom-6 h-[6px] opacity-60 sm:inset-x-8" aria-hidden="true" />
-          : <span className={`absolute bottom-6 h-1 w-16 rounded-full ${arch ? "inset-x-0 mx-auto" : "start-4 sm:start-8"}`} style={{ background: look.accent }} aria-hidden="true" />)}
+        {!motif && !mag && <span className={`absolute bottom-6 h-1 w-16 rounded-full ${arch ? "inset-x-0 mx-auto" : "start-4 sm:start-8"}`} style={{ background: look.accent }} aria-hidden="true" />}
       </div>
       {motif && <span className={`pointer-events-none absolute inset-x-0 bottom-0 block ${MOTIF[motif][0]}`} aria-hidden="true" data-office-motif={motif} />}
     </header>

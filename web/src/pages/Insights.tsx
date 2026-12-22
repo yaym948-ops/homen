@@ -174,7 +174,6 @@ export function Insights() {
 
       {finance && (
         <div className="relative overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-8" data-hero data-kpi-panel>
-          <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
           <div className="relative grid gap-5 lg:grid-cols-[auto_1fr] lg:items-center lg:gap-8">
             <div className="flex items-center gap-4">
               <div className="relative">

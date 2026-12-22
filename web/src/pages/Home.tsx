@@ -142,9 +142,7 @@ export function Home() {
         </ol>
       </section>
 
-      <SaduRule />
       <AdSortDemo />
-      <SaduRule />
 
       <section className="reveal bg-sand-50" data-reveal data-home-wa>
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-20 sm:px-8 lg:grid-cols-2">
@@ -226,7 +224,6 @@ export function Home() {
 
       <section id="contact" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-16 sm:px-8">
         <div className="relative overflow-hidden rounded-3xl bg-ink-950 p-8 text-white sm:p-12" data-hero data-home-cta>
-          <div className="najdi-light pointer-events-none absolute inset-0" />
           <div className="relative flex flex-wrap items-center justify-between gap-6">
             <div>
               <h2 className="text-2xl font-bold text-white sm:text-3xl">جاهز تشوف homeN على أملاكك؟</h2>
@@ -242,7 +239,6 @@ export function Home() {
       </section>
 
       <footer className="relative mt-6 border-t-0 bg-sand-50">
-        <div className="sadu absolute inset-x-0 top-0 h-1.5 rounded-none opacity-80" aria-hidden="true" />
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-sm text-slate-400 sm:px-8">
           <Logo size="text-lg" />
           <LegalLinks />
@@ -251,11 +247,6 @@ export function Home() {
       </footer>
     </div>
   );
-}
-
-/** A woven Sadu stripe between sections. */
-function SaduRule() {
-  return <div className="mx-auto max-w-6xl px-4 sm:px-8" aria-hidden="true"><div className="sadu h-2 opacity-80" /></div>;
 }
 
 /** An endless strip of the cities homeN works in, separated by small gold diamonds. */

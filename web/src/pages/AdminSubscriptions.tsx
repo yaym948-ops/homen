@@ -76,7 +76,6 @@ export function AdminSubscriptions() {
       />
 
       <section className="relative overflow-hidden rounded-3xl bg-ink-950 p-5 text-white sm:p-7" data-hero data-subs-hero>
-        <div className="najdi-light pointer-events-none absolute inset-0 opacity-40" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center justify-between gap-6">
           <div className="min-w-0">
             <div className="text-sm text-white/75">الإيراد الشهري المتكرر (تقديري)</div>

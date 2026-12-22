@@ -135,7 +135,6 @@ function CurrentCard({ s, units }: { s: CompanySubscription | undefined; units: 
   const usage = s.maxUnits != null ? Math.min(100, (units / s.maxUnits) * 100) : 0;
   return (
     <section className={`relative overflow-hidden rounded-3xl p-5 text-white sm:p-7 ${warn ? "bg-red-700" : "bg-ink-950"}`} data-hero data-sub-current>
-      <div className="najdi-light pointer-events-none absolute inset-0" aria-hidden="true" />
       <div className="relative flex flex-wrap items-center justify-between gap-6">
         <div className="min-w-0 flex-1 basis-full md:basis-72">
           <div className="text-sm text-white/75">اشتراكك الحالي</div>

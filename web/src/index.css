@@ -50,7 +50,7 @@
 }
 
 /* ───────── Dark mode (dashboard only; the Shell adds .dark on <html>) ───────── */
-:root { --slate-50: 250 250 252; --slate-100: 242 242 247; --slate-200: 229 229 234; --slate-300: 209 209 214; --slate-400: 142 142 147; --slate-500: 110 110 115; --slate-600: 72 72 74; --slate-700: 58 58 60; --slate-800: 44 44 46; --slate-900: 29 29 31; --slate-950: 11 11 12; --sand-50: 245 245 247; --sand-100: 232 232 237; --series-1: #258A59; --series-2: #0B1A12; --series-3: #C9A227; }
+:root { --slate-50: 248 250 248; --slate-100: 239 243 240; --slate-200: 225 231 227; --slate-300: 204 213 207; --slate-400: 128 141 133; --slate-500: 98 112 104; --slate-600: 66 80 72; --slate-700: 52 65 57; --slate-800: 37 49 42; --slate-900: 22 33 27; --slate-950: 9 20 14; --sand-50: 244 246 242; --sand-100: 229 235 229; --series-1: #258A59; --series-2: #0B1A12; --series-3: #C9A227; }
 @media screen {
   .dark { --slate-50: 13 26 19; --slate-100: 21 38 28; --slate-200: 32 52 41; --slate-300: 47 70 57; --slate-400: 104 128 113; --slate-500: 139 160 147; --slate-600: 172 189 178; --slate-700: 202 215 207; --slate-800: 226 234 229; --slate-900: 243 247 244; --slate-950: 250 252 250; --sand-50: 6 15 10; --sand-100: 12 26 18; --series-1: #30A46C; --series-2: #2A9A5E; --series-3: #BE992B; color-scheme: dark; }
   .dark body { color: rgb(var(--slate-900)); }
@@ -69,7 +69,6 @@
   .dark .btn-primary { background-color: #30A46C; color: #07130D; background-image: none; }
   .dark .bg-white\/70 { background-color: rgb(15 31 22 / 0.7); }
   .dark .btn-primary:hover { background-color: #3BB87A; }
-  .dark .najdi.bg-ink-900 { background-color: #0B1A12; box-shadow: inset 0 0 0 1px rgb(var(--slate-200)); }
   .dark tbody tr:hover { background-color: rgb(var(--slate-50) / 0.6); }
   
 .dark .bg-brand-50, .dark .hover\:bg-brand-50:hover, .dark .from-brand-50 { background-color: rgb(48 164 108 / 0.1); background-image: none; }  .dark .bg-brand-50\/40 { background-color: rgb(48 164 108 / 0.07); }  .dark .bg-brand-50\/50 { background-color: rgb(48 164 108 / 0.07); }  .dark .bg-brand-50\/60 { background-color: rgb(48 164 108 / 0.07); }  .dark .bg-brand-100 { background-color: rgb(48 164 108 / 0.18); }  .dark .border-brand-200, .dark .border-brand-300, .dark .hover\:border-brand-200:hover, .dark .hover\:border-brand-300:hover { border-color: rgb(48 164 108 / 0.35); }  .dark .ring-brand-100, .dark .ring-brand-200 { --tw-ring-color: rgb(48 164 108 / 0.3); }  .dark .text-brand-600, .dark .text-brand-700, .dark .text-brand-800, .dark .text-brand-900, .dark .hover\:text-brand-600:hover, .dark .hover\:text-brand-700:hover, .dark .hover\:text-brand-800:hover { color: #79C99D; }  .dark .bg-saudi-50, .dark .hover\:bg-saudi-50:hover, .dark .from-saudi-50 { background-color: rgb(42 154 94 / 0.1); background-image: none; }  .dark .bg-saudi-50\/40 { background-color: rgb(42 154 94 / 0.07); }  .dark .bg-saudi-50\/50 { background-color: rgb(42 154 94 / 0.07); }  .dark .bg-saudi-50\/60 { background-color: rgb(42 154 94 / 0.07); }  .dark .bg-saudi-100 { background-color: rgb(42 154 94 / 0.18); }  .dark .border-saudi-200, .dark .border-saudi-300, .dark .hover\:border-saudi-200:hover, .dark .hover\:border-saudi-300:hover { border-color: rgb(42 154 94 / 0.35); }  .dark .ring-saudi-100, .dark .ring-saudi-200 { --tw-ring-color: rgb(42 154 94 / 0.3); }  .dark .text-saudi-600, .dark .text-saudi-700, .dark .text-saudi-800, .dark .text-saudi-900, .dark .hover\:text-saudi-600:hover, .dark .hover\:text-saudi-700:hover, .dark .hover\:text-saudi-800:hover { color: #5DBB87; }  .dark .bg-amber-50, .dark .hover\:bg-amber-50:hover, .dark .from-amber-50 { background-color: rgb(245 158 11 / 0.1); background-image: none; }  .dark .bg-amber-50\/40 { background-color: rgb(245 158 11 / 0.07); }  .dark .bg-amber-50\/50 { background-color: rgb(245 158 11 / 0.07); }  .dark .bg-amber-50\/60 { background-color: rgb(245 158 11 / 0.07); }  .dark .bg-amber-100 { background-color: rgb(245 158 11 / 0.18); }  .dark .border-amber-200, .dark .border-amber-300, .dark .hover\:border-amber-200:hover, .dark .hover\:border-amber-300:hover { border-color: rgb(245 158 11 / 0.35); }  .dark .ring-amber-100, .dark .ring-amber-200 { --tw-ring-color: rgb(245 158 11 / 0.3); }  .dark .text-amber-600, .dark .text-amber-700, .dark .text-amber-800, .dark .text-amber-900, .dark .hover\:text-amber-600:hover, .dark .hover\:text-amber-700:hover, .dark .hover\:text-amber-800:hover { color: #FCD34D; }  .dark .bg-red-50, .dark .hover\:bg-red-50:hover, .dark .from-red-50 { background-color: rgb(239 68 68 / 0.1); background-image: none; }  .dark .bg-red-50\/40 { background-color: rgb(239 68 68 / 0.07); }  .dark .bg-red-50\/50 { background-color: rgb(239 68 68 / 0.07); }  .dark .bg-red-50\/60 { background-color: rgb(239 68 68 / 0.07); }  .dark .bg-red-100 { background-color: rgb(239 68 68 / 0.18); }  .dark .border-red-200, .dark .border-red-300, .dark .hover\:border-red-200:hover, .dark .hover\:border-red-300:hover { border-color: rgb(239 68 68 / 0.35); }  .dark .ring-red-100, .dark .ring-red-200 { --tw-ring-color: rgb(239 68 68 / 0.3); }  .dark .text-red-600, .dark .text-red-700, .dark .text-red-800, .dark .text-red-900, .dark .hover\:text-red-600:hover, .dark .hover\:text-red-700:hover, .dark .hover\:text-red-800:hover { color: #FCA5A5; }  .dark .bg-violet-50, .dark .hover\:bg-violet-50:hover, .dark .from-violet-50 { background-color: rgb(139 92 246 / 0.1); background-image: none; }  .dark .bg-violet-50\/40 { background-color: rgb(139 92 246 / 0.07); }  .dark .bg-violet-50\/50 { background-color: rgb(139 92 246 / 0.07); }  .dark .bg-violet-50\/60 { background-color: rgb(139 92 246 / 0.07); }  .dark .bg-violet-100 { background-color: rgb(139 92 246 / 0.18); }  .dark .border-violet-200, .dark .border-violet-300, .dark .hover\:border-violet-200:hover, .dark .hover\:border-violet-300:hover { border-color: rgb(139 92 246 / 0.35); }  .dark .ring-violet-100, .dark .ring-violet-200 { --tw-ring-color: rgb(139 92 246 / 0.3); }  .dark .text-violet-600, .dark .text-violet-700, .dark .text-violet-800, .dark .text-violet-900, .dark .hover\:text-violet-600:hover, .dark .hover\:text-violet-700:hover, .dark .hover\:text-violet-800:hover { color: #C4B5FD; }  .dark .bg-sky-50, .dark .hover\:bg-sky-50:hover, .dark .from-sky-50 { background-color: rgb(14 165 233 / 0.1); background-image: none; }  .dark .bg-sky-50\/40 { background-color: rgb(14 165 233 / 0.07); }  .dark .bg-sky-50\/50 { background-color: rgb(14 165 233 / 0.07); }  .dark .bg-sky-50\/60 { background-color: rgb(14 165 233 / 0.07); }  .dark .bg-sky-100 { background-color: rgb(14 165 233 / 0.18); }  .dark .border-sky-200, .dark .border-sky-300, .dark .hover\:border-sky-200:hover, .dark .hover\:border-sky-300:hover { border-color: rgb(14 165 233 / 0.35); }  .dark .ring-sky-100, .dark .ring-sky-200 { --tw-ring-color: rgb(14 165 233 / 0.3); }  .dark .text-sky-600, .dark .text-sky-700, .dark .text-sky-800, .dark .text-sky-900, .dark .hover\:text-sky-600:hover, .dark .hover\:text-sky-700:hover, .dark .hover\:text-sky-800:hover { color: #7DD3FC; }  .dark .bg-orange-50, .dark .hover\:bg-orange-50:hover, .dark .from-orange-50 { background-color: rgb(249 115 22 / 0.1); background-image: none; }  .dark .bg-orange-50\/40 { background-color: rgb(249 115 22 / 0.07); }  .dark .bg-orange-50\/50 { background-color: rgb(249 115 22 / 0.07); }  .dark .bg-orange-50\/60 { background-color: rgb(249 115 22 / 0.07); }  .dark .bg-orange-100 { background-color: rgb(249 115 22 / 0.18); }  .dark .border-orange-200, .dark .border-orange-300, .dark .hover\:border-orange-200:hover, .dark .hover\:border-orange-300:hover { border-color: rgb(249 115 22 / 0.35); }  .dark .ring-orange-100, .dark .ring-orange-200 { --tw-ring-color: rgb(249 115 22 / 0.3); }  .dark .text-orange-600, .dark .text-orange-700, .dark .text-orange-800, .dark .text-orange-900, .dark .hover\:text-orange-600:hover, .dark .hover\:text-orange-700:hover, .dark .hover\:text-orange-800:hover { color: #FDBA74; }  .dark .text-saudi-500 { color: #5DBB87; }  .dark .text-brand-500 { color: #79C99D; }
@@ -80,15 +79,7 @@
 .num.break-all, .num.whitespace-normal, .num.truncate { white-space: normal; }
 .num.truncate { white-space: nowrap; }
 
-/* Najdi-inspired triangle pattern for dark brand surfaces. */
-.najdi {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28' viewBox='0 0 48 28'%3E%3Cpath d='M0 28 12 14 24 28M24 28 36 14 48 28M12 14 24 0 36 14' fill='none' stroke='%2330A46C' stroke-opacity='.08' stroke-width='1.2'/%3E%3C/svg%3E");
-}
 
-.najdi-light {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='28' viewBox='0 0 48 28'%3E%3Cpath d='M0 28 12 14 24 28M24 28 36 14 48 28M12 14 24 0 36 14' fill='none' stroke='%23fff' stroke-opacity='.09' stroke-width='1.2'/%3E%3C/svg%3E");
-  mask-image: linear-gradient(to left, #000, transparent 85%);
-}
 
 /* Reports print (Insights → PDF): only the page content, colors kept. */
 @media print {
@@ -99,7 +90,7 @@
   .card, section { break-inside: avoid; box-shadow: none !important; }
 }
 
-/* ───────── App shell: a deep teal-ink sidebar with a Najdi weave and a gold accent ───────── */
+/* ───────── App shell: a deep forest-green sidebar ───────── */
 .sidebar { color: rgb(var(--slate-900)); background: radial-gradient(120% 50% at 100% 0%, rgb(48 164 108 / 0.16), transparent 60%), radial-gradient(90% 40% at 0% 100%, rgb(0 108 53 / 0.3), transparent 70%), #0B1A12; box-shadow: inset -1px 0 0 rgb(255 255 255 / 0.06); }
 [dir="rtl"] .sidebar { box-shadow: inset 1px 0 0 rgb(255 255 255 / 0.06); }
 .nav-active { background: #30A46C; color: #07130D !important; box-shadow: 0 8px 20px -10px rgb(48 164 108 / 0.7); }
@@ -107,13 +98,6 @@
 /* Scrolls without showing a scrollbar (the side menu). */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
-/* Gold Sadu rule (light-on-dark). */
-.sadu-gold {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='6' viewBox='0 0 16 6'%3E%3Cpath d='M0 6 4 0l4 6 4-6 4 6' fill='none' stroke='%23E9C873' stroke-width='1.1'/%3E%3C/svg%3E") repeat-x center / 16px 6px;
-  mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
-}
-/* Page canvas: warm sand with a faint weave fading down from the top. */
 
 /* Brand heroes ([data-hero]): a flat ink panel, like the page bands. */
 [data-hero]:not([data-hero="today"]) { background: radial-gradient(110% 90% at 100% 0%, rgb(48 164 108 / 0.24), transparent 55%), radial-gradient(80% 70% at 0% 100%, rgb(0 108 53 / 0.35), transparent 60%), #0B1A12 !important; box-shadow: 0 24px 60px -30px rgb(7 19 13 / 0.6), inset 0 0 0 1px rgb(255 255 255 / 0.06) !important; border-radius: 1.75rem; }
@@ -141,14 +125,6 @@
 .dark [data-hero]:not([data-hero="today"]) .bg-white { background-color: #fff; }
 .dark [data-hero]:not([data-hero="today"]) .text-brand-800 { color: #134530; }
 
-/* Al Sadu weave (السدو): a woven stripe used as an accent rule. */
-.sadu {
-  height: 8px;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8' viewBox='0 0 24 8'%3E%3Cpath d='M0 8 6 0l6 8 6-8 6 8' fill='none' stroke='%23fff' stroke-opacity='.85' stroke-width='1.4'/%3E%3Ccircle cx='12' cy='4.2' r='1' fill='%23fff' fill-opacity='.9'/%3E%3C/svg%3E") repeat-x center / 24px 8px,
-    #30A46C;
-  border-radius: 0;
-}
 
 /* The Najdi card template's Sadu band: brown weave with gold thread. */
 .sadu-najdi {
@@ -183,8 +159,7 @@
 
 /* ───────── Landing hero: Najdi dusk ───────── */
 .hero-dusk {
-  background:
-    #0A0A0B;
+  background: radial-gradient(110% 90% at 100% 0%, rgb(48 164 108 / 0.22), transparent 55%), #0B1A12;
 }
 .gold-text { color: #E9C873; }
 @layer components {
@@ -269,18 +244,6 @@
 .inbox-list:empty { display: none; }
 .inbox-list:not(:empty) + .inbox-empty { display: none; }
 
-/* Section headings in the app: an editorial rule over the title, opened by the homeN signature
-   (a turquoise stroke and a gold beat, the logo's colours). Opt out with .no-rule. */
-.app-main h2:not(.no-rule) { position: relative; padding-top: 0.85rem; }
-.app-main h2:not(.no-rule)::before {
-  content: ""; position: absolute; inset-inline: 0; top: 0; height: 1px; min-width: 3rem;
-  background: currentColor; opacity: 0.08;
-}
-.app-main h2:not(.no-rule)::after {
-  content: ""; position: absolute; inset-inline-start: 0; top: -1px; width: 44px; height: 3.5px; border-radius: 2px;
-  background: linear-gradient(to left, #30A46C 0 30px, transparent 30px 35px, #E9C873 35px 44px);
-}
-[dir="ltr"] .app-main h2:not(.no-rule)::after { background: linear-gradient(to right, #30A46C 0 30px, transparent 30px 35px, #E9C873 35px 44px); }
 /* Phone drawer slides in from the right (the start edge in Arabic). */
 .drawer-in { animation: drawer-in .26s cubic-bezier(.2,.8,.2,1) both; }
 @keyframes drawer-in { from { transform: translateX(100%); } }
