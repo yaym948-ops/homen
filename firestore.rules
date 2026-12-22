@@ -431,6 +431,40 @@ service cloud.firestore {
         allow delete: if hasRole(cid, ['admin']) && writable(cid);
       }
       match /tenants/{id}    { allow read: if member(cid); allow write: if staff(cid) && writable(cid); }
+
+      // The documents archive: a PDF or image split into byte parts (no storage bucket on this plan).
+      // Written not ready, then its parts, then flipped ready; only admins delete.
+      match /docs/{id} {
+        function nameOk(d) { return d.name is string && d.name.size() >= 1 && d.name.size() <= 120; }
+        function kindOk(d) { return d.kind in ['contract', 'deed', 'id', 'invoice', 'photo', 'other']; }
+        allow read: if staff(cid);
+        allow create: if staff(cid) && writable(cid)
+          && request.resource.data.keys().hasOnly(['name', 'kind', 'mime', 'size', 'parts', 'link', 'ready', 'createdAt', 'createdBy'])
+          && request.resource.data.keys().hasAll(['name', 'kind', 'mime', 'size', 'parts', 'link', 'ready', 'createdAt', 'createdBy'])
+          && request.resource.data.ready == false
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt is int
+          && nameOk(request.resource.data) && kindOk(request.resource.data)
+          && request.resource.data.mime is string && request.resource.data.mime.matches('application/pdf|image/(jpeg|png|webp)')
+          && request.resource.data.size is int && request.resource.data.size >= 1 && request.resource.data.size <= 10485760
+          && request.resource.data.parts is int && request.resource.data.parts >= 1 && request.resource.data.parts <= 12
+          && request.resource.data.link is map && request.resource.data.link.keys().hasOnly(['type', 'id', 'label'])
+          && request.resource.data.link.type in ['contract', 'property', 'owner']
+          && request.resource.data.link.id is string && request.resource.data.link.id.size() >= 1 && request.resource.data.link.id.size() <= 128
+          && request.resource.data.link.label is string && request.resource.data.link.label.size() <= 200;
+        allow update: if staff(cid) && writable(cid) && onlyChanges(['ready', 'name', 'kind'])
+          && request.resource.data.ready == true && nameOk(request.resource.data) && kindOk(request.resource.data);
+        allow delete: if hasRole(cid, ['admin']);
+        match /parts/{n} {
+          allow read: if staff(cid);
+          allow create: if staff(cid) && writable(cid)
+            && n.matches('^([0-9]|1[01])$')
+            && get(/databases/$(database)/documents/companies/$(cid)/docs/$(id)).data.ready == false
+            && request.resource.data.keys().hasOnly(['b'])
+            && request.resource.data.b is bytes && request.resource.data.b.size() <= 900000;
+          allow delete: if hasRole(cid, ['admin']);
+        }
+      }
       match /services/{id}   { allow read: if member(cid); allow write: if staff(cid) && writable(cid); }
       match /calendars/{id}  { allow read: if member(cid); allow write: if staff(cid) && writable(cid); }
       // The office's own unit kinds (معرض، شاليه…), learned when units are added.
