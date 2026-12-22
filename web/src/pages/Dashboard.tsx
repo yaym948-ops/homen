@@ -268,7 +268,7 @@ function Inbox({ agent, canSeeExtensions }: { agent: boolean; canSeeExtensions: 
   return (
     <section className="card overflow-hidden p-0" data-inbox>
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3.5 dark:border-white/10">
-        <h2 className="font-bold">يحتاجك الآن</h2>
+        <h2 className="font-bold">تابع</h2>
       </div>
       <div className="inbox-list divide-y divide-slate-100 dark:divide-white/10">
         <ExecutionRow />

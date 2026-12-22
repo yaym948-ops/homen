@@ -96,7 +96,7 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
         <RadarArt ads={ads} />
         <div className="relative max-w-xl">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-[#F1D78C]"><Radar className="h-4 w-4" /> عروض السوق</p>
-          <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-3xl">كل إعلان تراه في السوق،<br /><span className="gold-text">مفروز ومطابق لعملائك</span></h2>
+          <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-3xl"><span className="gold-text">مفروز ومطابق لعملائك</span></h2>
           <p className="mt-2 text-sm text-white/75">انسخ أو شارك أي إعلان من عقار وحراج وبيوت، ويتولى homeN الباقي: المدينة والحي والجهة والسعر والعملاء المناسبون. تبقى لك وحدك ولا تُنشر.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="btn-gold" onClick={async () => { const c = await clipboardClip(); if (c) setClip(c); else setPanel("paste"); }} data-market-clipboard><ClipboardPaste className="h-4 w-4" /> الصق من الحافظة</button>

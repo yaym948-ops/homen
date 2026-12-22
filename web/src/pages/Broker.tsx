@@ -129,11 +129,11 @@ export function Broker() {
     const upcoming = viewings.filter((v) => v.status === "scheduled" && day(v.at) >= today);
     switch (tab) {
       // Listings keep their own stats band (counts, value, commissions).
-      case "leads": return <TabHero art="leads" icon={Users} eyebrow="العملاء المهتمون" title="كل عميل يبحث،" gold="وعرضه يجده تلقائياً" text="سجّل الطلب مرة، ويطابقه النظام مع عروضك وعروض السوق، ويذكّرك بمن تأخرت عنه." stats={[{ n: leads.filter((l) => isOpenLead(l.status)).length, label: "يبحثون الآن" }, { n: leads.filter((l) => needsFollowUp(l, now)).length, label: "يحتاج متابعة", tone: "warn" }, { n: leads.filter(isOfficeRequest).length, label: "طلب من الصفحة" }, { n: leads.filter((l) => l.status === "viewing").length, label: "في المعاينة" }]} />;
-      case "viewings": return <TabHero art="viewings" icon={CalendarClock} eyebrow="المعاينات" title="مواعيدك مرتبة،" gold="ولا موعد يفوتك" text="احجز المعاينة من بطاقة العميل، وسجّل نتيجتها وتابع ما بعدها بضغطة." stats={[{ n: upcoming.filter((v) => day(v.at) === today).length, label: "اليوم" }, { n: upcoming.filter((v) => day(v.at) <= week).length, label: "هذا الأسبوع" }, { n: viewings.filter((v) => v.status === "done").length, label: "تمت" }]} />;
-      case "ads": return <TabHero art="ads" icon={Share2} eyebrow="الإعلانات" title="إعلان جاهز لكل منصة،" gold="بضغطة واحدة" text="واتساب وإنستغرام وX وصورة الإعلان، بالجهة والفئة ورقم الترخيص." stats={[{ n: active.length, label: "عرض جاهز للإعلان" }, { n: active.filter((l) => !l.adLicense).length, label: "بلا رقم ترخيص", tone: "warn" }]} />;
-      case "prices": return <TabHero art="prices" icon={BarChart3} eyebrow="تحليل الأسعار" title="سعّر بثقة،" gold="بأرقام السوق" text="مقارنة بالسوق وبصفقاتك المغلقة في نفس الحي، مع المصادر." stats={[{ n: new Set(active.map((l) => l.city)).size, label: "مدن في عروضك" }, { n: closed.length, label: "صفقة للمقارنة" }]} />;
-      case "areas": return <TabHero art="areas" icon={MapPin} eyebrow="المناطق" title="أين تُغلق صفقاتك،" gold="وأين الطلب" text="الأحياء الأنشط في صفقاتك، لتعرف أين تركّز عروضك القادمة." stats={[{ n: new Set(closed.map((l) => `${l.city}|${l.district}`)).size, label: "حي أغلقت فيه" }, { n: closed.length, label: "صفقة" }]} />;
+      case "leads": return <TabHero art="leads" icon={Users} eyebrow="العملاء المهتمون" title="" gold="عرضه يجده تلقائياً" text="سجّل الطلب مرة، ويطابقه النظام مع عروضك وعروض السوق، ويذكّرك بمن تأخرت عنه." stats={[{ n: leads.filter((l) => isOpenLead(l.status)).length, label: "يبحثون الآن" }, { n: leads.filter((l) => needsFollowUp(l, now)).length, label: "يحتاج متابعة", tone: "warn" }, { n: leads.filter(isOfficeRequest).length, label: "طلب من الصفحة" }, { n: leads.filter((l) => l.status === "viewing").length, label: "في المعاينة" }]} />;
+      case "viewings": return <TabHero art="viewings" icon={CalendarClock} eyebrow="المعاينات" title="" gold="لا موعد يفوتك" text="احجز المعاينة من بطاقة العميل، وسجّل نتيجتها وتابع ما بعدها بضغطة." stats={[{ n: upcoming.filter((v) => day(v.at) === today).length, label: "اليوم" }, { n: upcoming.filter((v) => day(v.at) <= week).length, label: "هذا الأسبوع" }, { n: viewings.filter((v) => v.status === "done").length, label: "تمت" }]} />;
+      case "ads": return <TabHero art="ads" icon={Share2} eyebrow="الإعلانات" title="إعلانك جاهز لكل منصة،" gold="بضغطة واحدة" text="واتساب وإنستغرام وX وصورة الإعلان، بالجهة والفئة ورقم الترخيص." stats={[{ n: active.length, label: "عرض جاهز للإعلان" }, { n: active.filter((l) => !l.adLicense).length, label: "بلا رقم ترخيص", tone: "warn" }]} />;
+      case "prices": return <TabHero art="prices" icon={BarChart3} eyebrow="تحليل الأسعار" title="" gold="بأرقام السوق" text="مقارنة بالسوق وبصفقاتك المغلقة في نفس الحي، مع المصادر." stats={[{ n: new Set(active.map((l) => l.city)).size, label: "مدن في عروضك" }, { n: closed.length, label: "صفقة للمقارنة" }]} />;
+      case "areas": return <TabHero art="areas" icon={MapPin} eyebrow="المناطق" title="" gold="أين الطلب" text="الأحياء الأنشط في صفقاتك، لتعرف أين تركّز عروضك القادمة." stats={[{ n: new Set(closed.map((l) => `${l.city}|${l.district}`)).size, label: "حي أغلقت فيه" }, { n: closed.length, label: "صفقة" }]} />;
       default: return null;
     }
   })();
@@ -253,7 +253,7 @@ function Commissions({ listings, leads, onFollow, onStale }: { listings: Listing
           </div>
         </section>
       )}
-      <p className="-mt-3 mb-6 text-xs text-slate-400">العمولة من سعر الإغلاق ونسبة السعي لكل عرض (افتراضياً 2.5% للبيع و5% من الإيجار السنوي)، وتُنسب لمن أضاف العرض وللشهر الذي تمت فيه الصفقة.</p>
+      <p className="-mt-3 mb-6 text-xs text-slate-400">العمولة من سعر الإغلاق ونسبة السعي لكل عرض (افتراضياً 2.5% للبيع و5% من الإيجار السنوي).</p>
     </>
   );
 }

@@ -14,7 +14,7 @@ export function TabHero({ icon: Icon, eyebrow, title, gold, text, stats, actions
       <div className="pointer-events-none absolute -end-6 top-1/2 hidden h-56 w-64 -translate-y-1/2 sm:block" aria-hidden="true"><Art kind={art} /></div>
       <div className="relative max-w-2xl">
         <p className="flex items-center gap-1.5 text-sm font-semibold text-[#F1D78C]"><Icon className="h-4 w-4" /> {eyebrow}</p>
-        <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-[1.7rem]">{title} <span className="gold-text">{gold}</span></h2>
+        <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-[1.7rem]">{title && <>{title} </>}<span className="gold-text">{gold}</span></h2>
         <p className="mt-1.5 max-w-xl text-sm text-white/70">{text}</p>
         {(stats.length > 0 || actions) && (
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
