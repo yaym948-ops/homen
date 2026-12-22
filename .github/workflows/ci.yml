@@ -1,0 +1,56 @@
+name: Checks
+
+# Runs on every push and pull request: unit tests, security rules on the emulators, and the web build.
+# Needs no secrets and deploys nothing (deploying stays manual in deploy.yml).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+            web/package-lock.json
+
+      # The Firestore emulator runs on Java.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install
+        run: |
+          npm ci
+          npm --prefix functions ci
+          npm --prefix web ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Functions compile
+        run: npm --prefix functions run build
+
+      - name: Security rules
+        run: npx firebase emulators:exec --project demo-homen --only auth,firestore "node scripts/rules-check.cjs"
+
+      - name: Web build
+        run: npm --prefix web run build

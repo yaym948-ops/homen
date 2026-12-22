@@ -1,4 +1,5 @@
 import { addDoc, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, setDoc, writeBatch, limit, orderBy, updateDoc } from "firebase/firestore";
+import { safeHref } from "../../../functions/src/core/safeurl";
 import { MapText } from "../components/MapLink";
 import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../components/ClientLinkPanel";
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
@@ -2213,7 +2214,7 @@ function ReportView({ r, onRefresh }: { r: MarketReport; onRefresh: () => void }
       {r.sources.length > 0 && (
         <div className="card">
           <h3 className="mb-2 font-bold">المصادر</h3>
-          <ul className="space-y-1 text-sm">{r.sources.map((s) => <li key={s.url}><a className="text-brand-700 hover:underline" href={s.url} target="_blank" rel="noreferrer noopener">{s.title}</a></li>)}</ul>
+          <ul className="space-y-1 text-sm">{r.sources.filter((s) => safeHref(s.url)).map((s) => <li key={s.url}><a className="text-brand-700 hover:underline" href={safeHref(s.url)} target="_blank" rel="noreferrer noopener">{s.title}</a></li>)}</ul>
         </div>
       )}
       <p className="text-xs text-slate-400">الأرقام تقديرية للاسترشاد في التسعير، وليست تقييماً معتمداً.</p>

@@ -31,6 +31,7 @@ import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";
 import { PayModal } from "./Payments";
 import { renewalDates } from "../../../functions/src/core/dates";
+import { safeHref } from "../../../functions/src/core/safeurl";
 import { InvoiceButton } from "../components/Invoice";
 import { ReadDocButton } from "../components/ReadDoc";
 import { closePortal, openPortal, portalUrl, syncPortal } from "../lib/portal";
@@ -512,7 +513,7 @@ export function ContractDetail() {
         subtitle={<>{contract.unitName} · من <span className="num">{contract.startDate}</span> إلى <span className="num">{contract.endDate}</span></>}
         actions={
           <>
-            {contract.fileUrl && <a className="btn-ghost" href={contract.fileUrl} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> ملف العقد</a>}
+            {safeHref(contract.fileUrl) && <a className="btn-ghost" href={safeHref(contract.fileUrl)} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> ملف العقد</a>}
             {(active || contract.status === "ended") && diffDays(todayRiyadh(), contract.endDate) <= 60 && !contracts.some((c) => c.id !== id && c.unitId === contract.unitId && c.startDate > contract.endDate && c.status === "active") && (
               <Link className="btn-primary" to={`/contracts?new=1&renew=${id}`} data-renew><Repeat className="h-4 w-4" /> تجديد العقد</Link>
             )}

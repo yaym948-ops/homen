@@ -451,16 +451,24 @@ service cloud.firestore {
       }
 
       match /contracts/{id} {
+        // The contract file is shown as a link, so it must be a plain https address (the uploaded file's URL).
+        function fileOk() {
+          return !('fileUrl' in request.resource.data) || request.resource.data.fileUrl == null
+            || (request.resource.data.fileUrl is string && request.resource.data.fileUrl.size() <= 2000
+                && request.resource.data.fileUrl.matches('https://[^ ]+'));
+        }
         allow read: if member(cid);
         allow create: if staff(cid) && writable(cid)
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.status == 'active'
           && request.resource.data.totalAmount is int && request.resource.data.totalAmount > 0
           && request.resource.data.frequency in [1, 3, 6, 12]
-          && request.resource.data.startDate is string && request.resource.data.endDate > request.resource.data.startDate;
+          && request.resource.data.startDate is string && request.resource.data.endDate > request.resource.data.startDate
+          && fileOk();
         // Amounts and dates are fixed once installments exist; end or terminate instead.
         allow update: if staff(cid) && writable(cid) && onlyChanges(['status', 'fileUrl', 'filePath', 'ejarNumber', 'vat', 'tenantNameEn', 'ownerId', 'ownerName', 'portalToken'])
-          && (!('portalToken' in request.resource.data) || request.resource.data.portalToken == null || request.resource.data.portalToken.matches('^[A-Za-z0-9]{24}$'));
+          && (!('portalToken' in request.resource.data) || request.resource.data.portalToken == null || request.resource.data.portalToken.matches('^[A-Za-z0-9]{24}$'))
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['fileUrl']) || fileOk());
       }
 
       // Requests a tenant sends from their portal page (/t/{token}); no login, so the token must be

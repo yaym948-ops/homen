@@ -17,17 +17,17 @@ const attr = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").rep
 
 export function plainHeader(html: string, title: string, desc: string, check = true): string {
   const out = html
-    .replace(/<title>[^<]*<\/title>/, `<title>${attr(title)}</title>`)
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${attr(desc)}" />`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${attr(title)}</title>`)
+    .replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${attr(desc)}" />`)
     .replace(/\s*<meta property="og:site_name"[^>]*>/, "")
-    .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${attr(title)}" />`)
-    .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${attr(desc)}" />`)
+    .replace(/<meta property="og:title"[^>]*>/, () => `<meta property="og:title" content="${attr(title)}" />`)
+    .replace(/<meta property="og:description"[^>]*>/, () => `<meta property="og:description" content="${attr(desc)}" />`)
     // No preview picture: the chat already shows the card's own image, and a second picture would only repeat
     // or contradict it. Nor the app icon, which some apps show when a page has no picture.
     .replace(/\s*<meta property="og:image(:width|:height)?"[^>]*>/g, "")
     .replace(/<meta name="twitter:card" content="[^"]*"/, '<meta name="twitter:card" content="summary"')
     .replace(/\s*<link rel="(icon|apple-touch-icon)"[^>]*>/g, "")
-    .replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, `<meta name="apple-mobile-web-app-title" content="${attr(title)}" />`)
+    .replace(/<meta name="apple-mobile-web-app-title"[^>]*>/, () => `<meta name="apple-mobile-web-app-title" content="${attr(title)}" />`)
     .replace(/<!-- Link previews[^>]*-->/, "<!-- Link previews: a plain header for pages sent to clients (see vite.config.ts). -->");
   if (check && /homen/i.test(out.replace(/https:\/\/homen1\.web\.app/g, "").replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/(href|src)="[^"]*"/g, "").replace(/homen-theme/g, "").replace(/<!--[\s\S]*?-->/g, "")))
     throw new Error(`share page ${title} still mentions homeN`);
@@ -38,10 +38,10 @@ export function plainHeader(html: string, title: string, desc: string, check = t
 interface Office { cid: string; name: string; slug?: string; logo?: string }
 function officeHeader(html: string, o: Office, image?: string): string {
   let out = plainHeader(html, o.name, `الصور والمواصفات والتواصل المباشر مع ${o.name}.`, false)
-    .replace(/(<meta property="og:locale")/, `<meta property="og:site_name" content="${attr(o.name)}" />\n    $1`);
+    .replace(/(<meta property="og:locale")/, (m) => `<meta property="og:site_name" content="${attr(o.name)}" />\n    ${m}`);
   // The office logo, when it has one, is the small picture beside the name (and the tab icon).
-  if (image) out = out.replace(/(<meta property="og:locale"[^>]*>)/, `$1\n    <meta property="og:image" content="https://homen1.web.app/${image}" />`)
-    .replace(/(<link rel="manifest")/, `<link rel="icon" href="/${image}" />\n    $1`);
+  if (image) out = out.replace(/(<meta property="og:locale"[^>]*>)/, (m) => `${m}\n    <meta property="og:image" content="https://homen1.web.app/${image}" />`)
+    .replace(/(<link rel="manifest")/, (m) => `<link rel="icon" href="/${image}" />\n    ${m}`);
   return out;
 }
 
