@@ -9,7 +9,8 @@ import { GRADES, ZONES } from "../../../functions/src/core/zones";
 import { LISTING_CATEGORIES } from "../../../functions/src/core/broker";
 import { Mark } from "../components/Logo";
 import { ErrorNote, Field, Modal, Money } from "../components/ui";
-import { DimLine, JoinNudge, MOTIF, SKINS } from "../components/ListingCard";
+import { DimLine, JoinNudge, SKINS } from "../components/ListingCard";
+import { HeritageWindow, WindowGlyph } from "../components/HeritageWindow";
 import { brandVars, luminance, mixColor, paletteOf } from "../lib/cardThemes";
 import { db, errorText } from "../lib/firebase";
 import { normalizePhone, toHalalas } from "../lib/format";
@@ -131,7 +132,7 @@ export function OfficePage() {
           )} />
       )}
 
-      <main className={`relative mx-auto max-w-6xl px-4 pb-28 sm:px-8 ${!classic && paletteOf(theme).motif ? "pt-6" : "-mt-8"}`}>
+      <main className={`relative mx-auto max-w-6xl px-4 pb-28 sm:px-8 -mt-8`}>
         <div className="card mb-6 space-y-3 p-4" data-office-filters>
           <div className="flex flex-wrap items-center gap-2">
             <label className="relative min-w-[12rem] flex-1">
@@ -202,6 +203,7 @@ export function lookOf(theme: CardTheme, brand?: string): Look {
   const p = paletteOf(theme, brand);
   let bg = p.footBg, ink = p.footText, muted = p.footMuted, accent = p.accent;
   if (theme === "brand") { bg = p.bg; ink = p.ink; muted = p.muted; accent = p.ink; }
+  else if (p.window) { bg = p.bg; ink = p.ink; muted = p.muted; accent = p.price; } // a plaster or coral-stone wall around the window
   else if (theme === "poster" || theme === "blueprint") { bg = p.bg; ink = "#FFFFFF"; muted = "rgba(255,255,255,0.72)"; }
   else if (theme === "magazine") { bg = "#FFFFFF"; ink = "#111111"; muted = "#707070"; accent = "#C8102E"; }
   const dark = luminance(bg) < 0.4;
@@ -216,7 +218,7 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
   theme: CardTheme; brand?: string; look: Look; logo?: string; name: string; count: number; cities: string; fal?: string; about?: string; photos: string[]; actions: ReactNode;
 }) {
   const p = paletteOf(theme, brand);
-  const { layout, motif } = p;
+  const { layout } = p;
   const arch = layout === "arch", poster = layout === "poster", plan = layout === "blueprint", full = !!p.full, mag = layout === "titleTop";
   const backdrop = (poster || full) && photos[0];
   const logoBox = logo
@@ -242,7 +244,7 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
           <span className="absolute inset-0" style={{ background: poster ? `linear-gradient(to top, ${look.bg} 12%, ${look.bg}d9 50%, ${look.bg}73)` : "linear-gradient(to top, rgba(0,0,0,.92), rgba(0,0,0,.6) 55%, rgba(0,0,0,.2))" }} aria-hidden="true" />
         </>
       )}
-      <div className={`relative mx-auto max-w-6xl px-4 sm:px-8 ${motif ? "pb-14" : "pb-16"} ${backdrop && full ? "pt-28 sm:pt-40" : "pt-10 sm:pt-14"}`}>
+      <div className={`relative mx-auto max-w-6xl px-4 sm:px-8 pb-16 ${backdrop && full ? "pt-28 sm:pt-40" : "pt-10 sm:pt-14"}`}>
         {layout === "collage" && photos.length > 0 ? (
           <div className="grid items-center gap-8 sm:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
             <div>
@@ -259,11 +261,13 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
           </div>
         ) : arch ? (
           <div className="flex flex-col items-center text-center">
-            <span className="rounded-t-full p-[5px] pb-0" style={{ background: look.accent, boxShadow: `0 0 0 10px ${mixColor(look.bg, "#FFFFFF", 0.1)}` }} data-office-arch>
-              <span className="flex h-36 w-28 items-end justify-center rounded-t-full pb-5" style={{ background: p.bg }}>{logoBox}</span>
-            </span>
+            <div data-office-arch>
+              <HeritageWindow kind={p.window ?? "najdi"} className="w-36">
+                <span className="flex h-36 items-end justify-center pb-4" style={{ background: p.plainBg }}>{logoBox}</span>
+              </HeritageWindow>
+            </div>
             <div className="mt-7">{info}</div>
-            <div className="mt-4 flex items-center justify-center gap-2" style={{ color: look.accent }} aria-hidden="true"><span className="h-px w-16 bg-current" /><span className="h-2.5 w-2.5 rotate-45 bg-current" /><span className="h-px w-16 bg-current" /></div>
+            <WindowGlyph kind={p.window ?? "najdi"} className="mt-4" />
             {about && <p className="mt-4 max-w-2xl text-[15px] leading-7" style={{ color: look.muted }} data-office-about>{about}</p>}
             {actions && <div className="mt-6 flex flex-wrap justify-center gap-2">{actions}</div>}
           </div>
@@ -285,9 +289,8 @@ function OfficeHero({ theme, brand, look, logo, name, count, cities, fal, about,
             {actions && <div className="mt-6 flex flex-wrap gap-2">{actions}</div>}
           </>
         )}
-        {!motif && !mag && <span className={`absolute bottom-6 h-1 w-16 rounded-full ${arch ? "inset-x-0 mx-auto" : "start-4 sm:start-8"}`} style={{ background: look.accent }} aria-hidden="true" />}
+        {!mag && <span className={`absolute bottom-6 h-1 w-16 rounded-full ${arch ? "inset-x-0 mx-auto" : "start-4 sm:start-8"}`} style={{ background: look.accent }} aria-hidden="true" />}
       </div>
-      {motif && <span className={`pointer-events-none absolute inset-x-0 bottom-0 block ${MOTIF[motif][0]}`} aria-hidden="true" data-office-motif={motif} />}
     </header>
   );
 }
@@ -297,7 +300,9 @@ export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb
   const key = publicKey(l.cid, l.listingId);
   const k = SKINS[theme];
   const p = paletteOf(theme, brand);
-  const { layout, motif } = p;
+  const { layout } = p;
+  // «Najdi» and «Hijazi»: the photo is seen through a heritage window.
+  const framed = (node: ReactNode) => (p.window ? <HeritageWindow kind={p.window}>{node}</HeritageWindow> : node);
   const full = !!k.overlay && !!thumb;
   const poster = layout === "poster" && !!thumb;
   const price = <>{l.price > 0 ? <Money h={l.price} /> : "عند التواصل"}{l.deal === "rent" && l.price > 0 && <span className="text-xs font-normal opacity-60"> / سنوياً</span>}{l.previousPrice && l.previousPrice > l.price && l.status === "active" && <span className="ms-1.5 align-middle text-xs font-normal line-through opacity-60" data-office-was><Money h={l.previousPrice} /></span>}</>;
@@ -329,13 +334,14 @@ export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb
       <div className={`relative ${
         layout === "inset" ? "m-3 mb-0 overflow-hidden rounded-[18px]"
         : layout === "titleTop" ? "mx-4"
-        : layout === "arch" ? "mx-8 mt-5 rounded-t-full bg-[#C98B4E] p-[4px] pb-0 shadow-[0_0_0_10px_#E6D8C1]"
+        : p.window ? "mx-7 mt-4"
         : layout === "blueprint" ? "mx-6 mt-3 bg-white p-1"
         : layout === "collage" ? "m-3 mb-0 overflow-hidden rounded-[14px]" : ""}`}>
         {layout === "blueprint" && ["-start-2.5 -top-2.5 border-s-2 border-t-2", "-end-2.5 -top-2.5 border-e-2 border-t-2", "-start-2.5 -bottom-2.5 border-s-2 border-b-2", "-end-2.5 -bottom-2.5 border-e-2 border-b-2"].map((c) => (
           <span key={c} className={`pointer-events-none absolute h-4 w-4 border-[#9FD3FF] ${c}`} aria-hidden="true" />
         ))}
-        <div className={`relative overflow-hidden ${k.plain} ${layout === "arch" ? "aspect-square rounded-t-full" : full ? "aspect-[4/5]" : "aspect-[4/3]"}`}>
+        {framed(
+        <div className={`relative overflow-hidden ${k.plain} ${p.window ? "aspect-square" : full ? "aspect-[4/5]" : "aspect-[4/3]"}`}>
           {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
           {poster && (
             <>
@@ -352,8 +358,7 @@ export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb
           {!masthead && layout !== "arch" && <span className="absolute start-3 top-3">{deal}</span>}
           {l.grade && <span className={`absolute top-3 rounded bg-[#F1D78C] px-2.5 py-1 text-xs font-bold text-ink-900 shadow ${layout === "arch" ? "inset-x-0 mx-auto w-fit" : "end-3"}`}>فئة {l.grade}</span>}
           {l.media && !full && <span className={`absolute bottom-3 start-3 inline-flex items-center gap-1 rounded bg-black/55 px-2 py-1 text-[11px] font-semibold text-white ${poster ? "hidden" : ""}`} data-office-media><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "⁦360°⁩" : "متحركة"}</span>}
-          {motif && <span className={`pointer-events-none absolute inset-x-0 bottom-0 block ${MOTIF[motif][0]}`} aria-hidden="true" />}
-        </div>
+        </div>)}
         {layout === "collage" && <span className="absolute bottom-0 end-0 h-1.5 w-1/3 bg-[#E4572E]" aria-hidden="true" />}
       </div>
       <div className={`flex flex-1 flex-col p-4 ${layout === "arch" ? "text-center" : ""} ${layout === "blueprint" ? "pt-5" : ""}`}>
@@ -361,7 +366,7 @@ export function OfficeCard({ l, thumb, theme, brand }: { l: PublicListing; thumb
         {layout === "arch" && <div className="mb-1 flex justify-center">{deal}</div>}
         {!full && layout !== "titleTop" && <h2 className={`font-bold ${poster ? "mt-3" : ""} ${k.title}`}>{title}</h2>}
         <p className={`mt-0.5 flex items-center gap-1 text-sm ${k.muted} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الموقع" inLink className="ms-1.5" />}</p>
-        {layout === "arch" && <div className="mt-3 flex items-center justify-center gap-2 text-[#C98B4E]" aria-hidden="true"><span className="h-px w-10 bg-current" /><span className="h-2 w-2 rotate-45 bg-current" /><span className="h-px w-10 bg-current" /></div>}
+        {p.window && <WindowGlyph kind={p.window} className="mt-3 [&>span]:w-10" />}
         {!full && !poster && layout !== "priceTop" && <div className={`mt-2 font-display text-xl font-bold ${k.price}`} data-office-card-price>{price}</div>}
         {layout === "blueprint" && l.areaSqm ? <div className="mt-3"><DimLine label={`${l.areaSqm.toLocaleString("en-US")} م²`} /></div> : null}
         {((l.areaSqm && layout !== "blueprint") || l.rooms) ? (

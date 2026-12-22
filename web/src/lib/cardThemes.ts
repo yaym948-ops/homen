@@ -22,15 +22,15 @@ export interface Palette {
   plainBg: string;
   /** The photo fills the whole picture and the text sits on a dark fade over it. */
   full?: boolean;
-  /** A heritage band across the top of the text panel and the footer (see drawMotif):
-   *  "roshan" = Hijazi wooden lattice; "najdi" = mud-wall crenellations and triangular vents;
-   *  "qatt" = Asiri painted stripes and triangles (القط العسيري); "sadu" = Bedouin Sadu weave. */
-  motif?: "roshan" | "najdi" | "qatt" | "sadu";
   /** Arrangement: "inset" = photo inside a rounded frame; "priceTop" = a dark band with the price above the photo;
    *  "titleTop" = a magazine-style title above the photo. Missing = photo on top, then title and price. */
   layout?: "inset" | "priceTop" | "titleTop" | "arch" | "poster" | "collage" | "blueprint";
   /** «Poster»: the colour the photo is tinted with (the office colour). */
   tint?: string;
+  /** The window the photo is seen through in the "arch" layout: "najdi" = a mud-wall opening with a stepped
+   *  parapet top and triangular vents (الطاقات); "roshan" = a Hijazi wooden bay window with latticed shutters and a
+   *  carved crown. Missing = a round-topped arch. */
+  window?: "najdi" | "roshan";
 }
 
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -68,11 +68,6 @@ function posterPalette(c: string): Palette {
 }
 
 const PALETTES: Record<CardTheme, Palette> = {
-  arch: {
-    bg: "#EFE4D2", ink: "#3A2A1C", muted: "#8A7560", rule: "#DCCDB5", tile: null, price: "#9C4A2A",
-    tagBg: () => "#3A2A1C", tagText: "#EFE4D2",
-    footBg: "#3A2A1C", footText: "#EFE4D2", footMuted: "rgba(239,228,210,0.72)", accent: "#C98B4E", plainBg: "#9C4A2A", layout: "arch",
-  },
   poster: posterPalette(DEFAULT_BRAND_COLOR),
   collage: {
     bg: "#FAF8F3", ink: "#141414", muted: "#75716A", rule: "#E6E1D6", tile: "#F0ECE3", price: "#141414",
@@ -125,25 +120,19 @@ const PALETTES: Record<CardTheme, Palette> = {
     tagBg: () => "#E9C873", tagText: "#1D1405",
     footBg: "#000000", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.6)", accent: "#E9C873", plainBg: "#141416",
   },
+  // Mud plaster and palm-wood: the photo seen through a Najdi wall opening.
   najdi: {
-    bg: "#EBDCC2", ink: "#3E2614", muted: "#86664A", rule: "#D6C09E", tile: "#E0CDAE", price: "#8A4B22",
-    tagBg: () => "#8A4B22", tagText: "#FFFFFF",
-    footBg: "#6B4426", footText: "#F6EBD8", footMuted: "rgba(246,235,216,0.75)", accent: "#F6EBD8", plainBg: "#A0703F", motif: "najdi",
+    bg: "#EAD9BC", ink: "#3A2414", muted: "#86664A", rule: "#D5BC93", tile: null, price: "#8A4B22",
+    tagBg: () => "#3A2414", tagText: "#EAD9BC",
+    footBg: "#5A3820", footText: "#F3E7D2", footMuted: "rgba(243,231,210,0.72)", accent: "#8A4B22", plainBg: "#A0703F",
+    layout: "arch", window: "najdi",
   },
+  // Coral-stone white and a roshan painted in the old Jeddah green.
   hijazi: {
-    bg: "#F4EFE6", ink: "#2B1D14", muted: "#7A6A5A", rule: "#E0D6C6", tile: "#EAE1D2", price: "#6B3F22",
-    tagBg: () => "#2F7D6D", tagText: "#FFFFFF",
-    footBg: "#3B2616", footText: "#F4EFE6", footMuted: "rgba(244,239,230,0.72)", accent: "#C49A6C", plainBg: "#6B3F22", motif: "roshan",
-  },
-  asiri: {
-    bg: "#FFFDF7", ink: "#1A1A1A", muted: "#6B6B6B", rule: "#E8E2D5", tile: "#F4EFE3", price: "#C62828",
-    tagBg: () => "#1E5AA8", tagText: "#FFFFFF",
-    footBg: "#1A1A1A", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.7)", accent: "#F2B705", plainBg: "#1E5AA8", motif: "qatt",
-  },
-  sadu: {
-    bg: "#F3E9D8", ink: "#3E2614", muted: "#8A6A4E", rule: "#D9C4A3", tile: "#E9DBC2", price: "#7A3E1D",
-    tagBg: () => "#7A3E1D", tagText: "#FFFFFF",
-    footBg: "#3E2614", footText: "#F3E9D8", footMuted: "rgba(243,233,216,0.72)", accent: "#C9A227", plainBg: "#7A3E1D", motif: "sadu",
+    bg: "#F2EEE6", ink: "#22201B", muted: "#6F6A60", rule: "#DDD5C6", tile: null, price: "#245246",
+    tagBg: () => "#245246", tagText: "#F2EEE6",
+    footBg: "#1D3B33", footText: "#F2EEE6", footMuted: "rgba(242,238,230,0.72)", accent: "#2F6B5C", plainBg: "#2F6B5C",
+    layout: "arch", window: "roshan",
   },
   bold: {
     bg: "#0B7B78", ink: "#FFFFFF", muted: "rgba(255,255,255,0.75)", rule: "rgba(255,255,255,0.25)", tile: "rgba(255,255,255,0.14)", price: "#FFFFFF",
@@ -180,6 +169,99 @@ export function archPath(ctx: CanvasRenderingContext2D, x: number, y: number, w:
   ctx.arc(x + r, y + r, r, Math.PI, 0);
   ctx.lineTo(x + w, y + h);
   ctx.closePath();
+}
+
+/** How far above the opening each window's frame reaches (vents, crown or halo), so callers leave room for it. */
+export const WINDOW_HEADROOM = { najdi: 76, roshan: 46, arch: 36 } as const;
+export const windowHeadroom = (pal: Palette) => WINDOW_HEADROOM[pal.window ?? "arch"];
+
+/** How tall each step of the Najdi window's parapet is, as a share of the window's width. */
+const NAJDI_STEP = 0.045;
+
+/** The window opening the photo is clipped to (see Palette.window). */
+export function windowPath(ctx: CanvasRenderingContext2D, kind: Palette["window"], x: number, y: number, w: number, h: number) {
+  if (kind === "najdi") {
+    // A flat top in three steps rising to a central block, like the parapet over a Najdi doorway.
+    const s = w * NAJDI_STEP, xs = [0.2, 0.28, 0.36];
+    ctx.beginPath();
+    ctx.moveTo(x, y + h); ctx.lineTo(x, y + 3 * s);
+    xs.forEach((f, i) => { ctx.lineTo(x + w * f, y + (3 - i) * s); ctx.lineTo(x + w * f, y + (2 - i) * s); });
+    [...xs].reverse().forEach((f, i) => { ctx.lineTo(x + w * (1 - f), y + i * s); ctx.lineTo(x + w * (1 - f), y + (i + 1) * s); });
+    ctx.lineTo(x + w, y + 3 * s); ctx.lineTo(x + w, y + h); ctx.closePath();
+  } else if (kind === "roshan") {
+    ctx.beginPath(); ctx.rect(x, y, w, h);
+  } else archPath(ctx, x, y, w, h);
+}
+
+/** Diagonal lattice (the mashrabiya of a roshan's shutters) inside a box. */
+function lattice(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, wood: string, slat: string) {
+  ctx.save();
+  ctx.fillStyle = wood; ctx.fillRect(x, y, w, h);
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.strokeStyle = slat; ctx.lineWidth = 3;
+  const g = 18;
+  ctx.beginPath();
+  for (let k = -h; k < w + h; k += g) { ctx.moveTo(x + k, y); ctx.lineTo(x + k + h, y + h); ctx.moveTo(x + k + h, y); ctx.lineTo(x + k, y + h); }
+  ctx.stroke();
+  ctx.restore();
+  ctx.strokeStyle = wood; ctx.lineWidth = 6; ctx.strokeRect(x + 3, y + 3, w - 6, h - 6);
+}
+
+/**
+ * Everything drawn around the window before the photo goes in: the arch's halo and frame; the Najdi wall's plaster
+ * frame with a row of triangular vents above it; or the roshan's latticed shutters, wooden frame and carved crown.
+ */
+export function drawWindowFrame(ctx: CanvasRenderingContext2D, pal: Palette, x: number, y: number, w: number, h: number) {
+  const kind = pal.window;
+  ctx.save();
+  if (kind === "najdi") {
+    windowPath(ctx, kind, x - 34, y - 34, w + 68, h + 34); ctx.fillStyle = pal.rule; ctx.fill();
+    windowPath(ctx, kind, x - 12, y - 12, w + 24, h + 12); ctx.fillStyle = pal.accent; ctx.fill();
+    // The vents (الطاقات): small triangles cut into the wall above the window's top step.
+    const n = 5, gap = 34, tw = 20, th = 24, vy = y - WINDOW_HEADROOM.najdi + 4;
+    ctx.fillStyle = pal.ink;
+    for (let i = 0; i < n; i++) {
+      const cx = x + w / 2 + (i - (n - 1) / 2) * gap;
+      ctx.beginPath(); ctx.moveTo(cx - tw / 2, vy + th); ctx.lineTo(cx, vy); ctx.lineTo(cx + tw / 2, vy + th); ctx.closePath(); ctx.fill();
+    }
+  } else if (kind === "roshan") {
+    const f = 16, sw = Math.round(w * 0.11), wood = pal.accent, dark = pal.footBg, slat = mixColor(pal.accent, "#FFFFFF", 0.55);
+    const crown = 30, top = y - f - crown;
+    // Latticed shutters either side, then the frame around the opening.
+    lattice(ctx, x - f - sw, y + 40, sw, h - 40, wood, slat);
+    lattice(ctx, x + w + f, y + 40, sw, h - 40, wood, slat);
+    ctx.fillStyle = wood; ctx.fillRect(x - f, y - f, w + 2 * f, h + f);
+    // The crown: a cornice with a row of carved scallops hanging under it.
+    ctx.fillStyle = dark; ctx.fillRect(x - f - sw - 12, top, w + 2 * (f + sw + 12), crown);
+    for (let cx = x - f - sw; cx <= x + w + f + sw; cx += 28) { ctx.beginPath(); ctx.arc(cx + 14, top + crown, 10, 0, Math.PI); ctx.fill(); }
+    ctx.fillStyle = mixColor(dark, "#FFFFFF", 0.25); ctx.fillRect(x - f - sw - 12, top, w + 2 * (f + sw + 12), 6);
+  } else {
+    ctx.fillStyle = pal.rule; archPath(ctx, x - 36, y - 36, w + 72, h + 36); ctx.fill();
+    ctx.fillStyle = pal.accent; archPath(ctx, x - 14, y - 14, w + 28, h + 14); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The roshan's sill, drawn over the photo's lower edge (other windows have none). */
+export function drawWindowSill(ctx: CanvasRenderingContext2D, pal: Palette, x: number, y: number, w: number, h: number) {
+  if (pal.window !== "roshan") return;
+  const sw = Math.round(w * 0.11) + 16 + 12;
+  ctx.fillStyle = pal.footBg; ctx.fillRect(x - sw, y + h - 4, w + 2 * sw, 18);
+}
+
+/** The small mark between the title and the price: a diamond, three vents (Najdi) or three scallops (roshan). */
+export function drawWindowGlyph(ctx: CanvasRenderingContext2D, pal: Palette, cx: number, y: number) {
+  ctx.save();
+  ctx.fillStyle = pal.accent;
+  ctx.fillRect(cx - 150, y, 110, 2); ctx.fillRect(cx + 40, y, 110, 2);
+  if (pal.window === "najdi") {
+    for (const dx of [-22, 0, 22]) { ctx.beginPath(); ctx.moveTo(cx + dx - 8, y + 9); ctx.lineTo(cx + dx, y - 9); ctx.lineTo(cx + dx + 8, y + 9); ctx.closePath(); ctx.fill(); }
+  } else if (pal.window === "roshan") {
+    for (const dx of [-22, 0, 22]) { ctx.beginPath(); ctx.arc(cx + dx, y - 4, 9, 0, Math.PI); ctx.fill(); }
+  } else {
+    ctx.beginPath(); ctx.moveTo(cx, y - 12); ctx.lineTo(cx + 12, y + 1); ctx.lineTo(cx, y + 14); ctx.lineTo(cx - 12, y + 1); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** Tints what is already drawn in the box with one colour, keeping its light and shade (a duotone look). */
@@ -277,26 +359,6 @@ export async function logoColor(src: string): Promise<string | null> {
   return k < 20 ? null : hex([r / k, gg / k, b / k]);
 }
 
-/** A woven Sadu band: zigzag rows over a solid strip, across the full width at y. */
-export function drawSadu(ctx: CanvasRenderingContext2D, y: number, w: number, h: number, band: string, thread: string) {
-  ctx.save();
-  ctx.fillStyle = band;
-  ctx.fillRect(0, y, w, h);
-  ctx.strokeStyle = thread;
-  ctx.lineWidth = 3;
-  ctx.lineJoin = "miter";
-  const step = h * 1.4;
-  ctx.beginPath();
-  for (let x = 0, up = true; x <= w + step; x += step / 2, up = !up) {
-    const yy = up ? y + h * 0.25 : y + h * 0.75;
-    if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
-  }
-  ctx.stroke();
-  ctx.fillStyle = thread;
-  for (let x = step / 2; x < w; x += step) ctx.fillRect(x - 3, y + h / 2 - 3, 6, 6);
-  ctx.restore();
-}
-
 /** Spec tile background: filled or outlined, by the palette. */
 export function drawTile(ctx: CanvasRenderingContext2D, pal: Palette, x: number, y: number, w: number, h: number) {
   if (pal.tile) {
@@ -324,82 +386,5 @@ export function drawLogo(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x
   const pad = s * 0.12, k = Math.min((s - 2 * pad) / img.width, (s - 2 * pad) / img.height);
   const w = img.width * k, h = img.height * k;
   ctx.drawImage(img, x + (s - w) / 2, y + (s - h) / 2, w, h);
-  ctx.restore();
-}
-
-/** How tall each heritage band is (px at 1080 wide): under the photo, and on top of the footer. */
-export const MOTIF_H: Record<NonNullable<Palette["motif"]>, { top: number; foot: number }> = {
-  roshan: { top: 46, foot: 22 }, najdi: { top: 48, foot: 26 }, qatt: { top: 44, foot: 26 }, sadu: { top: 26, foot: 20 },
-};
-
-/**
- * The template's heritage band, full width. "top": y is the bottom edge of the photo and the band sits just above it,
- * over the photo (the Najdi crenellations stand on it like a wall top against the sky); "foot": the band runs down
- * from y along the top of the footer.
- */
-export function drawMotif(ctx: CanvasRenderingContext2D, pal: Palette, where: "top" | "foot", edge: number, w: number) {
-  const m = pal.motif;
-  if (!m) return;
-  const h = MOTIF_H[m][where];
-  const y = where === "top" ? edge - h : edge;
-  ctx.save();
-  if (m === "sadu") {
-    drawSadu(ctx, y, w, h, where === "top" ? pal.plainBg : pal.footBg, pal.accent);
-  } else if (m === "roshan") {
-    // Rails of dark wood around a diagonal lattice (المشربية); under the photo, a row of small hanging arches.
-    const wood = "#5B3A21", dark = "#3B2616", light = "#C49A6C";
-    ctx.fillStyle = wood; ctx.fillRect(0, y, w, h);
-    ctx.beginPath(); ctx.rect(0, y, w, h); ctx.clip();
-    ctx.strokeStyle = light; ctx.lineWidth = 2.5;
-    const s = 16;
-    ctx.beginPath();
-    for (let x = -h; x < w + h; x += s) { ctx.moveTo(x, y); ctx.lineTo(x + h, y + h); ctx.moveTo(x + h, y); ctx.lineTo(x, y + h); }
-    ctx.stroke();
-    ctx.restore(); ctx.save();
-    ctx.fillStyle = dark; ctx.fillRect(0, y, w, 6); ctx.fillRect(0, y + h - 6, w, 6);
-    if (where === "top") {
-      ctx.fillStyle = dark;
-      for (let x = 12; x < w; x += 36) { ctx.beginPath(); ctx.arc(x + 6, y + h, 7, 0, Math.PI); ctx.fill(); }
-    }
-  } else if (m === "najdi") {
-    if (where === "top") {
-      // Stepped crenellations (الشُّرافات) in the wall colour, standing on a mud moulding at the photo's edge.
-      const base = edge - 12, step = (h - 12) / 4, t = 84;
-      ctx.fillStyle = pal.bg;
-      ctx.beginPath(); ctx.moveTo(0, base + 1);
-      for (let x = 0; x < w + t; x += t) {
-        ctx.lineTo(x + 10, base + 1);
-        for (let k = 1; k <= 4; k++) { ctx.lineTo(x + 10 + (k - 1) * 8, base - k * step); ctx.lineTo(x + 10 + k * 8, base - k * step); }
-        for (let k = 4; k >= 1; k--) { ctx.lineTo(x + 10 + 32 + (4 - k) * 8 + 8, base - k * step); ctx.lineTo(x + 10 + 32 + (4 - k) * 8 + 8, base - (k - 1) * step); }
-        ctx.lineTo(x + t, base + 1);
-      }
-      ctx.lineTo(w, base + 1); ctx.closePath(); ctx.fill();
-      // A small triangular opening in each merlon.
-      ctx.fillStyle = pal.plainBg;
-      for (let x = 0; x < w + t; x += t) { const cx = x + 42; ctx.beginPath(); ctx.moveTo(cx - 7, base - step * 0.6); ctx.lineTo(cx, base - step * 2.4); ctx.lineTo(cx + 7, base - step * 0.6); ctx.closePath(); ctx.fill(); }
-      ctx.fillStyle = pal.plainBg; ctx.fillRect(0, base, w, 12);
-    } else {
-      ctx.fillStyle = pal.footBg; ctx.fillRect(0, y, w, h);
-      ctx.fillStyle = pal.accent;
-      for (let x = 10; x < w; x += 30) { ctx.beginPath(); ctx.moveTo(x, y + h - 5); ctx.lineTo(x + 10, y + 5); ctx.lineTo(x + 20, y + h - 5); ctx.closePath(); ctx.fill(); }
-    }
-  } else if (m === "qatt") {
-    // Al-Qatt Al-Asiri: bold stripes over a row of outlined triangles in red, yellow, green and blue.
-    const K = "#1A1A1A", cols = ["#2E7D32", "#F2B705", "#1E5AA8", "#C62828"];
-    const sh = where === "top" ? 6 : 4;
-    ctx.fillStyle = K; ctx.fillRect(0, y, w, h);
-    ctx.fillStyle = "#C62828"; ctx.fillRect(0, y + sh * 0.5, w, sh);
-    ctx.fillStyle = "#F2B705"; ctx.fillRect(0, y + sh * 1.5 + 1, w, sh);
-    const ty = y + sh * 2.5 + 3, th = h - (sh * 2.5 + 3) - 3, tw = th * 1.2;
-    for (let i = 0, x = -tw / 2; x < w + tw; i++, x += tw / 2) {
-      const up = i % 2 === 0;
-      ctx.beginPath();
-      if (up) { ctx.moveTo(x, ty + th); ctx.lineTo(x + tw / 2, ty); ctx.lineTo(x + tw, ty + th); }
-      else { ctx.moveTo(x, ty); ctx.lineTo(x + tw / 2, ty + th); ctx.lineTo(x + tw, ty); }
-      ctx.closePath();
-      ctx.fillStyle = cols[i % cols.length]; ctx.fill();
-      ctx.strokeStyle = K; ctx.lineWidth = 2; ctx.stroke();
-    }
-  }
   ctx.restore();
 }

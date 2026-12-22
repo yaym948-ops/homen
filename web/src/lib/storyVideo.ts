@@ -1,7 +1,7 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
 import { shareSpecs, type ShareCardData } from "./shareCard";
-import { archPath, collageBoxes, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawMotif, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
+import { collageBoxes, drawWindowFrame, drawWindowGlyph, drawWindowSill, windowPath, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
  * A short 9:16 story video of a listing card, recorded in the browser (canvas + MediaRecorder):
@@ -65,8 +65,7 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
     ctx.textAlign = "center";
     ctx.fillStyle = pal.ink; ctx.font = font(700, 70, true); ctx.fillText(title, W / 2, 110, W - 2 * P);
     ctx.font = font(500, 34); ctx.fillStyle = pal.muted; ctx.fillText(place, W / 2, 174, W - 2 * P);
-    ctx.fillStyle = pal.accent; ctx.fillRect(W / 2 - 150, 204, 110, 2); ctx.fillRect(W / 2 + 40, 204, 110, 2);
-    ctx.beginPath(); ctx.moveTo(W / 2, 192); ctx.lineTo(W / 2 + 12, 205); ctx.lineTo(W / 2, 218); ctx.lineTo(W / 2 - 12, 205); ctx.closePath(); ctx.fill();
+    drawWindowGlyph(ctx, pal, W / 2, 204);
     ctx.fillStyle = pal.price; ctx.font = font(700, 90, true); ctx.fillText(price, W / 2, 310, W - 2 * P);
     const specs = shareSpecs(l), col = (W - 2 * P) / specs.length;
     specs.forEach(([v, label], i) => {
@@ -131,8 +130,7 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
   // Office band at the bottom, above where the story's reply bar sits.
   const FY = c.height - 280;
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, 280);
-  if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
-  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
+  ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6);
   const lx = logo ? 112 + 28 : 0;
   if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
   ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
@@ -146,8 +144,7 @@ function endCard(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEle
   c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, 0, W, H);
-  if (pal.motif) drawMotif(ctx, pal, "foot", 0, W);
-  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 12); }
+  ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 12);
   ctx.direction = "rtl"; ctx.textAlign = "right";
   if (logo) drawLogo(ctx, logo, W - P - 200, 470, 200);
   ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = font(600, 40);
@@ -240,15 +237,12 @@ export async function makeStoryVideo(
       drawGrid(ctx, 0, 0, W, PH, 40, ease(t / 1.2));
       ctx.fillStyle = "#FFFFFF"; ctx.fillRect(PLATE.x - 8, PLATE.y - 8, PLATE.w + 16, PLATE.h + 16);
     }
-    if (lay === "arch") {
-      ctx.fillStyle = pal.rule; archPath(ctx, ARCH.x - 40, ARCH.y - 40, ARCH.w + 80, ARCH.h + 40); ctx.fill();
-      ctx.fillStyle = pal.accent; archPath(ctx, ARCH.x - 16, ARCH.y - 16, ARCH.w + 32, ARCH.h + 16); ctx.fill();
-    }
+    if (lay === "arch") drawWindowFrame(ctx, pal, ARCH.x, ARCH.y, ARCH.w, ARCH.h);
     ctx.save();
     if (lay === "arch") {
       // The window opens from the sill up.
       const r = ease(t / 1.4), top = ARCH.y + ARCH.h - (ARCH.h + 4) * r;
-      archPath(ctx, ARCH.x, ARCH.y, ARCH.w, ARCH.h); ctx.clip();
+      windowPath(ctx, pal.window, ARCH.x, ARCH.y, ARCH.w, ARCH.h); ctx.clip();
       ctx.beginPath(); ctx.rect(0, top, W, H); ctx.clip();
     } else if (lay === "blueprint") { ctx.beginPath(); ctx.rect(PLATE.x, PLATE.y, PLATE.w, PLATE.h); ctx.clip(); }
     // Photo area: current scene, cross-faded from the one before.
@@ -262,6 +256,7 @@ export async function makeStoryVideo(
       ctx.globalAlpha = 1;
     } else drawSeg(ctx, segs[i], local, l, pal);
     ctx.restore();
+    if (lay === "arch") drawWindowSill(ctx, pal, ARCH.x, ARCH.y, ARCH.w, ARCH.h);
     if (lay === "poster" && segs[i].kind !== "plain") {
       tintBox(ctx, 0, 0, W, PH, pal.tint ?? pal.plainBg);
       const g = ctx.createLinearGradient(0, PH * 0.55, 0, PH);
@@ -276,7 +271,6 @@ export async function makeStoryVideo(
     // The card panel slides up.
     ctx.globalAlpha = a;
     ctx.drawImage(pane, 0, PH + (1 - a) * 140);
-    if (pal.motif) drawMotif(ctx, pal, "top", PH + (1 - a) * 140, W);
     if (lay === "poster") {
       // The price grows in over the photo's lower edge: the figure huge, «ريال» small beside it.
       const q = ease((t - 0.35) / 0.9), k = 1.3 - 0.3 * q, by = PH + 100 + (1 - a) * 140;

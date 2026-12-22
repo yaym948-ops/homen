@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
-import { MOTIF_H, archPath, collageBoxes, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawMotif, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
+import { collageBoxes, drawWindowFrame, drawWindowGlyph, drawWindowSill, windowHeadroom, windowPath, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
  * The share pictures of a listing card, drawn in the browser (nothing is uploaded):
@@ -81,9 +81,7 @@ function dealPill(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette,
 function drawFooter(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, logo: HTMLImageElement | null, url: string, FY: number, H: number, story: boolean) {
   ctx.direction = "rtl"; ctx.textAlign = "right";
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, H - FY);
-  if (pal.motif) drawMotif(ctx, pal, "foot", FY, W);
-  else { ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6); }
-  const fo = !story && pal.motif ? Math.max(0, MOTIF_H[pal.motif].foot - 14) : 0; // keep the office clear of the band
+  ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6);
   void url;
   if (story) {
     ctx.font = font(600, 30); ctx.fillStyle = pal.layout === "poster" ? "#FFFFFF" : pal.ink;
@@ -94,31 +92,30 @@ function drawFooter(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palett
     ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx);
   } else {
     const lx = logo ? 64 + 20 : 0;
-    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24 + fo / 2, 64 - fo / 2);
+    if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24, 64);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
-    ctx.fillText(l.companyName || "", W - P - lx, FY + 66 + fo / 2, W - 2 * P - lx);
+    ctx.fillText(l.companyName || "", W - P - lx, FY + 66, W - 2 * P - lx);
   }
 }
 
-/** «Arch»: the photo in a round-topped window on sand, everything centred under it, specs as large figures. */
+/** «Najdi» and «Hijazi»: the photo seen through a heritage window, everything centred under it, specs as large figures. */
 function drawArch(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palette, img: HTMLImageElement | null, story: boolean, FY: number) {
-  const top = story ? 320 : 70, ah = story ? 760 : 690, aw = 740, ax = (W - aw) / 2;
-  // A soft halo, then the window frame and the photo inside it.
-  ctx.fillStyle = pal.rule; archPath(ctx, ax - 36, top - 36, aw + 72, ah + 36); ctx.fill();
-  ctx.fillStyle = pal.accent; archPath(ctx, ax - 14, top - 14, aw + 28, ah + 14); ctx.fill();
-  ctx.save(); archPath(ctx, ax, top, aw, ah); ctx.clip();
+  // Leave room above the opening for the window's crown or vents (the post has no spare height, so the photo gives it).
+  const extra = story ? 0 : windowHeadroom(pal) - 36;
+  const top = story ? 320 : 70 + extra, ah = story ? 760 : 690 - extra, aw = 740, ax = (W - aw) / 2;
+  drawWindowFrame(ctx, pal, ax, top, aw, ah);
+  ctx.save(); windowPath(ctx, pal.window, ax, top, aw, ah); ctx.clip();
   photoOrPlain(ctx, img, { x: ax, y: top, w: aw, h: ah }, l, pal);
   ctx.restore();
+  drawWindowSill(ctx, pal, ax, top, aw, ah);
   dealPill(ctx, l, pal, W / 2, top + ah - 33, true);
   ctx.direction = "rtl"; ctx.textAlign = "center";
   let y = top + ah + 110;
   ctx.fillStyle = pal.ink; ctx.font = font(700, 66, true);
   ctx.fillText(`${l.category} في حي ${l.district}`, W / 2, y, W - 2 * P);
   y += 60; ctx.font = font(500, 32); ctx.fillStyle = pal.muted; ctx.fillText(placeOf(l), W / 2, y, W - 2 * P);
-  // A small diamond between two rules.
-  y += 34; ctx.fillStyle = pal.accent;
-  ctx.fillRect(W / 2 - 150, y, 110, 2); ctx.fillRect(W / 2 + 40, y, 110, 2);
-  ctx.beginPath(); ctx.moveTo(W / 2, y - 12); ctx.lineTo(W / 2 + 12, y + 1); ctx.lineTo(W / 2, y + 14); ctx.lineTo(W / 2 - 12, y + 1); ctx.closePath(); ctx.fill();
+  // The window's small mark between two rules.
+  y += 34; drawWindowGlyph(ctx, pal, W / 2, y);
   y += 96; ctx.fillStyle = pal.price; ctx.font = font(700, 84, true); ctx.fillText(priceOf(l), W / 2, y, W - 2 * P);
   // Specs as figures, divided by thin rules.
   const specs = shareSpecs(l), col = (W - 2 * P) / specs.length;
@@ -265,7 +262,6 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
     ctx.fillStyle = g; ctx.fillRect(0, PH * 0.55, W, PH * 0.45 + 120);
     ctx.fillStyle = "rgba(0,0,0,0.88)"; ctx.fillRect(0, PH + 120, W, H - PH - 120);
   }
-  if (pal.motif) drawMotif(ctx, pal, "top", bodyTop, W);
   ctx.direction = "rtl";
   ctx.textAlign = "right";
   ctx.textBaseline = "alphabetic";

@@ -4,6 +4,7 @@ import { stripMapLinks } from "../../../functions/src/core/maplink";
 import { useRef, useState, type ReactNode } from "react";
 import { CARD_THEMES, cardThemeOf, dealLabel, type CardTheme, type PublicListing } from "../../../functions/src/core/broker";
 import { brandVars, paletteOf } from "../lib/cardThemes";
+import { HeritageWindow, WindowGlyph } from "./HeritageWindow";
 import { Mark } from "./Logo";
 import { MotionViewer, type MotionMedia } from "./Motion";
 import { Money } from "./ui";
@@ -20,11 +21,6 @@ export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "distr
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
 export const SKINS: Record<CardTheme, Skin> = {
-  arch: {
-    card: "border-[#DCCDB5] bg-[#EFE4D2] text-[#3A2A1C]", title: "!text-[#3A2A1C]", muted: "text-[#8A7560]", price: "text-[#9C4A2A]", rule: "border-[#DCCDB5]",
-    tile: "", icon: "text-[#C98B4E]", val: "text-[#3A2A1C]", feat: "bg-[#C98B4E]/15 text-[#6B4A2A]", featIcon: "text-[#9C4A2A]",
-    deal: () => "bg-[#3A2A1C] text-[#EFE4D2]", plain: "bg-[#9C4A2A]",
-  },
   poster: {
     card: "border-transparent bg-[color:var(--k-bg)] text-white", title: "!text-white", muted: "text-white/70", price: "text-white", rule: "border-white/15",
     tile: "bg-white/[0.08]", icon: "text-[color:var(--k-accent)]", val: "text-white", feat: "bg-white/10 text-white", featIcon: "text-[color:var(--k-accent)]",
@@ -51,24 +47,14 @@ export const SKINS: Record<CardTheme, Skin> = {
     deal: () => "bg-[#E9C873] text-[#1D1405]", plain: "bg-[#141416]",
   },
   najdi: {
-    card: "border-[#DCC7A4] bg-[#EBDCC2] text-[#3E2614]", title: "!text-[#3E2614]", muted: "text-[#86664A]", price: "text-[#8A4B22]", rule: "border-[#D6C09E]",
-    tile: "bg-[#E0CDAE]", icon: "text-[#8A4B22]", val: "text-[#3E2614]", feat: "bg-[#8A4B22]/10 text-[#6B3A1C]", featIcon: "text-[#8A4B22]",
-    deal: () => "bg-[#8A4B22] text-white", plain: "bg-[#A0703F]",
+    card: "border-[#D5BC93] bg-[#EAD9BC] text-[#3A2414]", title: "!text-[#3A2414]", muted: "text-[#86664A]", price: "text-[#8A4B22]", rule: "border-[#D5BC93]",
+    tile: "", icon: "text-[#8A4B22]", val: "text-[#3A2414]", feat: "bg-[#8A4B22]/10 text-[#6B3A1C]", featIcon: "text-[#8A4B22]",
+    deal: () => "bg-[#3A2414] text-[#EAD9BC]", plain: "bg-[#A0703F]",
   },
   hijazi: {
-    card: "border-[#E3D9C8] bg-[#F4EFE6] text-[#2B1D14]", title: "!text-[#2B1D14]", muted: "text-[#7A6A5A]", price: "text-[#6B3F22]", rule: "border-[#E0D6C6]",
-    tile: "bg-[#EAE1D2]", icon: "text-[#2F7D6D]", val: "text-[#2B1D14]", feat: "bg-[#2F7D6D]/10 text-[#24594F]", featIcon: "text-[#2F7D6D]",
-    deal: () => "bg-[#2F7D6D] text-white", plain: "bg-[#6B3F22]",
-  },
-  asiri: {
-    card: "border-[#EDE6D6] bg-[#FFFDF7] text-[#1A1A1A]", title: "!text-[#1A1A1A]", muted: "text-[#6B6B6B]", price: "text-[#C62828]", rule: "border-[#E8E2D5]",
-    tile: "bg-[#F4EFE3]", icon: "text-[#1E5AA8]", val: "text-[#1A1A1A]", feat: "bg-[#F2B705]/20 text-[#5C4600]", featIcon: "text-[#2E7D32]",
-    deal: () => "bg-[#1E5AA8] text-white", plain: "bg-[#1E5AA8]",
-  },
-  sadu: {
-    card: "border-[#E2D2B6] bg-[#F3E9D8] text-[#3E2614]", title: "!text-[#3E2614]", muted: "text-[#8A6A4E]", price: "text-[#7A3E1D]", rule: "border-[#D9C4A3]",
-    tile: "bg-[#E9DBC2]", icon: "text-[#A0522D]", val: "text-[#3E2614]", feat: "bg-[#7A3E1D]/10 text-[#6B3A1C]", featIcon: "text-[#7A3E1D]",
-    deal: () => "bg-[#7A3E1D] text-white", plain: "bg-[#7A3E1D]", stripe: "sadu-najdi",
+    card: "border-[#DDD5C6] bg-[#F2EEE6] text-[#22201B]", title: "!text-[#22201B]", muted: "text-[#6F6A60]", price: "text-[#245246]", rule: "border-[#DDD5C6]",
+    tile: "", icon: "text-[#2F6B5C]", val: "text-[#22201B]", feat: "bg-[#2F6B5C]/10 text-[#245246]", featIcon: "text-[#2F6B5C]",
+    deal: () => "bg-[#245246] text-[#F2EEE6]", plain: "bg-[#2F6B5C]",
   },
   bold: {
     card: "border-transparent bg-brand-700 text-white", title: "!text-white", muted: "text-white/75", price: "text-white", rule: "border-white/20",
@@ -117,25 +103,18 @@ export const SKINS: Record<CardTheme, Skin> = {
   },
 };
 
-/** Heritage bands on the page card: [under the photo, along the bottom of the card]. */
-export const MOTIF: Record<NonNullable<ReturnType<typeof paletteOf>["motif"]>, [string, string]> = {
-  roshan: ["motif-roshan h-5", "motif-roshan h-3"],
-  najdi: ["motif-najdi h-[22px]", "motif-najdi-vents h-3"],
-  qatt: ["motif-qatt h-[18px]", "motif-qatt h-[18px]"],
-  sadu: ["sadu-najdi h-2", "sadu-najdi h-1.5"],
-};
-
 /** The template choice: a small drawing of each design, the chosen one ringed. */
 export function ThemePicker({ value, onChange, busy, brand }: { value?: CardTheme; onChange: (t: CardTheme) => void; busy?: boolean; brand?: string }) {
   const cur = cardThemeOf(value);
-  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string; layout?: string; motif?: string } => {
+  const mini = (id: CardTheme): { bg: string; photo: string; line: string; price: string; band?: string; layout?: string; window?: "najdi" | "roshan" } => {
     const p = paletteOf(id, brand);
-    if (p.layout === "arch" || p.layout === "poster" || p.layout === "collage" || p.layout === "blueprint") return { bg: p.bg, photo: p.tint ?? "#C9D6D5", line: p.ink, price: p.layout === "poster" ? "#FFFFFF" : p.price, band: p.accent, layout: p.layout };
+    if (p.window) return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.price, layout: "arch", window: p.window };
+    if (p.layout === "poster" || p.layout === "collage" || p.layout === "blueprint") return { bg: p.bg, photo: p.tint ?? "#C9D6D5", line: p.ink, price: p.layout === "poster" ? "#FFFFFF" : p.price, band: p.accent, layout: p.layout };
     if (p.layout === "priceTop") return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.ink, band: p.plainBg, layout: p.layout };
     if (p.layout) return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.price, layout: p.layout };
     if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" };
     if (id === "frame") return { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" };
-    return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price, motif: p.motif };
+    return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price };
   };
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(72px,1fr))] gap-1.5" role="radiogroup" aria-label="قالب البطاقة" data-theme-picker>
@@ -145,9 +124,9 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
           <button key={t.id} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => onChange(t.id)}
             title={t.hint} className={`flex min-w-0 flex-col items-center gap-1.5 rounded-2xl p-1.5 transition ${on ? "bg-brand-500/10 ring-2 ring-brand-500" : "hover:bg-black/[0.04] dark:hover:bg-white/[0.06]"}`} data-theme-option={t.id}>
             <span className="relative block h-[84px] w-full overflow-hidden rounded-xl shadow-sm ring-1 ring-black/10" style={{ background: m.bg }} aria-hidden="true">
-              {m.layout === "arch" ? (
+              {m.window ? (
                 <>
-                  <span className="absolute left-1/2 top-2 block h-[50%] w-[56%] -translate-x-1/2 rounded-t-full border-[3px] border-b-0" style={{ background: m.photo, borderColor: m.band }} />
+                  <span className="absolute left-1/2 top-1.5 block w-[58%] -translate-x-1/2"><HeritageWindow kind={m.window} size="sm"><span className="block h-[34px]" style={{ background: m.photo }} /></HeritageWindow></span>
                   <span className="absolute bottom-[26%] left-1/2 block h-[5px] w-10 -translate-x-1/2 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
                   <span className="absolute bottom-[12%] left-1/2 block h-[8px] w-12 -translate-x-1/2 rounded-full" style={{ background: m.price }} />
                 </>
@@ -191,10 +170,6 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
               ) : (
                 <>
                   <span className={`absolute block ${m.layout === "inset" ? "inset-x-1.5 top-1.5 h-[44%] rounded-lg" : "inset-x-0 top-0"}`} style={{ height: t.id === "frame" ? "100%" : m.layout === "inset" ? undefined : "48%", background: t.id === "frame" ? "linear-gradient(#6b7f7e, #111 85%)" : m.photo }} />
-                  {m.motif === "sadu" && <span className="sadu-najdi absolute inset-x-0 top-[48%] block h-[5px] [background-size:10px_5px]" />}
-                  {m.motif === "roshan" && <span className="motif-roshan absolute inset-x-0 top-[44%] block h-[9px]" />}
-                  {m.motif === "najdi" && <span className="motif-najdi absolute inset-x-0 top-[calc(48%-11px)] block h-[12px] [background-size:23px_12px]" />}
-                  {m.motif === "qatt" && <span className="motif-qatt absolute inset-x-0 top-[44%] block h-[9px] [background-size:12px_9px]" />}
                   <span className="absolute bottom-[30%] end-2 block h-[5px] w-9 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
                   <span className="absolute bottom-[14%] end-2 block h-[8px] w-12 rounded-full" style={{ background: m.price }} />
                 </>
@@ -315,11 +290,13 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
   const Title = compact ? "h3" : "h1";
   const theme = cardThemeOf(l.cardTheme);
   const k = SKINS[theme];
-  const { layout, motif } = paletteOf(theme);
+  const { layout, window: win } = paletteOf(theme);
   // «Full photo»: title and price sit on the picture itself, over a dark fade.
   const over = !!k.overlay && slides.length > 0;
   // «Collage» shows three photos at once when the ad has them.
   const mosaic = layout === "collage" && slides.filter((s) => s.kind === "photo").length >= 3;
+  // «Najdi» and «Hijazi»: the gallery is seen through a heritage window.
+  const framed = (node: ReactNode) => (win ? <HeritageWindow kind={win} size={compact ? "md" : "lg"}>{node}</HeritageWindow> : node);
   const priceText = l.price > 0 ? <Money h={l.price} /> : <span className="text-xl">عند التواصل</span>;
   const dealTag = <span className={`rounded-full px-2.5 py-0.5 ${closed ? "bg-slate-200 text-slate-600" : k.deal(l.deal === "sale")}`} data-card-deal>{closed ? (l.deal === "sale" ? "تم البيع" : "تم التأجير") : dealLabel(l.deal)}</span>;
   const priceBlock = (
@@ -360,14 +337,14 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
       <div className={`relative ${
         layout === "inset" ? "m-3 mb-0 overflow-hidden rounded-[22px]"
         : layout === "titleTop" ? (compact ? "mx-4" : "mx-5 sm:mx-6")
-        : layout === "arch" ? `${compact ? "mx-8 mt-5" : "mx-8 mt-7 sm:mx-14"} rounded-t-full bg-[#C98B4E] p-[5px] pb-0 shadow-[0_0_0_14px_#E6D8C1] [&>*:first-child]:overflow-hidden [&>*:first-child]:rounded-t-full [&_[data-card-count]]:hidden`
+        : win ? `${compact ? "mx-7 mt-4" : "mx-7 mt-6 sm:mx-12"} [&_[data-card-count]]:hidden`
         : layout === "blueprint" ? `${compact ? "mx-6 mt-3" : "mx-7 mt-3 sm:mx-9"} bg-white p-1.5`
         : layout === "poster" ? "[&_[data-card-dots]]:hidden"
         : layout === "collage" && mosaic ? "m-3 mb-0" : ""}`}>
         {layout === "blueprint" && ["-start-3 -top-3 border-s-2 border-t-2", "-end-3 -top-3 border-e-2 border-t-2", "-start-3 -bottom-3 border-s-2 border-b-2", "-end-3 -bottom-3 border-e-2 border-b-2"].map((c) => (
           <span key={c} className={`pointer-events-none absolute h-5 w-5 border-[#9FD3FF] ${c}`} aria-hidden="true" />
         ))}
-        {mosaic ? <Mosaic slides={slides} closed={closed} onZoom={onZoom} /> : <Gallery
+        {mosaic ? <Mosaic slides={slides} closed={closed} onZoom={onZoom} /> : framed(<Gallery
           overlay={layout === "poster" && (
             <>
               <span className="pointer-events-none absolute inset-0 bg-[color:var(--k-tint)] mix-blend-color" aria-hidden="true" data-card-tint />
@@ -390,7 +367,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
                 : <Mark className="h-12 w-12 opacity-80" tone="light" />}
             </div>
           }
-        />}
+        />)}
         {over && (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/55 to-transparent px-5 pb-9 pt-20 text-white sm:px-6" data-card-overlay>
             <div className="flex items-center gap-2 text-xs font-semibold">{dealTag}<span className="text-white/75">{l.category}</span></div>
@@ -403,7 +380,6 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             <img src={l.companyLogo} alt={l.companyName || "شعار المكتب"} className="max-h-full max-w-full object-contain" />
           </span>
         )}
-        {motif && <span className={`pointer-events-none absolute inset-x-0 bottom-0 block ${MOTIF[motif][0]}`} aria-hidden="true" data-card-motif={motif} />}
       </div>
       {layout === "blueprint" && l.areaSqm ? <div className={compact ? "mx-6 mt-4" : "mx-7 mt-5 sm:mx-9"}><DimLine label={`المساحة ${l.areaSqm.toLocaleString("en-US")} م²`} /></div> : null}
       <div className={`${compact ? "p-4" : "p-5 sm:p-6"} ${layout === "arch" ? "text-center" : ""}`}>
@@ -429,7 +405,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
 
         {layout === "arch" ? (
           <div className="mt-4" data-card-price>
-            <div className="flex items-center justify-center gap-2 text-[#C98B4E]" aria-hidden="true"><span className="h-px w-16 bg-current" /><span className="h-2.5 w-2.5 rotate-45 bg-current" /><span className="h-px w-16 bg-current" /></div>
+            {win && <WindowGlyph kind={win} />}
             <div className={`mt-1 text-[11px] font-semibold ${k.muted}`}>{l.deal === "rent" ? "الإيجار السنوي" : "السعر"}</div>
             <div className={`font-display leading-none tracking-tight ${k.price} ${compact ? "text-3xl" : "text-4xl sm:text-5xl"}`}>{priceText}</div>
             {l.previousPrice && l.previousPrice > l.price && !closed && <div className={`mt-1 text-xs ${k.muted}`} data-card-was><span className="line-through"><Money h={l.previousPrice} /></span> · خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>}
@@ -439,7 +415,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         ) : <div className={`mt-3 border-t ${k.rule}`} />}
 
         {layout === "arch" ? (
-          <dl className="mt-5 grid grid-cols-3 gap-y-4 border-t border-[#DCCDB5] pt-4" data-card-specs>
+          <dl className={`mt-5 grid grid-cols-3 gap-y-4 border-t pt-4 ${k.rule}`} data-card-specs>
             {specs.map(([I, v, label]) => (
               <div key={label} className="flex min-w-0 flex-col items-center px-1" data-card-spec={label}>
                 <I className={`h-3.5 w-3.5 ${k.icon}`} />
@@ -471,7 +447,6 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         {l.adLicense && <p className={`mt-4 text-[11px] opacity-80 ${k.muted}`} data-card-license>رقم ترخيص الإعلان <span className="num">{l.adLicense}</span></p>}
         {children}
       </div>
-      {motif && <span className={`block ${MOTIF[motif][1]}`} aria-hidden="true" />}
     </article>
   );
 }

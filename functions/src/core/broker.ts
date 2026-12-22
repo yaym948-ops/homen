@@ -12,18 +12,15 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine" | "hijazi" | "asiri" | "sadu" | "arch" | "poster" | "collage" | "blueprint";
+export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine" | "hijazi" | "poster" | "collage" | "blueprint";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
-  { id: "arch", label: "قوس", hint: "الصورة داخل نافذة قوس نجدية" },
   { id: "poster", label: "ملصق", hint: "صورة بلون المكتب وسعر ضخم" },
   { id: "collage", label: "كولاج", hint: "ثلاث صور في شبكة واحدة" },
   { id: "blueprint", label: "مخطط", hint: "ورق مخطط هندسي وخطوط قياس" },
   { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
-  { id: "hijazi", label: "حجازي", hint: "خشب الروشن وشبك المشربية" },
-  { id: "najdi", label: "نجدي", hint: "طين وشُرافات ومثلثات" },
-  { id: "asiri", label: "عسيري", hint: "ألوان القط العسيري" },
-  { id: "sadu", label: "سدو", hint: "نسيج السدو الأحمر" },
+  { id: "najdi", label: "نجدي", hint: "الصورة من نافذة جدار طيني بشُرافات وطاقات" },
+  { id: "hijazi", label: "حجازي", hint: "الصورة داخل روشن خشبي بمصاريع مشبّكة" },
   { id: "night", label: "فاخر", hint: "أسود وذهبي" },
   { id: "bold", label: "جريء", hint: "فيروزي لافت" },
   { id: "marine", label: "بحري", hint: "كحلي وسماوي" },
@@ -41,7 +38,10 @@ export const isHexColor = (x: unknown): x is string => typeof x === "string" && 
 /** What the public office page (/o/…) needs to dress itself like the office's cards. */
 export const officeLook = (c?: { brokerCardTheme?: unknown; brokerBrandColor?: unknown } | null): { theme: CardTheme; brandColor?: string } =>
   ({ theme: cardThemeOf(c?.brokerCardTheme), ...(isHexColor(c?.brokerBrandColor) ? { brandColor: c!.brokerBrandColor as string } : {}) });
-export const cardThemeOf = (x: unknown): CardTheme => (CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : "classic");
+/** Retired templates, shown in their nearest heritage template so cards saved with them keep a heritage look. */
+const RETIRED: Record<string, CardTheme> = { arch: "najdi", sadu: "najdi", asiri: "hijazi" };
+export const cardThemeOf = (x: unknown): CardTheme =>
+  CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : typeof x === "string" && RETIRED[x] ? RETIRED[x] : "classic";
 
 export interface Listing {
   deal: ListingDeal;
