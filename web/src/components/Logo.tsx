@@ -1,14 +1,14 @@
 /**
  * homen identity.
  * Mark: a deep green rounded square holding a cream "h" whose shoulder is a house, under a sage roof, with a doorway.
- * Wordmark: "home" + a drawn capital "N" in the brand green (#30A46C), always LTR; optional Arabic name «هوم إن» under it.
+ * Wordmark: "home" + a drawn capital "N" in the brand green (#005535), always LTR; optional Arabic name «هوم إن» under it.
  * `tone="light"` is for dark backgrounds; `onBrand` is kept for callers on coloured surfaces.
  * `variant="line"` draws the same shapes as outlines (large faint watermarks).
  */
 type Tone = "color" | "light" | "onBrand";
 
 const C = {
-  color: { line: "#30A46C", home: "text-[#0E4331]", n: "text-brand-500", ar: "text-ink-900" },
+  color: { line: "#005535", home: "text-[#0E4331]", n: "text-brand-700", ar: "text-ink-900" },
   light: { line: "#8DB87D", home: "text-[#EFE8D8]", n: "text-brand-400", ar: "text-white/85" },
   onBrand: { line: "#FFFFFF", home: "text-white", n: "text-[#EFE8D8]", ar: "text-white/90" },
 };
@@ -32,7 +32,7 @@ export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge
     );
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#0E4331" />
+      <rect width="64" height="64" rx="14" fill="#005535" />
       <g transform="translate(32 32) scale(.92) translate(-32 -32)">
         <path d={GLYPH.roof} fill="#8DB87D" />
         <path d={GLYPH.shoulder} fill="#EFE8D8" />

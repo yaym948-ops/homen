@@ -1,7 +1,7 @@
 import { Check, ChevronDown, ChevronUp, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
 import { ListingSign } from "./AppIcons";
 import { RequestAlerts } from "./RequestAlerts";
-import { Suspense, useEffect, useRef, useState, Fragment, type CSSProperties } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { CommandPalette, openPalette } from "./CommandPalette";
 import { isReadOnly } from "../lib/format";
@@ -9,10 +9,13 @@ import { db, setReadOnlyHint } from "../lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
 import { SubscriptionBanner } from "./SubscriptionBanner";
 import { useSession } from "../lib/session";
-import { Logo, Mark } from "./Logo";
+import { Logo } from "./Logo";
 import { ThemeToggle } from "./ui";
 import { ADMIN_NAV, COMPANY_NAV, type NavItem } from "./nav";
 export { ADMIN_NAV, type NavItem };
+
+/** Short names for the account card's small buttons. */
+const SHORT_ACCOUNT: Record<string, string> = { "/messages": "الرسائل", "/data": "البيانات" };
 
 export function Shell({ items, who, sub, badge, banner, company, onRename }: { items: NavItem[]; who?: string; sub?: string; badge?: string; banner?: React.ReactNode; company?: { canAct: boolean }; onRename?: (name: string) => Promise<void> }) {
   const { logout } = useSession();
@@ -35,79 +38,59 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
     window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
   }, [open]);
   const drag = useDrawerSwipe(open, setOpen, !!company && !adding);
-  // The menu is forest glass in both modes: the `dark` class gives everything inside it the night palette.
-  const SIDE = "sidebar dark";
+  // A floating white panel (night colours in dark mode): the main pages as a short list, the rest in the account card.
+  const main = items.filter((x) => !x.soon && !x.account);
+  const extra = items.filter((x) => x.account);
   const nav = (
-    <nav className="flex flex-col gap-0.5">
-      {items.map(({ to, label, icon: Icon, group, soon }, i) => (
-        <Fragment key={to}>
-        {group && group !== items[i - 1]?.group && <div className="mt-5 flex items-center gap-2 px-3 pb-1.5 text-[12px] font-semibold text-slate-400" data-nav-group>{group}</div>}
-        {soon ? (
-          <div className="flex cursor-default items-center gap-3 rounded-[10px] px-3 py-1.5 text-sm font-medium text-slate-400 max-lg:py-2.5 max-lg:text-[15px]" aria-disabled="true" title="قريباً" data-nav-soon={to}>
-            <Icon className="h-[18px] w-[18px] text-slate-300" strokeWidth={1.8} />
-            <span className="min-w-0 flex-1 truncate">{label}</span>
-            <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-px text-[10px] font-semibold text-amber-700 dark:bg-amber-400/10 dark:text-amber-300">قريباً</span>
-          </div>
-        ) : (
+    <nav className="flex flex-col gap-1" aria-label="القائمة">
+      {main.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}
           to={to}
           end={to === "/" || to === "/admin" || to === "/host" || to === "/ops"}
           onClick={() => setOpen(false)}
-          className={({ isActive }) =>
-            `nav-item group relative flex items-center gap-3 rounded-[11px] px-3 py-2 text-[14px] font-medium transition max-lg:py-2.5 max-lg:text-[15px] ${
-              isActive ? "nav-active font-semibold" : "text-ink-900/80 hover:bg-black/[0.04] dark:text-white/75 dark:hover:bg-white/[0.06]"
-            }`
-          }
+          className={({ isActive }) => `nav-item flex h-[46px] shrink-0 items-center gap-3 rounded-2xl px-3.5 text-[15px] ${isActive ? "nav-active font-semibold" : "font-medium text-ink-700 dark:text-white/75"}`}
+          data-nav={to}
         >
-          {({ isActive }) => (
-            <>
-              {to === "/" ? (
-                <Mark className="h-5 w-5 -translate-y-px" tone="color" />
-              ) : (
-                <Icon className={`h-[19px] w-[19px] ${isActive ? "" : "text-slate-500 group-hover:text-ink-900 dark:group-hover:text-white"}`} strokeWidth={isActive ? 2.1 : 1.8} />
-              )}
-              {label}
-            </>
-          )}
+          {({ isActive }) => (<><Icon className="h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" strokeWidth={isActive ? 2.1 : 1.8} />{label}</>)}
         </NavLink>
-        )}
-        </Fragment>
       ))}
     </nav>
   );
   const footer = (
-    <div className="glass-box relative overflow-hidden rounded-[20px] p-3 text-sm" data-account>
+    <div className="account-card rounded-[22px] p-3 text-sm" data-account>
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-saudi-500 text-[15px] font-bold text-white">{(who || sub || "؟").trim().charAt(0)}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-700 text-[15px] font-bold text-white">{(who || sub || "؟").trim().charAt(0)}</span>
         <AccountName who={who} sub={sub} onRename={onRename} />
       </div>
-      <button className="mt-2.5 flex w-full items-center justify-center gap-2 rounded-full py-1.5 text-xs font-semibold text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" onClick={logout}>
-        <LogOut className="h-3.5 w-3.5" /> تسجيل الخروج
-      </button>
+      <div className="mt-3 grid grid-cols-2 gap-1.5" data-account-menu>
+        {extra.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} onClick={() => setOpen(false)} className={({ isActive }) => `flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-2xl px-2 text-[13px] font-medium transition ${isActive ? "bg-brand-50 text-brand-800 dark:bg-white/10 dark:text-white" : "bg-white text-ink-700 hover:text-brand-700 dark:bg-white/[0.06] dark:text-white/80"}`} data-account-link={to}>
+            <Icon className="h-4 w-4 shrink-0" /><span className="truncate">{SHORT_ACCOUNT[to] ?? label}</span>
+          </NavLink>
+        ))}
+        <button className={`flex h-10 items-center justify-center gap-1.5 rounded-2xl bg-white px-2 text-[13px] font-medium text-rose-700 transition hover:bg-rose-50 dark:bg-white/[0.06] dark:text-rose-300 ${extra.length % 2 ? "" : "col-span-2"}`} onClick={logout} data-logout>
+          <LogOut className="h-4 w-4" /> خروج
+        </button>
+      </div>
     </div>
   );
   return (
     <div className="min-h-screen lg:flex">
-      <aside className={`hidden w-[264px] shrink-0 flex-col lg:sticky lg:top-0 lg:flex lg:h-screen ${SIDE}`}>
-        <div className="relative px-6 pb-5 pt-7">
-          <div className="flex items-center justify-between gap-2"><Logo size="text-[28px]" tone="light" ar /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-black/[0.05] hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
-          {badge && <span className="mt-2 block w-fit rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">{badge}</span>}
-        </div>
-        {company && (
-          <div className="px-4 pt-1">
-            <button type="button" onClick={openPalette} className="group flex w-full items-center gap-2.5 rounded-[11px] bg-black/[0.05] px-3 py-2 text-sm text-slate-500 transition hover:bg-black/[0.08] dark:bg-white/[0.07] dark:hover:bg-white/10" data-search-open>
+      <aside className="hidden w-[288px] shrink-0 p-4 lg:sticky lg:top-0 lg:flex lg:h-screen" data-sidebar>
+        <div className="sidebar flex min-h-0 w-full flex-col rounded-[28px] px-3.5 pb-3.5 pt-5">
+          <div className="flex items-center justify-between gap-2 px-2"><Logo size="text-[26px]" tone="color" /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
+          {badge && <span className="mx-2 mt-2 block w-fit rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">{badge}</span>}
+          {company && (
+            <button type="button" onClick={openPalette} className="mt-4 flex h-11 w-full shrink-0 items-center gap-2.5 rounded-2xl bg-slate-100 px-3.5 text-sm text-slate-500 transition hover:bg-slate-200/70 dark:bg-white/[0.07] dark:hover:bg-white/10" data-search-open>
               <Search className="h-4 w-4" /> <span className="flex-1 text-start">بحث</span>
-              <kbd className="rounded-md bg-white px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 shadow-sm dark:bg-white/10">Ctrl K</kbd>
             </button>
-          </div>
-        )}
-        <div className={`flex min-h-0 flex-1 flex-col px-4 ${company ? "pb-6 pt-3" : "py-6"}`}>
-          <div className="no-scrollbar relative flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" data-menu-scroll>
+          )}
+          <div className="no-scrollbar relative mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" data-menu-scroll>
             {nav}
             <MenuScrollHint />
           </div>
-          <div className="relative mt-2">{footer}</div>
+          <div className="relative mt-3">{footer}</div>
         </div>
       </aside>
       {/* Phones: a paper header ruled off from the page. The menu sits in the right-hand corner (the start in Arabic), under the thumb. */}
@@ -125,8 +108,8 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
       {(open || drag.shown !== null) && (
         <div className="fixed inset-x-0 bottom-0 top-14 z-40 lg:hidden" style={{ touchAction: "pan-y" }} role="dialog" aria-modal="true" aria-label="القائمة" data-drawer-wrap>
           <div className={`absolute inset-0 bg-black/40 ${drag.shown === null ? "fade-in" : ""}`} style={drag.shown !== null ? { opacity: drag.shown } : undefined} onClick={() => setOpen(false)} />
-          <div ref={drag.ref} className={`no-scrollbar absolute inset-y-0 start-0 flex w-[74%] min-w-[244px] max-w-[288px] flex-col overflow-y-auto overscroll-contain rounded-e-[28px] shadow-2xl ${SIDE}`} style={drag.style} data-drawer>
-            <div className="flex flex-1 flex-col justify-between gap-6 px-3 py-4">
+          <div ref={drag.ref} className="sidebar no-scrollbar absolute bottom-3 start-3 top-3 flex w-[min(296px,calc(100%-3.5rem))] flex-col overflow-y-auto overscroll-contain rounded-[32px] shadow-2xl" style={drag.style} data-drawer>
+            <div className="flex flex-1 flex-col justify-between gap-5 px-3 py-4">
               {nav}
               <div className="relative">{footer}</div>
               <MenuScrollHint />
@@ -168,9 +151,9 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
   // A floating capsule: the current tab sits in its own lighter capsule, tinted in the brand colour;
   // the others stay a clear dark grey. «+» floats beside it as a round button of its own.
-  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#30A46C]/[0.14]" : "active:bg-white/[0.06]"}`;
-  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-[#30A46C]" : "text-white/70"}`;
-  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-[#30A46C]" : "font-medium text-white/65"}`;
+  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#E3F0EA] dark:bg-white/10" : "active:bg-black/[0.04] dark:active:bg-white/[0.06]"}`;
+  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-brand-700 dark:text-[#8FD1AE]" : "text-ink-700 dark:text-white/70"}`;
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-brand-800 dark:text-[#CFEBDD]" : "font-medium text-ink-700/80 dark:text-white/65"}`;
   const tab = (t: NavItem) => (
     <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cell(isActive)} data-tab={t.to}>
       {({ isActive }) => (
@@ -184,7 +167,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   return (
     <nav className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 lg:hidden min-[390px]:px-3" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
       <div className="mx-auto flex max-w-lg items-center gap-1.5 min-[390px]:gap-2">
-        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch dark rounded-[31px] border border-white/10 bg-forest-900/95 p-[5px] shadow-[0_14px_34px_-10px_rgba(7,19,13,0.55)] backdrop-blur-xl" data-tabbar-glass>
+        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-[31px] border border-lavender-200 bg-white/95 p-[5px] shadow-[0_14px_34px_-12px_rgba(22,33,27,0.3)] backdrop-blur-xl dark:border-lavender-200/20 dark:bg-[#0F1F16]/95" data-tabbar-glass>
           {[...left, ...right].map(tab)}
           <button type="button" onClick={onMore} className={cell(false)} data-tab-more>
             <span className={icon(false)}><LayoutGrid className="h-[23px] w-[23px]" strokeWidth={1.8} /></span>
@@ -192,7 +175,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
           </button>
         </div>
         {canAct ? (
-          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-[#30A46C] text-forest-950 shadow-[0_12px_28px_-8px_rgba(48,164,108,0.65)] ring-4 ring-forest-900/10 transition active:scale-95" aria-label="إضافة جديد" data-tab-add>
+          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-brand-700 text-white shadow-[0_12px_28px_-8px_rgba(0,85,53,0.6)] ring-4 ring-white/70 transition active:scale-95 dark:ring-black/30" aria-label="إضافة جديد" data-tab-add>
             <Plus className="h-7 w-7" strokeWidth={2.4} />
           </button>
         ) : null}

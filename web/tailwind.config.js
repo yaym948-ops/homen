@@ -5,11 +5,12 @@ export default {
   theme: {
     extend: {
       colors: {
-        // homen identity: vivid green on deep forest glass, with the Saudi flag green (#006C35) for the "N" and "paid".
-        brand: { 50: "#EEF8F2", 100: "#D5EFE0", 200: "#ABDEC1", 300: "#79C99D", 400: "#4FB683", 500: "#30A46C", 600: "#258A59", 700: "#1E6F48", 800: "#19583A", 900: "#134530" },
+        // homen identity: one deep green, #005535 (brand-700), for actions and accents; lavender for edges.
+        brand: { 50: "#EAF4EF", 100: "#CFE6DA", 200: "#9FCCB5", 300: "#66AD8B", 400: "#2E8E66", 500: "#0E7A52", 600: "#006643", 700: "#005535", 800: "#00462C", 900: "#003822" },
+        lavender: { 50: "#F6F3FC", 100: "#EEEAF9", 200: "#D9CFF2", 300: "#C4B6EA", 400: "#A897DD" },
         forest: { 700: "#163324", 800: "#10241A", 900: "#0B1A12", 950: "#07130D" },
         // Action green (WhatsApp sends, reminders): the brand family one step deeper, so white text stays readable.
-        saudi: { 50: "#EEF8F2", 100: "#D5EFE0", 200: "#ABDEC1", 300: "#79C99D", 400: "#30A46C", 500: "#1E6F48", 600: "#19583A", 700: "#134530", 800: "#0F3726", 900: "#0B2A1D" },
+        saudi: { 50: "#EAF4EF", 100: "#CFE6DA", 200: "#9FCCB5", 300: "#66AD8B", 400: "#1F8A5E", 500: "#005535", 600: "#00462C", 700: "#003822", 800: "#002C1B", 900: "#002014" },
         // Text and solid dark surfaces: near-blacks from the forest family, not neutral greys.
         ink: { 700: "#344139", 800: "#25312A", 900: "#16211B", 950: "#0B1A12" },
         sand: { 50: "rgb(var(--sand-50) / <alpha-value>)", 100: "rgb(var(--sand-100) / <alpha-value>)" },
