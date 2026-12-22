@@ -17,13 +17,13 @@ export interface NavItem {
 
 export const COMPANY_NAV: NavItem[] = [
   { to: "/", label: "الرئيسية", icon: Home, roles: ["admin", "agent", "operations", "owner"] },
-  { to: "/contracts", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
+  { to: "/insights", label: "المؤشرات", icon: BarChart3, roles: ["admin", "agent", "operations", "owner"] },
   { to: "/payments", label: "الدفعات", icon: Wallet, roles: ["admin", "agent", "owner"] },
+  { to: "/contracts", label: "العقود", icon: FileText, roles: ["admin", "agent"] },
   { to: "/units", label: "العقارات", icon: Building2, roles: ["admin", "agent"] },
   { to: "/owners", label: "الملاك", icon: Landmark, roles: ["admin", "agent"] },
-  { to: "/archive", label: "الأرشيف", icon: Archive, roles: ["admin", "agent"] },
   { to: "/broker", label: "الوسيط العقاري", icon: ListingSign, roles: ["admin", "agent"] },
-  { to: "/insights", label: "المؤشرات", icon: BarChart3, roles: ["admin", "agent", "operations", "owner"] },
+  { to: "/archive", label: "الأرشيف", icon: Archive, roles: ["admin", "agent"] },
   { to: "/care", label: "عقود النظافة والتشغيل", icon: SprayCan, roles: ["admin", "agent"], soon: true },
   // In the account card at the foot of the menu, not in the list.
   { to: "/settings", label: "الإعدادات", icon: Settings, roles: ["admin"], account: true },

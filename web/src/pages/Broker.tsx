@@ -1281,7 +1281,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
           <input className="input num" inputMode="decimal" placeholder={String(COMMISSION_DEFAULTS[f.deal])} value={f.commissionPct} onChange={set("commissionPct")} />
         </Field>
         <div className="sm:col-span-2" data-theme-field>
-          <span className="label">قالب البطاقة</span>
+          <span className="label">اختر قالبك</span>
           <ThemePicker value={f.cardTheme} onChange={(t) => setF((x) => ({ ...x, cardTheme: t }))} brand={company?.brokerBrandColor} />
         </div>
         <div className="sm:col-span-2 space-y-3">

@@ -56,64 +56,27 @@ function brandPalette(c: string): Palette {
   };
 }
 
-/** «Poster»: the photo tinted in the office colour, on a deep shade of it, with white type. */
-function posterPalette(c: string): Palette {
-  const deep = mixColor(c, "#000000", 0.62);
-  return {
-    bg: deep, ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.2)", tile: "rgba(255,255,255,0.1)", price: "#FFFFFF",
-    tagBg: () => "#FFFFFF", tagText: deep,
-    footBg: mixColor(c, "#000000", 0.8), footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.65)",
-    accent: luminance(c) > 0.42 ? c : mixColor(c, "#FFFFFF", 0.55), plainBg: c, layout: "poster", tint: c,
-  };
-}
-
 const PALETTES: Record<CardTheme, Palette> = {
-  poster: posterPalette(DEFAULT_BRAND_COLOR),
   collage: {
     bg: "#FAF8F3", ink: "#141414", muted: "#75716A", rule: "#E6E1D6", tile: "#F0ECE3", price: "#141414",
     tagBg: () => "#E4572E", tagText: "#FFFFFF",
     footBg: "#141414", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#E4572E", plainBg: "#141414", layout: "collage",
   },
-  blueprint: {
-    bg: "#123A6B", ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.35)", tile: null, price: "#FFFFFF",
-    tagBg: () => "#FFFFFF", tagText: "#123A6B",
-    footBg: "#0B2649", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.65)", accent: "#9FD3FF", plainBg: "#0E3160", layout: "blueprint",
-  },
   brand: brandPalette(DEFAULT_BRAND_COLOR),
   inset: {
-    bg: "#F6F3EE", ink: "#1D1D1F", muted: "#77736B", rule: "#E2DDD3", tile: "#FFFFFF", price: "#0A615F",
-    tagBg: () => "#FFFFFF", tagText: "#1D1D1F",
-    footBg: "#1D1D1F", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#30A46C", plainBg: "#2C2C2E", layout: "inset",
+    bg: "#F3EFE7", ink: "#2A241B", muted: "#6B6355", rule: "#DDD5C6", tile: "#FFFFFF", price: "#2A241B",
+    tagBg: () => "#2A241B", tagText: "#F3EFE7",
+    footBg: "#2A241B", footText: "#F3EFE7", footMuted: "rgba(243,239,231,0.72)", accent: "#8A7A5C", plainBg: "#2A241B", layout: "inset",
   },
   pricefirst: {
     bg: "#FFFFFF", ink: "#111113", muted: "#6B6B70", rule: "#E5E5EA", tile: "#F2F2F7", price: "#111113",
     tagBg: () => "#F2C94C", tagText: "#111113",
     footBg: "#111113", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#F2C94C", plainBg: "#111113", layout: "priceTop",
   },
-  magazine: {
-    bg: "#FFFFFF", ink: "#111111", muted: "#707070", rule: "#111111", tile: null, price: "#111111",
-    tagBg: () => "#111111", tagText: "#FFFFFF",
-    footBg: "#111111", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.68)", accent: "#C8102E", plainBg: "#1C1C1E", layout: "titleTop",
-  },
-  marine: {
-    bg: "#0E2A47", ink: "#FFFFFF", muted: "rgba(255,255,255,0.7)", rule: "rgba(255,255,255,0.18)", tile: "rgba(255,255,255,0.08)", price: "#7CC7F2",
-    tagBg: () => "#7CC7F2", tagText: "#0E2A47",
-    footBg: "#081A2E", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.65)", accent: "#7CC7F2", plainBg: "#12365C",
-  },
-  palm: {
-    bg: "#EAF0E6", ink: "#1E3B2C", muted: "#5E7565", rule: "#CBD8C3", tile: "#DCE6D4", price: "#2F6B47",
-    tagBg: () => "#2F6B47", tagText: "#FFFFFF",
-    footBg: "#1E3B2C", footText: "#EAF0E6", footMuted: "rgba(234,240,230,0.72)", accent: "#B8963E", plainBg: "#2F6B47",
-  },
-  rose: {
-    bg: "#F8ECE8", ink: "#4A1F1A", muted: "#8C5E56", rule: "#E6CFC8", tile: "#F0DCD5", price: "#B4473A",
-    tagBg: () => "#B4473A", tagText: "#FFFFFF",
-    footBg: "#4A1F1A", footText: "#F8ECE8", footMuted: "rgba(248,236,232,0.72)", accent: "#E0907F", plainBg: "#B4473A",
-  },
   classic: {
-    bg: "#F2F1EE", ink: "#0A0A0B", muted: "#6B6B70", rule: "#D9D8D3", tile: null, price: "#0A0A0B",
-    tagBg: (d) => (d === "sale" ? "#0A0A0B" : "#1F8A52"), tagText: "#fff",
-    footBg: "#0A0A0B", footText: "#fff", footMuted: "rgba(255,255,255,0.72)", accent: "#30A46C", plainBg: "#0A0A0B",
+    bg: "#FFFFFF", ink: "#16211B", muted: "#627068", rule: "#D9CFF2", tile: null, price: "#16211B",
+    tagBg: () => "#FFFFFF", tagText: "#16211B",
+    footBg: "#16211B", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.72)", accent: "#005535", plainBg: "#16211B",
   },
   night: {
     bg: "#0B0B0C", ink: "#FFFFFF", muted: "rgba(255,255,255,0.6)", rule: "rgba(255,255,255,0.16)", tile: "rgba(255,255,255,0.07)", price: "#E9C873",
@@ -127,18 +90,6 @@ const PALETTES: Record<CardTheme, Palette> = {
     footBg: "#5A3820", footText: "#F3E7D2", footMuted: "rgba(243,231,210,0.72)", accent: "#8A4B22", plainBg: "#A0703F",
     layout: "arch", window: "najdi",
   },
-  // Coral-stone white and a roshan painted in the old Jeddah green.
-  hijazi: {
-    bg: "#F2EEE6", ink: "#22201B", muted: "#6F6A60", rule: "#DDD5C6", tile: null, price: "#245246",
-    tagBg: () => "#245246", tagText: "#F2EEE6",
-    footBg: "#1D3B33", footText: "#F2EEE6", footMuted: "rgba(242,238,230,0.72)", accent: "#2F6B5C", plainBg: "#2F6B5C",
-    layout: "arch", window: "roshan",
-  },
-  bold: {
-    bg: "#0B7B78", ink: "#FFFFFF", muted: "rgba(255,255,255,0.75)", rule: "rgba(255,255,255,0.25)", tile: "rgba(255,255,255,0.14)", price: "#FFFFFF",
-    tagBg: () => "#FFFFFF", tagText: "#0A615F",
-    footBg: "#084B4A", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.7)", accent: "#6DD6D1", plainBg: "#0A615F",
-  },
   frame: {
     bg: "#0B0B0C", ink: "#FFFFFF", muted: "rgba(255,255,255,0.72)", rule: "rgba(255,255,255,0.22)", tile: "rgba(255,255,255,0.12)", price: "#FFFFFF",
     tagBg: () => "#FFFFFF", tagText: "#0A0A0B",
@@ -149,10 +100,10 @@ const PALETTES: Record<CardTheme, Palette> = {
 export const paletteOf = (t: unknown, brand?: string): Palette => {
   const id = cardThemeOf(t);
   if (!isHexColor(brand)) return PALETTES[id];
-  return id === "brand" ? brandPalette(brand) : id === "poster" ? posterPalette(brand) : PALETTES[id];
+  return id === "brand" ? brandPalette(brand) : PALETTES[id];
 };
 
-/** CSS variables for the on-page cards drawn in the office colour («brand», «poster»; ListingCard.tsx reads them). */
+/** CSS variables for the on-page cards drawn in the office colour («brand»; ListingCard.tsx reads them). */
 export function brandVars(brand?: string, theme: CardTheme = "brand"): Record<string, string> {
   const p = paletteOf(theme, brand);
   return { "--k-bg": p.bg, "--k-ink": p.ink, "--k-muted": p.muted, "--k-rule": p.rule, "--k-tile": p.tile ?? "transparent", "--k-tag": p.tagBg("sale"), "--k-tag-ink": p.tagText, "--k-plain": p.plainBg, "--k-accent": p.accent, "--k-tint": p.tint ?? p.plainBg };

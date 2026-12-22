@@ -200,7 +200,7 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   return (
     <div className="space-y-3" data-share-images>
       <div>
-        <div className="mb-1.5 text-xs font-semibold text-slate-500">قالب البطاقة <span className="font-normal">· يتغيّر في الرابط والصور والفيديو</span></div>
+        <div className="mb-1.5 text-xs font-semibold text-slate-500">اختر قالبك <span className="font-normal">· يتغيّر في الرابط والصور والفيديو</span></div>
         <ThemePicker value={theme} onChange={pickTheme} busy={savingTheme} brand={company?.brokerBrandColor} />
       </div>
       <div className="grid grid-cols-[1fr_0.72fr] items-end gap-3">

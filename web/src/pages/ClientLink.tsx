@@ -141,7 +141,7 @@ export function ClientLinkPage() {
 
   const greeting = wa(`السلام عليكم، معك ${link.name} بخصوص طلبي\n${location.href}`);
   return (
-    <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" || theme === "poster" ? brandVars(brand, theme) : {}) }} data-client-page data-client-theme={theme}>
+    <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" ? brandVars(brand, theme) : {}) }} data-client-page data-client-theme={theme}>
       <header className={classic ? "hero-dusk relative overflow-hidden text-white" : "relative overflow-hidden"} style={classic ? undefined : { background: look.bg, color: look.ink }}>
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-8 sm:px-8 sm:pt-12">
           <a href={officeHref} className="text-xs font-semibold opacity-75 hover:opacity-100" data-client-office>{link.office.name || "المكتب"}</a>

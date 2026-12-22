@@ -12,24 +12,16 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "night" | "najdi" | "bold" | "frame" | "brand" | "marine" | "palm" | "rose" | "inset" | "pricefirst" | "magazine" | "hijazi" | "poster" | "collage" | "blueprint";
+export type CardTheme = "classic" | "frame" | "inset" | "brand" | "collage" | "pricefirst" | "night" | "najdi";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
-  { id: "classic", label: "كلاسيكي", hint: "أبيض هادئ" },
-  { id: "poster", label: "ملصق", hint: "صورة بلون المكتب وسعر ضخم" },
-  { id: "collage", label: "كولاج", hint: "ثلاث صور في شبكة واحدة" },
-  { id: "blueprint", label: "مخطط", hint: "ورق مخطط هندسي وخطوط قياس" },
-  { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
-  { id: "najdi", label: "نجدي", hint: "الصورة من نافذة جدار طيني بشُرافات وطاقات" },
-  { id: "hijazi", label: "حجازي", hint: "الصورة داخل روشن خشبي بمصاريع مشبّكة" },
-  { id: "night", label: "فاخر", hint: "أسود وذهبي" },
-  { id: "bold", label: "جريء", hint: "فيروزي لافت" },
-  { id: "marine", label: "بحري", hint: "كحلي وسماوي" },
-  { id: "palm", label: "نخيل", hint: "أخضر هادئ" },
-  { id: "rose", label: "ورد", hint: "وردي ترابي" },
+  { id: "classic", label: "هادئ", hint: "أبيض نظيف والصورة في الأعلى" },
   { id: "frame", label: "صورة كاملة", hint: "الصورة تملأ البطاقة" },
-  { id: "inset", label: "إطار", hint: "الصورة داخل إطار بزوايا دائرية" },
+  { id: "inset", label: "تحريري", hint: "عنوان كبير تحت صورة بإطار" },
+  { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
+  { id: "collage", label: "كولاج", hint: "ثلاث صور في شبكة واحدة" },
   { id: "pricefirst", label: "السعر أولاً", hint: "السعر بخط كبير أعلى البطاقة" },
-  { id: "magazine", label: "مجلة", hint: "العنوان الكبير فوق الصورة" },
+  { id: "night", label: "فاخر ليلي", hint: "أسود وذهبي" },
+  { id: "najdi", label: "نجدي", hint: "الصورة من نافذة جدار طيني" },
 ];
 /** The office colour used by the «brand» template when none is chosen. */
 export const DEFAULT_BRAND_COLOR = "#1F4E8C";
@@ -38,8 +30,11 @@ export const isHexColor = (x: unknown): x is string => typeof x === "string" && 
 /** What the public office page (/o/…) needs to dress itself like the office's cards. */
 export const officeLook = (c?: { brokerCardTheme?: unknown; brokerBrandColor?: unknown } | null): { theme: CardTheme; brandColor?: string } =>
   ({ theme: cardThemeOf(c?.brokerCardTheme), ...(isHexColor(c?.brokerBrandColor) ? { brandColor: c!.brokerBrandColor as string } : {}) });
-/** Retired templates, shown in their nearest heritage template so cards saved with them keep a heritage look. */
-const RETIRED: Record<string, CardTheme> = { arch: "najdi", sadu: "najdi", asiri: "hijazi" };
+/** Retired templates, shown in the closest one still offered, so cards saved with them keep a similar look. */
+const RETIRED: Record<string, CardTheme> = {
+  poster: "brand", bold: "brand", magazine: "inset", blueprint: "classic", marine: "classic", palm: "classic", rose: "classic",
+  hijazi: "najdi", arch: "najdi", sadu: "najdi", asiri: "najdi",
+};
 export const cardThemeOf = (x: unknown): CardTheme =>
   CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : typeof x === "string" && RETIRED[x] ? RETIRED[x] : "classic";
 

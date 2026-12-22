@@ -21,25 +21,15 @@ export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "distr
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
 export const SKINS: Record<CardTheme, Skin> = {
-  poster: {
-    card: "border-transparent bg-[color:var(--k-bg)] text-white", title: "!text-white", muted: "text-white/70", price: "text-white", rule: "border-white/15",
-    tile: "bg-white/[0.08]", icon: "text-[color:var(--k-accent)]", val: "text-white", feat: "bg-white/10 text-white", featIcon: "text-[color:var(--k-accent)]",
-    deal: () => "bg-white text-[color:var(--k-bg)]", plain: "bg-[color:var(--k-plain)]",
-  },
   collage: {
     card: "border-black/[0.06] bg-[#FAF8F3] text-[#141414]", title: "!text-[#141414]", muted: "text-[#75716A]", price: "text-[#141414]", rule: "border-[#E6E1D6]",
     tile: "bg-[#F0ECE3]", icon: "text-[#E4572E]", val: "text-[#141414]", feat: "bg-[#E4572E]/10 text-[#A33A1A]", featIcon: "text-[#E4572E]",
     deal: () => "bg-[#E4572E] text-white", plain: "bg-[#141414]",
   },
-  blueprint: {
-    card: "bp-grid border-transparent bg-[#123A6B] text-white", title: "!text-white", muted: "text-white/70", price: "text-white", rule: "border-dashed border-white/35",
-    tile: "border border-dashed border-white/40", icon: "text-[#9FD3FF]", val: "text-white", feat: "border border-dashed border-white/40 text-white", featIcon: "text-[#9FD3FF]",
-    deal: () => "bg-white text-[#123A6B]", plain: "bg-[#0E3160]",
-  },
   classic: {
-    card: "border-black/[0.05] bg-white dark:border-white/10", title: "", muted: "text-slate-500", price: "text-ink-950 dark:text-white", rule: "border-slate-200 dark:border-white/10",
-    tile: "bg-black/[0.035] dark:bg-white/[0.06]", icon: "text-brand-600", val: "", feat: "bg-saudi-500/10 text-saudi-700 dark:text-saudi-300", featIcon: "text-saudi-600",
-    deal: (sale) => (sale ? "bg-ink-950 text-white dark:bg-[#F2F1EE] dark:text-ink-950" : "bg-saudi-500 text-white"), plain: "bg-ink-950", stripe: "sadu",
+    card: "border-[#D9CFF2] bg-white text-[#16211B] dark:border-white/10", title: "", muted: "text-[#627068] dark:text-slate-400", price: "text-[#16211B] dark:text-white", rule: "border-[#D9CFF2] dark:border-white/10",
+    tile: "bg-[#F4F6F2] dark:bg-white/[0.06]", icon: "text-[#005535] dark:text-[#8FD1AE]", val: "", feat: "bg-[#E3F0EA] text-[#003B25] dark:bg-white/10 dark:text-[#CFEBDD]", featIcon: "text-[#005535] dark:text-[#8FD1AE]",
+    deal: () => "bg-white/95 text-[#16211B] ring-1 ring-[#D9CFF2]", plain: "bg-[#16211B]",
   },
   night: {
     card: "border-white/10 bg-[#0B0B0C] text-white", title: "!text-white", muted: "text-white/55", price: "text-[#E9C873]", rule: "border-white/10",
@@ -51,50 +41,20 @@ export const SKINS: Record<CardTheme, Skin> = {
     tile: "", icon: "text-[#8A4B22]", val: "text-[#3A2414]", feat: "bg-[#8A4B22]/10 text-[#6B3A1C]", featIcon: "text-[#8A4B22]",
     deal: () => "bg-[#3A2414] text-[#EAD9BC]", plain: "bg-[#A0703F]",
   },
-  hijazi: {
-    card: "border-[#DDD5C6] bg-[#F2EEE6] text-[#22201B]", title: "!text-[#22201B]", muted: "text-[#6F6A60]", price: "text-[#245246]", rule: "border-[#DDD5C6]",
-    tile: "", icon: "text-[#2F6B5C]", val: "text-[#22201B]", feat: "bg-[#2F6B5C]/10 text-[#245246]", featIcon: "text-[#2F6B5C]",
-    deal: () => "bg-[#245246] text-[#F2EEE6]", plain: "bg-[#2F6B5C]",
-  },
-  bold: {
-    card: "border-transparent bg-brand-700 text-white", title: "!text-white", muted: "text-white/75", price: "text-white", rule: "border-white/20",
-    tile: "bg-white/[0.14]", icon: "text-brand-100", val: "text-white", feat: "bg-white/15 text-white", featIcon: "text-brand-100",
-    deal: () => "bg-white text-brand-800", plain: "bg-brand-800",
-  },
   brand: {
     card: "border-transparent bg-[color:var(--k-bg)] text-[color:var(--k-ink)]", title: "!text-[color:var(--k-ink)]", muted: "text-[color:var(--k-muted)]", price: "text-[color:var(--k-ink)]", rule: "border-[color:var(--k-rule)]",
     tile: "bg-[color:var(--k-tile)]", icon: "text-[color:var(--k-ink)] opacity-80", val: "text-[color:var(--k-ink)]", feat: "bg-[color:var(--k-tile)] text-[color:var(--k-ink)]", featIcon: "text-[color:var(--k-ink)]",
     deal: () => "bg-[color:var(--k-tag)] text-[color:var(--k-tag-ink)]", plain: "bg-[color:var(--k-plain)]",
   },
-  marine: {
-    card: "border-transparent bg-[#0E2A47] text-white", title: "!text-white", muted: "text-white/65", price: "text-[#7CC7F2]", rule: "border-white/15",
-    tile: "bg-white/[0.08]", icon: "text-[#7CC7F2]", val: "text-white", feat: "bg-[#7CC7F2]/15 text-[#BFE4F8]", featIcon: "text-[#7CC7F2]",
-    deal: () => "bg-[#7CC7F2] text-[#0E2A47]", plain: "bg-[#12365C]",
-  },
-  palm: {
-    card: "border-[#D3DFCB] bg-[#EAF0E6] text-[#1E3B2C]", title: "!text-[#1E3B2C]", muted: "text-[#5E7565]", price: "text-[#2F6B47]", rule: "border-[#CBD8C3]",
-    tile: "bg-[#DCE6D4]", icon: "text-[#2F6B47]", val: "text-[#1E3B2C]", feat: "bg-[#2F6B47]/10 text-[#24533A]", featIcon: "text-[#B8963E]",
-    deal: () => "bg-[#2F6B47] text-white", plain: "bg-[#2F6B47]",
-  },
-  rose: {
-    card: "border-[#EBD6CF] bg-[#F8ECE8] text-[#4A1F1A]", title: "!text-[#4A1F1A]", muted: "text-[#8C5E56]", price: "text-[#B4473A]", rule: "border-[#E6CFC8]",
-    tile: "bg-[#F0DCD5]", icon: "text-[#B4473A]", val: "text-[#4A1F1A]", feat: "bg-[#B4473A]/10 text-[#8E3328]", featIcon: "text-[#B4473A]",
-    deal: () => "bg-[#B4473A] text-white", plain: "bg-[#B4473A]",
-  },
   inset: {
-    card: "border-[#E9E4DA] bg-[#F6F3EE] text-[#1D1D1F]", title: "!text-[#1D1D1F]", muted: "text-[#77736B]", price: "text-[#1E6F48]", rule: "border-[#E2DDD3]",
-    tile: "bg-white", icon: "text-[#1E6F48]", val: "text-[#1D1D1F]", feat: "bg-white text-[#1D1D1F]", featIcon: "text-[#258A59]",
-    deal: () => "bg-[#1D1D1F] text-white", plain: "bg-[#2C2C2E]",
+    card: "border-[#DDD5C6] bg-[#F3EFE7] text-[#2A241B]", title: "!text-[#2A241B]", muted: "text-[#6B6355]", price: "text-[#2A241B]", rule: "border-[#DDD5C6]",
+    tile: "bg-white/70", icon: "text-[#8A7A5C]", val: "text-[#2A241B]", feat: "bg-white/70 text-[#2A241B]", featIcon: "text-[#8A7A5C]",
+    deal: () => "bg-[#2A241B] text-[#F3EFE7]", plain: "bg-[#2A241B]",
   },
   pricefirst: {
     card: "border-black/[0.06] bg-white text-[#111113]", title: "!text-[#111113]", muted: "text-[#6B6B70]", price: "text-[#111113]", rule: "border-[#E5E5EA]",
     tile: "bg-[#F2F2F7]", icon: "text-[#111113]", val: "text-[#111113]", feat: "bg-[#F2C94C]/25 text-[#5C4600]", featIcon: "text-[#B08900]",
     deal: () => "bg-[#F2C94C] text-[#111113]", plain: "bg-[#111113]",
-  },
-  magazine: {
-    card: "border-[#111111] bg-white text-[#111111]", title: "!text-[#111111]", muted: "text-[#707070]", price: "text-[#111111]", rule: "border-[#111111]",
-    tile: "border border-[#111111]", icon: "text-[#C8102E]", val: "text-[#111111]", feat: "border border-[#111111] text-[#111111]", featIcon: "text-[#C8102E]",
-    deal: () => "bg-[#111111] text-white", plain: "bg-[#1C1C1E]",
   },
   frame: {
     card: "border-white/10 bg-[#111113] text-white", title: "!text-white", muted: "text-white/65", price: "text-white", rule: "border-white/15",
@@ -112,7 +72,7 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
     if (p.layout === "poster" || p.layout === "collage" || p.layout === "blueprint") return { bg: p.bg, photo: p.tint ?? "#C9D6D5", line: p.ink, price: p.layout === "poster" ? "#FFFFFF" : p.price, band: p.accent, layout: p.layout };
     if (p.layout === "priceTop") return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.ink, band: p.plainBg, layout: p.layout };
     if (p.layout) return { bg: p.bg, photo: "#C9D6D5", line: p.ink, price: p.price, layout: p.layout };
-    if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#0A0A0B", price: "#0A0A0B" };
+    if (id === "classic") return { bg: "#FFFFFF", photo: "#C9D6D5", line: "#16211B", price: "#005535" };
     if (id === "frame") return { bg: "#3A3A3C", photo: "#3A3A3C", line: "#FFFFFF", price: "#FFFFFF" };
     return { bg: p.bg, photo: p.plainBg, line: p.ink, price: p.price === p.ink ? p.accent : p.price };
   };
@@ -308,13 +268,13 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
       {l.previousPrice && l.previousPrice > l.price && !closed && (
         <div className="text-end text-xs" data-card-was>
           <span className={`line-through opacity-60 ${layout === "priceTop" ? "text-white" : k.muted}`}><Money h={l.previousPrice} /></span>
-          <div className={`font-semibold ${theme === "classic" ? "text-saudi-700" : layout === "priceTop" ? "text-[#F2C94C]" : k.price}`}>خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
+          <div className={`font-semibold ${theme === "classic" ? "text-[#005535]" : layout === "priceTop" ? "text-[#F2C94C]" : k.price}`}>خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
         </div>
       )}
     </>
   );
   return (
-    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" || theme === "poster" ? (brandVars(l.brandColor, theme) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme} data-card-layout={layout}>
+    <article className={`overflow-hidden rounded-[28px] border shadow-md ${k.card}`} style={theme === "brand" ? (brandVars(l.brandColor, theme) as React.CSSProperties) : undefined} data-spec-card data-card-theme={theme} data-card-layout={layout}>
       {layout === "priceTop" && (
         <div className={`relative flex flex-wrap items-end justify-between gap-x-4 gap-y-1 bg-[#111113] ${compact ? "px-4 py-3.5" : "px-5 py-5 sm:px-6"}`} data-card-price data-card-price-top>
           {priceBlock}

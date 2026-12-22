@@ -281,7 +281,7 @@ function BrokerSettings() {
       </div>
       <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-white/10" data-office-theme>
         <div>
-          <div className="label mb-0.5">قالب بطاقة المكتب</div>
+          <div className="label mb-0.5">اختر قالبك</div>
           <p className="text-xs text-slate-500">يبدأ به كل عرض جديد تلقائياً، ويمكن تغييره لأي عرض بمفرده.</p>
         </div>
         <ThemePicker value={theme} onChange={setTheme} busy={busy} brand={color} />

@@ -100,7 +100,7 @@ export function OfficePage() {
   );
 
   return (
-    <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" || theme === "poster" ? brandVars(brand, theme) : {}) }} data-office data-office-theme={theme}>
+    <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" ? brandVars(brand, theme) : {}) }} data-office data-office-theme={theme}>
       {classic ? (
         <header className="hero-dusk relative overflow-hidden text-white" data-hero>
           <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
@@ -204,10 +204,8 @@ export function lookOf(theme: CardTheme, brand?: string): Look {
   let bg = p.footBg, ink = p.footText, muted = p.footMuted, accent = p.accent;
   if (theme === "brand") { bg = p.bg; ink = p.ink; muted = p.muted; accent = p.ink; }
   else if (p.window) { bg = p.bg; ink = p.ink; muted = p.muted; accent = p.price; } // a plaster or coral-stone wall around the window
-  else if (theme === "poster" || theme === "blueprint") { bg = p.bg; ink = "#FFFFFF"; muted = "rgba(255,255,255,0.72)"; }
-  else if (theme === "magazine") { bg = "#FFFFFF"; ink = "#111111"; muted = "#707070"; accent = "#C8102E"; }
   const dark = luminance(bg) < 0.4;
-  const page = theme === "brand" || theme === "poster" ? mixColor(p.tint ?? p.bg, "#FFFFFF", 0.9)
+  const page = theme === "brand" ? mixColor(p.tint ?? p.bg, "#FFFFFF", 0.9)
     : luminance(p.bg) > 0.4 ? mixColor(p.bg, "#FFFFFF", 0.55) : mixColor(bg, "#FFFFFF", 0.9);
   const pill = dark ? bg : ink;
   return { bg, ink, muted, accent, btnInk: inkOn(accent), page, pill, pillInk: inkOn(pill), dark };
