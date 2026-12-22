@@ -28,5 +28,28 @@ const check = (name, got, want) => { const pass = got === want; pass ? ok++ : ba
   // An old contract holding an odd value can still change status (the check runs only when the link changes).
   await db.doc(`companies/rulesco/contracts/old-${run}`).set({ ...Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v.stringValue ?? Number(v.integerValue)])), fileUrl: "" });
   check("legacy contract status change", await patch("old", { status: { stringValue: "ended" } }), 200);
+
+  // The documents archive: not ready first, then byte parts (900 KB max), then ready; only admins delete.
+  const D = `${FS}/companies/rulesco/docs`;
+  const meta = (o = {}) => ({ name: { stringValue: "صك" }, kind: { stringValue: "deed" }, mime: { stringValue: "application/pdf" }, size: { integerValue: "10" }, parts: { integerValue: "1" },
+    link: { mapValue: { fields: { type: { stringValue: "property" }, id: { stringValue: "p1" }, label: { stringValue: "فيلا" } } } },
+    ready: { booleanValue: false }, createdAt: { integerValue: "1" }, createdBy: { stringValue: u.uid }, ...o });
+  const mk = (id, fields) => fetch(`${D}?documentId=${id}-${run}`, { method: "POST", headers: H, body: JSON.stringify({ fields }) }).then((x) => x.status);
+  const part = (id, n, bytes) => fetch(`${D}/${id}-${run}/parts?documentId=${n}`, { method: "POST", headers: H, body: JSON.stringify({ fields: { b: { bytesValue: Buffer.alloc(bytes).toString("base64") } } }) }).then((x) => x.status);
+  const dpatch = (id, fields) => fetch(`${D}/${id}-${run}?${Object.keys(fields).map((k) => `updateMask.fieldPaths=${k}`).join("&")}`, { method: "PATCH", headers: H, body: JSON.stringify({ fields }) }).then((x) => x.status);
+  check("doc: create not ready", await mk("d1", meta()), 200);
+  check("doc: create already ready", await mk("d2", meta({ ready: { booleanValue: true } })), 403);
+  check("doc: create a .docx", await mk("d3", meta({ mime: { stringValue: "application/msword" } })), 403);
+  check("doc: create over 10 MB", await mk("d4", meta({ size: { integerValue: "10485761" } })), 403);
+  check("doc: create for someone else", await mk("d5", meta({ createdBy: { stringValue: "other" } })), 403);
+  check("doc: part of 900 KB", await part("d1", "0", 900000), 200);
+  check("doc: part over 900 KB", await part("d1", "1", 900001), 403);
+  check("doc: part number 12", await part("d1", "12", 10), 403);
+  check("doc: part of a missing doc", await part("nope", "0", 10), 403);
+  check("doc: flip ready", await dpatch("d1", { ready: { booleanValue: true } }), 200);
+  check("doc: part after ready", await part("d1", "1", 10), 403);
+  check("doc: agent rename", await dpatch("d1", { name: { stringValue: "صك الأرض" } }), 200);
+  check("doc: agent changes size", await dpatch("d1", { size: { integerValue: "5" } }), 403);
+  check("doc: agent delete", await fetch(`${D}/d1-${run}`, { method: "DELETE", headers: H }).then((x) => x.status), 403);
   console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

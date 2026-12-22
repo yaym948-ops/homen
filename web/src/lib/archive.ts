@@ -79,7 +79,9 @@ export async function downloadDoc(cid: string, d: DocRow) {
   const a = document.createElement("a");
   a.href = url;
   a.download = fileName(d);
+  document.body.appendChild(a); // detached links lose their file name in some browsers
   a.click();
+  a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
