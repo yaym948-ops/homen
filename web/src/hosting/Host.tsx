@@ -58,7 +58,7 @@ export function HostOverview() {
     return (
       <div className="space-y-6">
         <PageHeader title={`أهلاً ${host?.name?.split(" ")[0] || ""}`} subtitle="لنبدأ بإضافة وحدتك الأولى" />
-        <div className="card najdi relative overflow-hidden bg-ink-900 text-white">
+        <div className="card relative overflow-hidden bg-ink-900 text-white">
           <h2 className="text-xl font-bold">ثلاث خطوات وتشتغل</h2>
           <ol className="mt-4 space-y-2 text-sm text-slate-300">
             <li>١. أضف الوحدة وعنوانها وطريقة الدخول.</li>
