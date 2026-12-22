@@ -35,6 +35,17 @@ type Seg =
 /** Where the photo shows in the «arch» and «blueprint» videos. */
 const ARCH = { x: 140, y: 330, w: 800, h: 770 };
 const PLATE = { x: P + 40, y: 340, w: W - 2 * P - 80, h: 680 };
+/** «Price first»: the dark price band above the photo (its text clears the story's top bar). */
+const BAND = 480;
+
+/** Where the photos play, by the template's arrangement, as in its share picture. */
+type Area = { x: number; y: number; w: number; h: number; r: number };
+function photoArea(pal: Palette): Area {
+  if (pal.full) return { x: 0, y: 0, w: W, h: H, r: 0 };
+  if (pal.layout === "inset") return { x: 40, y: 40, w: W - 80, h: PH - 64, r: 48 };
+  if (pal.layout === "priceTop") return { x: 0, y: BAND, w: W, h: PH - BAND, r: 0 };
+  return { x: 0, y: 0, w: W, h: PH, r: 0 };
+}
 
 /** The first container type this browser can record; mp4 first, as Instagram and WhatsApp prefer it. */
 export function videoType(): string | null {
@@ -55,7 +66,8 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
   const c = document.createElement("canvas");
   c.width = W; c.height = H - PH;
   const ctx = c.getContext("2d")!;
-  ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, c.height);
+  // «Full photo» shows the darkened photo behind the text, so its panel has no ground of its own.
+  if (!pal.full) { ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, c.height); }
   ctx.direction = "rtl"; ctx.textAlign = "right";
   const title = `${l.category} في حي ${l.district}`;
   const place = [l.zone ? `${l.zone} ${l.city}` : l.city, l.grade && `فئة ${l.grade}`].filter(Boolean).join("  ·  ");
@@ -107,10 +119,13 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
     y += 56; ctx.font = font(500, 36); ctx.fillStyle = pal.muted;
     ctx.fillText([l.zone ? `${l.zone} ${l.city}` : l.city, l.grade && `فئة ${l.grade}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P);
     y += 36; ctx.fillStyle = pal.rule; ctx.fillRect(P, y, W - 2 * P, 2);
-    y += 54; ctx.font = font(500, 30); ctx.fillStyle = pal.muted;
-    ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P, y);
-    y += 88; ctx.font = font(700, 92, true); ctx.fillStyle = pal.price;
-    ctx.fillText(l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل", W - P, y, W - 2 * P);
+    // «Price first» already shows the price in its band above the photo.
+    if (pal.layout !== "priceTop") {
+      y += 54; ctx.font = font(500, 30); ctx.fillStyle = pal.muted;
+      ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P, y);
+      y += 88; ctx.font = font(700, 92, true); ctx.fillStyle = pal.price;
+      ctx.fillText(l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل", W - P, y, W - 2 * P);
+    }
     const specs: [string, string][] = [];
     if (l.areaSqm) specs.push([`${num(l.areaSqm)} م²`, "المساحة"]);
     if (l.rooms) specs.push([String(l.rooms), "غرف"]);
@@ -160,12 +175,16 @@ function endCard(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEle
 
 function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardData, pal: Palette) {
   const p = t / s.dur;
+  const A = photoArea(pal), AW = A.w, AH = A.h;
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 0, W, PH); ctx.clip();
+  ctx.translate(A.x, A.y);
+  ctx.beginPath();
+  if (A.r && typeof ctx.roundRect === "function") ctx.roundRect(0, 0, AW, AH, A.r); else ctx.rect(0, 0, AW, AH);
+  ctx.clip();
   if (s.kind === "collage") {
     // Three photos fly in one after the other: the large one from the right, the small ones from above and below.
-    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, PH);
-    collageBoxes(24, 24, W - 48, PH - 36, 14).forEach((b, k) => {
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, AW, AH);
+    collageBoxes(24, 24, AW - 48, AH - 36, 14).forEach((b, k) => {
       const q = ease((t - k * 0.28) / 0.7);
       if (q <= 0) return;
       const off = (1 - q) * 320;
@@ -173,19 +192,20 @@ function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardD
       coverBox(ctx, s.imgs[k], { ...b, x: b.x + (k === 0 ? off : 0), y: b.y + (k === 1 ? -off : k === 2 ? off : 0) }, 28, 1.04 + 0.05 * p);
       ctx.globalAlpha = 1;
     });
-  } else if (s.kind === "photo") cover(ctx, s.img, W, PH, 1.02 + 0.12 * p, s.pan * 40 * (p - 0.5));
+  } else if (s.kind === "photo") cover(ctx, s.img, AW, AH, 1.02 + 0.12 * p, s.pan * 40 * (p - 0.5));
   else if (s.kind === "frames") {
     const n = s.imgs.length;
     const k = Math.floor(t * (s.spin ? 12 : MOTION_FPS));
     const i = s.spin ? k % n : (() => { const m = k % (2 * n - 2); return m < n ? m : 2 * n - 2 - m; })();
-    cover(ctx, s.imgs[i], W, PH);
+    cover(ctx, s.imgs[i], AW, AH);
   } else {
-    ctx.fillStyle = pal.plainBg; ctx.fillRect(0, 0, W, PH);
-    ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 10);
+    ctx.fillStyle = pal.plainBg; ctx.fillRect(0, 0, AW, AH);
+    ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, AW, 10);
     // «Najdi» shows the panel through its window, so the words sit centred inside it.
     const arch = pal.layout === "arch";
-    const x = arch ? W / 2 : W - P, maxW = arch ? ARCH.w - 2 * P : W - 2 * P;
-    const y = arch ? ARCH.y + ARCH.h * 0.55 : PH - 210;
+    // «Full photo» runs the panel down the whole video, so its words stay above the card.
+    const x = arch ? W / 2 : AW - P, maxW = arch ? ARCH.w - 2 * P : AW - 2 * P;
+    const y = arch ? ARCH.y + ARCH.h * 0.55 : (pal.full ? PH : AH) - 210;
     ctx.direction = "rtl"; ctx.textAlign = arch ? "center" : "right"; ctx.fillStyle = "#fff";
     ctx.globalAlpha = ease(p * 2);
     ctx.font = font(700, 170, true); ctx.fillText(l.category, x, y, maxW);
@@ -261,6 +281,26 @@ export async function makeStoryVideo(
     } else drawSeg(ctx, segs[i], local, l, pal);
     ctx.restore();
     if (lay === "arch") drawWindowSill(ctx, pal, ARCH.x, ARCH.y, ARCH.w, ARCH.h);
+    if (pal.full) {
+      // «Full photo»: the photo fades to near black under the card, as in its picture.
+      const g = ctx.createLinearGradient(0, PH * 0.55, 0, PH + 120);
+      g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,0.88)");
+      ctx.fillStyle = g; ctx.fillRect(0, PH * 0.55, W, PH * 0.45 + 120);
+      ctx.fillStyle = "rgba(0,0,0,0.88)"; ctx.fillRect(0, PH + 120, W, H - PH - 120);
+    }
+    if (lay === "priceTop") {
+      // «Price first»: the band is there from the start; the price drops in and its gold rule draws out.
+      ctx.fillStyle = pal.plainBg; ctx.fillRect(0, 0, W, BAND);
+      const q = ease((t - 0.2) / 0.8), u = ease((t - 0.6) / 0.6);
+      ctx.fillStyle = pal.accent; ctx.fillRect(W - P - 120 * u, BAND - 40, 120 * u, 8);
+      ctx.globalAlpha = q;
+      ctx.direction = "rtl"; ctx.textAlign = "right";
+      ctx.font = font(500, 32); ctx.fillStyle = "rgba(255,255,255,0.62)";
+      ctx.fillText(l.deal === "rent" ? "الإيجار السنوي" : "السعر", W - P, 320 - (1 - q) * 30);
+      ctx.font = font(700, 110, true); ctx.fillStyle = "#FFFFFF";
+      ctx.fillText(l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل", W - P, 422 - (1 - q) * 30, W - 2 * P);
+      ctx.globalAlpha = 1;
+    }
     if (lay === "poster" && segs[i].kind !== "plain") {
       tintBox(ctx, 0, 0, W, PH, pal.tint ?? pal.plainBg);
       const g = ctx.createLinearGradient(0, PH * 0.55, 0, PH);
@@ -297,15 +337,17 @@ export async function makeStoryVideo(
     ctx.globalAlpha = a;
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.font = font(700, 40);
     const tw = ctx.measureText(tag).width + 52;
-    const tx = lay === "arch" ? W / 2 + tw / 2 : W - P, ty = lay === "arch" ? ARCH.y + ARCH.h - 38 : 250;
+    const tx = lay === "arch" ? W / 2 + tw / 2 : lay === "inset" ? W - P - 16 : W - P;
+    const ty = lay === "arch" ? ARCH.y + ARCH.h - 38 : lay === "priceTop" ? BAND + 40 : 250;
     ctx.fillStyle = pal.tagBg(l.deal);
     ctx.fillRect(tx - tw, ty, tw, 76);
     ctx.fillStyle = pal.tagText; ctx.fillText(tag, tx - 26, ty + 53);
     if (mediaNote) {
       ctx.font = font(600, 32);
       const mw = ctx.measureText(mediaNote).width + 44;
-      ctx.fillStyle = "rgba(10,10,11,0.72)"; ctx.fillRect(P, 256, mw, 64);
-      ctx.fillStyle = "#fff"; ctx.fillText(mediaNote, P + mw - 22, 299);
+      const nx = lay === "inset" ? P + 16 : P, ny = lay === "priceTop" ? BAND + 46 : 256;
+      ctx.fillStyle = "rgba(10,10,11,0.72)"; ctx.fillRect(nx, ny, mw, 64);
+      ctx.fillStyle = "#fff"; ctx.fillText(mediaNote, nx + mw - 22, ny + 43);
     }
     ctx.globalAlpha = 1;
     // End card.
