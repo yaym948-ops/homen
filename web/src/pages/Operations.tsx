@@ -2,7 +2,8 @@ import { addDoc, collection, doc, orderBy, updateDoc, where } from "firebase/fir
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useState } from "react";
 import { Badge, Empty, ErrorNote, Field, Modal, PageHeader } from "../components/ui";
-import { db, errorText, storage } from "../lib/firebase";
+import { db, errorText } from "../lib/firebase";
+import { storage } from "../lib/storage";
 import { TASK_STATUS, addDays, todayRiyadh, type CleaningTask, type TaskStatus, type Unit } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
 import { useSession } from "../lib/session";

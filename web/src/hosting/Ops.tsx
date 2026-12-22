@@ -5,7 +5,8 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useParams } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { ErrorNote } from "../components/ui";
-import { call, db, errorText, storage } from "../lib/firebase";
+import { call, db, errorText } from "../lib/firebase";
+import { storage } from "../lib/storage";
 import { addDays, todayRiyadh, type Cleaning, phoneText } from "../lib/format";
 import { useSession } from "../lib/session";
 import { safeHref } from "../../../functions/src/core/safeurl";
@@ -170,7 +171,7 @@ export function OpsTask() {
           <div className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" /> <span>{c.city}{c.address ? ` · ${c.address}` : ""}{safeHref(c.mapUrl) && <> · <a href={safeHref(c.mapUrl)} target="_blank" rel="noreferrer" className="font-semibold text-brand-700">افتح الخريطة</a></>}</span></div>
           {c.accessNotes && <div className="flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-amber-900"><KeyRound className="mt-0.5 h-4 w-4 shrink-0" /> <span className="whitespace-pre-line">{c.accessNotes}</span></div>}
           {c.description && <p className="rounded-xl bg-violet-50 p-3 leading-6 text-violet-900">{c.description}</p>}
-          <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-slate-400" /> {c.hostName} · <a href={`tel:+${c.hostPhone}`} className="num font-semibold text-brand-700" dir="ltr">{phoneText(c.hostPhone)}</a></div>
+          <div className="flex items-center gap-2"><Phone className="h-4 w-4 text-slate-400" /> {c.hostName} · <a href={`tel:+${c.hostPhone}`} className="tap num font-semibold text-brand-700" dir="ltr">{phoneText(c.hostPhone)}</a></div>
         </div>
       </div>
 

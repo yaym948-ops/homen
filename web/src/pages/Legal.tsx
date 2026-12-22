@@ -11,7 +11,8 @@ import { useSession } from "../lib/session";
  * Privacy policy and terms of use. Bump LEGAL_VERSION when the text changes in substance:
  * every company admin is asked to accept again on their next visit.
  */
-export const LEGAL_VERSION = "2026-12.3";
+import { LEGAL_VERSION } from "../lib/legalVersion";
+export { LEGAL_VERSION };
 const UPDATED = "5 ديسمبر 2026";
 
 export interface Entity { legalName?: string; crNumber?: string; email?: string; phone?: string }

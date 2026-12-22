@@ -1,7 +1,8 @@
 import { collection, collectionGroup, onSnapshot, query, type QueryConstraint } from "firebase/firestore";
 import { getDownloadURL, ref } from "firebase/storage";
 import { useEffect, useState } from "react";
-import { db, storage } from "../lib/firebase";
+import { db } from "../lib/firebase";
+import { storage } from "../lib/storage";
 import { useSession } from "../lib/session";
 
 export type WithId<T> = T & { id: string };

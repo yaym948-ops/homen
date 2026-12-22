@@ -7,7 +7,8 @@ import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "
 import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
 import { WaIcon } from "../components/BrandIcons";
-import { db, errorText, storage } from "../lib/firebase";
+import { db, errorText } from "../lib/firebase";
+import { storage } from "../lib/storage";
 import {
   AR_MONTHS,
   monthLabel,

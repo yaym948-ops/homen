@@ -261,7 +261,7 @@ function Row({ i, today, onPay }: { i: WithId<Installment>; today: string; onPay
         <DateTile date={paid ? i.dueDate : due} status={i.status} />
         <div className="min-w-0">
           <Link className="block truncate font-bold text-ink-900 hover:text-brand-700" to={`/contracts/${i.contractId}`}>{i.tenantName}</Link>
-          <div className="truncate text-xs text-slate-500">{i.unitName} · الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span> · <a href={wa} target="_blank" rel="noreferrer" className="num hover:text-brand-700">{phoneText(i.tenantPhone)}</a></div>
+          <div className="truncate text-xs text-slate-500">{i.unitName} · الدفعة <span className="num">{i.seq}</span> من <span className="num">{i.count}</span> · <a href={wa} target="_blank" rel="noreferrer" className="tap num hover:text-brand-700">{phoneText(i.tenantPhone)}</a></div>
           <div className={`mt-0.5 text-xs font-semibold ${paid ? "text-saudi-600" : d < 0 ? "text-amber-700" : d === 0 ? "text-brand-700" : "text-slate-500"}`}>
             {when}{i.extendedUntil && !paid && <span className="font-medium text-brand-700"> · مهلة حتى <span className="num">{i.extendedUntil}</span></span>}
           </div>

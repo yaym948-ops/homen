@@ -209,7 +209,7 @@ export function Units() {
                         );
                       })()}
                       {u.status === "vacant" && u.mode !== "short" && (
-                        <Link to={`/contracts?new=1&unit=${u.id}`} className="relative z-10 mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
+                        <Link to={`/contracts?new=1&unit=${u.id}`} className="tap relative z-10 mt-3 inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline" data-rent-unit>تأجير ←</Link>
                       )}
                     </li>
                   ))}
@@ -257,7 +257,7 @@ function UnitDetail({ unit, contract, onClose }: { unit: WithId<Unit> | null; co
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-base font-bold text-white" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0">
                     <div className="truncate font-bold" data-detail-tenant>{contract.tenantName}</div>
-                    <a href={`tel:${phoneText(contract.tenantPhone)}`} className="flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(contract.tenantPhone)}</span></a>
+                    <a href={`tel:${phoneText(contract.tenantPhone)}`} className="tap flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(contract.tenantPhone)}</span></a>
                   </div>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-3 text-sm">

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AdminLayout, Layout } from "./components/Layout";
 import { Mark } from "./components/Logo";
 import { useSession } from "./lib/session";
-import { LEGAL_VERSION } from "./pages/Legal";
+import { LEGAL_VERSION } from "./lib/legalVersion";
 
 /* Every page is its own file, loaded when first opened (and fetched in the background after sign-in). */
 const LOADERS: Record<string, () => Promise<Record<string, unknown>>> = {

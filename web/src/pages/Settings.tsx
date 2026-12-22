@@ -37,7 +37,7 @@ export function Settings() {
         <nav className="chips mb-5 lg:sticky lg:top-6 lg:mb-0 lg:flex lg:flex-col lg:gap-1 lg:overflow-visible lg:rounded-2xl lg:bg-white lg:p-2 lg:shadow-sm lg:ring-1 lg:ring-slate-200/70" aria-label="أقسام الإعدادات" data-settings-nav>
           {SECTIONS.map(([id, label, Icon]) => (
             <a key={id} href={`#${id}`} onClick={() => setActive(id)} aria-current={active === id ? "true" : undefined}
-              className={`flex shrink-0 items-center gap-2 rounded px-4 py-1.5 text-sm font-semibold ring-1 transition lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0 ${active === id ? "bg-ink-950 text-white ring-ink-950 lg:bg-ink-950 lg:text-white" : "bg-white text-slate-600 ring-slate-200 hover:text-brand-700 lg:hover:bg-slate-50"}`}>
+              className={`flex shrink-0 items-center gap-2 rounded px-4 py-2.5 text-sm font-semibold ring-1 transition lg:rounded-xl lg:px-3 lg:py-2.5 lg:ring-0 ${active === id ? "bg-ink-950 text-white ring-ink-950 lg:bg-ink-950 lg:text-white" : "bg-white text-slate-600 ring-slate-200 hover:text-brand-700 lg:hover:bg-slate-50"}`}>
               <Icon className="hidden h-4 w-4 lg:block" aria-hidden="true" />{label}
             </a>
           ))}

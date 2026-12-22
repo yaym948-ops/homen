@@ -365,7 +365,7 @@ function Occupancy({ units, contracts, today }: { units: Unit[]; contracts: (Con
   const ans = { yes: asked.filter((c) => c.renewalAnswer === "yes").length, no: asked.filter((c) => c.renewalAnswer === "no").length, pending: asked.filter((c) => !c.renewalAnswer).length };
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_1fr]">
-      <Section icon={Building2} title="الوحدات حسب الحالة" action={<Link to="/units" className="text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
+      <Section icon={Building2} title="الوحدات حسب الحالة" action={<Link to="/units" className="tap text-sm font-semibold text-brand-700">الوحدات ←</Link>}>
         <div className="mb-6 grid grid-cols-3 gap-4">
           <Hero label="كل الوحدات" value={units.length} />
           <Hero label="مؤجرة" value={count("rented")} tone="text-saudi-500" />
@@ -453,7 +453,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
           <p className="mt-0.5 text-xs text-slate-400">{admin ? "كل وسطاء الشركة" : "عروضك وعملاؤك"} · آخر {months.length} أشهر</p>
           </div>
         </div>
-        <Link to="/broker" className="no-print text-sm font-semibold text-brand-700">العروض ←</Link>
+        <Link to="/broker" className="tap no-print text-sm font-semibold text-brand-700">العروض ←</Link>
       </div>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {kpis.map((k) => (
@@ -469,7 +469,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
         <Section icon={Handshake} title="الصفقات المغلقة شهرياً" subtitle="عدد العروض التي بيعت أو أُجّرت في كل شهر">
           <ColumnChart labels={months.map(monthName)} series={[{ name: "الصفقات", values: s.dealsByMonth }]} format={(v) => String(v)} height={200} />
         </Section>
-        <Section icon={Users} title="العملاء" subtitle="طلبات العملاء حسب الحالة" action={<Link to="/broker?tab=leads" className="text-sm font-semibold text-brand-700">العملاء ←</Link>}>
+        <Section icon={Users} title="العملاء" subtitle="طلبات العملاء حسب الحالة" action={<Link to="/broker?tab=leads" className="tap text-sm font-semibold text-brand-700">العملاء ←</Link>}>
           <div className="mb-5 grid grid-cols-3 gap-3">
             <Hero label="كل الطلبات" value={totalLeads} />
             <Hero label="تمت الصفقة" value={s.leads.closed} tone="text-saudi-500" />

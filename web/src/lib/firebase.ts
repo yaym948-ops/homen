@@ -2,7 +2,6 @@ import { initializeApp } from "firebase/app";
 import { browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth } from "firebase/auth";
 import { clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate } from "firebase/firestore";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
-import { connectStorageEmulator, getStorage } from "firebase/storage";
 
 const env = import.meta.env;
 export const app = initializeApp({
@@ -24,7 +23,6 @@ export const db = initializeFirestore(app, { localCache: persistentLocalCache({ 
 export async function clearLocalData() {
   try { await terminate(db); await clearIndexedDbPersistence(db); } catch { /* another tab still has it open */ }
 }
-export const storage = getStorage(app);
 // Must match the functions' region (set from the Firestore location at deploy).
 export const functions = getFunctions(app, env.VITE_HOMEN_REGION || "me-central2");
 
@@ -32,7 +30,6 @@ if (env.VITE_USE_EMULATORS === "true") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
   connectFunctionsEmulator(functions, "127.0.0.1", 5001);
-  connectStorageEmulator(storage, "127.0.0.1", 9199);
 }
 
 export function call<I = unknown, O = unknown>(name: string) {

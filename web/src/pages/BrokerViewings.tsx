@@ -319,7 +319,7 @@ export function Viewings({ viewings, leads, listings, loading }: { viewings: Vie
           <div className="truncate font-semibold">{v.listingTitle}</div>
           <div className="flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
             <span>{v.leadName}</span>
-            <a href={`tel:+${v.leadPhone}`} className="num inline-flex items-center gap-1 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(v.leadPhone)}</a>
+            <a href={`tel:+${v.leadPhone}`} className="tap num inline-flex items-center gap-1 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(v.leadPhone)}</a>
             {v.createdByName && <span className="text-slate-400">· {v.createdByName}</span>}
           </div>
           {v.notes && <div className="mt-1 text-xs text-slate-400"><MapText text={v.notes} /></div>}

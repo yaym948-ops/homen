@@ -7,7 +7,7 @@ import { CommandPalette, openPalette } from "./CommandPalette";
 import { isReadOnly } from "../lib/format";
 import { db, setReadOnlyHint } from "../lib/firebase";
 import { doc, updateDoc } from "firebase/firestore";
-import { SubscriptionBanner } from "../pages/Subscription";
+import { SubscriptionBanner } from "./SubscriptionBanner";
 import { useSession } from "../lib/session";
 import { Logo, Mark } from "./Logo";
 import { ThemeToggle } from "./ui";

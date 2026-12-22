@@ -1588,7 +1588,7 @@ function Leads({ leads, links, viewings, listings, loading, listingId, initialSh
                       <StagePicker lead={lead} onLost={() => setLosing(lead)} />
                       <LeadListChips lead={lead} lists={lists} />
                     </div>
-                    <a href={`tel:+${lead.phone}`} className="num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
+                    <a href={`tel:+${lead.phone}`} className="tap num mt-0.5 inline-flex items-center gap-1 text-xs text-slate-400 hover:text-brand-700"><Phone className="h-3 w-3" />{phoneText(lead.phone)}</a>
                     <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs" data-wants aria-label={`يريد ${lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"} ${dealLabel(lead.deal)} في ${lead.districts.length ? lead.districts.join("، ") : "أي حي"}`}>
                       <span className={`inline-flex items-center rounded-lg px-2 py-1 font-semibold ${lead.deal === "sale" ? "bg-brand-50 text-brand-800" : "bg-saudi-50 text-saudi-700"}`}>{dealLabel(lead.deal)}</span>
                       <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-slate-600">{(() => { const I = CATEGORY_ICON[lead.categories[0]] ?? Building; return <I className="h-3.5 w-3.5 text-slate-400" />; })()}{lead.categories.length ? lead.categories.join(" أو ") : "أي عقار"}</span>

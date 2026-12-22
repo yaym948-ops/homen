@@ -406,7 +406,7 @@ function RentOverview() {
       <section className="card overflow-hidden p-0" data-follow-list>
         <div className="flex items-center justify-between px-5 py-4">
           <h2 className="font-bold">يحتاج متابعة</h2>
-          <Link to="/payments" className="flex items-center gap-0.5 text-sm font-semibold text-brand-700">كل الدفعات <ChevronLeft className="h-4 w-4" /></Link>
+          <Link to="/payments" className="tap flex items-center gap-0.5 text-sm font-semibold text-brand-700">كل الدفعات <ChevronLeft className="h-4 w-4" /></Link>
         </div>
         {follow.length === 0 ? (
           <p className="px-5 pb-6 text-sm text-slate-400">لا شيء مستحق هذا الأسبوع</p>

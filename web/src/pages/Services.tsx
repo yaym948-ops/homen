@@ -277,7 +277,7 @@ function Bubble({ m, person, onOpenThread, inThread }: { m: WithId<MessageLog>; 
               <WaIcon className="h-4 w-4" /> ردّ على واتساب
             </a>
           ) : undelivered ? (
-            <a href={waUrl(m.to, m.body)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded bg-slate-50 px-3 py-1.5 text-sm font-semibold text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50" data-resend title="يفتح واتساب والرسالة جاهزة، اضغط إرسال">
+            <a href={waUrl(m.to, m.body)} target="_blank" rel="noreferrer" className="inline-flex min-h-10 items-center gap-1 rounded bg-slate-50 px-3 py-1.5 text-sm font-semibold text-brand-700 ring-1 ring-slate-200 hover:bg-brand-50" data-resend title="يفتح واتساب والرسالة جاهزة، اضغط إرسال">
               <RotateCw className="h-3.5 w-3.5" aria-hidden="true" /> إعادة الإرسال
             </a>
           ) : <span />}

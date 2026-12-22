@@ -7,7 +7,8 @@ import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Empty, ErrorNote, Field, Modal, Money, PageHeader, Stat } from "../components/ui";
-import { call, db, errorText, storage } from "../lib/firebase";
+import { call, db, errorText } from "../lib/firebase";
+import { storage } from "../lib/storage";
 import {
   EXPENSE_CATEGORIES,
   buildStatement,
@@ -108,7 +109,7 @@ export function Owners() {
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-ink-950 text-lg font-bold text-white shadow-sm" aria-hidden="true">{o.name.trim().charAt(0) || "؟"}</span>
                 <div className="min-w-0 flex-1">
                   <Link to={`/owners/${o.id}`} className="block truncate text-lg font-bold hover:text-brand-700">{o.name}</Link>
-                  {o.phone && <a href={`tel:${phoneText(o.phone)}`} className="flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(o.phone)}</span></a>}
+                  {o.phone && <a href={`tel:${phoneText(o.phone)}`} className="tap flex items-center gap-1 text-xs text-slate-500 hover:text-brand-700"><Phone className="h-3 w-3" aria-hidden="true" /><span className="num">{phoneText(o.phone)}</span></a>}
                 </div>
                 <button className="btn-ghost px-2.5" onClick={() => setEdit(o)} aria-label="تعديل"><Pencil className="h-4 w-4" /></button>
               </div>
