@@ -250,9 +250,10 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
     ctx.fillStyle = pal.plainBg; ctx.fillRect(box.x, box.y, box.w, box.h);
     ctx.fillStyle = pal.accent; ctx.fillRect(box.x, box.y, box.w, 10);
     ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = "#fff";
-    const bx = box.x + box.w - P, by = box.y + box.h;
-    ctx.font = font(700, 150, true); ctx.fillText(l.category, bx, by - 120, box.w - 2 * P);
-    ctx.font = font(500, 44); ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillText(`حي ${l.district}`, bx, by - 50, box.w - 2 * P);
+    // «Full photo» stretches the panel under the text, so its words stay in the top part.
+    const bx = box.x + box.w - P, by = pal.full ? PH * 0.62 : box.y + box.h;
+    ctx.font = font(700, 150, true); ctx.fillText(l.category, bx, by - 150, box.w - 2 * P);
+    ctx.font = font(500, 44); ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillText(`حي ${l.district}`, bx, by - 52, box.w - 2 * P);
   }
   ctx.restore();
   if (pal.full) {

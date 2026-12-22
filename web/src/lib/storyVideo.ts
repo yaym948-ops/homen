@@ -182,10 +182,14 @@ function drawSeg(ctx: CanvasRenderingContext2D, s: Seg, t: number, l: ShareCardD
   } else {
     ctx.fillStyle = pal.plainBg; ctx.fillRect(0, 0, W, PH);
     ctx.fillStyle = pal.accent; ctx.fillRect(0, 0, W, 10);
-    ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = "#fff";
+    // «Najdi» shows the panel through its window, so the words sit centred inside it.
+    const arch = pal.layout === "arch";
+    const x = arch ? W / 2 : W - P, maxW = arch ? ARCH.w - 2 * P : W - 2 * P;
+    const y = arch ? ARCH.y + ARCH.h * 0.55 : PH - 210;
+    ctx.direction = "rtl"; ctx.textAlign = arch ? "center" : "right"; ctx.fillStyle = "#fff";
     ctx.globalAlpha = ease(p * 2);
-    ctx.font = font(700, 170, true); ctx.fillText(l.category, W - P, PH - 180, W - 2 * P);
-    ctx.font = font(500, 50); ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillText(`حي ${l.district}، ${l.city}`, W - P, PH - 100, W - 2 * P);
+    ctx.font = font(700, 170, true); ctx.fillText(l.category, x, y, maxW);
+    ctx.font = font(500, 50); ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillText(`حي ${l.district}، ${l.city}`, x, y + 110, maxW);
   }
   ctx.restore();
 }
