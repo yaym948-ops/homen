@@ -1,3 +1,4 @@
+import type { InvestFigures } from "./invest";
 import { stripMapLinks } from "./maplink";
 import { gradeOf, zoneOf, type ZoneOverrides } from "./zones";
 /**
@@ -12,7 +13,7 @@ export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
 /** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "frame" | "inset" | "brand" | "collage" | "pricefirst" | "night" | "najdi";
+export type CardTheme = "classic" | "frame" | "inset" | "brand" | "collage" | "pricefirst" | "night" | "najdi" | "investor";
 export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "classic", label: "هادئ", hint: "أبيض نظيف والصورة في الأعلى" },
   { id: "frame", label: "صورة كاملة", hint: "الصورة تملأ البطاقة" },
@@ -22,19 +23,21 @@ export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "pricefirst", label: "السعر أولاً", hint: "السعر بخط كبير أعلى البطاقة" },
   { id: "night", label: "فاخر ليلي", hint: "أسود وذهبي" },
   { id: "najdi", label: "نجدي", hint: "الصورة من نافذة جدار طيني" },
+  { id: "investor", label: "المستثمر", hint: "العائد والإشغال والدخل بخط كبير" },
 ];
 
 /** The filters of the templates gallery; each template sits in one group besides «all». */
-export type TemplateGroup = "all" | "calm" | "luxury" | "promo" | "heritage";
+export type TemplateGroup = "all" | "calm" | "luxury" | "promo" | "invest" | "heritage";
 export const TEMPLATE_GROUPS: { id: TemplateGroup; label: string }[] = [
   { id: "all", label: "الكل" },
   { id: "calm", label: "أنيق" },
   { id: "luxury", label: "فاخر" },
   { id: "promo", label: "تسويقي" },
+  { id: "invest", label: "استثماري" },
   { id: "heritage", label: "تراثي" },
 ];
 const GROUP_OF: Record<CardTheme, Exclude<TemplateGroup, "all">> = {
-  classic: "calm", inset: "calm", frame: "luxury", night: "luxury", brand: "promo", collage: "promo", pricefirst: "promo", najdi: "heritage",
+  classic: "calm", inset: "calm", frame: "luxury", night: "luxury", brand: "promo", collage: "promo", pricefirst: "promo", najdi: "heritage", investor: "invest",
 };
 export const themesInGroup = (g: TemplateGroup) => CARD_THEMES.filter((t) => g === "all" || GROUP_OF[t.id] === g);
 /** The office colour used by the «brand» template when none is chosen. */
@@ -97,6 +100,8 @@ export interface Listing {
   contractId?: string;
   /** Managed unit this rental was listed for (suggested when its tenant leaves). */
   unitId?: string;
+  /** Investor figures of a sale (income, expenses, occupancy, units): the «المستثمر» template and the page's summary. */
+  invest?: InvestFigures;
   createdAt: number;
   createdBy: string;
   createdByName?: string;
@@ -131,6 +136,8 @@ export interface PublicListing {
   companyName: string;
   companyLogo?: string;
   photoCount: number;
+  /** Investor figures, on a sale only. */
+  invest?: InvestFigures;
   /** Set when the page has an animated photo or 360° turn (publicListings/{key}/media/main). */
   media?: ListingMediaKind;
   cardTheme?: CardTheme;

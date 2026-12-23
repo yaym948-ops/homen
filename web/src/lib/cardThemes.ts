@@ -24,7 +24,7 @@ export interface Palette {
   full?: boolean;
   /** Arrangement: "inset" = photo inside a rounded frame; "priceTop" = a dark band with the price above the photo;
    *  "titleTop" = a magazine-style title above the photo. Missing = photo on top, then title and price. */
-  layout?: "inset" | "priceTop" | "titleTop" | "arch" | "poster" | "collage" | "blueprint";
+  layout?: "inset" | "priceTop" | "titleTop" | "arch" | "poster" | "collage" | "blueprint" | "investor";
   /** «Poster»: the colour the photo is tinted with (the office colour). */
   tint?: string;
   /** The window the photo is seen through in the "arch" layout: "najdi" = a mud-wall opening with a stepped
@@ -89,6 +89,12 @@ const PALETTES: Record<CardTheme, Palette> = {
     tagBg: () => "#3A2414", tagText: "#EAD9BC",
     footBg: "#5A3820", footText: "#F3E7D2", footMuted: "rgba(243,231,210,0.72)", accent: "#8A4B22", plainBg: "#A0703F",
     layout: "arch", window: "najdi",
+  },
+  // «Investor»: warm paper and the identity green; the return, occupancy and income replace the specs.
+  investor: {
+    bg: "#FBFAF7", ink: "#16211B", muted: "#6B726C", rule: "#E4E0D6", tile: "#F1EEE6", price: "#16211B",
+    tagBg: () => "#005535", tagText: "#FFFFFF",
+    footBg: "#0F2A1E", footText: "#FFFFFF", footMuted: "rgba(255,255,255,0.7)", accent: "#005535", plainBg: "#0F2A1E", layout: "investor",
   },
   frame: {
     bg: "#0B0B0C", ink: "#FFFFFF", muted: "rgba(255,255,255,0.72)", rule: "rgba(255,255,255,0.22)", tile: "rgba(255,255,255,0.12)", price: "#FFFFFF",

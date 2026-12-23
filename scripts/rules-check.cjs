@@ -51,5 +51,17 @@ const check = (name, got, want) => { const pass = got === want; pass ? ok++ : ba
   check("doc: agent rename", await dpatch("d1", { name: { stringValue: "صك الأرض" } }), 200);
   check("doc: agent changes size", await dpatch("d1", { size: { integerValue: "5" } }), 403);
   check("doc: agent delete", await fetch(`${D}/d1-${run}`, { method: "DELETE", headers: H }).then((x) => x.status), 403);
+  // Investor figures on a sale listing: whole halalas, income above zero, occupancy 0–100, no other keys.
+  const L = `${FS}/companies/rulesco/listings`;
+  const listing = (inv) => ({ deal: { stringValue: "sale" }, status: { stringValue: "active" }, price: { integerValue: "300000000" }, city: { stringValue: "الرياض" }, district: { stringValue: "النرجس" },
+    ...(inv ? { invest: { mapValue: { fields: Object.fromEntries(Object.entries(inv).map(([k, v]) => [k, Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }])) } } } : {}) });
+  const lmk = (id, inv) => fetch(`${L}?documentId=${id}-${run}`, { method: "POST", headers: H, body: JSON.stringify({ fields: listing(inv) }) }).then((x) => x.status);
+  check("listing: with investor figures", await lmk("l1", { income: 24600000, expenses: 3000000, occupancyPct: 96, units: 12 }), 200);
+  check("listing: without investor figures", await lmk("l2", null), 200);
+  check("listing: zero income", await lmk("l3", { income: 0 }), 403);
+  check("listing: occupancy over 100", await lmk("l4", { income: 100, occupancyPct: 120 }), 403);
+  check("listing: negative expenses", await lmk("l5", { income: 100, expenses: -5 }), 403);
+  check("listing: fractional income", await lmk("l6", { income: 100.5 }), 403);
+  check("listing: unknown figure", await lmk("l7", { income: 100, tenants: 3 }), 403);
   console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

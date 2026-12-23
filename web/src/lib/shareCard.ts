@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
+import { investSpecs, type InvestFigures } from "../../../functions/src/core/invest";
 import { collageBoxes, drawWindowFrame, drawWindowGlyph, drawWindowSill, windowHeadroom, windowPath, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
@@ -33,7 +34,13 @@ export interface ShareCardData {
   cardTheme?: CardTheme;
   /** Office colour for the «brand» template. */
   brandColor?: string;
+  /** Investor figures of a sale, drawn by the «investor» template in place of the specs. */
+  invest?: InvestFigures;
 }
+
+/** The «investor» template's figures (return, occupancy, income), or none: it then draws the specs like «classic». */
+export const investTiles = (l: ShareCardData, layout?: string): [string, string][] =>
+  layout === "investor" && l.deal === "sale" ? investSpecs(l.price, l.invest) : [];
 
 const W = 1080;
 const P = 64;
@@ -331,13 +338,14 @@ export async function drawShareCard(l: ShareCardData, photo: string | null, url:
     ctx.fillText(priceText, W - P, y, W - 2 * P);
   }
 
-  // Up to three spec tiles in a row under the price, first on the right.
-  const tiles = shareSpecs(l);
+  // Up to three spec tiles in a row under the price, first on the right; «investor» shows its figures larger, the return in green.
+  const inv = investTiles(l, pal.layout);
+  const tiles = inv.length ? inv : shareSpecs(l);
   const gap = 16, tile = (W - 2 * P - gap * 2) / 3, ty = y + 40;
   tiles.forEach(([v, label], i) => {
     const x = W - P - (i + 1) * tile - i * gap;
     drawTile(ctx, pal, x, ty, tile, 120);
-    ctx.textAlign = "center"; ctx.fillStyle = pal.ink; ctx.font = font(700, 42);
+    ctx.textAlign = "center"; ctx.fillStyle = inv.length && i === 0 ? pal.accent : pal.ink; ctx.font = inv.length ? font(700, 50, true) : font(700, 42);
     ctx.fillText(v, x + tile / 2, ty + 62, tile - 24);
     ctx.font = font(500, 24); ctx.fillStyle = pal.muted; ctx.fillText(label, x + tile / 2, ty + 98, tile - 24);
   });

@@ -89,6 +89,8 @@ import { ContactsImport } from "./BrokerContacts";
 import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
 import { Templates } from "./BrokerTemplates";
+import { InvestFields, investFromDraft } from "../components/InvestFields";
+import { validInvest } from "../../../functions/src/core/invest";
 import { MapIcon } from "../components/MapLink";
 import { cleanMapUrl, findMapLink, stripMapLinks } from "../../../functions/src/core/maplink";
 
@@ -538,7 +540,7 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", mapUrl: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", mapUrl: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme, invIncome: "", invExpenses: "", invOcc: "", invUnits: "" };
 
 /** New client requests (from the office page or added by the team) that fit listings already on the office page:
  *  each one tap from a WhatsApp reply with up to three of them and their links. */
@@ -1037,7 +1039,9 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const unitKinds = useUnitKinds();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", mapUrl: listing.mapUrl ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme) }
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", mapUrl: listing.mapUrl ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme),
+          invIncome: listing.invest ? String(listing.invest.income / 100) : "", invExpenses: listing.invest?.expenses ? String(listing.invest.expenses / 100) : "",
+          invOcc: listing.invest?.occupancyPct != null ? String(listing.invest.occupancyPct) : "", invUnits: listing.invest?.units ? String(listing.invest.units) : "" }
       : { ...emptyForm, cardTheme: cardThemeOf(company?.brokerCardTheme), contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
@@ -1099,6 +1103,9 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
     // A Google Maps link typed or pasted into the features moves to the map field (shown as a pin icon).
     const mapUrl = f.mapUrl.trim() ? cleanMapUrl(f.mapUrl) : findMapLink(f.features) ?? "";
     if (mapUrl === null) return setErr("رابط الموقع غير صحيح، انسخه من خرائط Google: مشاركة ← نسخ الرابط.");
+    // Investor figures belong to a sale; a rental (or a cleared income) drops them.
+    const invest = f.deal === "sale" ? investFromDraft(f) : null;
+    if (invest && !validInvest(invest)) return setErr("أرقام الاستثمار غير صحيحة: الدخل أكبر من صفر، ونسبة الإشغال بين 0 و100");
     const data: Record<string, unknown> = {
       commissionPct: pct === null ? (listing ? deleteField() : undefined) : Math.round(pct * 100) / 100,
       deal: f.deal, category: f.category, city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), price,
@@ -1116,6 +1123,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
     if (z) data.zone = z; else if (listing?.zone) data.zone = deleteField();
     if (f.grade) data.grade = f.grade; else if (listing?.grade) data.grade = deleteField();
     if (f.cardTheme !== "classic") data.cardTheme = f.cardTheme; else if (listing?.cardTheme) data.cardTheme = deleteField();
+    if (invest) data.invest = invest; else if (listing?.invest) data.invest = deleteField();
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
     if (galleryReady) data.gallery = gallery.map((g) => g.id);
@@ -1283,9 +1291,15 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
         <Field label="عمولتك (السعي) %" hint={(() => { const h = toHalalas(f.price); const p = f.commissionPct.trim() ? Number(f.commissionPct) : COMMISSION_DEFAULTS[f.deal]; const note = f.deal === "sale" ? "الحد النظامي للبيع 2.5%" : "الافتراضي 5% من الإيجار السنوي"; return h > 0 && p >= 0 ? `= ${riyalText(Math.round((h * p) / 100))} ريال — ${note}` : note; })()}>
           <input className="input num" inputMode="decimal" placeholder={String(COMMISSION_DEFAULTS[f.deal])} value={f.commissionPct} onChange={set("commissionPct")} />
         </Field>
+        {f.deal === "sale" && <InvestFields cid={cid!} price={toHalalas(f.price)} value={f} onChange={(v) => setF((x) => ({ ...x, ...v }))} />}
         <div className="sm:col-span-2" data-theme-field>
           <span className="label">اختر قالبك</span>
           <ThemePicker value={f.cardTheme} onChange={(t) => setF((x) => ({ ...x, cardTheme: t }))} brand={company?.brokerBrandColor} />
+          {f.cardTheme === "investor" && !(f.deal === "sale" && investFromDraft(f)) && (
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800" data-invest-hint>
+              {f.deal === "sale" ? "أضف الدخل السنوي في «أرقام الاستثمار» ليظهر القالب كاملاً؛ بدونه يظهر مثل «هادئ»." : "قالب «المستثمر» للبيع؛ في الإيجار يظهر مثل «هادئ»."}
+            </p>
+          )}
         </div>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />

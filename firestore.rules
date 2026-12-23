@@ -115,12 +115,21 @@ service cloud.firestore {
       return !('mapUrl' in request.resource.data)
         || (request.resource.data.mapUrl is string && request.resource.data.mapUrl.size() <= 500 && request.resource.data.mapUrl.matches('https://[^ ]+'));
     }
+    // Investor figures of a sale (halalas a year, whole numbers): income above zero, occupancy 0–100.
+    function investOk(d) {
+      return !('invest' in d) || (d.invest is map
+        && d.invest.keys().hasOnly(['income', 'expenses', 'occupancyPct', 'units'])
+        && d.invest.income is int && d.invest.income > 0
+        && (!('expenses' in d.invest) || (d.invest.expenses is int && d.invest.expenses >= 0))
+        && (!('units' in d.invest) || (d.invest.units is int && d.invest.units >= 0))
+        && (!('occupancyPct' in d.invest) || (d.invest.occupancyPct is int && d.invest.occupancyPct >= 0 && d.invest.occupancyPct <= 100)));
+    }
     match /publicListings/{key} {
       allow read: if true;
       allow create: if staff(request.resource.data.cid) && writable(request.resource.data.cid)
         && key == request.resource.data.cid + '_' + request.resource.data.listingId
         && request.resource.data.views == 0 && request.resource.data.price is int
-        && request.resource.data.status in ['active', 'closed'] && publicMapOk();
+        && request.resource.data.status in ['active', 'closed'] && publicMapOk() && investOk(request.resource.data);
       // The office edits its card but not its counters; a visitor may only add one to a single counter.
       allow update: if (staff(resource.data.cid) && writable(resource.data.cid)
           && request.resource.data.cid == resource.data.cid && request.resource.data.listingId == resource.data.listingId
@@ -128,7 +137,7 @@ service cloud.firestore {
           && request.resource.data.get('waTaps', 0) == resource.data.get('waTaps', 0)
           && request.resource.data.get('callTaps', 0) == resource.data.get('callTaps', 0)
           && request.resource.data.get('shares', 0) == resource.data.get('shares', 0)
-          && request.resource.data.status in ['active', 'closed'] && publicMapOk())
+          && request.resource.data.status in ['active', 'closed'] && publicMapOk() && investOk(request.resource.data))
         || onlyBumped('views') || onlyBumped('waTaps') || onlyBumped('callTaps') || onlyBumped('shares');
       allow delete: if staff(resource.data.cid);
       match /photos/{n} {
@@ -236,7 +245,7 @@ service cloud.firestore {
           && (!('address' in d) || (d.address is string && d.address.size() <= 150))
           && (!('fal' in d) || (d.fal is string && d.fal.matches('^[0-9]{0,15}$')))
           && (!('mapUrl' in d) || (d.mapUrl is string && d.mapUrl.size() <= 300 && d.mapUrl.matches('^(https://[^ ]+)?$')))
-          && (!('theme' in d) || d.theme in ['classic', 'night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose', 'inset', 'pricefirst', 'magazine', 'hijazi', 'asiri', 'sadu', 'arch', 'poster', 'collage', 'blueprint'])
+          && (!('theme' in d) || d.theme in ['classic', 'night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose', 'inset', 'pricefirst', 'magazine', 'hijazi', 'asiri', 'sadu', 'arch', 'poster', 'collage', 'blueprint', 'investor'])
           && (!('brandColor' in d) || (d.brandColor is string && d.brandColor.matches('^#[0-9A-Fa-f]{6}$')));
       }
       allow read: if true;
@@ -270,7 +279,7 @@ service cloud.firestore {
             || (request.resource.data.logoUrl is string && request.resource.data.logoUrl.size() <= 100000
                 && request.resource.data.logoUrl.matches('^data:image/(png|jpeg);base64,[A-Za-z0-9+/=]+$')))
         && (!('districtZones' in request.resource.data) || (request.resource.data.districtZones is map && request.resource.data.districtZones.size() <= 40))
-        && (!('brokerCardTheme' in request.resource.data) || request.resource.data.brokerCardTheme in ['night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose', 'inset', 'pricefirst', 'magazine', 'hijazi', 'asiri', 'sadu', 'arch', 'poster', 'collage', 'blueprint'])
+        && (!('brokerCardTheme' in request.resource.data) || request.resource.data.brokerCardTheme in ['night', 'najdi', 'bold', 'frame', 'brand', 'marine', 'palm', 'rose', 'inset', 'pricefirst', 'magazine', 'hijazi', 'asiri', 'sadu', 'arch', 'poster', 'collage', 'blueprint', 'investor'])
         && (!('brokerBrandColor' in request.resource.data) || (request.resource.data.brokerBrandColor is string && request.resource.data.brokerBrandColor.matches('^#[0-9A-Fa-f]{6}$')))
         && (!('brokerStaleDays' in request.resource.data)
             || (request.resource.data.brokerStaleDays.sale is int && request.resource.data.brokerStaleDays.sale >= 7 && request.resource.data.brokerStaleDays.sale <= 365
@@ -303,6 +312,7 @@ service cloud.firestore {
           && (!('repricedAt' in request.resource.data) || request.resource.data.repricedAt is int)
           && (!('zone' in request.resource.data) || request.resource.data.zone in ['شمال', 'جنوب', 'شرق', 'غرب', 'وسط'])
           && (!('grade' in request.resource.data) || request.resource.data.grade in ['أ', 'ب', 'ج'])
+          && investOk(request.resource.data)
           && (!('thumb' in request.resource.data)
               || (request.resource.data.thumb is string && request.resource.data.thumb.size() <= 90000
                   && request.resource.data.thumb.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+')));

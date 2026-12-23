@@ -1,6 +1,6 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
-import { shareSpecs, type ShareCardData } from "./shareCard";
+import { investTiles, shareSpecs, type ShareCardData } from "./shareCard";
 import { collageBoxes, drawWindowFrame, drawWindowGlyph, drawWindowSill, windowPath, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
@@ -126,17 +126,14 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
       y += 88; ctx.font = font(700, 92, true); ctx.fillStyle = pal.price;
       ctx.fillText(l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل", W - P, y, W - 2 * P);
     }
-    const specs: [string, string][] = [];
-    if (l.areaSqm) specs.push([`${num(l.areaSqm)} م²`, "المساحة"]);
-    if (l.rooms) specs.push([String(l.rooms), "غرف"]);
-    if (l.baths) specs.push([String(l.baths), "دورات مياه"]);
-    if (specs.length < 3 && l.zone) specs.push([l.zone, "الجهة"]);
-    if (specs.length < 3) specs.push([l.category, "النوع"]);
+    // «Investor» shows its return, occupancy and income in place of the specs, the return in green.
+    const inv = investTiles(l, pal.layout);
+    const specs = inv.length ? inv : shareSpecs(l);
     const gap = 16, tile = (W - 2 * P - gap * 2) / 3, ty = y + 40;
     specs.slice(0, 3).forEach(([v, label], i) => {
       const x = W - P - (i + 1) * tile - i * gap;
       drawTile(ctx, pal, x, ty, tile, 120);
-      ctx.textAlign = "center"; ctx.fillStyle = pal.ink; ctx.font = font(700, 42);
+      ctx.textAlign = "center"; ctx.fillStyle = inv.length && i === 0 ? pal.accent : pal.ink; ctx.font = inv.length ? font(700, 50, true) : font(700, 42);
       ctx.fillText(v, x + tile / 2, ty + 62, tile - 24);
       ctx.font = font(500, 24); ctx.fillStyle = pal.muted; ctx.fillText(label, x + tile / 2, ty + 98, tile - 24);
     });

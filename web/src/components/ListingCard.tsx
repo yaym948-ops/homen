@@ -8,6 +8,7 @@ import { HeritageWindow, WindowGlyph } from "./HeritageWindow";
 import { Mark } from "./Logo";
 import { MotionViewer, type MotionMedia } from "./Motion";
 import { Money } from "./ui";
+import { investSummary } from "../../../functions/src/core/invest";
 
 /**
  * The listing card: one swipeable gallery (photos, plus an animated photo or 360° turn) over every
@@ -16,7 +17,7 @@ import { Money } from "./ui";
 
 export type Slide = { kind: "photo"; src: string } | { kind: "media"; media: MotionMedia };
 export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "district" | "price"> &
-  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "mapUrl" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName" | "brandColor">>;
+  Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "mapUrl" | "adLicense" | "status" | "cardTheme" | "companyLogo" | "companyName" | "brandColor" | "invest">>;
 
 /** How each template dresses the card on the page (the drawn pictures use lib/cardThemes.ts). */
 type Skin = { card: string; title: string; muted: string; price: string; rule: string; tile: string; icon: string; val: string; feat: string; featIcon: string; deal: (sale: boolean) => string; plain: string; stripe?: string; overlay?: boolean };
@@ -55,6 +56,11 @@ export const SKINS: Record<CardTheme, Skin> = {
     card: "border-black/[0.06] bg-white text-[#111113]", title: "!text-[#111113]", muted: "text-[#6B6B70]", price: "text-[#111113]", rule: "border-[#E5E5EA]",
     tile: "bg-[#F2F2F7]", icon: "text-[#111113]", val: "text-[#111113]", feat: "bg-[#F2C94C]/25 text-[#5C4600]", featIcon: "text-[#B08900]",
     deal: () => "bg-[#F2C94C] text-[#111113]", plain: "bg-[#111113]",
+  },
+  investor: {
+    card: "border-[#E4E0D6] bg-[#FBFAF7] text-[#16211B]", title: "!text-[#16211B]", muted: "text-[#6B726C]", price: "text-[#16211B]", rule: "border-[#E4E0D6]",
+    tile: "bg-[#F1EEE6]", icon: "text-[#005535]", val: "text-[#16211B]", feat: "bg-[#E3F0EA] text-[#003B25]", featIcon: "text-[#005535]",
+    deal: () => "bg-[#005535] text-white", plain: "bg-[#0F2A1E]",
   },
   frame: {
     card: "border-white/10 bg-[#111113] text-white", title: "!text-white", muted: "text-white/65", price: "text-white", rule: "border-white/15",
@@ -118,6 +124,12 @@ export function ThemePicker({ value, onChange, busy, brand }: { value?: CardThem
                   <span className="absolute inset-x-0 top-[24%] block h-[34%]" style={{ background: "#C9D6D5" }} />
                   <span className="absolute bottom-[22%] end-2 block h-[5px] w-10 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
                   <span className="absolute bottom-[10%] end-2 flex gap-0.5">{[0, 1, 2].map((i) => <span key={i} className="block h-[7px] w-3 rounded-sm bg-black/10" />)}</span>
+                </>
+              ) : m.layout === "investor" ? (
+                <>
+                  <span className="absolute inset-x-0 top-0 block h-[46%]" style={{ background: m.photo }} />
+                  <span className="absolute end-2 top-[52%] block h-[5px] w-10 rounded-full" style={{ background: m.line, opacity: 0.85 }} />
+                  <span className="absolute inset-x-1.5 bottom-[10%] flex gap-0.5">{["#005535", m.line, m.line].map((c, i) => <span key={i} className="flex h-[18px] flex-1 items-center justify-center rounded-sm bg-[#F1EEE6]"><span className="block h-[5px] w-3 rounded-full" style={{ background: c }} /></span>)}</span>
                 </>
               ) : m.layout === "titleTop" ? (
                 <>
@@ -241,6 +253,47 @@ function specsOf(l: CardData): [typeof Maximize2, string, string][] {
   if (l.grade) out.push([Award, `فئة ${l.grade}`, "التصنيف"]);
   if (l.deal === "sale" && l.areaSqm && l.price) out.push([Calculator, `${Math.round(l.price / 100 / l.areaSqm).toLocaleString("en-US")}`, "ريال للمتر"]);
   return out;
+}
+
+/** «ملخص الاستثمار»: a sale's return, occupancy and income, then the sums behind them (totals only). */
+function InvestBlock({ l, k, compact }: { l: CardData; k: Skin; compact: boolean }) {
+  const s = investSummary(l.price, l.invest);
+  if (!s || !l.invest) return null;
+  const inv = l.invest;
+  // The return first (in green), then occupancy and units when known, filled up with the net return.
+  const tiles: [string, string, boolean][] = [[`${s.gross}%`, "العائد السنوي", true]];
+  if (inv.occupancyPct != null) tiles.push([`${inv.occupancyPct}%`, "الإشغال", false]);
+  if (inv.units) tiles.push([String(inv.units), "وحدة", false]);
+  if (tiles.length < 3) tiles.push([`${s.net}%`, "العائد الصافي", false]);
+  const rows: [string, ReactNode][] = [
+    ["الدخل السنوي", <Money h={inv.income} />],
+    ...(inv.expenses ? [["المصاريف السنوية", <Money h={inv.expenses} />] as [string, ReactNode]] : []),
+    ["صافي الدخل", <Money h={s.netIncome} />],
+    ["العائد الصافي", <span className="num">{s.net}%</span>],
+  ];
+  return (
+    <section className={`mt-4 rounded-[20px] border p-4 ${k.rule}`} data-card-invest>
+      <h2 className={`no-rule mb-3 text-xs font-bold ${k.muted}`}>ملخص الاستثمار</h2>
+      <div className={`grid gap-2 ${tiles.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
+        {tiles.map(([v, label, accent]) => (
+          <div key={label} className={`rounded-[14px] px-3 py-2.5 ${k.tile}`} data-invest-figure={label}>
+            <div className={`num font-display leading-none ${compact ? "text-xl" : "text-2xl sm:text-3xl"} ${accent ? "text-[#005535] dark:text-[#8FD1AE]" : k.val}`}>{v}</div>
+            <div className={`mt-1 truncate text-[11px] ${k.muted}`}>{label}</div>
+          </div>
+        ))}
+      </div>
+      {!compact && (
+        <dl className="mt-3 text-sm">
+          {rows.map(([label, v]) => (
+            <div key={label} className={`flex items-center justify-between gap-3 border-t py-2 first:border-t-0 ${k.rule}`} data-invest-row={label}>
+              <dt className={k.muted}>{label}</dt>
+              <dd className={`font-semibold ${k.val}`}>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </section>
+  );
 }
 
 export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: CardData; slides: Slide[]; onZoom?: (i: number) => void; compact?: boolean; children?: ReactNode }) {
@@ -395,6 +448,8 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             ))}
           </dl>
         )}
+
+        {l.deal === "sale" && <InvestBlock l={l} k={k} compact={compact} />}
 
         {feats.length > 0 && (
           <ul className={`mt-4 flex flex-wrap gap-1.5 ${layout === "arch" ? "justify-center" : ""}`} data-card-features>

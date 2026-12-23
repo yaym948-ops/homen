@@ -45,11 +45,14 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     status: l.status, companyName: company?.displayName || company?.name || "", companyLogo: logo, photoCount: photos.length, updatedAt: Date.now(),
     cardTheme: l.cardTheme && l.cardTheme !== "classic" ? l.cardTheme : undefined,
     brandColor: isHexColor(company?.brokerBrandColor) ? company!.brokerBrandColor : undefined,
+    invest: l.deal === "sale" && l.invest ? l.invest : undefined,
   }));
   const media = l.media ? await loadMedia(privateMedia(db, cid, id)) : null;
   if (media) data.media = media.kind;
   const exists = (await getDoc(ref)).exists();
-  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.mapUrl ? {} : { mapUrl: deleteField() }), ...(data.previousPrice ? {} : { previousPrice: deleteField() }), ...(data.repricedAt ? {} : { repricedAt: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }) }, { merge: true });
+  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.mapUrl ? {} : { mapUrl: deleteField() }), ...(data.previousPrice ? {} : { previousPrice: deleteField() }), ...(data.repricedAt ? {} : { repricedAt: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }), ...(data.invest ? {} : { invest: deleteField() }) }, { merge: true });
+  // A merge would keep a figure the office cleared (say the expenses): the figures are replaced whole.
+  if (exists && data.invest) await updateDoc(ref, { invest: data.invest });
   else await setDoc(ref, { ...data, views: 0 });
   if (media) await saveMedia(publicMedia(db, key), media);
   else await deleteMedia(publicMedia(db, key));
@@ -173,7 +176,7 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   }, [cid, theme, galleryKey]);
   const data = useMemo(() => (listing ? {
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
-    price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media,
+    price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media, invest: listing.invest,
     companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme, brandColor: company?.brokerBrandColor,
   } : null), [listing, company?.displayName, company?.name, company?.logoUrl, company?.brokerBrandColor, theme]);
   const post = useShareImage(data, photo, url, "post", more);
