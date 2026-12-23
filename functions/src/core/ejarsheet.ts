@@ -13,7 +13,7 @@ export interface EjarSheetInput {
   tenant?: { nationalId?: string };
   owner?: { name?: string; phone?: string; nationalId?: string };
   unit?: { areaSqm?: number; bedrooms?: number };
-  property?: { name?: string; city?: string; district?: string; deedNumber?: string };
+  property?: { name?: string; city?: string; district?: string; deedNumber?: string; shortAddress?: string };
   installments: { dueDate: string; amount: Halalas }[];
 }
 
@@ -50,7 +50,7 @@ export function ejarSheet(i: EjarSheetInput): SheetSection[] {
       { label: "المساحة (م²)", value: text(i.unit?.areaSqm) },
       { label: "عدد الغرف", value: text(i.unit?.bedrooms) },
       { label: "رقم الصك", value: text(i.property?.deedNumber) },
-      { label: "العنوان الوطني", value: null },
+      { label: "العنوان الوطني", value: text(i.property?.shortAddress) },
     ] },
     { title: "العقد", rows: [
       { label: "تاريخ البداية", value: c.startDate },
@@ -84,6 +84,15 @@ export function ejarSheetText(sections: SheetSection[], installments: { dueDate:
 /** Only the digits of what was typed or pasted, Arabic digits made Latin (an ID or deed number). */
 export function digitsOnly(raw: string): string {
   return raw.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, "");
+}
+
+/**
+ * The national address in its short form (4 Latin letters then 4 digits, e.g. RRRD2929), cleaned of spaces, made
+ * upper case, Arabic digits made Latin. "" for empty input, null when it is not in that form.
+ */
+export function shortAddress(raw: string): string | null {
+  const v = raw.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\s+/g, "").toUpperCase();
+  return !v ? "" : /^[A-Z]{4}[0-9]{4}$/.test(v) ? v : null;
 }
 
 /** An Ejar contract number as pasted: Arabic digits made Latin, spaces dropped. Null when empty or too long. */

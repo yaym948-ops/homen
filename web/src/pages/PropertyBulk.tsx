@@ -1,6 +1,6 @@
 import { DocsPanel } from "../components/DocsPanel";
 import { addDoc, collection, doc, orderBy, updateDoc, writeBatch, type DocumentReference } from "firebase/firestore";
-import { digitsOnly } from "../../../functions/src/core/ejarsheet";
+import { digitsOnly, shortAddress } from "../../../functions/src/core/ejarsheet";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Building, Building2, Check, ClipboardPaste, Layers, ListOrdered, Loader2, MapPin, Minus, Plus, Trash2 } from "lucide-react";
@@ -310,7 +310,7 @@ function OneProperty({ onDone, ownerId: owner0 }: { onDone: () => void; ownerId:
   const { cid } = useSession();
   const { kinds, remember } = useUnitKinds();
   const { company } = useSession();
-  const [f, setF] = useState({ name: "", city: "", district: "", map: "", deed: "" });
+  const [f, setF] = useState({ name: "", city: "", district: "", map: "", deed: "", addr: "" });
   const [owner, setOwner] = useState<OwnerChoice>({ ...NO_OWNER, id: owner0 });
   const [withUnits, setWithUnits] = useState(true);
   const [spec, setSpec] = useState(SPEC0);
@@ -325,14 +325,16 @@ function OneProperty({ onDone, ownerId: owner0 }: { onDone: () => void; ownerId:
     try {
       const mapUrl = cleanMapUrl(f.map);
       if (mapUrl === null) throw new Error("رابط الموقع غير صحيح");
+      const addr = shortAddress(f.addr);
+      if (addr === null) throw new Error("العنوان المختصر 4 حروف إنجليزية ثم 4 أرقام، مثل RRRD2929");
       const ownerId = await resolveOwner(cid, owner);
       if (owner.id === "new") setOwner({ ...NO_OWNER, id: ownerId });
       const pRef = doc(collection(db, "companies", cid, "properties"));
-      const prop: Property = { name: f.name.trim(), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), ...(ownerId ? { ownerId } : {}), ...(mapUrl ? { mapUrl } : {}), ...(digitsOnly(f.deed) ? { deedNumber: digitsOnly(f.deed) } : {}) };
+      const prop: Property = { name: f.name.trim(), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), ...(ownerId ? { ownerId } : {}), ...(mapUrl ? { mapUrl } : {}), ...(digitsOnly(f.deed) ? { deedNumber: digitsOnly(f.deed) } : {}), ...(addr ? { shortAddress: addr } : {}) };
       await writeAll([[pRef, prop], ...names.map((n) => [doc(collection(db, "companies", cid, "units")), unitDoc(pRef.id, n, spec)] as [DocumentReference, object])], () => {});
       if (names.length) await remember([spec.kind]);
       if (ownerId && company) syncOwnerPortal(cid, ownerId, company).catch(() => {});
-      setF({ name: "", city: f.city, district: "", map: "", deed: "" });
+      setF({ name: "", city: f.city, district: "", map: "", deed: "", addr: "" });
       onDone();
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
@@ -344,7 +346,10 @@ function OneProperty({ onDone, ownerId: owner0 }: { onDone: () => void; ownerId:
         <Field label="المدينة"><CityInput value={f.city} onChange={(city) => setF({ ...f, city })} id="one-cities" /></Field>
         <Field label="الحي"><input className="input" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></Field>
       </div>
-      <Field label="رقم الصك" hint="اختياري، يظهر في «نسخ إلى إيجار»"><input className="input num text-start" inputMode="numeric" value={f.deed} onChange={(e) => setF({ ...f, deed: e.target.value })} maxLength={24} data-prop-deed /></Field>
+      <div className="grid grid-cols-2 gap-3">
+          <Field label="رقم الصك" hint="اختياري، لـ«نسخ إلى إيجار»"><input className="input num text-start" inputMode="numeric" value={f.deed} onChange={(e) => setF({ ...f, deed: e.target.value })} maxLength={24} data-prop-deed /></Field>
+          <Field label="العنوان المختصر" hint="من «سبل»، مثل RRRD2929"><input className="input num text-start uppercase" dir="ltr" value={f.addr} onChange={(e) => setF({ ...f, addr: e.target.value })} maxLength={12} placeholder="RRRD2929" data-prop-addr /></Field>
+        </div>
       <MapLinkField value={f.map} onChange={(map) => setF({ ...f, map })} />
       <label className="flex items-center justify-between gap-3 rounded-xl bg-brand-50/60 px-3 py-2.5 ring-1 ring-brand-100">
         <span className="text-sm font-semibold text-brand-900">أضف وحداته الآن</span>
@@ -510,13 +515,13 @@ export function AddUnitsModal({ propertyId, propertyName, taken, unitTotal, onCl
 /** Edit a property's name, place, owner and location link. */
 export function EditPropertyModal({ property, onClose }: { property: (Property & { id: string }) | null; onClose: () => void }) {
   const { cid, company } = useSession();
-  const [f, setF] = useState({ name: "", city: "", district: "", map: "", deed: "" });
+  const [f, setF] = useState({ name: "", city: "", district: "", map: "", deed: "", addr: "" });
   const [owner, setOwner] = useState<OwnerChoice>(NO_OWNER);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
     if (!property) return;
-    setF({ name: property.name, city: property.city || "", district: property.district || "", map: property.mapUrl || "", deed: property.deedNumber || "" });
+    setF({ name: property.name, city: property.city || "", district: property.district || "", map: property.mapUrl || "", deed: property.deedNumber || "", addr: property.shortAddress || "" });
     setOwner({ ...NO_OWNER, id: property.ownerId || "" });
     setErr(null);
   }, [property]);
@@ -528,9 +533,11 @@ export function EditPropertyModal({ property, onClose }: { property: (Property &
     try {
       const mapUrl = cleanMapUrl(f.map);
       if (mapUrl === null) throw new Error("رابط الموقع غير صحيح");
+      const addr = shortAddress(f.addr);
+      if (addr === null) throw new Error("العنوان المختصر 4 حروف إنجليزية ثم 4 أرقام، مثل RRRD2929");
       const ownerId = await resolveOwner(cid, owner);
       await updateDoc(doc(db, "companies", cid, "properties", property.id), {
-        name: f.name.trim().slice(0, 100), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), ownerId, mapUrl, deedNumber: digitsOnly(f.deed),
+        name: f.name.trim().slice(0, 100), city: f.city.trim(), district: f.district.trim().replace(/^حي\s+/, ""), ownerId, mapUrl, deedNumber: digitsOnly(f.deed), shortAddress: addr,
       });
       if (company) new Set([property.ownerId, ownerId].filter(Boolean)).forEach((o) => syncOwnerPortal(cid, o, company).catch(() => {}));
       onClose();
@@ -545,7 +552,10 @@ export function EditPropertyModal({ property, onClose }: { property: (Property &
           <Field label="المدينة"><CityInput value={f.city} onChange={(city) => setF({ ...f, city })} id="edit-cities" /></Field>
           <Field label="الحي"><input className="input" value={f.district} onChange={(e) => setF({ ...f, district: e.target.value })} /></Field>
         </div>
-        <Field label="رقم الصك" hint="اختياري، يظهر في «نسخ إلى إيجار»"><input className="input num text-start" inputMode="numeric" value={f.deed} onChange={(e) => setF({ ...f, deed: e.target.value })} maxLength={24} data-prop-deed /></Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="رقم الصك" hint="اختياري، لـ«نسخ إلى إيجار»"><input className="input num text-start" inputMode="numeric" value={f.deed} onChange={(e) => setF({ ...f, deed: e.target.value })} maxLength={24} data-prop-deed /></Field>
+          <Field label="العنوان المختصر" hint="من «سبل»، مثل RRRD2929"><input className="input num text-start uppercase" dir="ltr" value={f.addr} onChange={(e) => setF({ ...f, addr: e.target.value })} maxLength={12} placeholder="RRRD2929" data-prop-addr /></Field>
+        </div>
         <MapLinkField value={f.map} onChange={(map) => setF({ ...f, map })} />
         <ErrorNote text={err} />
         <button className="btn-primary w-full" disabled={busy} data-edit-prop-save>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null} حفظ</button>

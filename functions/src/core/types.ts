@@ -97,6 +97,8 @@ export interface Property {
   mapUrl?: string;
   /** Title deed (صك) number, for Ejar contracts. */
   deedNumber?: string;
+  /** National address, short form (4 letters + 4 digits, e.g. RRRD2929), for Ejar contracts. */
+  shortAddress?: string;
 }
 
 export type UnitStatus = "vacant" | "rented" | "maintenance" | "cleaning";

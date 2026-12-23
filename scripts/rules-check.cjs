@@ -74,5 +74,9 @@ const check = (name, got, want) => { const pass = got === want; pass ? ok++ : ba
   check("property: deed digits", await mkIn("properties", "p1", prop("310112045678")), 200);
   check("property: no deed", await mkIn("properties", "p2", prop(undefined)), 200);
   check("property: deed with text", await mkIn("properties", "p3", prop("صك 3101")), 403);
+  const addr = (v) => ({ name: { stringValue: "عمارة" }, shortAddress: { stringValue: v } });
+  check("property: short address", await mkIn("properties", "p4", addr("RRRD2929")), 200);
+  check("property: empty short address", await mkIn("properties", "p5", addr("")), 200);
+  check("property: bad short address", await mkIn("properties", "p6", addr("RRR29290")), 403);
   console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { digitsOnly, ejarNumber, ejarSchedule, ejarSheet, ejarSheetText, type EjarSheetInput } from "../src/core/ejarsheet";
+import { digitsOnly, ejarNumber, shortAddress, ejarSchedule, ejarSheet, ejarSheetText, type EjarSheetInput } from "../src/core/ejarsheet";
 
 const base: EjarSheetInput = {
   contract: { tenantName: "سالم العتيبي", tenantPhone: "966500000001", unitName: "شقة 4", startDate: "2027-01-01", endDate: "2027-12-31", totalAmount: 4_800_000, frequency: 3, vat: false },
@@ -87,5 +87,21 @@ describe("digitsOnly", () => {
   it("keeps digits, Arabic ones made Latin", () => {
     expect(digitsOnly(" ١٠٩٨ 765-432 ")).toBe("1098765432");
     expect(digitsOnly("")).toBe("");
+  });
+});
+
+describe("shortAddress", () => {
+  it("cleans a typed short address", () => {
+    expect(shortAddress(" rrrd ٢٩٢٩ ")).toBe("RRRD2929");
+    expect(shortAddress("")).toBe("");
+  });
+  it("refuses anything that is not 4 letters and 4 digits", () => {
+    expect(shortAddress("RRR2929")).toBeNull();
+    expect(shortAddress("RRRD29290")).toBeNull();
+    expect(shortAddress("2929RRRD")).toBeNull();
+  });
+  it("fills the national address line of the sheet", () => {
+    const s = ejarSheet({ ...base, property: { ...base.property, shortAddress: "RRRD2929" } });
+    expect(row(s, "العقار والوحدة", "العنوان الوطني")).toBe("RRRD2929");
   });
 });
