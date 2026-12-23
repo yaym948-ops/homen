@@ -63,5 +63,16 @@ const check = (name, got, want) => { const pass = got === want; pass ? ok++ : ba
   check("listing: negative expenses", await lmk("l5", { income: 100, expenses: -5 }), 403);
   check("listing: fractional income", await lmk("l6", { income: 100.5 }), 403);
   check("listing: unknown figure", await lmk("l7", { income: 100, tenants: 3 }), 403);
+  // Ejar fields: an owner's ID is 10 digits (or empty), a property's deed number digits only (or empty).
+  const mkIn = (col, id, fields) => fetch(`${FS}/companies/rulesco/${col}?documentId=${id}-${run}`, { method: "POST", headers: H, body: JSON.stringify({ fields }) }).then((x) => x.status);
+  const owner = (nid) => ({ name: { stringValue: "مالك" }, phone: { stringValue: "966500000000" }, ...(nid === undefined ? {} : { nationalId: { stringValue: nid } }) });
+  check("owner: ID of 10 digits", await mkIn("owners", "o1", owner("1098765432")), 200);
+  check("owner: empty ID", await mkIn("owners", "o2", owner("")), 200);
+  check("owner: ID with letters", await mkIn("owners", "o3", owner("10987A5432")), 403);
+  check("owner: ID too short", await mkIn("owners", "o4", owner("12345")), 403);
+  const prop = (deed) => ({ name: { stringValue: "عمارة" }, ...(deed === undefined ? {} : { deedNumber: { stringValue: deed } }) });
+  check("property: deed digits", await mkIn("properties", "p1", prop("310112045678")), 200);
+  check("property: no deed", await mkIn("properties", "p2", prop(undefined)), 200);
+  check("property: deed with text", await mkIn("properties", "p3", prop("صك 3101")), 403);
   console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

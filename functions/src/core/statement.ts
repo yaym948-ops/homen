@@ -12,6 +12,8 @@ export interface OwnerAccount {
   name: string;
   phone: string;
   iban?: string;
+  /** National ID or commercial registration number, for Ejar contracts. */
+  nationalId?: string;
   /** Management fee, % of collected rent. */
   managementFeePct?: number;
   createdAt?: number;

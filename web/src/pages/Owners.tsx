@@ -1,5 +1,6 @@
 import { DocsPanel } from "../components/DocsPanel";
 import { addDoc, collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where } from "firebase/firestore";
+import { digitsOnly } from "../../../functions/src/core/ejarsheet";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { ReadDocButton, readFile } from "../components/ReadDoc";
 import type { InvoiceDraft } from "../../../functions/src/core/docread";
@@ -153,7 +154,7 @@ export function Owners() {
 
 function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount> | null; properties: WithId<Property>[]; onClose: () => void }) {
   const { cid, company } = useSession();
-  const [f, setF] = useState({ name: owner?.name || "", phone: phoneText(owner?.phone), iban: owner?.iban || "", fee: String(owner?.managementFeePct ?? 5) });
+  const [f, setF] = useState({ name: owner?.name || "", phone: phoneText(owner?.phone), iban: owner?.iban || "", nid: owner?.nationalId || "", fee: String(owner?.managementFeePct ?? 5) });
   const [picked, setPicked] = useState<Set<string>>(new Set(properties.filter((p) => owner && p.ownerId === owner.id).map((p) => p.id)));
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -164,9 +165,11 @@ function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount>
     if (!phone) return setErr("رقم الجوال غير صحيح");
     const pct = Number(f.fee);
     if (!(pct >= 0 && pct <= 100)) return setErr("العمولة بين 0 و100");
+    const nationalId = digitsOnly(f.nid);
+    if (nationalId && nationalId.length !== 10) return setErr("رقم الهوية أو السجل التجاري 10 أرقام");
     setBusy(true);
     try {
-      const data: OwnerAccount = { name: f.name.trim(), phone, iban: f.iban.replace(/\s/g, "").toUpperCase(), managementFeePct: pct, createdAt: owner?.createdAt || Date.now() };
+      const data: OwnerAccount = { name: f.name.trim(), phone, iban: f.iban.replace(/\s/g, "").toUpperCase(), nationalId, managementFeePct: pct, createdAt: owner?.createdAt || Date.now() };
       const id = owner ? owner.id : (await addDoc(collection(db, "companies", cid, "owners"), data)).id;
       if (owner) await setDoc(doc(db, "companies", cid, "owners", id), data, { merge: true });
       await Promise.all(
@@ -193,6 +196,7 @@ function OwnerForm({ owner, properties, onClose }: { owner: WithId<OwnerAccount>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="الاسم"><input className="input" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} required maxLength={100} /></Field>
           <Field label="الجوال (واتساب)"><input className="input num text-start" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} required placeholder="05xxxxxxxx" /></Field>
+          <Field label="رقم الهوية أو السجل التجاري" hint="اختياري، يظهر في «نسخ إلى إيجار» ولا يظهر في رابط المالك"><input className="input num text-start" inputMode="numeric" value={f.nid} onChange={(e) => setF({ ...f, nid: e.target.value })} maxLength={14} placeholder="10 أرقام" data-owner-nid /></Field>
         </div>
         <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
           <Field label="الآيبان" hint="يظهر في الكشف لتحويل المستحقات"><input className="input num text-start" value={f.iban} onChange={(e) => setF({ ...f, iban: e.target.value })} placeholder="SA…" maxLength={34} /></Field>

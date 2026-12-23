@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ejarNumber, ejarSchedule, ejarSheet, ejarSheetText, type EjarSheetInput } from "../src/core/ejarsheet";
+import { digitsOnly, ejarNumber, ejarSchedule, ejarSheet, ejarSheetText, type EjarSheetInput } from "../src/core/ejarsheet";
 
 const base: EjarSheetInput = {
   contract: { tenantName: "سالم العتيبي", tenantPhone: "966500000001", unitName: "شقة 4", startDate: "2027-01-01", endDate: "2027-12-31", totalAmount: 4_800_000, frequency: 3, vat: false },
@@ -72,5 +72,20 @@ describe("ejarSchedule", () => {
     expect(s).toHaveLength(4);
     expect(s[0]).toEqual({ dueDate: "2027-01-01", amount: 1_200_000 });
     expect(s[3].dueDate).toBe("2027-10-01");
+  });
+});
+
+describe("owner ID and deed number", () => {
+  it("fills them in when homeN has them", () => {
+    const s = ejarSheet({ ...base, owner: { ...base.owner, nationalId: "1098765432" }, property: { ...base.property, deedNumber: "310112045678" } });
+    expect(row(s, "المؤجر", "رقم الهوية")).toBe("1098765432");
+    expect(row(s, "العقار والوحدة", "رقم الصك")).toBe("310112045678");
+  });
+});
+
+describe("digitsOnly", () => {
+  it("keeps digits, Arabic ones made Latin", () => {
+    expect(digitsOnly(" ١٠٩٨ 765-432 ")).toBe("1098765432");
+    expect(digitsOnly("")).toBe("");
   });
 });

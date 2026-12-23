@@ -11,9 +11,9 @@ export interface EjarSheetInput {
     startDate: string; endDate: string; totalAmount: Halalas; frequency: Frequency; vat?: boolean;
   };
   tenant?: { nationalId?: string };
-  owner?: { name?: string; phone?: string };
+  owner?: { name?: string; phone?: string; nationalId?: string };
   unit?: { areaSqm?: number; bedrooms?: number };
-  property?: { name?: string; city?: string; district?: string };
+  property?: { name?: string; city?: string; district?: string; deedNumber?: string };
   installments: { dueDate: string; amount: Halalas }[];
 }
 
@@ -34,7 +34,7 @@ export function ejarSheet(i: EjarSheetInput): SheetSection[] {
   return [
     { title: "المؤجر", rows: [
       { label: "الاسم", value: text(i.owner?.name) ?? text(c.ownerName) },
-      { label: "رقم الهوية", value: null },
+      { label: "رقم الهوية", value: text(i.owner?.nationalId) },
       { label: "الجوال", value: localPhone(i.owner?.phone) },
     ] },
     { title: "المستأجر", rows: [
@@ -49,7 +49,7 @@ export function ejarSheet(i: EjarSheetInput): SheetSection[] {
       { label: "الوحدة", value: text(c.unitName) },
       { label: "المساحة (م²)", value: text(i.unit?.areaSqm) },
       { label: "عدد الغرف", value: text(i.unit?.bedrooms) },
-      { label: "رقم الصك", value: null },
+      { label: "رقم الصك", value: text(i.property?.deedNumber) },
       { label: "العنوان الوطني", value: null },
     ] },
     { title: "العقد", rows: [
@@ -79,6 +79,11 @@ export function ejarSheetText(sections: SheetSection[], installments: { dueDate:
   const parts = sections.map((s) => [s.title, ...s.rows.map((r) => `${r.label}: ${r.value ?? "(أدخله في إيجار)"}`)].join("\n"));
   if (installments.length) parts.push(["جدول الدفعات", ...installments.map((x, k) => `${k + 1}) ${x.dueDate} — ${riyals(x.amount)} ريال`)].join("\n"));
   return parts.join("\n\n");
+}
+
+/** Only the digits of what was typed or pasted, Arabic digits made Latin (an ID or deed number). */
+export function digitsOnly(raw: string): string {
+  return raw.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660)).replace(/\D/g, "");
 }
 
 /** An Ejar contract number as pasted: Arabic digits made Latin, spaces dropped. Null when empty or too long. */

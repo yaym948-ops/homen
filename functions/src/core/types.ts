@@ -95,6 +95,8 @@ export interface Property {
   ownerId?: string;
   /** A maps link to the building (see core/maplink). */
   mapUrl?: string;
+  /** Title deed (صك) number, for Ejar contracts. */
+  deedNumber?: string;
 }
 
 export type UnitStatus = "vacant" | "rented" | "maintenance" | "cleaning";
@@ -115,6 +117,8 @@ export interface Owner {
   name: string;
   phone: string;
   iban?: string;
+  /** National ID or commercial registration number, for Ejar contracts (10 digits). */
+  nationalId?: string;
   managementFeePct?: number;
 }
 
