@@ -69,7 +69,7 @@ export function usePanZoom(city: string, geo: CityGeo | null, focus?: (name: str
   }
   const svgProps = {
     ref: svg, viewBox: `${v.x} ${v.y} ${v.w} ${v.h}`,
-    className: "block h-[min(70vh,620px)] w-full touch-none select-none bg-[radial-gradient(circle_at_center,#F7F7F5,#ECEBE7)] dark:bg-[radial-gradient(circle_at_center,#24272B,#141619)]",
+    className: "block h-[min(70vh,620px)] w-full touch-none select-none bg-[radial-gradient(circle_at_center,#F4ECE1,#ECEBE7)] dark:bg-[radial-gradient(circle_at_center,#1B1E1C,#0B0D0C)]",
     onPointerDown: (e: RPointerEvent) => { drag.current = { x: e.clientX, y: e.clientY, moved: false }; },
     onPointerMove: move, onPointerUp: () => setTimeout(() => (drag.current = null)),
   };
@@ -80,7 +80,7 @@ export function usePanZoom(city: string, geo: CityGeo | null, focus?: (name: str
 export function MapChrome({ zoom, onFull }: { zoom: (f: number) => void; onFull: () => void }) {
   return <>
     <div className="pointer-events-none absolute end-3 top-3 flex flex-col items-center gap-0.5 rounded-2xl bg-white/85 px-2.5 py-2 text-[11px] font-bold text-ink-900 shadow-sm backdrop-blur dark:bg-ink-900/80 dark:text-white" aria-hidden="true">
-      <span>ش</span><svg width="18" height="22" viewBox="0 0 18 22"><path d="M9 1 L15 20 L9 15 L3 20 Z" fill="#A39E93" /></svg>
+      <span>ش</span><svg width="18" height="22" viewBox="0 0 18 22"><path d="M9 1 L15 20 L9 15 L3 20 Z" fill="#A88F60" /></svg>
     </div>
     <div className="absolute end-3 top-[5.5rem] flex flex-col overflow-hidden rounded-xl bg-white/90 shadow-sm ring-1 ring-black/5 backdrop-blur dark:bg-ink-900/80">
       <button type="button" className="p-2 hover:bg-black/5" onClick={() => zoom(0.7)} aria-label="تكبير" data-map-zoom-in><Plus className="h-4 w-4" /></button>
@@ -123,8 +123,8 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
           const r = byKey.get(fold(c.name)); const sel = picked === r?.district; const dim = !match(c.name);
           return (
             <path key={c.name} d={c.d} data-map-district={c.name} data-map-zone={r?.zone ?? "none"}
-              fill={sel ? "#141619" : r?.zone ? ZONE_FILL[r.zone] : "url(#zm-hatch)"} fillOpacity={sel ? 0.95 : dim ? 0.12 : hover === c.name ? 0.9 : 0.62}
-              stroke={r?.own ? "#A39E93" : "#fff"} strokeWidth={r?.own ? 2.2 : 1.1} vectorEffect="non-scaling-stroke" strokeLinejoin="round"
+              fill={sel ? "#0B0D0C" : r?.zone ? ZONE_FILL[r.zone] : "url(#zm-hatch)"} fillOpacity={sel ? 0.95 : dim ? 0.12 : hover === c.name ? 0.9 : 0.62}
+              stroke={r?.own ? "#A88F60" : "#fff"} strokeWidth={r?.own ? 2.2 : 1.1} vectorEffect="non-scaling-stroke" strokeLinejoin="round"
               className={canEdit ? "cursor-pointer transition-[fill-opacity]" : "transition-[fill-opacity]"}
               onPointerEnter={() => setHover(c.name)} onPointerLeave={() => setHover((h) => (h === c.name ? null : h))}
               onClick={() => { if (drag.current?.moved || !canEdit) return; onPick(sel ? null : r?.district ?? c.name); }}>
@@ -136,18 +136,18 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
           const n = counts.get(fold(c.name)) ?? 0;
           return n > 0 && (
             <g key={`n-${c.name}`} pointerEvents="none" data-map-count={c.name}>
-              <circle cx={c.x} cy={c.y + fs * 1.6} r={fs * 0.8} fill="#141619" stroke="#D4D1CA" strokeWidth={scale * 0.3} />
+              <circle cx={c.x} cy={c.y + fs * 1.6} r={fs * 0.8} fill="#0B0D0C" stroke="#CBB07E" strokeWidth={scale * 0.3} />
               <text x={c.x} y={c.y + fs * 1.6} fontSize={fs * 0.9} textAnchor="middle" dominantBaseline="central" fill="#fff" fontWeight={700}>{n}</text>
             </g>
           );
         })}
         {geo.cells.filter(shown).map((c) => (
           <text key={`t-${c.name}`} x={c.x} y={c.y} fontSize={picked === c.name ? fs * 1.3 : fs} textAnchor="middle" dominantBaseline="central" direction="rtl" pointerEvents="none"
-            fill={picked === c.name ? "#fff" : "#141619"} fontWeight={700} paintOrder="stroke" stroke={picked === c.name ? "#141619" : "rgba(255,255,255,.85)"} strokeWidth={fs * 0.28} strokeLinejoin="round" opacity={match(c.name) ? 1 : 0.25}>{c.name}</text>
+            fill={picked === c.name ? "#fff" : "#0B0D0C"} fontWeight={700} paintOrder="stroke" stroke={picked === c.name ? "#0B0D0C" : "rgba(255,255,255,.85)"} strokeWidth={fs * 0.28} strokeLinejoin="round" opacity={match(c.name) ? 1 : 0.25}>{c.name}</text>
         ))}
         <g pointerEvents="none" opacity={0.85}>
-          <circle cx={0} cy={0} r={scale * 1.1} fill="#A39E93" stroke="#fff" strokeWidth={scale * 0.4} />
-          <circle cx={0} cy={0} r={scale * 2.6} fill="none" stroke="#A39E93" strokeWidth={scale * 0.25} strokeDasharray={`${scale} ${scale * 0.8}`} className="radar-sweep" />
+          <circle cx={0} cy={0} r={scale * 1.1} fill="#A88F60" stroke="#fff" strokeWidth={scale * 0.4} />
+          <circle cx={0} cy={0} r={scale * 2.6} fill="none" stroke="#A88F60" strokeWidth={scale * 0.25} strokeDasharray={`${scale} ${scale * 0.8}`} className="radar-sweep" />
         </g>
       </svg>
 
@@ -164,7 +164,7 @@ export function ZoneMap({ city, rows, counts, picked, onPick, match, canEdit }: 
         <div className="pointer-events-none absolute bottom-3 start-3 max-w-[calc(100%-4.5rem)] rounded-2xl bg-ink-900/90 px-3 py-2 text-sm text-white shadow-lg" data-map-hover>
           <span className="font-bold">{hovered?.district ?? hover}</span>
           <span className="ms-2 text-white/70">{hovered?.zone ? `${hovered.zone} ${city}` : "بلا جهة"}{hovered?.grade ? ` · فئة ${hovered.grade}` : ""}</span>
-          {canEdit && <span className="ms-2 text-[#D4D1CA]">اضغط لنقله</span>}
+          {canEdit && <span className="ms-2 text-[#CBB07E]">اضغط لنقله</span>}
         </div>
       )}
       <p className="border-t border-black/5 px-4 py-2 text-[11px] text-slate-500 dark:border-white/10 dark:text-white/60">

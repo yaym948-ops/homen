@@ -91,11 +91,11 @@ export function RequestAlerts() {
     <div className="fixed inset-x-3 top-3 z-50 mx-auto flex max-w-md flex-col gap-2 sm:inset-x-auto sm:end-5 sm:start-auto sm:top-5" role="status" aria-live="polite" data-request-toasts>
       {shown.map((a) => (
         <div key={a.id} className="flex items-start gap-3 rounded-2xl bg-ink-950 p-3.5 text-white shadow-2xl ring-1 ring-white/10" data-request-toast data-toast-kind={a.kind}>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D4D1CA] text-ink-900">{a.kind === "client" ? <Heart className="h-5 w-5" /> : <SearchCheck className="h-5 w-5" />}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-ink-900">{a.kind === "client" ? <Heart className="h-5 w-5" /> : <SearchCheck className="h-5 w-5" />}</span>
           <button className="min-w-0 flex-1 text-start" onClick={() => { setShown((x) => x.filter((y) => y.id !== a.id)); nav(a.to); }}>
             <span className="block text-sm font-bold">{a.title}</span>
             <span className="block text-xs text-white/70">{a.body}</span>
-            <span className="mt-1 block text-xs font-semibold text-[#D4D1CA]">{a.cta} ←</span>
+            <span className="mt-1 block text-xs font-semibold text-[#CBB07E]">{a.cta} ←</span>
           </button>
           <button className="rounded-lg p-1 text-white/50 hover:bg-white/10 hover:text-white" onClick={() => setShown((x) => x.filter((y) => y.id !== a.id))} aria-label="إغلاق"><X className="h-4 w-4" /></button>
         </div>

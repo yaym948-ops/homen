@@ -14,7 +14,7 @@ import { useSession } from "../lib/session";
 
 export const LIST_TONE: Record<LeadListColor, { dot: string; chip: string; on: string }> = {
   brand: { dot: "bg-brand-500", chip: "bg-brand-50 text-brand-800 ring-brand-200", on: "bg-brand-600 text-white ring-brand-600" },
-  gold: { dot: "bg-[#A39E93]", chip: "bg-[#F1EFEB] text-[#55524C] ring-[#D4D1CA]", on: "bg-[#141619] text-white ring-[#141619]" },
+  gold: { dot: "bg-[#A88F60]", chip: "bg-[#F3EADB] text-[#55524C] ring-[#CBB07E]", on: "bg-[#0B0D0C] text-white ring-[#0B0D0C]" },
   rose: { dot: "bg-rose-500", chip: "bg-rose-50 text-rose-700 ring-rose-200", on: "bg-rose-600 text-white ring-rose-600" },
   violet: { dot: "bg-violet-500", chip: "bg-violet-50 text-violet-700 ring-violet-200", on: "bg-violet-600 text-white ring-violet-600" },
   sky: { dot: "bg-sky-500", chip: "bg-sky-50 text-sky-700 ring-sky-200", on: "bg-sky-600 text-white ring-sky-600" },

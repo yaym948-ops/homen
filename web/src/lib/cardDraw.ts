@@ -4,16 +4,18 @@
  */
 export const CARD = {
   bg: "#FFFFFF",
-  ink: "#141619",
-  muted: "#6B6E74",
-  /** Hairlines and edges: the identity warm stone. */
-  rule: "#D4D1CA",
-  /** The identity green: the return figure, accents. */
-  accent: "#3E5446",
+  ink: "#0B0D0C",
+  muted: "#6E685F",
+  /** Hairlines between rows: ivory warmed towards the gold. */
+  rule: "#E4D6BC",
+  /** Diriyah Gold: the card's edge lines, the tag outline, the band's top line. */
+  gold: "#CBB07E",
+  /** Key figures (the return) in a deep gold that reads on white. */
+  accent: "#7D6536",
   /** The dark panel (office band, end card), like the booking panel on the listing page. */
-  panel: "#141619",
-  panelText: "#FFFFFF",
-  panelMuted: "rgba(255,255,255,0.68)",
+  panel: "#0B0D0C",
+  panelText: "#F4ECE1",
+  panelMuted: "rgba(244,236,225,0.7)",
 } as const;
 
 /** Draws an image cover-cropped into a box (optionally zoomed and shifted), clipped to it, with rounded corners. */

@@ -151,9 +151,9 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
   // A floating capsule: the current tab sits in its own lighter capsule, tinted in the brand colour;
   // the others stay a clear dark grey. «+» floats beside it as a round button of its own.
-  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#EEF1EF] dark:bg-white/10" : "active:bg-black/[0.04] dark:active:bg-white/[0.06]"}`;
-  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-brand-700 dark:text-[#A9BCAE]" : "text-ink-700 dark:text-white/70"}`;
-  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-brand-800 dark:text-[#DCE3DE]" : "font-medium text-ink-700/80 dark:text-white/65"}`;
+  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#EEF3EF] dark:bg-white/10" : "active:bg-black/[0.04] dark:active:bg-white/[0.06]"}`;
+  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-brand-700 dark:text-[#CBB07E]" : "text-ink-700 dark:text-white/70"}`;
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-brand-800 dark:text-[#D8E4DB]" : "font-medium text-ink-700/80 dark:text-white/65"}`;
   const tab = (t: NavItem) => (
     <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cell(isActive)} data-tab={t.to}>
       {({ isActive }) => (
@@ -167,7 +167,7 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
   return (
     <nav className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 lg:hidden min-[390px]:px-3" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
       <div className="mx-auto flex max-w-lg items-center gap-1.5 min-[390px]:gap-2">
-        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-[31px] border border-stone-200 bg-white/95 p-[5px] shadow-[0_14px_34px_-12px_rgba(20,22,25,0.3)] backdrop-blur-xl dark:border-stone-200/20 dark:bg-[#1C1E22]/95" data-tabbar-glass>
+        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-[31px] border border-stone-200 bg-white/95 p-[5px] shadow-[0_14px_34px_-12px_rgba(20,22,25,0.3)] backdrop-blur-xl dark:border-stone-200/20 dark:bg-[#121514]/95" data-tabbar-glass>
           {[...left, ...right].map(tab)}
           <button type="button" onClick={onMore} className={cell(false)} data-tab-more>
             <span className={icon(false)}><LayoutGrid className="h-[23px] w-[23px]" strokeWidth={1.8} /></span>
@@ -206,7 +206,7 @@ function QuickAdd({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="إضافة جديد" data-quick-add>
       <div className="fade-in absolute inset-0 bg-black/40" onClick={onClose} />
-      <div className="sheet-in tabbar absolute inset-x-0 bottom-0 rounded-t-[30px] bg-white px-4 pt-2.5 shadow-2xl dark:bg-[#141619]">
+      <div className="sheet-in tabbar absolute inset-x-0 bottom-0 rounded-t-[30px] bg-white px-4 pt-2.5 shadow-2xl dark:bg-[#0B0D0C]">
         <div className="mx-auto mb-3 h-[5px] w-10 rounded-full bg-slate-300 dark:bg-white/20" aria-hidden="true" />
         <div className="mb-3 flex items-center justify-between">
           <h2 className="no-rule text-xl font-bold">إضافة جديد</h2>
@@ -360,7 +360,7 @@ function MenuScrollHint() {
   const round = "flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/80 backdrop-blur transition hover:bg-brand-500 hover:text-forest-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400";
   return (
     <div ref={ref} className="pointer-events-none sticky bottom-0 z-10 -mt-14 flex h-14 shrink-0 items-end justify-center" data-menu-more={more ? "on" : "off"} data-menu-up={up ? "on" : "off"}>
-      <div className={`absolute inset-0 bg-gradient-to-t from-[#141619] via-[#141619]/80 to-transparent transition-opacity duration-300 ${more ? "opacity-100" : "opacity-0"}`} />
+      <div className={`absolute inset-0 bg-gradient-to-t from-[#0B0D0C] via-[#0B0D0C]/80 to-transparent transition-opacity duration-300 ${more ? "opacity-100" : "opacity-0"}`} />
       <button type="button" tabIndex={more ? 0 : -1} aria-hidden={!more} onClick={down} className={`${round} relative mb-1.5 transition-opacity duration-300 ${more ? "pointer-events-auto opacity-100" : "opacity-0"}`} aria-label="المزيد في القائمة" data-menu-down><ChevronDown className="menu-bounce h-4 w-4" /></button>
       <button type="button" tabIndex={up ? 0 : -1} aria-hidden={!up} onClick={top} className={`${round} absolute bottom-1.5 end-0 shadow-lg shadow-black/30 transition duration-300 ${up ? "pointer-events-auto translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`} aria-label="إلى أعلى القائمة" title="إلى أعلى القائمة" data-menu-top><ChevronUp className="h-4 w-4" /></button>
     </div>

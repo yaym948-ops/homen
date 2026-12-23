@@ -41,17 +41,17 @@ export function OwnerPortalPage() {
   const owed = p.balance >= 0;
 
   return (
-    <div className="min-h-screen bg-[#F7F7F5] pb-16 print:bg-white dark:bg-ink-950" data-owner-portal>
+    <div className="min-h-screen bg-[#F4ECE1] pb-16 print:bg-white dark:bg-ink-950" data-owner-portal>
       <header className="relative overflow-hidden bg-ink-900 px-4 pb-28 pt-5 text-white print:hidden sm:px-6">
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {p.office.logoUrl && <img src={p.office.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5" />}
             <div className="min-w-0">
-              <div className="truncate text-sm font-bold text-[#D4D1CA]">{p.office.name}</div>
+              <div className="truncate text-sm font-bold text-[#CBB07E]">{p.office.name}</div>
               <div className="text-[11px] text-white/60">كشف حسابك كمالك</div>
             </div>
           </div>
-          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#3E5446] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#1A3828] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>

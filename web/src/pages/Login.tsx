@@ -274,7 +274,7 @@ function Glimpse() {
   return (
     <div className="pointer-events-none relative h-44 select-none" aria-hidden="true">
       <div className="absolute end-0 top-0 flex w-60 items-center gap-3 rounded-md border border-white/20 p-3.5">
-        <Ring pct={92} className="h-14 w-14" track="rgba(255,255,255,0.2)" color="#fff" width={10} label="" />
+        <Ring pct={92} className="h-14 w-14" track="rgba(255,255,255,0.2)" color="#CBB07E" width={10} label="" />
         <div>
           <div className="text-xl font-bold text-white"><span className="num">92%</span></div>
           <div className="text-xs text-white/75">تحصيل هذا الشهر</div>
@@ -282,9 +282,9 @@ function Glimpse() {
       </div>
       <div className="absolute bottom-0 start-0 flex w-72 items-center gap-3 rounded-md bg-white p-3.5" data-glimpse-toast>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-saudi-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><CheckCircle2 className="h-5 w-5" /></span>
-        <div className="min-w-0 text-[#141619]">
+        <div className="min-w-0 text-[#0B0D0C]">
           <div className="text-sm font-bold">وصلت دفعة ومُطابقة تلقائياً</div>
-          <div className="truncate text-xs text-[#6B6E74]">شقة 101 · <span className="num">12,000</span> ر.س · عبر الواتساب</div>
+          <div className="truncate text-xs text-[#6E685F]">شقة 101 · <span className="num">12,000</span> ر.س · عبر الواتساب</div>
         </div>
       </div>
     </div>

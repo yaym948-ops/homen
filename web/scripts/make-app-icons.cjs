@@ -1,7 +1,8 @@
 /**
  * Makes the installed-app pictures from public/brand/homen-app-icon.svg and the launch screen in index.html:
  *   icon-192/512.png (full square), icon-maskable-192/512.png (house inside Android's safe circle),
- *   apple-touch-icon.png, favicon.svg, and the iPhone launch pictures public/splash/*.png (light and dark)
+ *   apple-touch-icon.png, favicon.svg, and the iPhone launch pictures public/splash/*.png (both drawn dark: the app opens dark
+ *   unless the user chose light, whatever the phone's own setting)
  *   with their <link> tags written into index.html between the splash markers.
  * Run from web/: node scripts/make-app-icons.cjs   (needs Playwright with Chromium)
  */
@@ -15,7 +16,7 @@ const icon = fs.readFileSync(path.join(PUB, "brand/homen-app-icon.svg"), "utf8")
 // Android crops maskable icons to a circle 80% wide: shrink the house to sit inside it.
 const maskable = icon.replace("scale(1.12)", "scale(0.92)");
 // Browser tab: the same picture with rounded corners.
-const favicon = icon.replace('<rect width="64" height="64" fill="#0B0B0C"/><rect width="64" height="64" fill="url(#g)"/>', '<rect width="64" height="64" rx="14" fill="#0B0B0C"/><rect width="64" height="64" rx="14" fill="url(#g)"/>');
+const favicon = icon.replace('<rect width="64" height="64" fill="#0B0D0C"/>', '<rect width="64" height="64" rx="14" fill="#0B0D0C"/>');
 
 // iPhones (portrait, CSS size and pixel ratio). iOS shows the launch picture whose size matches the phone exactly.
 const PHONES = [
@@ -48,7 +49,7 @@ const PHONES = [
     for (const mode of ["light", "dark"]) {
       const name = `splash/${w * d}x${h * d}-${mode}.png`;
       const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: d });
-      await p.setContent(`<html class="${mode === "dark" ? "dark" : ""}"><head><style>${css} html,body{margin:0} .boot{display:flex !important} .boot-bar{display:none}</style></head><body>${boot}</body></html>`);
+      await p.setContent(`<html class="dark"><head><style>${css} html,body{margin:0} .boot{display:flex !important} .boot-bar{display:none}</style></head><body>${boot}</body></html>`);
       await p.screenshot({ path: path.join(PUB, name) });
       await p.close();
       links.push(`    <link rel="apple-touch-startup-image" href="/${name}" media="(device-width: ${w}px) and (device-height: ${h}px) and (-webkit-device-pixel-ratio: ${d}) and (orientation: portrait) and (prefers-color-scheme: ${mode})" />`);

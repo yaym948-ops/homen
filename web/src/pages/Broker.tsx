@@ -5,6 +5,7 @@ import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../c
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
+import { loadFonts } from "../lib/shareCard";
 import { Check, Film, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
@@ -146,7 +147,7 @@ export function Broker() {
           const n = key === "listings" ? listings.filter((l) => l.status === "active").length : key === "leads" ? leads.filter((l) => isOpenLead(l.status)).length : key === "viewings" ? viewings.filter((v) => v.status === "scheduled" && new Date(v.at + 3 * 3_600_000).toISOString().slice(0, 10) >= today).length : null;
           return (
             <button key={key} onClick={() => go(key)} className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === key ? "tab-active" : "bg-black/[0.05] text-slate-600 hover:bg-black/[0.08] hover:text-ink-900 dark:bg-white/10 dark:hover:bg-white/15"}`}>
-              <Icon className={`h-4 w-4 ${tab === key ? "text-[#D4D1CA]" : ""}`} /> {label}
+              <Icon className={`h-4 w-4 ${tab === key ? "text-[#CBB07E]" : ""}`} /> {label}
               {n !== null && n > 0 && <span className={`num rounded-full px-1.5 text-[11px] ${tab === key ? "bg-white/20" : "bg-slate-100 text-slate-500"}`}>{n}</span>}
               {key === "leads" && officeNew > 0 && <span className="num relative -ms-0.5 rounded-full bg-rose-500 px-1.5 text-[11px] text-white shadow-sm" title="طلبات جديدة من صفحة المكتب" data-office-new-badge>{officeNew}</span>}
             </button>
@@ -465,7 +466,7 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
                 )}
                 <div className="relative flex items-start justify-between gap-2 p-4">
                   <span className="flex flex-wrap gap-1">
-                    <span className="rounded bg-white/95 px-2.5 py-1 text-xs font-bold text-[#141619] shadow-sm">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
+                    <span className="rounded bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0B0D0C] shadow-sm dark:bg-black/60 dark:text-[#F4ECE1]">{l.status === "closed" ? (l.deal === "sale" ? "مُباع" : "مؤجَّر") : dealLabel(l.deal)}</span>
                     {l.published && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-published><Globe className="h-3 w-3" />منشورة</span>}
                     {(l.gallery?.length ?? 0) > 0 && <span className="num rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur">{(l.gallery?.length ?? 0) + 1} صور</span>}
                     {l.media && <span className="inline-flex items-center gap-1 rounded bg-black/40 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur" data-has-media={l.media}><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "⁦360°⁩" : "متحركة"}</span>}
@@ -571,7 +572,7 @@ function NewRequests({ listings, leads }: { listings: WithId<Listing>[]; leads: 
             <li key={lead.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-new-request={lead.id}>
               <span className="min-w-0 flex-1 text-sm">
                 <span className="font-semibold">{lead.name}</span>
-                {lead.source === "office" && <span className="ms-1.5 rounded bg-[#D4D1CA]/60 px-1.5 py-0.5 text-[11px] font-semibold text-ink-900">من صفحة المكتب</span>}
+                {lead.source === "office" && <span className="ms-1.5 rounded bg-[#CBB07E]/60 px-1.5 py-0.5 text-[11px] font-semibold text-ink-900">من صفحة المكتب</span>}
                 <span className="text-slate-500"> · يبحث عن {lead.categories.length ? lead.categories.join(" أو ") : "عقار"} {dealLabel(lead.deal)} في {lead.city}</span>
                 <span className="mt-1 flex flex-wrap gap-1.5" data-request-fits>
                   {fits.slice(0, 4).map((l) => <span key={l.id} className="rounded bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600 dark:bg-white/10 dark:text-slate-300">{l.category} في {l.district} · <Money h={l.price} /></span>)}
@@ -688,10 +689,10 @@ function NewMatches({ listings, leads }: { listings: WithId<Listing>[]; leads: W
     updateDoc(doc(db, "companies", cid!, "leads", lead.id), { sentListings: arrayUnion(l.id), contactedAt: Date.now(), ...(lead.status === "new" ? { status: "contacted" } : {}) }).catch(() => undefined);
   return (
     <section className="card relative mb-4 overflow-hidden border-saudi-200 p-0" data-new-matches>
-      <span className="absolute inset-y-0 start-0 w-1 bg-[#D4D1CA]" aria-hidden="true" />
+      <span className="absolute inset-y-0 start-0 w-1 bg-[#CBB07E]" aria-hidden="true" />
       <button className="flex w-full items-center justify-between gap-3 p-4 text-start" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="flex items-center gap-3">
-          <span className="relative flex h-10 w-10 items-center justify-center rounded-md bg-transparent text-saudi-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><Users className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-[#D4D1CA]" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-[#A39E93]" /></span>
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-md bg-transparent text-saudi-700 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><Users className="h-5 w-5" /><span className="absolute -end-1 -top-1 h-3 w-3 animate-ping rounded-full bg-[#CBB07E]" /><span className="absolute -end-1 -top-1 h-3 w-3 rounded-full bg-[#A88F60]" /></span>
           <span>
             <span className="block font-bold">عروض جديدة تناسب عملاءك</span>
             <span className="block text-xs text-slate-500"><span className="num">{total}</span> {total === 1 ? "عميل" : "عملاء"} لم يصلهم عرض جديد يطابق طلبهم</span>
@@ -734,7 +735,7 @@ function OfficeLink({ listings }: { listings: Listing[] }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70" data-office-link>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4D1CA] text-ink-900"><Globe className="h-5 w-5" /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-ink-900"><Globe className="h-5 w-5" /></span>
         <div className="min-w-0">
           <div className="text-sm font-bold">صفحة عروض مكتبك {slug && <span className="num ms-1 rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600" dir="ltr" data-office-slug>/o/{slug}</span>}</div>
           <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}{!slug && admin && " · اختر اسماً للرابط ليظهر زر «أبحث عن عقار»"}</div>
@@ -1211,7 +1212,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
                 </label>
               )}
               {gallery.length < GALLERY_MAX && (
-                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-200 bg-stone-50/50 text-brand-700 transition hover:border-brand-700/40 dark:border-white/15 dark:bg-white/[0.04] dark:text-[#A9BCAE]" title="نختار أوضح اللقطات من مقطع جوال، وتختار منها ما تريد" data-clip-tile>
+                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-stone-200 bg-stone-50/50 text-brand-700 transition hover:border-brand-700/40 dark:border-white/15 dark:bg-white/[0.04] dark:text-[#CBB07E]" title="نختار أوضح اللقطات من مقطع جوال، وتختار منها ما تريد" data-clip-tile>
                   <Film className="h-5 w-5" />
                   <span className="text-[10px] font-semibold">من مقطع</span>
                   <input type="file" accept="video/*" className="hidden" disabled={!galleryReady} onChange={(e) => { const v = e.target.files?.[0]; e.target.value = ""; if (v) setClip(v); }} data-clip-input />
@@ -1229,7 +1230,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
               </div>
             ) : (
               <button type="button" className="flex w-full items-center gap-3 text-start" onClick={() => setCapturing(true)} data-motion-open>
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F7F7F5] dark:text-ink-950"><Rotate3d className="h-5 w-5" /></span>
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F4ECE1] dark:text-ink-950"><Rotate3d className="h-5 w-5" /></span>
                 <span className="min-w-0 flex-1"><span className="block text-sm font-semibold">صورة متحركة أو جولة ⁦360°⁩</span><span className="block text-xs text-slate-500">صوّرها بكاميرا الجوال، أو من مقطع فيديو، وتظهر في البطاقة</span></span>
                 <Plus className="h-4 w-4 shrink-0 text-slate-400" />
               </button>
@@ -1602,7 +1603,7 @@ function Leads({ leads, links, viewings, listings, loading, listingId, initialSh
                     <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm ${lead.deal === "sale" ? "bg-ink-950" : "bg-saudi-500"}`} aria-hidden="true">{lead.name.trim().charAt(0) || "؟"}</span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded bg-[#D4D1CA]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
+                      <h3 className="font-bold">{lead.name}{lead.source === "office" && <span className="ms-2 rounded bg-[#CBB07E]/60 px-2 py-0.5 align-middle text-[11px] font-semibold text-ink-900" data-lead-source>من صفحة المكتب</span>}</h3>
                       <StagePicker lead={lead} onLost={() => setLosing(lead)} />
                       <LeadListChips lead={lead} lists={lists} />
                     </div>
@@ -1974,7 +1975,7 @@ function Ads({ listings, pick, onPick }: { listings: WithId<Listing>[]; pick: st
                 <textarea className="input min-h-[150px] leading-7" value={t} onChange={(e) => setTexts({ ...texts, [p.key]: e.target.value })} aria-label={`نص إعلان ${p.label}`} />
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button className="btn-ghost" onClick={() => copy(p.key, t)}><Copy className="h-4 w-4" /> {copied === p.key ? "تم النسخ" : "نسخ النص"}</button>
-                  {p.key === "whatsapp" && <a className="btn bg-[#3E5446] text-white hover:bg-[#1EBE5A]" href={shareUrl("whatsapp", t)} target="_blank" rel="noreferrer" data-ad-wa><WaIcon className="h-4 w-4" /> فتح واتساب واختيار القروب</a>}
+                  {p.key === "whatsapp" && <a className="btn bg-[#1A3828] text-white hover:bg-[#1EBE5A]" href={shareUrl("whatsapp", t)} target="_blank" rel="noreferrer" data-ad-wa><WaIcon className="h-4 w-4" /> فتح واتساب واختيار القروب</a>}
                   {p.key === "x" && <a className={`btn bg-black text-white hover:bg-black/85 dark:bg-white dark:text-black ${over ? "pointer-events-none opacity-50" : ""}`} href={shareUrl("x", t)} target="_blank" rel="noreferrer" data-ad-x><BrandIcon name="X" color="currentColor" className="h-4 w-4" /> نشر على X</a>}
                   {p.key === "instagram" && <button className="btn bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white hover:opacity-90" onClick={download} disabled={!image} data-ad-ig><BrandIcon name="Instagram" color="currentColor" className="h-4 w-4" /> تنزيل الصورة لإنستقرام</button>}
                   {typeof navigator !== "undefined" && "share" in navigator && <button className="btn-ghost" onClick={() => share(t)}><Share2 className="h-4 w-4" /> مشاركة{canShareFiles ? " مع الصورة" : ""}</button>}
@@ -2019,12 +2020,12 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
     (async () => {
       const c = canvas.current;
       if (!c) return;
-      await Promise.all([...["700 80px", "600 40px", "500 32px"].map((w) => `${w} "Alexandria"`), '700 84px "Masmak"'].map((f) => document.fonts?.load(f).catch(() => null)));
+      await loadFonts();
       const img = photo ? await loadImage(photo).catch(() => null) : null;
       if (stop) return;
       const W = 1080, P = 72, ctx = c.getContext("2d")!;
-      // The headline and price take the brand display face (Masmak); everything else stays Alexandria.
-      const font = (w: number, s: number) => (w >= 700 && s >= 80 ? `700 ${s}px "Masmak", "Alexandria", system-ui, sans-serif` : `${w} ${s}px "Alexandria", system-ui, sans-serif`);
+      // The brand face, IBM Plex Sans Arabic: bold for headings and figures, regular for the rest.
+      const font = (w: number, s: number) => `${w >= 600 ? 700 : 400} ${s}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
       ctx.clearRect(0, 0, W, W);
       if (img) {
         const k = Math.max(W / img.width, W / img.height);
@@ -2037,8 +2038,8 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
         ctx.fillRect(0, 0, W, W);
       } else {
         const g = ctx.createLinearGradient(0, 0, W, W);
-        g.addColorStop(0, "#0C0D0F");
-        g.addColorStop(1, "#24272B");
+        g.addColorStop(0, "#050606");
+        g.addColorStop(1, "#1B1E1C");
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, W);
         ctx.strokeStyle = "rgba(62,84,70,0.10)";
@@ -2052,14 +2053,14 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
       const badge = dealLabel(listing.deal);
       ctx.font = font(700, 40);
       const bw = ctx.measureText(badge).width + 64;
-      ctx.fillStyle = listing.deal === "sale" ? "#3E5446" : "#141619";
+      ctx.fillStyle = listing.deal === "sale" ? "#1A3828" : "#0B0D0C";
       ctx.beginPath(); ctx.roundRect(W - P - bw, P, bw, 76, 38); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.fillText(badge, W - P - 32, P + 52);
       // Title, place, price, specs
       let y = img ? 640 : 430;
       ctx.fillStyle = "#fff"; ctx.font = font(700, 84);
       ctx.fillText(`${listing.category} في ${listing.district}`, W - P, y, W - 2 * P);
-      y += 66; ctx.font = font(500, 40); ctx.fillStyle = "#D4D1CA";
+      y += 66; ctx.font = font(500, 40); ctx.fillStyle = "#CBB07E";
       { const z = zoneOf(listing, ov); ctx.fillText([z ? `${z} ${listing.city}` : listing.city, gradeOf(listing, ov) && `فئة ${gradeOf(listing, ov)}`].filter(Boolean).join("  ·  "), W - P, y, W - 2 * P); }
       y += 110; ctx.font = font(700, 92); ctx.fillStyle = "#fff";
       ctx.fillText(`${riyalText(listing.price)} ريال${listing.deal === "rent" ? " / سنوياً" : ""}`, W - P, y, W - 2 * P);
@@ -2067,7 +2068,7 @@ function AdImage({ listing, listingId, company, onImage, onDownload }: { listing
         // «سعر مخفّض» tag and the old price struck through, under the new price.
         y += 62; ctx.font = font(700, 38);
         const tag = "سعر مخفّض", tw = ctx.measureText(tag).width + 40;
-        ctx.fillStyle = "#C85A32"; ctx.beginPath(); ctx.roundRect(W - P - tw, y - 44, tw, 60, 30); ctx.fill();
+        ctx.fillStyle = "#D95426"; ctx.beginPath(); ctx.roundRect(W - P - tw, y - 44, tw, 60, 30); ctx.fill();
         ctx.fillStyle = "#fff"; ctx.fillText(tag, W - P - 20, y - 2);
         const old = `${riyalText(listing.previousPrice!)} ريال`;
         ctx.font = font(500, 40); ctx.fillStyle = "rgba(255,255,255,0.7)";

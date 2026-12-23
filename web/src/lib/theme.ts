@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Site colour theme. The first visit follows the device; once the user presses the toggle the
- * choice is kept in this browser. One shared store, so every toggle on the page stays in step.
+ * Site colour theme. Dark is the default (the identity is Rock Black with gold); once the user presses
+ * the toggle the choice is kept in this browser. One shared store, so every toggle on the page stays in step.
  */
 export type Theme = "light" | "dark";
 const KEY = "homen-theme";
@@ -16,14 +16,13 @@ function saved(): Theme | null {
   }
 }
 
-const media = typeof window !== "undefined" ? window.matchMedia?.("(prefers-color-scheme: dark)") : undefined;
-let current: Theme = saved() ?? (media?.matches ? "dark" : "light");
+let current: Theme = saved() ?? "dark";
 const listeners = new Set<() => void>();
 
 function apply() {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle("dark", current === "dark");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", current === "dark" ? "#141619" : "#F7F7F5");
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", current === "dark" ? "#0B0D0C" : "#F4ECE1"));
 }
 function set(t: Theme) {
   current = t;
@@ -32,7 +31,6 @@ function set(t: Theme) {
 }
 
 apply();
-media?.addEventListener?.("change", (e) => { if (!saved()) set(e.matches ? "dark" : "light"); });
 
 export function toggleTheme() {
   const next: Theme = current === "dark" ? "light" : "dark";

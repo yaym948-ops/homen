@@ -479,7 +479,7 @@ function BrokerInsights({ months, data: { admin, has, s, c } }: { months: string
               { name: "جديد", value: s.leads.new, color: SERIES[0] },
               { name: "تم التواصل", value: s.leads.contacted, color: SERIES[2] },
               { name: "معاينة", value: s.leads.viewing, color: "#8B5CF6" },
-              { name: "تفاوض", value: s.leads.negotiating, color: "#C85A32" },
+              { name: "تفاوض", value: s.leads.negotiating, color: "#D95426" },
               { name: "تمت الصفقة", value: s.leads.closed, color: SERIES[1] },
               { name: "لم يكمل", value: s.leads.lost, color: "#8E9095" },
             ]}

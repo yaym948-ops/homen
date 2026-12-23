@@ -283,7 +283,7 @@ function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing |
         </div>
       ) : (
         <button type="button" className="flex w-full items-center gap-3 text-start" disabled={!listing} onClick={make} data-story-video-make>
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F7F7F5] dark:text-ink-950"><Clapperboard className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-ink-950 text-white dark:bg-[#F4ECE1] dark:text-ink-950"><Clapperboard className="h-5 w-5" /></span>
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold">قصة متحركة (فيديو)</span>
             <span className="block text-xs text-slate-500">{state.step === "error" ? <span className="text-red-600" data-story-video-error>{state.msg}</span> : "مقطع 9:16 من الصور والجولة والسعر، للقصص والريلز"}</span>

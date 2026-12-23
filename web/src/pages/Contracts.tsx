@@ -538,12 +538,12 @@ export function ContractDetail() {
         <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#D4D1CA] text-xl font-bold text-ink-900 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#CBB07E] text-xl font-bold text-ink-900 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
               <div className="min-w-0">
                 <div className="truncate text-xl font-bold text-white sm:text-2xl">{contract.tenantName}</div>
                 <div className="text-sm text-white/70">{contract.unitName} · <a className="num hover:text-white" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>
               </div>
-              <span className={`ms-auto shrink-0 rounded px-3 py-1 text-xs font-semibold ${!active ? "bg-white/10 text-white/80 ring-1 ring-white/15" : soon ? "bg-amber-300 text-amber-950" : "bg-saudi-400/20 text-[#A9BCAE] ring-1 ring-saudi-300/30"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
+              <span className={`ms-auto shrink-0 rounded px-3 py-1 text-xs font-semibold ${!active ? "bg-white/10 text-white/80 ring-1 ring-white/15" : soon ? "bg-amber-300 text-amber-950" : "bg-saudi-400/20 text-[#CBB07E] ring-1 ring-saudi-300/30"}`}>{!active ? CONTRACT_STATUS[contract.status] : soon ? "ينتهي قريباً" : "ساري"}</span>
             </div>
             <div className="mt-6 max-w-2xl" data-contract-period>
               <div className="flex justify-between text-xs text-white/60"><span>من <span className="num">{contract.startDate}</span></span><span>إلى <span className="num">{contract.endDate}</span></span></div>
@@ -556,8 +556,8 @@ export function ContractDetail() {
           </div>
           <div className="flex items-center gap-4 rounded-3xl bg-white/[0.07] p-4 ring-1 ring-white/12 backdrop-blur-md max-lg:w-full sm:p-5">
             <div className="relative h-20 w-20 shrink-0">
-              <Ring pct={pct} className="h-20 w-20" track="rgba(255,255,255,0.12)" color="#D4D1CA" width={9} label={`محصّل ${pct}%`} />
-              <span className="num absolute inset-0 flex items-center justify-center text-lg font-bold text-[#D4D1CA]">{pct}%</span>
+              <Ring pct={pct} className="h-20 w-20" track="rgba(255,255,255,0.12)" color="#CBB07E" width={9} label={`محصّل ${pct}%`} />
+              <span className="num absolute inset-0 flex items-center justify-center text-lg font-bold text-[#CBB07E]">{pct}%</span>
             </div>
             <div>
               <div className="text-xs font-semibold text-white/60">المحصّل من قيمة العقد</div>
@@ -583,7 +583,7 @@ export function ContractDetail() {
 
       {active && !contract.ejarNumber && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-stone-50 px-4 py-3 ring-1 ring-stone-200 dark:bg-white/[0.04] dark:ring-white/10" data-ejar-pending>
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-stone-200 dark:bg-white/10 dark:text-[#A9BCAE] dark:ring-white/10"><ClipboardCopy className="h-4 w-4" /></span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-stone-200 dark:bg-white/10 dark:text-[#CBB07E] dark:ring-white/10"><ClipboardCopy className="h-4 w-4" /></span>
           <div className="min-w-0 flex-1">
             <div className="text-sm font-bold">لم يُسجَّل في إيجار بعد</div>
             <div className="text-xs text-slate-500">انسخ بيانات العقد إلى منصة إيجار، ثم احفظ رقم العقد هنا.</div>

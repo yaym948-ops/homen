@@ -95,7 +95,7 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
       <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-8" data-hero>
         <RadarArt ads={ads} />
         <div className="relative max-w-xl">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#D4D1CA]"><Radar className="h-4 w-4" /> عروض السوق</p>
+          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#CBB07E]"><Radar className="h-4 w-4" /> عروض السوق</p>
           <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-3xl"><span className="gold-text">مفروز ومطابق لعملائك</span></h2>
           <p className="mt-2 text-sm text-white/75">انسخ أو شارك أي إعلان من عقار وحراج وبيوت، ويتولى homeN الباقي: المدينة والحي والجهة والسعر والعملاء المناسبون. تبقى لك وحدك ولا تُنشر.</p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -116,9 +116,9 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
           ["paste", ClipboardPaste, "الصق إعلانات", "إعلان أو عشرات دفعة واحدة، ويُفرز كل واحد", "٢"],
           ["ai", Wand2, "ابحث بالذكاء الاصطناعي", "يقترح إعلانات منشورة تناسب طلبك", "٣"],
         ] as const).map(([k, Icon, t, d, n]) => (
-          <button key={k} onClick={() => setPanel(panel === k ? "" : k)} className={`card card-hover group relative flex items-start gap-3 overflow-hidden p-4 text-start ${panel === k ? "ring-2 ring-[#A39E93]" : ""}`} data-market-panel={k}>
+          <button key={k} onClick={() => setPanel(panel === k ? "" : k)} className={`card card-hover group relative flex items-start gap-3 overflow-hidden p-4 text-start ${panel === k ? "ring-2 ring-[#A88F60]" : ""}`} data-market-panel={k}>
             <span className="pointer-events-none absolute -bottom-4 -start-1 text-6xl font-black text-slate-900/[.04]">{n}</span>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4D1CA] text-ink-900 transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-ink-900 transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
             <span><span className="block font-bold">{t}</span><span className="block text-xs text-slate-500">{d}</span></span>
           </button>
         ))}
@@ -180,9 +180,9 @@ function MarketCard({ a, matches, onListings }: { a: WithId<MarketAd & { sentTo?
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <SourceChip s={a.source} />
-            {a.via === "ai" && <span className="rounded bg-[#D4D1CA]/50 px-2 py-0.5 text-[11px] font-bold text-ink-900">بحث ذكي</span>}
+            {a.via === "ai" && <span className="rounded bg-[#CBB07E]/50 px-2 py-0.5 text-[11px] font-bold text-ink-900">بحث ذكي</span>}
             {z && <span className="rounded bg-brand-50 px-2 py-0.5 text-[11px] font-bold text-brand-700">{z}</span>}
-            {g && <span className="rounded bg-[#D4D1CA] px-2 py-0.5 text-[11px] font-bold text-ink-900">فئة {g}</span>}
+            {g && <span className="rounded bg-[#CBB07E] px-2 py-0.5 text-[11px] font-bold text-ink-900">فئة {g}</span>}
           </div>
           <h3 className="mt-1.5 font-bold">{titleOf(a)}</h3>
           <div className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-slate-500">
@@ -321,7 +321,7 @@ function PastePanel({ keys, onSave }: { keys: Set<string>; onSave: (list: Draft[
 
 /** A radar sweeping over the city; each saved ad is a blip in its source colour. */
 function RadarArt({ ads }: { ads: MarketAd[] }) {
-  const COLORS: Record<string, string> = { aqar: "#34d399", haraj: "#fb923c", deal: "#38bdf8", bayut: "#2dd4bf", wasalt: "#a78bfa", whatsapp: "#4ade80", other: "#E6E5E1" };
+  const COLORS: Record<string, string> = { aqar: "#34d399", haraj: "#fb923c", deal: "#38bdf8", bayut: "#2dd4bf", wasalt: "#a78bfa", whatsapp: "#4ade80", other: "#E9E1D3" };
   const blips = ads.slice(0, 24).map((a, i) => {
     let h = 0; for (const ch of a.key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const ang = (h % 360) * (Math.PI / 180), r = 18 + ((h >> 9) % 70);
@@ -330,8 +330,8 @@ function RadarArt({ ads }: { ads: MarketAd[] }) {
   return (
     <div className="pointer-events-none absolute -end-10 top-1/2 hidden h-72 w-72 -translate-y-1/2 opacity-90 sm:block" aria-hidden="true" data-radar>
       <svg viewBox="0 0 200 200" className="h-full w-full">
-        {[90, 66, 42, 18].map((r) => <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#D4D1CA" strokeOpacity=".22" strokeDasharray={r === 90 ? "2 4" : undefined} />)}
-        <path d="M100 8V192M8 100H192" stroke="#D4D1CA" strokeOpacity=".14" />
+        {[90, 66, 42, 18].map((r) => <circle key={r} cx="100" cy="100" r={r} fill="none" stroke="#CBB07E" strokeOpacity=".22" strokeDasharray={r === 90 ? "2 4" : undefined} />)}
+        <path d="M100 8V192M8 100H192" stroke="#CBB07E" strokeOpacity=".14" />
         {blips.map((b, i) => <circle key={i} cx={b.x} cy={b.y} r="3.2" fill={b.c} className="radar-blip" style={{ animationDelay: `${b.d}s` }} />)}
       </svg>
       <div className="radar-sweep absolute inset-[5%] rounded-full" />
@@ -352,7 +352,7 @@ function ButtonPanel() {
   useEffect(() => { ref.current?.setAttribute("href", code); }, [code, device]);
   const prompt = (window as unknown as { installPrompt?: { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> } }).installPrompt;
   const step = (n: string, body: React.ReactNode) => (
-    <li className="flex gap-3"><span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-[#D4D1CA]">{n}</span><span className="pt-0.5">{body}</span></li>
+    <li className="flex gap-3"><span className="num flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink-900 text-xs font-bold text-[#CBB07E]">{n}</span><span className="pt-0.5">{body}</span></li>
   );
   return (
     <div className="card mb-5 overflow-hidden p-0" data-market-button>
@@ -382,7 +382,7 @@ function ButtonPanel() {
         </ol>
         {device === "desktop" ? (
           <div className="flex flex-col items-center justify-center gap-2 rounded-2xl bg-sand-50 p-4 ring-1 ring-slate-200/70">
-            <div className="flex w-44 items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-[10px] text-slate-400 ring-1 ring-slate-200"><Bookmark className="h-3 w-3" /> شريط المفضلة <span className="bookmark-drop ms-auto h-3 w-12 rounded bg-[#D4D1CA]" /></div>
+            <div className="flex w-44 items-center gap-1.5 rounded-lg bg-white px-2 py-1 text-[10px] text-slate-400 ring-1 ring-slate-200"><Bookmark className="h-3 w-3" /> شريط المفضلة <span className="bookmark-drop ms-auto h-3 w-12 rounded bg-[#CBB07E]" /></div>
             <span className="drag-hint text-lg text-slate-300">↑</span>
             <a ref={ref} className="btn-gold cursor-grab select-none active:cursor-grabbing" onClick={(e) => e.preventDefault()} draggable data-market-bookmarklet><Bookmark className="h-4 w-4" /> أرسل إلى homeN</a>
             <button className="text-[11px] font-semibold text-brand-700 underline" onClick={() => navigator.clipboard?.writeText(code).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); })} data-market-copy-code><Copy className="inline h-3 w-3" /> {copied ? "نُسخ" : "أو انسخ الكود"}</button>
@@ -394,7 +394,7 @@ function ButtonPanel() {
                 <div className="h-8 bg-emerald-500" />
                 <div className="space-y-1 p-1.5"><div className="h-1.5 w-14 rounded bg-slate-200" /><div className="h-1.5 w-10 rounded bg-slate-200" /></div>
                 <div className="share-sheet absolute inset-x-1.5 bottom-1.5 rounded-b-[17px] rounded-t-xl bg-sand-50 p-1.5 shadow-lg">
-                  <div className="flex justify-around"><span className="h-5 w-5 rounded-lg bg-green-400" /><span className="flex h-5 w-5 items-center justify-center rounded-lg bg-[#D4D1CA] text-[7px] font-black">hN</span><span className="h-5 w-5 rounded-lg bg-sky-400" /></div>
+                  <div className="flex justify-around"><span className="h-5 w-5 rounded-lg bg-green-400" /><span className="flex h-5 w-5 items-center justify-center rounded-lg bg-[#CBB07E] text-[7px] font-black">hN</span><span className="h-5 w-5 rounded-lg bg-sky-400" /></div>
                 </div>
               </div>
             </div>
@@ -412,7 +412,7 @@ function ClipReview({ clip, keys, onSave, onClose }: { clip: { text: string; url
   const [error, setError] = useState("");
   if (!best) return null;
   return (
-    <div className="card mb-5 space-y-3 p-4 ring-2 ring-[#A39E93]" data-market-clip>
+    <div className="card mb-5 space-y-3 p-4 ring-2 ring-[#A88F60]" data-market-clip>
       <div className="flex items-center justify-between"><div className="font-bold">إعلان من المتصفح</div><button onClick={onClose} aria-label="إغلاق"><XIcon className="h-4 w-4 text-slate-400" /></button></div>
       <ul className="space-y-2"><DraftRow a={best.ad} dup={best.duplicate} /></ul>
       {error && <ErrorNote text={error} />}

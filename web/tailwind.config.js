@@ -5,28 +5,31 @@ export default {
   theme: {
     extend: {
       colors: {
-        // homeN palette (five colours):
-        //   Obsidian #141619  text, headings, primary buttons, dark-mode backgrounds   → ink
-        //   Off-White #F7F7F5 the page background                                         → sand-50
-        //   Terracotta #C85A32 critical alerts, contracts about to end, late payments    → terracotta (red, amber, orange, rose follow it)
-        //   Slate Green #3E5446 success, high occupancy, full collection, confirm buttons → brand / saudi (and every green)
-        //   Warm Stone #D4D1CA borders, dividers, inactive fields                         → stone
-        brand: { 50: "#EEF1EF", 100: "#DCE3DE", 200: "#B9C6BD", 300: "#8FA294", 400: "#66796B", 500: "#4E6556", 600: "#455C4D", 700: "#3E5446", 800: "#33463A", 900: "#29382F", 950: "#1E2922" },
-        saudi: { 50: "#EEF1EF", 100: "#DCE3DE", 200: "#B9C6BD", 300: "#8FA294", 400: "#5F7466", 500: "#3E5446", 600: "#33463A", 700: "#29382F", 800: "#1E2922", 900: "#151D18", 950: "#0E1310" },
-        emerald: { 50: "#EEF1EF", 100: "#DCE3DE", 200: "#B9C6BD", 300: "#8FA294", 400: "#66796B", 500: "#4E6556", 600: "#455C4D", 700: "#3E5446", 800: "#33463A", 900: "#29382F", 950: "#1E2922" },
-        green: { 50: "#EEF1EF", 100: "#DCE3DE", 200: "#B9C6BD", 300: "#8FA294", 400: "#66796B", 500: "#4E6556", 600: "#455C4D", 700: "#3E5446", 800: "#33463A", 900: "#29382F", 950: "#1E2922" },
-        teal: { 50: "#EEF1EF", 100: "#DCE3DE", 200: "#B9C6BD", 300: "#8FA294", 400: "#66796B", 500: "#4E6556", 600: "#455C4D", 700: "#3E5446", 800: "#33463A", 900: "#29382F", 950: "#1E2922" },
-        terracotta: { 50: "#FBF1EC", 100: "#F6DFD5", 200: "#ECBFAB", 300: "#DF9878", 400: "#D37652", 500: "#C85A32", 600: "#B04D29", 700: "#934022", 800: "#77341C", 900: "#5E2A17", 950: "#3A1A0E" },
-        red: { 50: "#FBF1EC", 100: "#F6DFD5", 200: "#ECBFAB", 300: "#DF9878", 400: "#D37652", 500: "#C85A32", 600: "#B04D29", 700: "#934022", 800: "#77341C", 900: "#5E2A17", 950: "#3A1A0E" },
-        rose: { 50: "#FBF1EC", 100: "#F6DFD5", 200: "#ECBFAB", 300: "#DF9878", 400: "#D37652", 500: "#C85A32", 600: "#B04D29", 700: "#934022", 800: "#77341C", 900: "#5E2A17", 950: "#3A1A0E" },
-        amber: { 50: "#FBF1EC", 100: "#F6DFD5", 200: "#ECBFAB", 300: "#DF9878", 400: "#D37652", 500: "#C85A32", 600: "#B04D29", 700: "#934022", 800: "#77341C", 900: "#5E2A17", 950: "#3A1A0E" },
-        orange: { 50: "#FBF1EC", 100: "#F6DFD5", 200: "#ECBFAB", 300: "#DF9878", 400: "#D37652", 500: "#C85A32", 600: "#B04D29", 700: "#934022", 800: "#77341C", 900: "#5E2A17", 950: "#3A1A0E" },
-        // Information that is neither good nor bad: the neutrals, not a sixth colour.
-        sky: { 50: "#F4F4F2", 100: "#E9E8E5", 200: "#D4D1CA", 300: "#B5B2AA", 400: "#8E9095", 500: "#6B6E74", 600: "#4D5056", 700: "#3A3D42", 800: "#26292D", 900: "#141619", 950: "#0C0D0F" },
-        violet: { 50: "#F4F4F2", 100: "#E9E8E5", 200: "#D4D1CA", 300: "#B5B2AA", 400: "#8E9095", 500: "#6B6E74", 600: "#4D5056", 700: "#3A3D42", 800: "#26292D", 900: "#141619", 950: "#0C0D0F" },
-        stone: { 50: "#FAF9F7", 100: "#F1EFEB", 200: "#D4D1CA", 300: "#BFBBB2", 400: "#A39E93", 500: "#86817A", 600: "#6B675F", 700: "#55524C", 800: "#3B3934", 900: "#26241F" },
-        forest: { 700: "#2A2D31", 800: "#1C1E22", 900: "#141619", 950: "#0C0D0F" },
-        ink: { 700: "#3A3D42", 800: "#24272B", 900: "#141619", 950: "#0C0D0F" },
+        // homeN palette, the bold architectural identity (five colours):
+        //   Rock Black #0B0D0C     the page in dark mode (the default), text and primary buttons in light mode → ink, forest
+        //   Diriyah Gold #CBB07E   the accent: borders of key figures, links, selected items, the logo           → brand, stone (edges)
+        //   AlUla Clay #D95426     critical alerts, contracts about to end, late payments                          → terracotta (red, amber, orange, rose follow it)
+        //   Volcanic Olive #1A3828 success, high occupancy, full collection, confirm buttons                       → saudi (and every green)
+        //   Architectural Ivory #F4ECE1 text in dark mode, the page in light mode                                 → sand-50
+        // Gold text on ivory is too faint, so the 600–800 steps are deeper golds that read in light mode;
+        // dark mode lifts them back to the gold itself (index.css).
+        brand: { 50: "#FAF5EC", 100: "#F2E8D4", 200: "#E6D5B1", 300: "#D9C295", 400: "#D2B989", 500: "#CBB07E", 600: "#9C8150", 700: "#7D6536", 800: "#634F2A", 900: "#4A3B1F", 950: "#2B2212" },
+        saudi: { 50: "#EEF3EF", 100: "#D8E4DB", 200: "#AFC6B6", 300: "#7FA38A", 400: "#4F7A5E", 500: "#1A3828", 600: "#1A3828", 700: "#153022", 800: "#12281C", 900: "#0D1E15", 950: "#08130D" },
+        emerald: { 50: "#EEF3EF", 100: "#D8E4DB", 200: "#AFC6B6", 300: "#7FA38A", 400: "#4F7A5E", 500: "#1A3828", 600: "#153022", 700: "#1A3828", 800: "#12281C", 900: "#0D1E15", 950: "#08130D" },
+        green: { 50: "#EEF3EF", 100: "#D8E4DB", 200: "#AFC6B6", 300: "#7FA38A", 400: "#4F7A5E", 500: "#1A3828", 600: "#153022", 700: "#1A3828", 800: "#12281C", 900: "#0D1E15", 950: "#08130D" },
+        teal: { 50: "#EEF3EF", 100: "#D8E4DB", 200: "#AFC6B6", 300: "#7FA38A", 400: "#4F7A5E", 500: "#1A3828", 600: "#153022", 700: "#1A3828", 800: "#12281C", 900: "#0D1E15", 950: "#08130D" },
+        terracotta: { 50: "#FCF1EC", 100: "#F8DFD4", 200: "#F0BCA6", 300: "#E8916D", 400: "#E06F46", 500: "#D95426", 600: "#BF4519", 700: "#A03914", 800: "#7F2E12", 900: "#5F2410", 950: "#3A1608" },
+        red: { 50: "#FCF1EC", 100: "#F8DFD4", 200: "#F0BCA6", 300: "#E8916D", 400: "#E06F46", 500: "#D95426", 600: "#BF4519", 700: "#A03914", 800: "#7F2E12", 900: "#5F2410", 950: "#3A1608" },
+        rose: { 50: "#FCF1EC", 100: "#F8DFD4", 200: "#F0BCA6", 300: "#E8916D", 400: "#E06F46", 500: "#D95426", 600: "#BF4519", 700: "#A03914", 800: "#7F2E12", 900: "#5F2410", 950: "#3A1608" },
+        amber: { 50: "#FCF1EC", 100: "#F8DFD4", 200: "#F0BCA6", 300: "#E8916D", 400: "#E06F46", 500: "#D95426", 600: "#BF4519", 700: "#A03914", 800: "#7F2E12", 900: "#5F2410", 950: "#3A1608" },
+        orange: { 50: "#FCF1EC", 100: "#F8DFD4", 200: "#F0BCA6", 300: "#E8916D", 400: "#E06F46", 500: "#D95426", 600: "#BF4519", 700: "#A03914", 800: "#7F2E12", 900: "#5F2410", 950: "#3A1608" },
+        // Information that is neither good nor bad: warm neutrals between ivory and rock black, not a sixth colour.
+        sky: { 50: "#F8F4EE", 100: "#EFE8DD", 200: "#DED3C2", 300: "#C2B7A6", 400: "#938B7E", 500: "#6E685F", 600: "#504C46", 700: "#383633", 800: "#222422", 900: "#0B0D0C", 950: "#050606" },
+        violet: { 50: "#F8F4EE", 100: "#EFE8DD", 200: "#DED3C2", 300: "#C2B7A6", 400: "#938B7E", 500: "#6E685F", 600: "#504C46", 700: "#383633", 800: "#222422", 900: "#0B0D0C", 950: "#050606" },
+        // Edges and dividers: ivory warmed towards the gold.
+        stone: { 50: "#FBF8F2", 100: "#F4ECE1", 200: "#E4D6BC", 300: "#D6C29C", 400: "#CBB07E", 500: "#A88F60", 600: "#85704A", 700: "#635438", 800: "#413726", 900: "#241F16" },
+        forest: { 700: "#1E2220", 800: "#121514", 900: "#0B0D0C", 950: "#050606" },
+        ink: { 700: "#383633", 800: "#1B1E1C", 900: "#0B0D0C", 950: "#050606" },
         sand: { 50: "rgb(var(--sand-50) / <alpha-value>)", 100: "rgb(var(--sand-100) / <alpha-value>)" },
         // Neutrals come from CSS variables so dark mode can swap the whole scale (see index.css).
         slate: { 50: "rgb(var(--slate-50) / <alpha-value>)", 100: "rgb(var(--slate-100) / <alpha-value>)", 200: "rgb(var(--slate-200) / <alpha-value>)", 300: "rgb(var(--slate-300) / <alpha-value>)", 400: "rgb(var(--slate-400) / <alpha-value>)", 500: "rgb(var(--slate-500) / <alpha-value>)", 600: "rgb(var(--slate-600) / <alpha-value>)", 700: "rgb(var(--slate-700) / <alpha-value>)", 800: "rgb(var(--slate-800) / <alpha-value>)", 900: "rgb(var(--slate-900) / <alpha-value>)", 950: "rgb(var(--slate-950) / <alpha-value>)" },
@@ -34,7 +37,7 @@ export default {
       fontFamily: {
         sans: ["var(--font-body)", "system-ui", "sans-serif"],
         display: ["var(--font-display)", "system-ui", "sans-serif"],
-        logo: ['"Poppins"', "system-ui", "sans-serif"],
+        logo: ['"IBM Plex Sans Arabic"', "system-ui", "sans-serif"],
       },
       // Calm and rounded: generous radii, and soft shadows that lift a surface off the page without a frame.
       borderRadius: { lg: "0.75rem", xl: "1rem", "2xl": "1.25rem", "3xl": "1.75rem" },

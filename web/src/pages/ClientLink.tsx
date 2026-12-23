@@ -110,7 +110,7 @@ export function ClientLinkPage() {
     return (
       <div key={key} className={`flex flex-col gap-2 ${out ? "opacity-60" : ""}`} data-client-card={id}>
         <div className="relative">
-          {fresh(l) && !out && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#D4D1CA] px-2.5 py-0.5 text-[11px] font-bold text-ink-900 shadow" data-client-new><Sparkles className="h-3 w-3" />جديد</span>}
+          {fresh(l) && !out && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#CBB07E] px-2.5 py-0.5 text-[11px] font-bold text-ink-900 shadow" data-client-new><Sparkles className="h-3 w-3" />جديد</span>}
           {cut(l) && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow" data-client-cut><TrendingDown className="h-3 w-3" />نزل السعر{l.previousPrice ? <> · أقل بـ <span className="num">{Math.round((l.previousPrice - l.price) / 100).toLocaleString("en-US")}</span> ريال</> : null}</span>}
           <OfficeCard l={l} thumb={thumbs[key]} />
         </div>
@@ -156,7 +156,7 @@ export function ClientLinkPage() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm" data-client-count>
               <span className="font-bold">{shown.length ? <><span className="num">{shown.length}</span> {shown.length === 1 ? "عرض يناسبك" : "عروض تناسبك"}</> : "لا يوجد عرض مطابق الآن"}</span>
               {cutCount > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200" data-client-cut-count><TrendingDown className="h-3 w-3" />نزل سعر <span className="num">{cutCount}</span> منذ زيارتك</span>}
-              {newCount > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#D4D1CA]/60 px-2.5 py-0.5 text-xs font-semibold text-ink-900" data-client-new-count><Sparkles className="h-3 w-3" /><span className="num">{newCount}</span> جديد منذ زيارتك</span>}
+              {newCount > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-[#CBB07E]/60 px-2.5 py-0.5 text-xs font-semibold text-ink-900" data-client-new-count><Sparkles className="h-3 w-3" /><span className="num">{newCount}</span> جديد منذ زيارتك</span>}
             </div>
             {shown.length ? (
               <div className="grid gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3" data-client-list>{shown.map(card)}</div>
@@ -184,7 +184,7 @@ export function ClientLinkPage() {
         )}
         <div className="mt-12"><JoinNudge where="office" /></div>
       </main>
-      {greeting && <a href={greeting} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#3E5446] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-client-wa><WaIcon className="h-7 w-7" /></a>}
+      {greeting && <a href={greeting} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#1A3828] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-client-wa><WaIcon className="h-7 w-7" /></a>}
     </div>
   );
 }

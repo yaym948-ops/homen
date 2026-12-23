@@ -384,9 +384,9 @@ function ReceiptModal({ o, onClose }: { o: PaidOrder; onClose: () => void }) {
     const w = window.open("", "_blank", "width=720,height=900");
     if (!w) return;
     w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>إيصال ${esc(o.id)}</title>
-<style>body{font-family:Tahoma,Arial,sans-serif;color:#141619;margin:40px}h1{color:#3E5446;font-size:22px;margin:0}
-.m{color:#6B6E74;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #E6E5E1;font-size:14px}
-td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.n{margin-top:28px;font-size:12px;color:#6B6E74}</style></head><body>
+<style>body{font-family:Tahoma,Arial,sans-serif;color:#0B0D0C;margin:40px}h1{color:#7D6536;font-size:22px;margin:0}
+.m{color:#6E685F;font-size:13px}table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #E9E1D3;font-size:14px}
+td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.n{margin-top:28px;font-size:12px;color:#6E685F}</style></head><body>
 <h1>homeN — إيصال دفع</h1><div class="m">${esc(seller)}${e.email ? " · " + esc(e.email) : ""}${e.phone ? " · " + esc(e.phone) : ""}</div>
 <table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>
 <p class="n">هذا إيصال بدفعة إلكترونية، وليس فاتورة ضريبية.</p><script>window.onload=()=>window.print()</script></body></html>`);

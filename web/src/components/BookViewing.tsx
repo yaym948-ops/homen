@@ -35,7 +35,7 @@ export function BookViewing({ phone, title, office, url, media, onSend }: { phon
           {slots.map((s) => <option key={s.hour} value={s.hour}>{s.label}</option>)}
         </select>
       </label>
-      <a href={href} target="_blank" rel="noreferrer" onClick={onSend} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#FFFFFF] py-3 font-bold text-[#141619] transition hover:bg-[#F1F1EE]" data-book-send>
+      <a href={href} target="_blank" rel="noreferrer" onClick={onSend} className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#CBB07E] py-3 font-bold text-[#0B0D0C] transition hover:bg-[#D9C295]" data-book-send>
         أكّد موعد المعاينة <ArrowLeft className="h-4 w-4" />
       </a>
       {media && (

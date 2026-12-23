@@ -11,10 +11,10 @@ export const ltr = (t: string) => `⁦${t}⁩`;
 
 export function mailHtml(title: string, rows: [string, string][], footer = ""): string {
   return (
-    `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:14px;color:#141619">` +
-    `<h2 style="color:#3E5446;margin:0 0 12px">${esc(title)}</h2>` +
-    `<table cellpadding="6" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#6B6E74">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>` +
-    (footer ? `<p style="color:#6B6E74;font-size:12px;margin-top:16px">${footer}</p>` : "") +
+    `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;font-size:14px;color:#0B0D0C">` +
+    `<h2 style="color:#7D6536;margin:0 0 12px">${esc(title)}</h2>` +
+    `<table cellpadding="6" style="border-collapse:collapse">${rows.map(([k, v]) => `<tr><td style="color:#6E685F">${esc(k)}</td><td><b>${esc(v)}</b></td></tr>`).join("")}</table>` +
+    (footer ? `<p style="color:#6E685F;font-size:12px;margin-top:16px">${footer}</p>` : "") +
     `</div>`
   );
 }

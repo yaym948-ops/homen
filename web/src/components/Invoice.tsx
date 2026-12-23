@@ -77,11 +77,11 @@ function printInvoice(d: InvoiceData, inv: ReturnType<typeof build>, qrSrc: stri
   if (!w) return;
   const co = d.company;
   w.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${esc(invoiceNumber(d.inst))}</title>
-<style>body{font-family:Tahoma,Arial,sans-serif;color:#141619;margin:40px}.h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-h1{font-size:22px;margin:0;color:#3E5446}.m{color:#6B6E74;font-size:13px;margin-top:4px}img.l{max-height:56px}
-table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #E6E5E1;font-size:14px}
-td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.paid{display:inline-block;margin-top:16px;border:2px solid #3E5446;color:#3E5446;border-radius:8px;padding:4px 14px;font-weight:bold}
-.q{margin-top:20px;width:150px;height:150px}.n{margin-top:28px;font-size:12px;color:#6B6E74}</style></head><body>
+<style>body{font-family:Tahoma,Arial,sans-serif;color:#0B0D0C;margin:40px}.h{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+h1{font-size:22px;margin:0;color:#7D6536}.m{color:#6E685F;font-size:13px;margin-top:4px}img.l{max-height:56px}
+table{width:100%;border-collapse:collapse;margin-top:24px}td{padding:10px 4px;border-bottom:1px solid #E9E1D3;font-size:14px}
+td:last-child{text-align:left;font-weight:bold;direction:ltr;unicode-bidi:plaintext}.paid{display:inline-block;margin-top:16px;border:2px solid #1A3828;color:#1A3828;border-radius:8px;padding:4px 14px;font-weight:bold}
+.q{margin-top:20px;width:150px;height:150px}.n{margin-top:28px;font-size:12px;color:#6E685F}</style></head><body>
 <div class="h"><div><h1>${esc(inv.title)}</h1><div class="m">${esc(inv.seller)}${co.phone ? " · " + esc(co.phone) : ""}</div></div>${co.logoUrl ? `<img class="l" src="${esc(co.logoUrl)}" alt="">` : ""}</div>
 <table>${inv.rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>
 ${inv.paid ? '<div class="paid">مدفوعة</div>' : ""}${qrSrc ? `<div><img class="q" src="${qrSrc}" alt="QR"></div>` : ""}

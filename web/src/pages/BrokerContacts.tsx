@@ -80,11 +80,11 @@ export function ContactsImport({ known, onClose, onDone }: { known: string[]; on
         {!found && (
           <div className="grid gap-3 sm:grid-cols-2">
             <button className="card card-hover flex items-start gap-3 p-4 text-start disabled:opacity-50" disabled={!canPick} onClick={pick} data-contacts-pick>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#D4D1CA] text-ink-900"><BookUser className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-ink-900"><BookUser className="h-5 w-5" /></span>
               <span><span className="block font-bold">اختر من جهات الاتصال</span><span className="block text-xs text-slate-500">{canPick ? "حدد من تريد، ولا يُقرأ غيرهم." : "متاح في Chrome على أندرويد. على الآيفون استخدم الملف."}</span></span>
             </button>
             <label className="card card-hover flex cursor-pointer items-start gap-3 p-4" data-contacts-file>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-[#D4D1CA]"><FileUp className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-ink-900 text-[#CBB07E]"><FileUp className="h-5 w-5" /></span>
               <span><span className="block font-bold">ملف جهات (vcf)</span><span className="block text-xs text-slate-500">آيفون: جهات الاتصال ← القوائم ← اضغط مطولاً ← تصدير. أندرويد: جهات الاتصال ← تصدير.</span></span>
               <input type="file" accept=".vcf,text/vcard,text/x-vcard" className="hidden" onChange={(e) => void file(e.target.files?.[0])} data-contacts-input />
             </label>

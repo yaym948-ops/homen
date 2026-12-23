@@ -49,7 +49,11 @@ const W = 1080;
 const P = 64;
 
 const loadImage = (src: string) => new Promise<HTMLImageElement>((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
-export const font = (w: number, s: number, display = false) => `${w} ${s}px ${display ? '"Masmak", ' : ""}"Alexandria", system-ui, sans-serif`;
+/** IBM Plex Sans Arabic, as on the site: bold (700) for headings and figures, regular (400) for the rest. `display` is kept for callers. */
+export const font = (w: number, s: number, _display = false) => `${w >= 600 ? 700 : 400} ${s}px "IBM Plex Sans Arabic", system-ui, sans-serif`;
+/** Waits for both weights of the brand face, its Arabic and its Latin files, so a canvas never draws in a fallback font. */
+export const loadFonts = () =>
+  Promise.all(['700 40px "IBM Plex Sans Arabic"', '400 32px "IBM Plex Sans Arabic"'].flatMap((f) => ["ع", "N1"].map((t) => Promise.resolve(document.fonts?.load(f, t)).catch(() => null))));
 const num = (n: number) => n.toLocaleString("en-US");
 export const titleOf = (l: ShareCardData) => `${l.category} في حي ${l.district}`;
 export const priceOf = (l: ShareCardData) => (l.price > 0 ? `${num(Math.round(l.price / 100))} ريال` : "السعر عند التواصل");
@@ -92,7 +96,7 @@ export function drawLicence(ctx: CanvasRenderingContext2D, raw: string | undefin
 export function drawPhoto(ctx: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number } | null, b: { x: number; y: number; w: number; h: number }, l: ShareCardData, zoom = 1, dx = 0) {
   if (img) return coverBox(ctx, img, b, 0, zoom, dx);
   ctx.fillStyle = CARD.panel; ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = CARD.accent; ctx.fillRect(b.x, b.y + b.h - 10, b.w, 10);
+  ctx.fillStyle = CARD.gold; ctx.fillRect(b.x, b.y + b.h - 10, b.w, 10);
   ctx.save();
   ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.fillStyle = "#FFFFFF";
   ctx.font = font(700, 150, true); ctx.fillText(l.category, b.x + b.w - P, b.y + b.h - 150, b.w - 2 * P);
@@ -109,7 +113,7 @@ export function drawTags(ctx: CanvasRenderingContext2D, l: ShareCardData, y: num
   ctx.font = font(700, fs);
   const tw = ctx.measureText(tag).width + fs * 1.5;
   ctx.beginPath(); ctx.roundRect(W - P - tw, y, tw, h, h / 2);
-  ctx.fillStyle = "#FFFFFF"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = CARD.rule; ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = CARD.gold; ctx.stroke();
   ctx.fillStyle = CARD.ink; ctx.fillText(tag, W - P - fs * 0.75, y + h / 2 + 2);
   if (l.media) {
     const m = l.media === "spin" ? "جولة ⁦360°⁩ في الرابط" : "صورة متحركة في الرابط";
@@ -156,7 +160,7 @@ export function drawBand(ctx: CanvasRenderingContext2D, l: ShareCardData, logo: 
   ctx.save();
   ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "alphabetic";
   ctx.fillStyle = CARD.panel; ctx.fillRect(0, FY, W, H - FY);
-  ctx.fillStyle = CARD.accent; ctx.fillRect(0, FY, W, 6);
+  ctx.fillStyle = CARD.gold; ctx.fillRect(0, FY, W, 6);
   const ls = big ? 112 : 64, ly = big ? FY + 44 : FY + 24, cy = ly + ls / 2;
   const lw = drawLicence(ctx, l.adLicense, P, cy, big ? 30 : 24);
   const lx = logo ? ls + (big ? 28 : 20) : 0;
@@ -170,7 +174,7 @@ export function drawBand(ctx: CanvasRenderingContext2D, l: ShareCardData, logo: 
 export async function drawShareCard(l: ShareCardData, photo: string | null, url: string, format: ShareFormat = "post"): Promise<Blob> {
   const { H, PH, tagY, FY } = LAYOUT[format];
   const story = format === "story";
-  await Promise.all(['700 84px "Masmak"', '700 40px "Alexandria"', '500 32px "Alexandria"'].map((f) => document.fonts?.load(f).catch(() => null)));
+  await loadFonts();
   const img = photo ? await loadImage(photo).catch(() => null) : null;
   const logo = await loadLogo(l.companyLogo);
   const c = document.createElement("canvas");

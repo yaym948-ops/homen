@@ -1,45 +1,43 @@
+import { useId } from "react";
+
 /**
- * homen identity.
- * Mark: a deep green rounded square holding a cream "h" whose shoulder is a house, under a sage roof, with a doorway.
- * Wordmark: "home" + a drawn capital "N" in the brand green (#3E5446), always LTR; optional Arabic name «هوم إن» under it.
- * `tone="light"` is for dark backgrounds; `onBrand` is kept for callers on coloured surfaces.
- * `variant="line"` draws the same shapes as outlines (large faint watermarks).
+ * homeN identity (the bold architectural system).
+ * Mark: two nested house outlines in Diriyah Gold, open at the foot like a doorway and an arch.
+ *   `variant="badge"` sets them in a Rock Black rounded square with a fine gold edge (app icon, small tiles);
+ *   `variant="line"` is the outline alone (beside the wordmark, large faint watermarks).
+ * Wordmark: "home" + a drawn capital "N" in gold, always LTR; `ar` adds the line «العقار، كما يجب أن يُدار.» under it.
+ * `tone="light"` is for dark surfaces; `onBrand` is kept for callers on coloured surfaces.
  */
 type Tone = "color" | "light" | "onBrand";
 
 const C = {
-  color: { line: "#3E5446", home: "text-[#141619]", n: "text-brand-700", ar: "text-ink-900" },
-  light: { line: "#D4D1CA", home: "text-[#F7F7F5]", n: "text-brand-300", ar: "text-white/85" },
-  onBrand: { line: "#FFFFFF", home: "text-white", n: "text-[#F7F7F5]", ar: "text-white/90" },
+  // text-brand-600 is a deep gold on ivory and the gold itself in dark mode (index.css).
+  color: { line: "text-brand-600", home: "text-ink-900", n: "text-brand-600", ar: "text-slate-500" },
+  light: { line: "text-[#CBB07E]", home: "text-[#F4ECE1]", n: "text-[#CBB07E]", ar: "text-[#F4ECE1]/70" },
+  onBrand: { line: "text-white", home: "text-white", n: "text-white", ar: "text-white/85" },
 };
 
-/** The glyph inside the square, on a 64-unit grid (shared by the badge and the outline). */
-const GLYPH = {
-  roof: "M26 50V27.6L37.4 20 50.4 29.4V50Z",
-  shoulder: "M17 50V36.2L31.8 26.4 44 35V50Z",
-  roofSide: "M37.4 20 50.4 29.4V50H44V35L31.8 26.4Z",
-  stem: "M13.6 21 26 12.4V50H13.6Z",
-  doorway: "M21.4 50V39.4L31.9 32 41.6 39V50Z",
-  door: "M27.8 50V41.8L31.7 38.6 35.6 41.8V50Z",
-};
+/** The two outlines on a 64-unit grid. */
+const OUTER = "M10 54V27L32 11 54 27V54";
+const INNER = "M21.5 54V34L32 26.5 42.5 34V54";
 
 export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge" }: { className?: string; tone?: Tone; variant?: "badge" | "line" }) {
+  const id = useId().replace(/:/g, "");
   if (variant === "line")
     return (
-      <svg viewBox="0 0 64 64" className={className} aria-hidden="true" fill="none" stroke={C[tone].line} strokeWidth="1.6" strokeLinejoin="round">
-        <path d={GLYPH.stem} /><path d="M26 27.6 37.4 20 50.4 29.4V50" /><path d="M26 36.2 31.8 26.4" /><path d={GLYPH.doorway} /><path d={GLYPH.door} />
+      <svg viewBox="0 0 64 64" className={`${C[tone].line} ${className}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4">
+        <path d={OUTER} /><path d={INNER} />
       </svg>
     );
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
-      <rect width="64" height="64" rx="14" fill="#3E5446" />
-      <g transform="translate(32 32) scale(.92) translate(-32 -32)">
-        <path d={GLYPH.roof} fill="#D4D1CA" />
-        <path d={GLYPH.shoulder} fill="#F7F7F5" />
-        <path d={GLYPH.roofSide} fill="#D4D1CA" />
-        <path d={GLYPH.stem} fill="#F7F7F5" />
-        <path d={GLYPH.doorway} fill="#141619" />
-        <path d={GLYPH.door} fill="#F7F7F5" />
+      <defs>
+        <linearGradient id={`hn-g${id}`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#E6D3A6" /><stop offset=".5" stopColor="#CBB07E" /><stop offset="1" stopColor="#9C8150" /></linearGradient>
+      </defs>
+      <rect width="64" height="64" rx="14" fill="#0B0D0C" />
+      <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#CBB07E" strokeOpacity=".35" />
+      <g fill="none" stroke={`url(#hn-g${id})`} strokeWidth="3.4" transform="translate(32 32) scale(.82) translate(-32 -31)">
+        <path d={OUTER} /><path d={INNER} />
       </g>
     </svg>
   );
@@ -48,7 +46,7 @@ export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge
 export function Wordmark({ size = "text-2xl", tone = "color" }: { size?: string; tone?: Tone }) {
   const c = C[tone];
   return (
-    <span dir="ltr" className={`font-logo font-semibold leading-none tracking-[-0.03em] ${size}`} aria-label="homeN">
+    <span dir="ltr" className={`font-logo font-bold leading-none tracking-[-0.02em] ${size}`} aria-label="homeN">
       <span className={c.home}>home</span>
       <LetterN className={c.n} />
     </span>
@@ -64,15 +62,15 @@ function LetterN({ className }: { className: string }) {
   );
 }
 
-/** Mark + wordmark lockup; `ar` adds «هوم إن» under the wordmark. */
+/** Outline mark + wordmark lockup; `ar` adds the line under the wordmark. */
 export function Logo({ size = "text-2xl", tone = "color", mark = true, ar = false }: { size?: string; tone?: Tone; mark?: boolean; ar?: boolean }) {
   return (
     <span dir="ltr" className={`inline-flex items-center gap-[0.35em] ${size}`}>
-      {mark && <Mark className={ar ? "h-[1.6em] w-[1.6em]" : "h-[1.2em] w-[1.2em]"} tone={tone} />}
+      {mark && <Mark variant="line" className={ar ? "h-[1.7em] w-[1.7em]" : "h-[1.2em] w-[1.2em]"} tone={tone} />}
       {ar ? (
         <span className="inline-flex flex-col items-start gap-[0.18em]">
           <Wordmark size="text-[1em]" tone={tone} />
-          <span dir="rtl" className={`font-sans text-[0.4em] font-semibold leading-none ${C[tone].ar}`}>هوم إن</span>
+          <span dir="rtl" className={`font-sans text-[0.36em] font-normal leading-none ${C[tone].ar}`}>العقار، كما يجب أن يُدار.</span>
         </span>
       ) : (
         <Wordmark size="text-[1em]" tone={tone} />

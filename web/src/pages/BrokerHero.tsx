@@ -13,14 +13,14 @@ export function TabHero({ icon: Icon, eyebrow, title, gold, text, stats, actions
     <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-7" data-hero data-tab-hero={art}>
       <div className="pointer-events-none absolute -end-6 top-1/2 hidden h-56 w-64 -translate-y-1/2 sm:block" aria-hidden="true"><Art kind={art} /></div>
       <div className="relative max-w-2xl">
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-[#D4D1CA]"><Icon className="h-4 w-4" /> {eyebrow}</p>
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-[#CBB07E]"><Icon className="h-4 w-4" /> {eyebrow}</p>
         <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-[1.7rem]">{title && <>{title} </>}<span className="gold-text">{gold}</span></h2>
         <p className="mt-1.5 max-w-xl text-sm text-white/70">{text}</p>
         {(stats.length > 0 || actions) && (
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
             {stats.map((s) => (
               <span key={s.label} className="text-xs text-white/65" data-hero-stat>
-                <span className={`num block text-2xl font-bold leading-none ${s.tone === "warn" ? "text-[#E3A283]" : "text-white"}`}>{s.n}</span>{s.label}
+                <span className={`num block text-2xl font-bold leading-none ${s.tone === "warn" ? "text-[#F0916B]" : "text-white"}`}>{s.n}</span>{s.label}
               </span>
             ))}
             {actions && <span className="flex flex-wrap gap-2 sm:ms-auto">{actions}</span>}
@@ -31,7 +31,7 @@ export function TabHero({ icon: Icon, eyebrow, title, gold, text, stats, actions
   );
 }
 
-const G = "#D4D1CA";
+const G = "#CBB07E";
 
 function Art({ kind }: { kind: HeroArt }) {
   switch (kind) {
@@ -74,7 +74,7 @@ function Art({ kind }: { kind: HeroArt }) {
     case "ads": // one ad, many apps: a phone holding the ad card sends it along flowing lines to WhatsApp, Instagram and X
       return (
         <svg viewBox="0 0 260 220" className="h-full w-full" data-ads-art>
-          {([[206, 46, "WhatsApp", "#3E5446"], [228, 112, "Instagram", "#E4405F"], [204, 178, "X", "#FFFFFF"]] as const).map(([x, y, b, c], i) => (
+          {([[206, 46, "WhatsApp", "#1A3828"], [228, 112, "Instagram", "#E4405F"], [204, 178, "X", "#FFFFFF"]] as const).map(([x, y, b, c], i) => (
             <g key={b}>
               <path d={`M118 ${92 + i * 22} C 160 ${92 + i * 22}, ${x - 40} ${y}, ${x - 18} ${y}`} fill="none" stroke={G} strokeOpacity=".55" strokeWidth="1.6" strokeDasharray="3 4" className="dash-flow" />
               <g className="radar-blip" style={{ animationDelay: `${0.4 + i * 0.6}s` }}>
@@ -84,7 +84,7 @@ function Art({ kind }: { kind: HeroArt }) {
             </g>
           ))}
           <g className="fan-card">
-            <rect x="52" y="34" width="70" height="138" rx="14" fill="#141619" stroke="#fff" strokeOpacity=".35" strokeWidth="2" />
+            <rect x="52" y="34" width="70" height="138" rx="14" fill="#0B0D0C" stroke="#fff" strokeOpacity=".35" strokeWidth="2" />
             <rect x="77" y="40" width="20" height="4" rx="2" fill="#fff" fillOpacity=".3" />
             <rect x="60" y="54" width="54" height="40" rx="6" fill={G} fillOpacity=".18" />
             <path d="M74 82l13-11 13 11" fill="none" stroke={G} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -92,7 +92,7 @@ function Art({ kind }: { kind: HeroArt }) {
             <rect x="60" y="102" width="40" height="7" rx="3.5" fill="#fff" fillOpacity=".75" />
             <rect x="60" y="114" width="28" height="5" rx="2.5" fill="#fff" fillOpacity=".3" />
             <rect x="60" y="128" width="54" height="16" rx="8" fill={G} />
-            <rect x="72" y="134" width="30" height="4" rx="2" fill="#141619" fillOpacity=".6" />
+            <rect x="72" y="134" width="30" height="4" rx="2" fill="#0B0D0C" fillOpacity=".6" />
           </g>
         </svg>
       );
@@ -115,7 +115,7 @@ function Art({ kind }: { kind: HeroArt }) {
             <g key={i} className="pin-drop" style={{ animationDelay: `${i * 0.35}s` }}>
               <ellipse cx={x} cy={y + 2} rx={10 * s} ry={3 * s} fill="#000" fillOpacity=".25" />
               <path d={`M${x} ${y}c-${12 * s} -${14 * s} -${12 * s} -${32 * s} 0 -${32 * s}s${12 * s} ${18 * s} 0 ${32 * s}z`} fill={G} fillOpacity={0.5 + s / 2} />
-              <circle cx={x} cy={y - 21 * s} r={4 * s} fill="#141619" />
+              <circle cx={x} cy={y - 21 * s} r={4 * s} fill="#0B0D0C" />
             </g>
           ))}
         </svg>

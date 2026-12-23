@@ -1,6 +1,6 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
-import { drawBand, drawBody, drawLicence, drawPhoto, drawTags, font, STORY_BAND, type ShareCardData } from "./shareCard";
+import { loadFonts, drawBand, drawBody, drawLicence, drawPhoto, drawTags, font, STORY_BAND, type ShareCardData } from "./shareCard";
 import { CARD, drawLogo, loadLogo } from "./cardDraw";
 
 /**
@@ -58,14 +58,14 @@ function endCard(l: ShareCardData, logo: HTMLImageElement | null): HTMLCanvasEle
   c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = CARD.panel; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = CARD.accent; ctx.fillRect(0, 0, W, 12);
+  ctx.fillStyle = CARD.gold; ctx.fillRect(0, 0, W, 12);
   ctx.direction = "rtl"; ctx.textAlign = "right";
   if (logo) drawLogo(ctx, logo, W - P - 200, 470, 200);
   ctx.fillStyle = CARD.panelMuted; ctx.font = font(600, 40);
   ctx.fillText(`${dealLabel(l.deal)} · ${l.category} في حي ${l.district}`, W - P, 760, W - 2 * P);
   ctx.fillStyle = CARD.panelText; ctx.font = font(700, 110, true);
   ctx.fillText(l.companyName || "", W - P, 900, W - 2 * P);
-  ctx.fillStyle = CARD.rule; ctx.fillRect(W - P - 160, 950, 160, 8);
+  ctx.fillStyle = CARD.gold; ctx.fillRect(W - P - 160, 950, 160, 8);
   ctx.fillStyle = CARD.panelText; ctx.font = font(600, 46);
   ctx.fillText(l.media === "spin" ? "تجوّل في العقار وشاهد الصور في الرابط" : "شاهد الصور والتفاصيل في الرابط", W - P, 1070, W - 2 * P);
   drawLicence(ctx, l.adLicense, W - P, 1170, 34, "right");
@@ -96,7 +96,7 @@ export async function makeStoryVideo(
 ): Promise<{ blob: Blob; ext: "mp4" | "webm" }> {
   const type = videoType();
   if (!type) throw new Error("هذا المتصفح لا يستطيع تجهيز الفيديو. جرّب كروم أو سفاري بإصدار حديث.");
-  await Promise.all(['700 92px "Masmak"', '700 44px "Alexandria"', '500 30px "Alexandria"'].map((f) => document.fonts?.load(f).catch(() => null)));
+  await loadFonts();
   const imgs = (await Promise.all(photos.slice(0, MAX_PHOTOS).map((p) => loadImage(p).catch(() => null)))).filter((x): x is HTMLImageElement => !!x);
   const frames = media ? (await Promise.all(media.frames.map((f) => loadImage(f).catch(() => null)))).filter((x): x is HTMLImageElement => !!x) : [];
   void url;

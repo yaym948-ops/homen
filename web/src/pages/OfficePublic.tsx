@@ -68,7 +68,7 @@ export function OfficePage() {
   const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`السلام عليكم، أتواصل من صفحة عروض ${company || "المكتب"}\n${location.href}`)}` : "";
   const extras = (
     <>
-      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#3E5446] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-office-wa><WaIcon className="h-7 w-7" /></a>}
+      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#1A3828] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-office-wa><WaIcon className="h-7 w-7" /></a>}
       {office?.named && <AskModal open={asking} onClose={() => setAsking(false)} cid={cid} company={company} cities={[...new Set(all.map((l) => l.city))]} />}
     </>
   );
@@ -98,10 +98,10 @@ export function OfficePage() {
             <div className="flex items-center gap-4">
               {logo ? <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-lg"><img src={logo} alt="" className="max-h-full max-w-full object-contain" /></span> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20"><Mark className="h-10 w-10" tone="light" /></span>}
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-[#D4D1CA]">عروض عقارية</p>
+                <p className="text-sm font-semibold text-[#CBB07E]">عروض عقارية</p>
                 <h1 className="truncate text-2xl font-bold !text-white sm:text-4xl" data-office-name>{company || "المكتب العقاري"}</h1>
                 <p className="mt-1 text-sm text-white/70"><span className="num">{all.length}</span> عرض متاح · {cities.join("، ")}</p>
-                {office?.fal && <p className="mt-2 inline-flex items-center gap-1 rounded bg-white/10 px-2.5 py-0.5 text-xs text-white/85 ring-1 ring-white/20" data-office-fal><BadgeCheck className="h-3.5 w-3.5 text-[#D4D1CA]" /> رخصة فال <span className="num">{office.fal}</span></p>}
+                {office?.fal && <p className="mt-2 inline-flex items-center gap-1 rounded bg-white/10 px-2.5 py-0.5 text-xs text-white/85 ring-1 ring-white/20" data-office-fal><BadgeCheck className="h-3.5 w-3.5 text-[#CBB07E]" /> رخصة فال <span className="num">{office.fal}</span></p>}
               </div>
             </div>
             {office?.about && <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/85" data-office-about>{office.about}</p>}
@@ -174,21 +174,21 @@ export function OfficeCard({ l, thumb }: { l: PublicListing; thumb?: string }) {
   const price = <>{l.price > 0 ? <Money h={l.price} /> : "عند التواصل"}{l.deal === "rent" && l.price > 0 && <span className="text-xs font-normal opacity-60"> / سنوياً</span>}{l.previousPrice && l.previousPrice > l.price && l.status === "active" && <span className="ms-1.5 align-middle text-xs font-normal line-through opacity-60" data-office-was><Money h={l.previousPrice} /></span>}</>;
   const place = l.zone ? `${l.zone} ${l.city}` : l.city;
   return (
-    <Link to={`/l/${key}?s=office`} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-[#D4D1CA] bg-white text-[#141619] shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10" data-office-card>
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#141619]">
+    <Link to={`/l/${key}?s=office`} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-[#CBB07E] bg-white text-[#0B0D0C] shadow-sm dark:border-[#CBB07E]/40 dark:text-[#F4ECE1] transition duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10" data-office-card>
+      <div className="relative aspect-[4/3] overflow-hidden bg-[#0B0D0C]">
         {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
-        <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#141619] shadow ring-1 ring-[#D4D1CA]" data-office-deal-tag>{dealLabel(l.deal)}</span>
-        {l.grade && <span className="absolute end-3 top-3 rounded bg-[#D4D1CA] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
+        <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0B0D0C] shadow ring-1 ring-[#CBB07E] dark:bg-black/60 dark:text-[#F4ECE1] dark:ring-[#CBB07E]/60" data-office-deal-tag>{dealLabel(l.deal)}</span>
+        {l.grade && <span className="absolute end-3 top-3 rounded bg-[#CBB07E] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
         {l.media && <span className="absolute bottom-3 start-3 inline-flex items-center gap-1 rounded bg-black/55 px-2 py-1 text-[11px] font-semibold text-white" data-office-media><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "⁦360°⁩" : "متحركة"}</span>}
       </div>
       <div className="flex flex-1 flex-col p-4">
         <h2 className="font-bold">{l.category} في {l.district}</h2>
-        <p className="mt-0.5 flex items-center gap-1 text-sm text-[#6B6E74] dark:text-slate-400"><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الموقع" inLink className="ms-1.5" />}</p>
-        <div className="mt-2 font-display text-xl font-bold text-[#141619] dark:text-white" data-office-card-price>{price}</div>
+        <p className="mt-0.5 flex items-center gap-1 text-sm text-[#6E685F] dark:text-slate-400"><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الموقع" inLink className="ms-1.5" />}</p>
+        <div className="mt-2 font-display text-xl font-bold text-[#0B0D0C] dark:text-white" data-office-card-price>{price}</div>
         {(l.areaSqm || l.rooms) ? (
-          <div className="mt-auto flex gap-3 border-t border-[#D4D1CA] pt-3 text-xs text-[#6B6E74] dark:border-white/10 dark:text-slate-400">
-            {l.areaSqm ? <span className="flex items-center gap-1"><Ruler className="h-3.5 w-3.5 text-[#3E5446] dark:text-[#A9BCAE]" strokeWidth={1.5} /><span className="num">{l.areaSqm}</span> م²</span> : null}
-            {l.rooms ? <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5 text-[#3E5446] dark:text-[#A9BCAE]" strokeWidth={1.5} /><span className="num">{l.rooms}</span> غرف</span> : null}
+          <div className="mt-auto flex gap-3 border-t border-[#CBB07E] pt-3 text-xs text-[#6E685F] dark:border-white/10 dark:text-slate-400">
+            {l.areaSqm ? <span className="flex items-center gap-1"><Ruler className="h-3.5 w-3.5 text-[#7D6536] dark:text-[#CBB07E]" strokeWidth={1.5} /><span className="num">{l.areaSqm}</span> م²</span> : null}
+            {l.rooms ? <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5 text-[#7D6536] dark:text-[#CBB07E]" strokeWidth={1.5} /><span className="num">{l.rooms}</span> غرف</span> : null}
           </div>
         ) : null}
       </div>

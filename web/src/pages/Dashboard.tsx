@@ -94,9 +94,9 @@ function MonthCard() {
   const exec = open.filter((i) => i.status === "execution");
   const sum = (l: Installment[]) => l.reduce((a, i) => a + i.amount, 0);
   const tiles = [
-    { key: "late", to: "/payments?tab=late", label: "متأخر", value: <Money h={sum(late)} />, sub: count(late.length), tint: "bg-[#FBF1EC] dark:bg-amber-400/10", ink: "text-[#934022] dark:text-amber-300" },
+    { key: "late", to: "/payments?tab=late", label: "متأخر", value: <Money h={sum(late)} />, sub: count(late.length), tint: "bg-[#FCF1EC] dark:bg-amber-400/10", ink: "text-[#A03914] dark:text-amber-300" },
     { key: "soon", to: "/payments?tab=upcoming", label: "مستحق خلال 7 أيام", value: <Money h={sum(soon)} />, sub: count(soon.length), tint: "bg-brand-50 dark:bg-white/[0.05]", ink: "text-brand-800 dark:text-brand-300" },
-    { key: "exec", to: "/payments?tab=execution", label: "جاهز لطلب التنفيذ", value: <>{plural(exec.length, "عقد", "عقود")}</>, sub: exec.length ? "انتهت مهلة الإنذار" : "لا شيء الآن", tint: "bg-stone-50 dark:bg-stone-200/[0.06]", ink: "text-[#141619] dark:text-stone-300" },
+    { key: "exec", to: "/payments?tab=execution", label: "جاهز لطلب التنفيذ", value: <>{plural(exec.length, "عقد", "عقود")}</>, sub: exec.length ? "انتهت مهلة الإنذار" : "لا شيء الآن", tint: "bg-stone-50 dark:bg-stone-200/[0.06]", ink: "text-[#0B0D0C] dark:text-stone-300" },
   ];
   return (
     <section className="card !rounded-[32px] !p-6 sm:!p-8" data-month-card>
@@ -178,7 +178,7 @@ const TONE: Record<Tone, string> = {
   amber: "bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
   sky: "bg-sky-50 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
   brand: "bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-brand-300",
-  gold: "bg-[#F1EFEB] text-[#55524C] dark:bg-[#A39E93]/15 dark:text-[#D4D1CA]",
+  gold: "bg-[#F3EADB] text-[#55524C] dark:bg-[#A88F60]/15 dark:text-[#CBB07E]",
   emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
 };
 
@@ -193,7 +193,7 @@ function Row({ to, icon: Icon, tone, title, sub, cta, attr, pulse }: { to: strin
         <span className="block text-sm font-semibold leading-snug">{title}</span>
         {sub && <span className="mt-0.5 block truncate text-xs text-slate-500">{sub}</span>}
       </span>
-      <span className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-[inset_0_0_0_1px_#D4D1CA] transition group-hover:bg-brand-700 group-hover:text-white group-hover:shadow-none dark:bg-white/[0.06] dark:text-brand-300 dark:shadow-[inset_0_0_0_1px_rgb(196_182_234/0.2)]">{cta}</span>
+      <span className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-[inset_0_0_0_1px_#CBB07E] transition group-hover:bg-brand-700 group-hover:text-white group-hover:shadow-none dark:bg-white/[0.06] dark:text-brand-300 dark:shadow-[inset_0_0_0_1px_rgb(196_182_234/0.2)]">{cta}</span>
     </Link>
   );
 }
