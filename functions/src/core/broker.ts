@@ -23,6 +23,20 @@ export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
   { id: "night", label: "فاخر ليلي", hint: "أسود وذهبي" },
   { id: "najdi", label: "نجدي", hint: "الصورة من نافذة جدار طيني" },
 ];
+
+/** The filters of the templates gallery; each template sits in one group besides «all». */
+export type TemplateGroup = "all" | "calm" | "luxury" | "promo" | "heritage";
+export const TEMPLATE_GROUPS: { id: TemplateGroup; label: string }[] = [
+  { id: "all", label: "الكل" },
+  { id: "calm", label: "أنيق" },
+  { id: "luxury", label: "فاخر" },
+  { id: "promo", label: "تسويقي" },
+  { id: "heritage", label: "تراثي" },
+];
+const GROUP_OF: Record<CardTheme, Exclude<TemplateGroup, "all">> = {
+  classic: "calm", inset: "calm", frame: "luxury", night: "luxury", brand: "promo", collage: "promo", pricefirst: "promo", najdi: "heritage",
+};
+export const themesInGroup = (g: TemplateGroup) => CARD_THEMES.filter((t) => g === "all" || GROUP_OF[t.id] === g);
 /** The office colour used by the «brand» template when none is chosen. */
 export const DEFAULT_BRAND_COLOR = "#1F4E8C";
 export const isHexColor = (x: unknown): x is string => typeof x === "string" && /^#[0-9A-Fa-f]{6}$/.test(x);

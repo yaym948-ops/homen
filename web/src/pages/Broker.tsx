@@ -5,7 +5,7 @@ import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../c
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
+import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, LayoutTemplate, X as XIcon } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
@@ -88,6 +88,7 @@ import { Market } from "./BrokerMarket";
 import { ContactsImport } from "./BrokerContacts";
 import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
+import { Templates } from "./BrokerTemplates";
 import { MapIcon } from "../components/MapLink";
 import { cleanMapUrl, findMapLink, stripMapLinks } from "../../../functions/src/core/maplink";
 
@@ -100,6 +101,7 @@ const TABS = [
   { key: "market", label: "عروض السوق", icon: Radar },
   { key: "viewings", label: "المعاينات", icon: CalendarClock },
   { key: "ads", label: "الإعلانات", icon: Share2 },
+  { key: "templates", label: "القوالب", icon: LayoutTemplate },
   { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
   { key: "areas", label: "المناطق الأكثر مبيعاً", icon: MapPin },
   { key: "zones", label: "الأحياء والجهات", icon: Compass },
@@ -157,6 +159,7 @@ export function Broker() {
       {tab === "listings" && <Listings links={links} onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
       {tab === "leads" && <Leads leads={leads} links={links} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
+      {tab === "templates" && <Templates listings={listings} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices listings={listings} initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} leads={leads} />}

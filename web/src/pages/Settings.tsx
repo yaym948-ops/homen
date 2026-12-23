@@ -1,8 +1,9 @@
 import { isVatNumber } from "../../../functions/src/core/invoice";
-import { DEFAULT_BRAND_COLOR, cardThemeOf, isHexColor, publicKey, staleDaysOf, type CardTheme, type Listing } from "../../../functions/src/core/broker";
+import { DEFAULT_BRAND_COLOR, cardThemeOf, isHexColor, staleDaysOf, type CardTheme } from "../../../functions/src/core/broker";
 import { logoColor } from "../lib/cardThemes";
-import { collection, deleteField, doc, getDocs, onSnapshot, query, updateDoc, where, writeBatch } from "firebase/firestore";
+import { collection, deleteField, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
 import { ThemePicker } from "../components/ListingCard";
+import { applyThemeToListings, syncPublicCards } from "../lib/officeLook";
 import { useEffect, useState, type ReactNode } from "react";
 import { BellRing, Building2, ImagePlus, Loader2, Trash2, Users, type LucideIcon } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
@@ -73,15 +74,6 @@ function Saved({ ok, text = "تم الحفظ" }: { ok: boolean; text?: string })
   return ok ? <span className="text-sm font-semibold text-saudi-600" data-saved>{text} ✓</span> : null;
 }
 
-/** Published listing cards carry copies of the office logo and colour; keep them in step when those change. */
-async function syncPublicCards(cid: string, patch: Record<string, unknown>) {
-  const docs = (await getDocs(query(collection(db, "publicListings"), where("cid", "==", cid)))).docs;
-  for (let i = 0; i < docs.length; i += 200) {
-    const b = writeBatch(db);
-    for (const x of docs.slice(i, i + 200)) b.update(x.ref, patch);
-    await b.commit();
-  }
-}
 const syncCardLogos = (cid: string, logo: string) => syncPublicCards(cid, { companyLogo: logo && logo.length < 120_000 ? logo : deleteField() });
 
 /** The company logo: saved as soon as it is picked; shown on invoices, owner statements, listing cards and the home page. */
@@ -252,17 +244,7 @@ function BrokerSettings() {
       if (company?.officeSlug) await updateDoc(doc(db, "offices", company.officeSlug), { theme, ...(isHexColor(color) ? { brandColor: color } : {}), updatedAt: Date.now() });
       let n = 0;
       if (applyAll) {
-        // Existing listings (and their public cards) take the office template too.
-        const docs = (await getDocs(collection(db, "companies", cid, "listings"))).docs.filter((x) => cardThemeOf((x.data() as Listing).cardTheme) !== theme);
-        for (let i = 0; i < docs.length; i += 200) {
-          const b = writeBatch(db);
-          for (const x of docs.slice(i, i + 200)) {
-            b.update(x.ref, { cardTheme: v });
-            if ((x.data() as Listing).published) b.update(doc(db, "publicListings", publicKey(cid, x.id)), { cardTheme: v });
-          }
-          await b.commit();
-        }
-        n = docs.length;
+        n = await applyThemeToListings(cid, theme);
         setApplyAll(false);
       }
       setOk(applyAll ? (n ? `حُدّث ${n} عرض` : "كل العروض على هذا القالب") : "تم الحفظ");

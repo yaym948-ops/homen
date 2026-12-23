@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CARD_THEMES, cardThemeOf, officeLook } from "../src/core/broker";
+import { CARD_THEMES, TEMPLATE_GROUPS, cardThemeOf, officeLook, themesInGroup } from "../src/core/broker";
 
 describe("card templates", () => {
   it("offers the eight approved templates, in order", () => {
@@ -23,5 +23,22 @@ describe("card templates", () => {
     for (const t of CARD_THEMES) expect(cardThemeOf(t.id)).toBe(t.id);
     expect(cardThemeOf("nope")).toBe("classic");
     expect(cardThemeOf(undefined)).toBe("classic");
+  });
+});
+
+describe("template groups", () => {
+  it("lists the gallery's filters in order", () => {
+    expect(TEMPLATE_GROUPS.map((g) => g.label)).toEqual(["الكل", "أنيق", "فاخر", "تسويقي", "تراثي"]);
+  });
+  it("puts every template in exactly one group besides «all»", () => {
+    const ids = TEMPLATE_GROUPS.filter((g) => g.id !== "all").flatMap((g) => themesInGroup(g.id).map((t) => t.id));
+    expect(ids.sort()).toEqual(CARD_THEMES.map((t) => t.id).sort());
+  });
+  it("filters by group, keeping the picker's order", () => {
+    expect(themesInGroup("all").map((t) => t.id)).toEqual(CARD_THEMES.map((t) => t.id));
+    expect(themesInGroup("calm").map((t) => t.id)).toEqual(["classic", "inset"]);
+    expect(themesInGroup("luxury").map((t) => t.id)).toEqual(["frame", "night"]);
+    expect(themesInGroup("promo").map((t) => t.id)).toEqual(["brand", "collage", "pricefirst"]);
+    expect(themesInGroup("heritage").map((t) => t.id)).toEqual(["najdi"]);
   });
 });
