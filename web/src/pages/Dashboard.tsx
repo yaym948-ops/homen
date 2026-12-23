@@ -1,5 +1,6 @@
 import { PORTAL_REQUEST_LABEL, type PortalRequest } from "../../../functions/src/core/portal";
 import { clientActed } from "../components/ClientLinkPanel";
+import { SmartBrief } from "../components/SmartBrief";
 import { dropAudience, recentDrop } from "../../../functions/src/core/pricedrop";
 import { useClientLinks } from "../lib/clientLink";
 import { RemindButton } from "../components/RemindButton";
@@ -29,6 +30,7 @@ export function Dashboard() {
       <Greeting name={profile?.name ?? ""} agent={agent} />
       {agent && <GettingStarted />}
       {staff && <MonthCard />}
+      {staff && <SmartBrief />}
       {staff && (
         <div className="grid gap-6 lg:grid-cols-2">
           <Inbox agent={agent} canSeeExtensions={profile?.role !== "owner"} />
