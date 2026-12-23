@@ -11,7 +11,7 @@ import { licenceNumber } from "../../../functions/src/core/booking";
 
 /**
  * The listing card, in the one listing design: one swipeable gallery (photos, plus an animated photo or 360° turn)
- * over the details: deal and type, title, place, licence, price, then every spec in a row split by lavender
+ * over the details: deal and type, title, place, licence, price, then every spec in a row split by warm stone
  * hairlines, the investor summary of a sale and the features. Shown on the public page (/l/:key) and as a live
  * preview while pasting an ad. The share pictures and story video (lib/shareCard.ts) draw the same design.
  */
@@ -20,18 +20,18 @@ export type Slide = { kind: "photo"; src: string } | { kind: "media"; media: Mot
 export type CardData = Pick<PublicListing, "deal" | "category" | "city" | "district" | "price"> &
   Partial<Pick<PublicListing, "zone" | "grade" | "previousPrice" | "areaSqm" | "rooms" | "baths" | "features" | "mapUrl" | "adLicense" | "status" | "companyLogo" | "companyName" | "invest">>;
 
-/** The design's classes: white card with lavender edges, ink text, the identity green for icons and accents. */
+/** The design's classes: white card with warm stone edges, ink text, the identity green for icons and accents. */
 const k = {
-  card: "border-[#D9CFF2] bg-white text-[#16211B] dark:border-white/10",
-  muted: "text-[#627068] dark:text-slate-400",
-  price: "text-[#16211B] dark:text-white",
-  rule: "border-[#D9CFF2] dark:border-white/10",
-  tile: "bg-[#F4F6F2] dark:bg-white/[0.06]",
-  icon: "text-[#005535] dark:text-[#8FD1AE]",
+  card: "border-[#D4D1CA] bg-white text-[#141619] dark:border-white/10",
+  muted: "text-[#6B6E74] dark:text-slate-400",
+  price: "text-[#141619] dark:text-white",
+  rule: "border-[#D4D1CA] dark:border-white/10",
+  tile: "bg-[#F7F7F5] dark:bg-white/[0.06]",
+  icon: "text-[#3E5446] dark:text-[#A9BCAE]",
   val: "dark:text-white",
-  feat: "bg-[#E3F0EA] text-[#003B25] dark:bg-white/10 dark:text-[#CFEBDD]",
-  featIcon: "text-[#005535] dark:text-[#8FD1AE]",
-  deal: "bg-white/95 text-[#16211B] ring-1 ring-[#D9CFF2] dark:bg-white/10 dark:text-white dark:ring-white/15",
+  feat: "bg-[#EEF1EF] text-[#141619] dark:bg-white/10 dark:text-[#DCE3DE]",
+  featIcon: "text-[#3E5446] dark:text-[#A9BCAE]",
+  deal: "bg-white/95 text-[#141619] ring-1 ring-[#D4D1CA] dark:bg-white/10 dark:text-white dark:ring-white/15",
 };
 
 export const featureList = (f: unknown): string[] =>
@@ -125,7 +125,7 @@ function InvestBlock({ l, compact }: { l: CardData; compact: boolean }) {
       <div className={`grid gap-2 ${tiles.length === 3 ? "grid-cols-3" : "grid-cols-2"}`}>
         {tiles.map(([v, label, accent]) => (
           <div key={label} className={`rounded-[14px] px-3 py-2.5 ${k.tile}`} data-invest-figure={label}>
-            <div className={`num font-display leading-none ${compact ? "text-xl" : "text-2xl sm:text-3xl"} ${accent ? "text-[#005535] dark:text-[#8FD1AE]" : k.val}`}>{v}</div>
+            <div className={`num font-display leading-none ${compact ? "text-xl" : "text-2xl sm:text-3xl"} ${accent ? "text-[#3E5446] dark:text-[#A9BCAE]" : k.val}`}>{v}</div>
             <div className={`mt-1 truncate text-[11px] ${k.muted}`}>{label}</div>
           </div>
         ))}
@@ -160,8 +160,8 @@ export function SpecCard({ l, slides, onZoom, compact = false, wide = false, chi
           onZoom={onZoom}
           wide={wide}
           fallback={
-            <div className={`relative flex items-end justify-between overflow-hidden bg-[#0B1A12] p-5 text-white ${compact ? "aspect-[2/1]" : "aspect-[16/9]"}`} data-card-plain>
-              <span className="absolute inset-x-0 bottom-0 h-1.5 bg-[#005535]" aria-hidden="true" />
+            <div className={`relative flex items-end justify-between overflow-hidden bg-[#141619] p-5 text-white ${compact ? "aspect-[2/1]" : "aspect-[16/9]"}`} data-card-plain>
+              <span className="absolute inset-x-0 bottom-0 h-1.5 bg-[#3E5446]" aria-hidden="true" />
               <div>
                 <div className="text-xs font-semibold text-white/60">{dealLabel(l.deal)}</div>
                 <div className="font-display text-3xl leading-tight sm:text-4xl">{l.category}</div>
@@ -189,7 +189,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, wide = false, chi
 
         {licenceNumber(l.adLicense) && (
           <div className="mt-2.5 flex">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#005535] px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10" title="رقم ترخيص الإعلان من الهيئة العامة للعقار" data-card-license>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#3E5446] px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10" title="رقم ترخيص الإعلان من الهيئة العامة للعقار" data-card-license>
               <ShieldCheck className="h-3.5 w-3.5" /> مرخّص · ترخيص إعلان <span className="num">{licenceNumber(l.adLicense)}</span>
             </span>
           </div>
@@ -203,7 +203,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, wide = false, chi
           {l.previousPrice && l.previousPrice > l.price && !closed && (
             <div className="text-end text-xs" data-card-was>
               <span className={`line-through opacity-60 ${k.muted}`}><Money h={l.previousPrice} /></span>
-              <div className="font-semibold text-[#005535] dark:text-[#8FD1AE]">خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
+              <div className="font-semibold text-[#3E5446] dark:text-[#A9BCAE]">خُفّض <span className="num">{Math.round((1 - l.price / l.previousPrice) * 100)}%</span></div>
             </div>
           )}
         </div>

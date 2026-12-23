@@ -49,7 +49,7 @@ export function MonthlyStatements({ owners, properties, units, installments, exp
     <section className="mb-5 overflow-hidden rounded-3xl bg-white ring-1 ring-slate-200/70 dark:bg-ink-900" data-statements>
       <div className="grid grid-cols-1 gap-4 p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div className="flex min-w-0 items-start gap-3.5">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FBF3DC] text-[#8A6A1C] ring-1 ring-[#EAD597]"><FileText className="h-5 w-5" /></span>
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#F1EFEB] text-[#55524C] ring-1 ring-[#D4D1CA]"><FileText className="h-5 w-5" /></span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-bold">كشوف الملاك</h2>

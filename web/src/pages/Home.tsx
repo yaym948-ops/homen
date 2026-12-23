@@ -79,7 +79,7 @@ export function Home() {
 
       {/* The stage: one sentence, large and centred, then the product itself. */}
       <section className="relative overflow-hidden bg-sand-50" data-home-hero>
-        <div className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto h-[520px] max-w-4xl rounded-full bg-[radial-gradient(closest-side,rgba(48,164,108,0.22),transparent)] blur-2xl dark:opacity-60" aria-hidden="true" />
+        <div className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto h-[520px] max-w-4xl rounded-full bg-[radial-gradient(closest-side,rgba(62,84,70,0.22),transparent)] blur-2xl dark:opacity-60" aria-hidden="true" />
         <div className="relative mx-auto max-w-5xl px-4 pb-20 pt-16 text-center sm:px-8 sm:pb-28 sm:pt-24">
           <span className="text-[15px] font-semibold text-brand-700 sm:text-[17px]">إدارة الأملاك والإيجار القصير</span>
           <h1 className="no-rule mx-auto mt-3 max-w-4xl text-[clamp(40px,10.5vw,84px)] font-extrabold leading-[1.15] tracking-tight">
@@ -252,7 +252,7 @@ export function Home() {
 /** An endless strip of the cities homeN works in, separated by small gold diamonds. */
 function CityStrip() {
   const cities = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الأحساء", "الطائف", "بريدة", "تبوك", "أبها", "حائل", "جازان", "نجران", "ينبع", "الجبيل"];
-  const row = (k: string) => <div key={k} className="flex shrink-0 items-center gap-8 pe-8">{cities.map((c) => <span key={c} className="flex items-center gap-8 whitespace-nowrap text-sm font-semibold text-slate-400"><span>{c}</span><span className="h-1.5 w-1.5 rotate-45 bg-[#C9A227]/70" aria-hidden="true" /></span>)}</div>;
+  const row = (k: string) => <div key={k} className="flex shrink-0 items-center gap-8 pe-8">{cities.map((c) => <span key={c} className="flex items-center gap-8 whitespace-nowrap text-sm font-semibold text-slate-400"><span>{c}</span><span className="h-1.5 w-1.5 rotate-45 bg-[#A39E93]/70" aria-hidden="true" /></span>)}</div>;
   return (
     <div className="border-b border-slate-200/70 py-5" aria-label="مدن المملكة" data-city-strip>
       <div className="marquee overflow-hidden" dir="ltr"><div className="flex w-max">{row("a")}{row("b")}</div></div>
@@ -321,14 +321,14 @@ function HeroMock() {
   ];
   return (
     <div className="relative mx-auto w-full max-w-md" aria-hidden="true" data-home-mock>
-      <div className="rounded-[34px] bg-[#1C1C1E] p-6 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)] ring-[10px] ring-[#0B0B0C]">
+      <div className="rounded-[34px] bg-[#141619] p-6 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.5)] ring-[10px] ring-[#0C0D0F]">
         <div className="flex items-center justify-between text-sm">
           <span className="font-bold">تحصيل هذا الشهر</span>
           <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs">{new Date().toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { month: "long" })}</span>
         </div>
         <div className="mt-4 flex items-center gap-5">
           <div className="relative">
-            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#30A46C" width={9} label="86%" />
+            <Ring pct={86} className="h-24 w-24" track="rgba(255,255,255,.14)" color="#8FA294" width={9} label="86%" />
             <span className="num absolute inset-0 flex items-center justify-center text-xl font-bold">86%</span>
           </div>
           <div className="grid flex-1 grid-cols-2 gap-3 text-sm">
@@ -346,8 +346,8 @@ function HeroMock() {
           ))}
         </ul>
       </div>
-      <div className="absolute -top-6 -right-2 hidden items-center gap-2 rounded-full bg-[#fff] px-3.5 py-2 text-[12px] font-semibold text-[#1D1D1F] shadow-lg sm:flex sm:-right-16" data-home-chip>
-        <span className="rounded-full bg-[#1D1D1F] px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
+      <div className="absolute -top-6 -right-2 hidden items-center gap-2 rounded-full bg-[#fff] px-3.5 py-2 text-[12px] font-semibold text-[#141619] shadow-lg sm:flex sm:-right-16" data-home-chip>
+        <span className="rounded-full bg-[#141619] px-1.5 py-0.5 text-[10px] text-white">للإيجار</span> مكتب · <span className="text-amber-700">شرق الرياض</span> · <span className="rounded-md bg-saudi-50 px-1.5 text-saudi-700">فئة أ</span>
       </div>
       <div className="absolute -bottom-8 -left-3 w-56 rounded-[18px] bg-[#fff] p-3.5 text-[13px] leading-6 text-[#111b21] shadow-xl sm:-left-20">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#008069]"><WaIcon className="h-3.5 w-3.5" /> واتساب</div>

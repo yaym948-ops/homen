@@ -78,7 +78,7 @@ export function EjarSheet({ cid, id, contract, insts, onClose }: { cid: string; 
                           ) : (
                             <>
                               <dd className="num min-w-0 flex-1 truncate text-sm font-semibold" data-ejar-value>{r.value}</dd>
-                              <button type="button" className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-lavender-50 hover:text-brand-700 dark:hover:bg-white/10" onClick={() => copy(key, r.value!)} aria-label={`نسخ ${r.label}`} data-ejar-copy>
+                              <button type="button" className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-stone-50 hover:text-brand-700 dark:hover:bg-white/10" onClick={() => copy(key, r.value!)} aria-label={`نسخ ${r.label}`} data-ejar-copy>
                                 {done === key ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />}
                               </button>
                             </>
@@ -105,7 +105,7 @@ export function EjarSheet({ cid, id, contract, insts, onClose }: { cid: string; 
             )}
           </>
         )}
-        <section className="rounded-2xl bg-lavender-50 p-4 ring-1 ring-lavender-200 dark:bg-white/[0.04] dark:ring-white/10" data-ejar-number>
+        <section className="rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200 dark:bg-white/[0.04] dark:ring-white/10" data-ejar-number>
           <label className="block text-sm font-bold" htmlFor="ejar-number">رقم عقد إيجار</label>
           <p className="mt-0.5 text-xs text-slate-500">بعد التسجيل في إيجار الصق رقم العقد هنا، فيظهر في الفواتير وصفحة المستأجر.</p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">

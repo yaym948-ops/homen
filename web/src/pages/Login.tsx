@@ -282,9 +282,9 @@ function Glimpse() {
       </div>
       <div className="absolute bottom-0 start-0 flex w-72 items-center gap-3 rounded-md bg-white p-3.5" data-glimpse-toast>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-transparent text-saudi-600 ring-1 ring-inset ring-slate-200 dark:ring-white/15"><CheckCircle2 className="h-5 w-5" /></span>
-        <div className="min-w-0 text-[#0A1F1F]">
+        <div className="min-w-0 text-[#141619]">
           <div className="text-sm font-bold">وصلت دفعة ومُطابقة تلقائياً</div>
-          <div className="truncate text-xs text-[#5b6b6b]">شقة 101 · <span className="num">12,000</span> ر.س · عبر الواتساب</div>
+          <div className="truncate text-xs text-[#6B6E74]">شقة 101 · <span className="num">12,000</span> ر.س · عبر الواتساب</div>
         </div>
       </div>
     </div>

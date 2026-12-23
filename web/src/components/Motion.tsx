@@ -265,7 +265,7 @@ export function MotionCapture({ onUse, onClose }: { onUse: (m: MotionMedia) => v
   }
 
   const total = kind === "spin" ? SPIN_FRAMES : MOTION_FRAMES;
-  const pick = (k: ListingMediaKind) => `flex-1 rounded-lg py-2 text-sm font-semibold transition ${kind === k ? "bg-white text-ink-900 shadow-sm dark:bg-[#F2F1EE]" : "text-slate-500"}`;
+  const pick = (k: ListingMediaKind) => `flex-1 rounded-lg py-2 text-sm font-semibold transition ${kind === k ? "bg-white text-ink-900 shadow-sm dark:bg-[#F7F7F5]" : "text-slate-500"}`;
   return (
     <Modal open title="تصوير متحرك أو ⁦360°⁩" onClose={onClose}>
       <div className="space-y-4" data-motion-capture>

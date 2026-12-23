@@ -13,7 +13,7 @@ const HEAT = ["#FDE7C2", "#F9C784", "#F2A23C", "#D9771A", "#9A4A0B"];
 const HEAT_LABEL = ["1", "2", "3–4", "5–9", "10+"];
 /** Gap: warm = clients without listings (go find stock), cool = listings without clients, grey = balanced. */
 const GAP: Record<number, string> = { 2: "#C2410C", 1: "#F59E0B", 0: "#CBD5E1", [-1]: "#38BDF8", [-2]: "#0369A1" };
-const GAP_INK: Record<number, string> = { 2: "#fff", 1: "#0A1F1F", 0: "#0A1F1F", [-1]: "#0A1F1F", [-2]: "#fff" };
+const GAP_INK: Record<number, string> = { 2: "#fff", 1: "#141619", 0: "#141619", [-1]: "#141619", [-2]: "#fff" };
 const GAP_LEGEND: [number, string][] = [[2, "عملاء بلا عروض"], [1, "طلب أكثر"], [0, "متوازن"], [-1, "عروض أكثر"], [-2, "عروض بلا عملاء"]];
 const riyals = (h: number) => Math.round(h / 100).toLocaleString("en-US");
 
@@ -50,8 +50,8 @@ export function DemandMap({ listings, leads }: { listings: WithId<Listing>[]; le
   const get = (name: string | null) => (name ? map.get(fold(name)) : undefined);
 
   const style = (d?: DistrictDemand) => {
-    if (!d) return { fill: "url(#dm-hatch)", ink: "#0A1F1F", on: false };
-    if (mode === "demand") { const s = demandStep(d.leads); return s < 0 ? { fill: "url(#dm-hatch)", ink: "#0A1F1F", on: false } : { fill: HEAT[s], ink: s >= 3 ? "#fff" : "#0A1F1F", on: true }; }
+    if (!d) return { fill: "url(#dm-hatch)", ink: "#141619", on: false };
+    if (mode === "demand") { const s = demandStep(d.leads); return s < 0 ? { fill: "url(#dm-hatch)", ink: "#141619", on: false } : { fill: HEAT[s], ink: s >= 3 ? "#fff" : "#141619", on: true }; }
     const g = gapStep(d); return { fill: GAP[g], ink: GAP_INK[g], on: true };
   };
   const info = (name: string, d: DistrictDemand | undefined, big = false) => {
@@ -104,7 +104,7 @@ export function DemandMap({ listings, leads }: { listings: WithId<Listing>[]; le
               const d = get(cell.name); const st = style(d); const on = picked === cell.name;
               return (
                 <path key={cell.name} d={cell.d} data-demand-district={cell.name} data-demand-leads={d?.leads ?? 0} data-demand-gap={d ? gapStep(d) : ""}
-                  fill={st.fill} fillOpacity={st.on ? (hover === cell.name || on ? 1 : 0.92) : 0.7} stroke={on ? "#0A1F1F" : "#fff"} strokeWidth={on ? 3 : 1}
+                  fill={st.fill} fillOpacity={st.on ? (hover === cell.name || on ? 1 : 0.92) : 0.7} stroke={on ? "#141619" : "#fff"} strokeWidth={on ? 3 : 1}
                   vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="cursor-pointer"
                   onPointerEnter={() => setHover(cell.name)} onPointerLeave={() => setHover((h) => (h === cell.name ? null : h))}
                   onClick={() => { if (pz.drag.current?.moved) return; setPicked(on ? null : cell.name); }} />

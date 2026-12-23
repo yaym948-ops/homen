@@ -23,7 +23,7 @@ const listeners = new Set<() => void>();
 function apply() {
   if (typeof document === "undefined") return;
   document.documentElement.classList.toggle("dark", current === "dark");
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", current === "dark" ? "#060F0A" : "#F4F6F2");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", current === "dark" ? "#141619" : "#F7F7F5");
 }
 function set(t: Theme) {
   current = t;

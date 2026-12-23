@@ -94,16 +94,16 @@ function MonthCard() {
   const exec = open.filter((i) => i.status === "execution");
   const sum = (l: Installment[]) => l.reduce((a, i) => a + i.amount, 0);
   const tiles = [
-    { key: "late", to: "/payments?tab=late", label: "متأخر", value: <Money h={sum(late)} />, sub: count(late.length), tint: "bg-[#FDF3EA] dark:bg-amber-400/10", ink: "text-[#9A4A12] dark:text-amber-300" },
+    { key: "late", to: "/payments?tab=late", label: "متأخر", value: <Money h={sum(late)} />, sub: count(late.length), tint: "bg-[#FBF1EC] dark:bg-amber-400/10", ink: "text-[#934022] dark:text-amber-300" },
     { key: "soon", to: "/payments?tab=upcoming", label: "مستحق خلال 7 أيام", value: <Money h={sum(soon)} />, sub: count(soon.length), tint: "bg-brand-50 dark:bg-white/[0.05]", ink: "text-brand-800 dark:text-brand-300" },
-    { key: "exec", to: "/payments?tab=execution", label: "جاهز لطلب التنفيذ", value: <>{plural(exec.length, "عقد", "عقود")}</>, sub: exec.length ? "انتهت مهلة الإنذار" : "لا شيء الآن", tint: "bg-lavender-50 dark:bg-lavender-200/[0.06]", ink: "text-[#5B3FA8] dark:text-lavender-300" },
+    { key: "exec", to: "/payments?tab=execution", label: "جاهز لطلب التنفيذ", value: <>{plural(exec.length, "عقد", "عقود")}</>, sub: exec.length ? "انتهت مهلة الإنذار" : "لا شيء الآن", tint: "bg-stone-50 dark:bg-stone-200/[0.06]", ink: "text-[#141619] dark:text-stone-300" },
   ];
   return (
     <section className="card !rounded-[32px] !p-6 sm:!p-8" data-month-card>
       <h2 className="h-dot text-[15px] font-semibold text-slate-600">تحصيل {MONTHS[Number(today.slice(5, 7)) - 1]}</h2>
       <p className="mt-3 text-[clamp(30px,7vw,46px)] font-bold leading-none tracking-tight" data-collected><Money h={got} /></p>
       <p className="mt-2 text-sm text-slate-500">من <Money h={total} /> مستحقة هذا الشهر</p>
-      <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-lavender-100 dark:bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="نسبة التحصيل">
+      <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-stone-100 dark:bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="نسبة التحصيل">
         <div className="h-full rounded-full bg-brand-700 transition-all duration-700 dark:bg-brand-400" style={{ width: `${pct}%` }} />
       </div>
       <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[13px] text-slate-500">
@@ -178,7 +178,7 @@ const TONE: Record<Tone, string> = {
   amber: "bg-amber-50 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
   sky: "bg-sky-50 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
   brand: "bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-brand-300",
-  gold: "bg-[#FBF3DC] text-[#9A7420] dark:bg-[#C9A227]/15 dark:text-[#F1D78C]",
+  gold: "bg-[#F1EFEB] text-[#55524C] dark:bg-[#A39E93]/15 dark:text-[#D4D1CA]",
   emerald: "bg-emerald-50 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300",
 };
 
@@ -193,7 +193,7 @@ function Row({ to, icon: Icon, tone, title, sub, cta, attr, pulse }: { to: strin
         <span className="block text-sm font-semibold leading-snug">{title}</span>
         {sub && <span className="mt-0.5 block truncate text-xs text-slate-500">{sub}</span>}
       </span>
-      <span className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-[inset_0_0_0_1px_#D9CFF2] transition group-hover:bg-brand-700 group-hover:text-white group-hover:shadow-none dark:bg-white/[0.06] dark:text-brand-300 dark:shadow-[inset_0_0_0_1px_rgb(196_182_234/0.2)]">{cta}</span>
+      <span className="shrink-0 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-[inset_0_0_0_1px_#D4D1CA] transition group-hover:bg-brand-700 group-hover:text-white group-hover:shadow-none dark:bg-white/[0.06] dark:text-brand-300 dark:shadow-[inset_0_0_0_1px_rgb(196_182_234/0.2)]">{cta}</span>
     </Link>
   );
 }

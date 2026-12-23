@@ -48,14 +48,14 @@ export function TenantPortalPage() {
   const nd = next ? diffDays(today, next.dueDate) : 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F3EC] pb-16 dark:bg-ink-950" data-portal>
+    <div className="min-h-screen bg-[#F7F7F5] pb-16 dark:bg-ink-950" data-portal>
       <header className="relative overflow-hidden bg-ink-900 px-4 pb-24 pt-5 text-white sm:px-6">
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div className="min-w-0">
-            <div className="truncate text-sm font-bold text-[#F1D78C]">{p.office.name}</div>
+            <div className="truncate text-sm font-bold text-[#D4D1CA]">{p.office.name}</div>
             <div className="text-[11px] text-white/60">صفحتك الخاصة كمستأجر</div>
           </div>
-          {p.office.phone && <a className="inline-flex items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.tenantName} مستأجر ${p.unitName}.`)} target="_blank" rel="noreferrer" data-portal-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex items-center gap-1.5 rounded bg-[#3E5446] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.tenantName} مستأجر ${p.unitName}.`)} target="_blank" rel="noreferrer" data-portal-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>

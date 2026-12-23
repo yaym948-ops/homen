@@ -13,7 +13,7 @@ const UNPAID = ["upcoming", "due", "late", "warned", "execution"];
 const DOT: Record<BriefTone, string> = {
   watch: "bg-amber-400 ring-amber-100 dark:ring-amber-400/20",
   good: "bg-saudi-500 ring-saudi-100 dark:ring-saudi-500/20",
-  info: "bg-lavender-300 ring-lavender-100 dark:bg-lavender-400 dark:ring-white/10",
+  info: "bg-stone-300 ring-stone-100 dark:bg-stone-400 dark:ring-white/10",
 };
 const TONE_LABEL: Record<BriefTone, string> = { watch: "يستحق المتابعة", good: "تحسّن", info: "للاطلاع" };
 
@@ -66,7 +66,7 @@ export function SmartBrief({ ownerId }: { ownerId?: string }) {
         <ul className="mt-4 grid gap-2.5 md:grid-cols-2" data-brief-notes>
           {notes.map((n) => (
             <li key={n.key}>
-              <Link to={href[n.area]} className="group flex h-full items-start gap-3 rounded-2xl bg-slate-50/80 px-4 py-3 ring-1 ring-slate-200/60 transition hover:bg-lavender-50 hover:ring-lavender-200 dark:bg-white/[0.04] dark:ring-white/10 dark:hover:bg-white/[0.07]" data-brief-note={n.key} data-brief-tone={n.tone}>
+              <Link to={href[n.area]} className="group flex h-full items-start gap-3 rounded-2xl bg-slate-50/80 px-4 py-3 ring-1 ring-slate-200/60 transition hover:bg-stone-50 hover:ring-stone-200 dark:bg-white/[0.04] dark:ring-white/10 dark:hover:bg-white/[0.07]" data-brief-note={n.key} data-brief-tone={n.tone}>
                 <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ${DOT[n.tone]}`} title={TONE_LABEL[n.tone]} aria-label={TONE_LABEL[n.tone]} />
                 <span className="min-w-0 flex-1 text-sm leading-6 text-ink-900">{n.text}</span>
                 <ArrowUpLeft className="mt-1 h-4 w-4 shrink-0 text-slate-300 transition group-hover:text-brand-700" aria-hidden="true" />

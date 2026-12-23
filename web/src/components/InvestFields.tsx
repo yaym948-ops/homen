@@ -42,7 +42,7 @@ export function InvestFields({ cid, price, value, onChange }: { cid: string; pri
 
   const num = (k: keyof InvestDraft) => (e: React.ChangeEvent<HTMLInputElement>) => onChange({ [k]: e.target.value });
   return (
-    <fieldset className="rounded-2xl border border-lavender-200 p-4 sm:col-span-2 dark:border-white/10" data-invest-fields>
+    <fieldset className="rounded-2xl border border-stone-200 p-4 sm:col-span-2 dark:border-white/10" data-invest-fields>
       <legend className="flex items-center gap-1.5 px-1 text-sm font-bold"><TrendingUp className="h-4 w-4 text-brand-700" /> أرقام الاستثمار <span className="font-normal text-slate-500">(اختياري)</span></legend>
       <p className="mb-3 text-xs text-slate-500">تظهر في صفحة العرض وفي صور المشاركة كملخص استثمار. المجاميع فقط، بلا أسماء مستأجرين.</p>
       {properties.length > 0 && (

@@ -10,8 +10,8 @@ import { MapChrome, useCityGeo, usePanZoom } from "./BrokerZoneMap";
 
 const fold = (s: string) => s.replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/^حي\s+/, "").replace(/^ال/, "").replace(/\s+/g, " ").trim();
 /** One hue, light → dark: cheaper districts pale, dearer ones deep. */
-const RAMP = ["#D5EFE0", "#79C99D", "#30A46C", "#258A59", "#134530"];
-const INK = ["#0A1F1F", "#0A1F1F", "#0A1F1F", "#fff", "#fff"];
+const RAMP = ["#EEF1EF", "#A9BCAE", "#8FA294", "#3E5446", "#24272B"];
+const INK = ["#141619", "#141619", "#141619", "#fff", "#fff"];
 const MAPPED = Object.keys(DISTRICT_POINTS);
 
 const riyals = (h: number) => Math.round(h / 100);
@@ -95,14 +95,14 @@ export function PriceMap({ listings, onAnalyze }: { listings: WithId<Listing>[];
         <div className="card relative overflow-hidden p-0" data-price-mapbox>
           <svg {...pz.svgProps} role="img" aria-label={`خريطة أسعار أحياء ${c}`}>
             <defs>
-              <pattern id="pm-hatch" width={pz.scale * 1.2} height={pz.scale * 1.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2={pz.scale * 1.2} stroke="#CBD5E1" strokeWidth={pz.scale * 0.2} /></pattern>
+              <pattern id="pm-hatch" width={pz.scale * 1.2} height={pz.scale * 1.2} patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2={pz.scale * 1.2} stroke="#D4D1CA" strokeWidth={pz.scale * 0.2} /></pattern>
             </defs>
             {geo.cells.map((cell) => {
               const p = prices.get(fold(cell.name)); const s = p ? priceStep(p.median, breaks) : -1; const on = picked === cell.name;
               return (
                 <path key={cell.name} d={cell.d} data-price-district={cell.name} data-price-step={s}
                   fill={p ? RAMP[s] : "url(#pm-hatch)"} fillOpacity={p ? (hover === cell.name || on ? 1 : 0.92) : 0.7}
-                  stroke={on ? "#C9A227" : "#fff"} strokeWidth={on ? 3 : 1} vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="cursor-pointer"
+                  stroke={on ? "#A39E93" : "#fff"} strokeWidth={on ? 3 : 1} vectorEffect="non-scaling-stroke" strokeLinejoin="round" className="cursor-pointer"
                   onPointerEnter={() => setHover(cell.name)} onPointerLeave={() => setHover((h) => (h === cell.name ? null : h))}
                   onClick={() => { if (pz.drag.current?.moved) return; setPicked(on ? null : cell.name); }} />
               );
@@ -112,7 +112,7 @@ export function PriceMap({ listings, onAnalyze }: { listings: WithId<Listing>[];
               const fits = cell.a > cell.name.length * 0.6 * fs * fs * 3.2;
               if (!p && !(fits && hover === cell.name)) return null;
               if (p && !fits && hover !== cell.name && picked !== cell.name) return null;
-              const ink = p ? INK[priceStep(p.median, breaks)] : "#0A1F1F";
+              const ink = p ? INK[priceStep(p.median, breaks)] : "#141619";
               return (
                 <g key={`t-${cell.name}`} pointerEvents="none">
                   <text x={cell.x} y={cell.y - fs * 0.55} fontSize={fs} textAnchor="middle" dominantBaseline="central" direction="rtl" fill={ink} fontWeight={700}>{cell.name}</text>

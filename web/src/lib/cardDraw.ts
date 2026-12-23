@@ -4,14 +4,14 @@
  */
 export const CARD = {
   bg: "#FFFFFF",
-  ink: "#16211B",
-  muted: "#627068",
-  /** Hairlines and edges: the identity lavender. */
-  rule: "#D9CFF2",
+  ink: "#141619",
+  muted: "#6B6E74",
+  /** Hairlines and edges: the identity warm stone. */
+  rule: "#D4D1CA",
   /** The identity green: the return figure, accents. */
-  accent: "#005535",
+  accent: "#3E5446",
   /** The dark panel (office band, end card), like the booking panel on the listing page. */
-  panel: "#0B1A12",
+  panel: "#141619",
   panelText: "#FFFFFF",
   panelMuted: "rgba(255,255,255,0.68)",
 } as const;

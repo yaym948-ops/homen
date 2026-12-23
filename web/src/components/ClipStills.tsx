@@ -105,7 +105,7 @@ export function ClipStills({ file, room, onAdd, onClose }: { file: File; room: n
                 const on = chosen.includes(i);
                 return (
                   <button key={f.t} type="button" onClick={() => toggle(i)} aria-pressed={on} disabled={!on && chosen.length >= room}
-                    className={`relative aspect-square overflow-hidden rounded-xl ring-2 transition disabled:opacity-40 ${on ? "ring-brand-700" : "ring-transparent hover:ring-lavender-300"}`} data-clip-still={i} data-clip-t={f.t.toFixed(1)}>
+                    className={`relative aspect-square overflow-hidden rounded-xl ring-2 transition disabled:opacity-40 ${on ? "ring-brand-700" : "ring-transparent hover:ring-stone-300"}`} data-clip-still={i} data-clip-t={f.t.toFixed(1)}>
                     <img src={urls[i]} alt="" className="h-full w-full object-cover" />
                     {on && <span className="absolute end-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-brand-700 text-white shadow"><Check className="h-4 w-4" /></span>}
                   </button>

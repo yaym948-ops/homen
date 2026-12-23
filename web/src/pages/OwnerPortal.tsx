@@ -41,17 +41,17 @@ export function OwnerPortalPage() {
   const owed = p.balance >= 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F3EC] pb-16 print:bg-white dark:bg-ink-950" data-owner-portal>
+    <div className="min-h-screen bg-[#F7F7F5] pb-16 print:bg-white dark:bg-ink-950" data-owner-portal>
       <header className="relative overflow-hidden bg-ink-900 px-4 pb-28 pt-5 text-white print:hidden sm:px-6">
         <div className="relative mx-auto flex max-w-3xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
             {p.office.logoUrl && <img src={p.office.logoUrl} alt="" className="h-9 w-9 shrink-0 rounded-lg bg-white object-contain p-0.5" />}
             <div className="min-w-0">
-              <div className="truncate text-sm font-bold text-[#F1D78C]">{p.office.name}</div>
+              <div className="truncate text-sm font-bold text-[#D4D1CA]">{p.office.name}</div>
               <div className="text-[11px] text-white/60">كشف حسابك كمالك</div>
             </div>
           </div>
-          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#25D366] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
+          {p.office.phone && <a className="inline-flex shrink-0 items-center gap-1.5 rounded bg-[#3E5446] px-3.5 py-2 text-sm font-semibold text-white shadow-lg" href={wa(`السلام عليكم، أنا ${p.ownerName}.`)} target="_blank" rel="noreferrer" data-owner-wa><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
         </div>
         <div className="relative mx-auto mt-6 max-w-3xl">
           <h1 className="text-2xl font-bold !text-white sm:text-3xl">أهلاً {first} 👋</h1>
@@ -125,13 +125,13 @@ export function OwnerPortalPage() {
   );
 }
 
-const DOT = { watch: "bg-amber-400 ring-amber-100", good: "bg-saudi-500 ring-saudi-100", info: "bg-lavender-300 ring-lavender-100" } as const;
+const DOT = { watch: "bg-amber-400 ring-amber-100", good: "bg-saudi-500 ring-saudi-100", info: "bg-stone-300 ring-stone-100" } as const;
 const TONE = { watch: "يستحق المتابعة", good: "تحسّن", info: "للاطلاع" } as const;
 
 /** «التقرير الذكي» for the owner's properties, worked out by the office's system from the same records as the statement. */
 function Brief({ notes }: { notes: OwnerPortal["notes"] }) {
   return (
-    <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-lavender-200/70 dark:bg-ink-800 dark:ring-white/10" data-owner-brief>
+    <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-stone-200/70 dark:bg-ink-800 dark:ring-white/10" data-owner-brief>
       <h2 className="font-bold">التقرير الذكي</h2>
       <p className="mt-0.5 text-xs text-slate-500">ما تغيّر في عقاراتك خلال آخر 30 يوماً، محسوباً من سجلات المكتب</p>
       <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">

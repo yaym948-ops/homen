@@ -7,7 +7,7 @@ import { CARD, coverBox, drawLogo, loadLogo } from "./cardDraw";
 
 /**
  * The share pictures of a listing, drawn in the browser (nothing is uploaded), in the one listing design:
- * the photo across the top, then the title, place, price and a row of figures split by lavender hairlines,
+ * the photo across the top, then the title, place, price and a row of figures split by warm stone hairlines,
  * and the office on a dark band at the foot.
  *  - "post": 1080×1350 (4:5), sent with the link so WhatsApp, X and Instagram show the property itself.
  *  - "story": 1080×1920 (9:16) for Instagram / Snapchat stories; the text keeps clear of the top
@@ -96,7 +96,7 @@ export function drawPhoto(ctx: CanvasRenderingContext2D, img: CanvasImageSource 
   ctx.restore();
 }
 
-/** The deal in a white pill with a lavender edge (top right), and the 360° / animated note in a dark one (top left). */
+/** The deal in a white pill with a warm stone edge (top right), and the 360° / animated note in a dark one (top left). */
 export function drawTags(ctx: CanvasRenderingContext2D, l: ShareCardData, y: number, fs = 36) {
   ctx.save();
   ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
@@ -112,7 +112,7 @@ export function drawTags(ctx: CanvasRenderingContext2D, l: ShareCardData, y: num
     ctx.font = font(600, fs * 0.84);
     const mw = ctx.measureText(m).width + fs * 1.4;
     ctx.beginPath(); ctx.roundRect(P, y, mw, h, h / 2);
-    ctx.fillStyle = "rgba(11,26,18,0.72)"; ctx.fill();
+    ctx.fillStyle = "rgba(20,22,25,0.72)"; ctx.fill();
     ctx.fillStyle = "#FFFFFF"; ctx.fillText(m, P + mw - fs * 0.7, y + h / 2 + 2);
   }
   ctx.restore();
@@ -120,7 +120,7 @@ export function drawTags(ctx: CanvasRenderingContext2D, l: ShareCardData, y: num
 
 /**
  * Title, place, price and the figures row, from `top` down; returns where it ended.
- * The row is split by lavender hairlines (as on the listing page), the return in the identity green.
+ * The row is split by warm stone hairlines (as on the listing page), the return in the identity green.
  */
 export function drawBody(ctx: CanvasRenderingContext2D, l: ShareCardData, top: number, big = false): number {
   ctx.save();
