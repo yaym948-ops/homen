@@ -16,7 +16,7 @@ const SWATCHES = ["#005535", "#16211B", "#7A2E3B", "#C2562B", "#1F4E79", "#8A6A3
 /** A listing to draw the previews with when the office has none yet. */
 /** Example figures for the «investor» preview when the office's listing has none (the card says so). */
 const SAMPLE_INVEST = { income: 24_600_000, expenses: 3_000_000, occupancyPct: 96, units: 12 };
-const SAMPLE = { deal: "sale" as const, category: "فيلا", city: "الرياض", district: "الملقا", zone: "شمال", price: 285_000_000, areaSqm: 420, rooms: 5, baths: 6 };
+const SAMPLE = { deal: "sale" as const, category: "فيلا", city: "الرياض", district: "الملقا", zone: "شمال", price: 285_000_000, areaSqm: 420, rooms: 5, baths: 6, adLicense: "7200123456" };
 
 function useObjectUrl(b: Blob | null): string | null {
   const [u, setU] = useState<string | null>(null);
@@ -65,7 +65,7 @@ export function Templates({ listings }: { listings: (Listing & { id: string })[]
   const { pick, photo, more } = useSampleListing(cid, listings);
 
   const base = useMemo<Omit<ShareCardData, "cardTheme">>(() => ({
-    ...(pick ? { deal: pick.deal, category: pick.category, city: pick.city, district: pick.district, zone: pick.zone, grade: pick.grade, price: pick.price, areaSqm: pick.areaSqm, rooms: pick.rooms, baths: pick.baths, invest: pick.deal === "sale" ? pick.invest : undefined } : SAMPLE),
+    ...(pick ? { deal: pick.deal, category: pick.category, city: pick.city, district: pick.district, zone: pick.zone, grade: pick.grade, price: pick.price, areaSqm: pick.areaSqm, rooms: pick.rooms, baths: pick.baths, invest: pick.deal === "sale" ? pick.invest : undefined, adLicense: pick.adLicense } : SAMPLE),
     companyName: company?.displayName || company?.name || "مكتبك العقاري", companyLogo: company?.logoUrl || undefined, brandColor: color,
   }), [pick, company?.displayName, company?.name, company?.logoUrl, color]);
   const url = typeof location === "undefined" ? "" : location.origin;

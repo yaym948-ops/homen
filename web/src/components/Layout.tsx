@@ -1,3 +1,4 @@
+import { StarLattice } from "./Pattern";
 import { Check, ChevronDown, ChevronUp, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
 import { ListingSign } from "./AppIcons";
 import { RequestAlerts } from "./RequestAlerts";
@@ -78,8 +79,12 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
   return (
     <div className="min-h-screen lg:flex">
       <aside className="hidden w-[288px] shrink-0 p-4 lg:sticky lg:top-0 lg:flex lg:h-screen" data-sidebar>
-        <div className="sidebar flex min-h-0 w-full flex-col rounded-[28px] px-3.5 pb-3.5 pt-5">
-          <div className="flex items-center justify-between gap-2 px-2"><Logo size="text-[26px]" tone="color" /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
+        <div className="sidebar relative flex min-h-0 w-full flex-col rounded-[28px] px-3.5 pb-3.5 pt-5">
+          {/* The lavender lattice in the top end corner, fading into the menu. */}
+          <div className="pointer-events-none absolute end-0 top-0 h-40 w-48 overflow-hidden rounded-se-[28px] text-lavender-300 [mask-image:radial-gradient(ellipse_at_top_left,black_10%,transparent_72%)] dark:text-lavender-400/35" aria-hidden="true">
+            <StarLattice className="h-full w-full" />
+          </div>
+          <div className="relative flex items-center justify-between gap-2 px-2"><Logo size="text-[26px]" tone="color" /><ThemeToggle className="rounded-full p-2.5 text-slate-500 transition hover:bg-slate-100 hover:text-ink-900 dark:hover:bg-white/10 dark:hover:text-white" /></div>
           {badge && <span className="mx-2 mt-2 block w-fit rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">{badge}</span>}
           {company && (
             <button type="button" onClick={openPalette} className="mt-4 flex h-11 w-full shrink-0 items-center gap-2.5 rounded-2xl bg-slate-100 px-3.5 text-sm text-slate-500 transition hover:bg-slate-200/70 dark:bg-white/[0.07] dark:hover:bg-white/10" data-search-open>

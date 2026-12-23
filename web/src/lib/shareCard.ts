@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { dealLabel, type CardTheme, type ListingMediaKind } from "../../../functions/src/core/broker";
 import { investSpecs, type InvestFigures } from "../../../functions/src/core/invest";
+import { licenceNumber } from "../../../functions/src/core/booking";
 import { collageBoxes, drawWindowFrame, drawWindowGlyph, drawWindowSill, windowHeadroom, windowPath, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
@@ -36,6 +37,41 @@ export interface ShareCardData {
   brandColor?: string;
   /** Investor figures of a sale, drawn by the «investor» template in place of the specs. */
   invest?: InvestFigures;
+  /** The ad licence (ترخيص الإعلان), drawn as a badge in the footer. */
+  adLicense?: string;
+}
+
+/**
+ * The ad-licence badge: a shield and «مرخّص · 7200123456» in a pill, in the footer's own ink. It says the ad is
+ * licensed and gives the number; it does not say verified (nothing here checks the number with the Authority).
+ * `edge` is the pill's left edge (align "left") or right edge (align "right"); returns its width, 0 when no number.
+ */
+export function drawLicence(ctx: CanvasRenderingContext2D, pal: Palette, raw: string | undefined, edge: number, cy: number, fs: number, align: "left" | "right" = "left"): number {
+  const num = licenceNumber(raw);
+  if (!num) return 0;
+  ctx.save();
+  ctx.direction = "rtl"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+  const text = `مرخّص · ${num}`;
+  ctx.font = font(600, fs);
+  const tw = ctx.measureText(text).width;
+  const pad = fs * 0.75, icon = fs * 1.05, gap = fs * 0.45, h = fs * 2;
+  const w = pad + tw + gap + icon + pad;
+  const x = align === "left" ? edge : edge - w, y = cy - h / 2;
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, h / 2);
+  ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fill();
+  ctx.lineWidth = 2; ctx.strokeStyle = pal.footMuted; ctx.globalAlpha = 0.55; ctx.stroke(); ctx.globalAlpha = 1;
+  // Shield with a tick, at the start (right) of the pill.
+  const sx = x + w - pad - icon, sy = cy - icon / 2, k = icon;
+  ctx.beginPath();
+  ctx.moveTo(sx + k / 2, sy); ctx.lineTo(sx + k, sy + k * 0.18); ctx.lineTo(sx + k, sy + k * 0.5);
+  ctx.quadraticCurveTo(sx + k, sy + k * 0.86, sx + k / 2, sy + k); ctx.quadraticCurveTo(sx, sy + k * 0.86, sx, sy + k * 0.5);
+  ctx.lineTo(sx, sy + k * 0.18); ctx.closePath();
+  ctx.fillStyle = pal.footText; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(sx + k * 0.3, sy + k * 0.53); ctx.lineTo(sx + k * 0.45, sy + k * 0.68); ctx.lineTo(sx + k * 0.72, sy + k * 0.38);
+  ctx.lineWidth = k * 0.12; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = pal.footBg; ctx.stroke();
+  ctx.fillStyle = pal.footText; ctx.fillText(text, sx - gap, cy + fs * 0.06);
+  ctx.restore();
+  return w;
 }
 
 /** The «investor» template's figures (return, occupancy, income), or none: it then draws the specs like «classic». */
@@ -93,15 +129,17 @@ function drawFooter(ctx: CanvasRenderingContext2D, l: ShareCardData, pal: Palett
   if (story) {
     ctx.font = font(600, 30); ctx.fillStyle = pal.layout === "poster" ? "#FFFFFF" : pal.ink;
     ctx.fillText(l.media ? "الصور والجولة والتواصل في الرابط ↓" : "الصور والتفاصيل والتواصل في الرابط ↓", W - P, FY - 46, W - 2 * P);
+    const lw = drawLicence(ctx, pal, l.adLicense, P, FY + 100, 30);
     const lx = logo ? 112 + 28 : 0;
     if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-    ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx);
+    ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx - (lw ? lw + 28 : 0));
   } else {
+    const lw = drawLicence(ctx, pal, l.adLicense, P, FY + 56, 24);
     const lx = logo ? 64 + 20 : 0;
     if (logo) drawLogo(ctx, logo, W - P - 64, FY + 24, 64);
     ctx.fillStyle = pal.footText; ctx.font = font(700, 36);
-    ctx.fillText(l.companyName || "", W - P - lx, FY + 66, W - 2 * P - lx);
+    ctx.fillText(l.companyName || "", W - P - lx, FY + 66, W - 2 * P - lx - (lw ? lw + 24 : 0));
   }
 }
 

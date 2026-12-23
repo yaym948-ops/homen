@@ -1,4 +1,4 @@
-import { Award, Bath, BedDouble, Building2, Calculator, Check, ChevronLeft, ChevronRight, Compass, MapPin, Maximize2, Rotate3d } from "lucide-react";
+import { Award, Bath, BedDouble, Building2, Calculator, Check, ChevronLeft, ChevronRight, Compass, MapPin, Maximize2, Rotate3d, ShieldCheck } from "lucide-react";
 import { MapIcon } from "./MapLink";
 import { stripMapLinks } from "../../../functions/src/core/maplink";
 import { useRef, useState, type ReactNode } from "react";
@@ -9,6 +9,7 @@ import { Mark } from "./Logo";
 import { MotionViewer, type MotionMedia } from "./Motion";
 import { Money } from "./ui";
 import { investSummary } from "../../../functions/src/core/invest";
+import { licenceNumber } from "../../../functions/src/core/booking";
 
 /**
  * The listing card: one swipeable gallery (photos, plus an animated photo or 360° turn) over every
@@ -416,6 +417,14 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
         )}
         <p className={`flex items-center gap-1 text-sm ${k.muted} ${over ? "" : "mt-1"} ${layout === "arch" ? "justify-center" : ""}`}><MapPin className="h-4 w-4 shrink-0" />{l.zone ? `${l.zone} ${l.city}` : l.city}{l.mapUrl && <MapIcon url={l.mapUrl} className="ms-1.5" />}</p>
 
+        {licenceNumber(l.adLicense) && (
+          <div className={`mt-2.5 flex ${layout === "arch" ? "justify-center" : ""}`}>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#005535] px-3 py-1 text-[11px] font-semibold text-white ring-1 ring-white/10" title="رقم ترخيص الإعلان من الهيئة العامة للعقار" data-card-license>
+              <ShieldCheck className="h-3.5 w-3.5" /> مرخّص · ترخيص إعلان <span className="num">{licenceNumber(l.adLicense)}</span>
+            </span>
+          </div>
+        )}
+
         {layout === "arch" ? (
           <div className="mt-4" data-card-price>
             {win && <WindowGlyph kind={win} />}
@@ -438,12 +447,15 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             ))}
           </dl>
         ) : (
-          <dl className={`mt-4 grid gap-2 ${compact ? "grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`} data-card-specs>
+          // A row of specs split by hairlines: the label over the value, a thin icon at the end (each row starts without a line).
+          <dl className={`mt-4 grid gap-y-4 ${compact ? "grid-cols-3 [&>*:nth-child(3n+1)]:border-s-0" : "grid-cols-3 sm:grid-cols-4 [&>*:nth-child(3n+1)]:border-s-0 sm:[&>*:nth-child(3n+1)]:border-s sm:[&>*:nth-child(4n+1)]:border-s-0"}`} data-card-specs>
             {specs.map(([I, v, label]) => (
-              <div key={label} className={`rounded-[16px] px-3 py-3 ${k.tile}`} data-card-spec={label}>
-                <I className={`h-4 w-4 ${k.icon}`} />
-                <dd className={`num mt-1.5 truncate text-[15px] font-bold leading-tight ${k.val}`}>{v}</dd>
-                <dt className={`truncate text-[11px] ${k.muted}`}>{label}</dt>
+              <div key={label} className={`flex min-w-0 items-center justify-between gap-2 border-s px-3 first:ps-0 ${k.rule} [&:nth-child(3n+1)]:ps-0 ${compact ? "" : "sm:[&:nth-child(3n+1)]:ps-3 sm:[&:nth-child(4n+1)]:ps-0"}`} data-card-spec={label}>
+                <div className="min-w-0">
+                  <dt className={`truncate text-[11px] ${k.muted}`}>{label}</dt>
+                  <dd className={`num mt-0.5 truncate text-[15px] font-bold leading-tight ${k.val}`}>{v}</dd>
+                </div>
+                <I className={`h-5 w-5 shrink-0 opacity-80 ${k.icon}`} strokeWidth={1.5} />
               </div>
             ))}
           </dl>
@@ -459,7 +471,6 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
             {compact && feats.length > 6 && <li className={`px-1 py-1 text-xs ${k.muted}`}>+<span className="num">{feats.length - 6}</span></li>}
           </ul>
         )}
-        {l.adLicense && <p className={`mt-4 text-[11px] opacity-80 ${k.muted}`} data-card-license>رقم ترخيص الإعلان <span className="num">{l.adLicense}</span></p>}
         {children}
       </div>
     </article>

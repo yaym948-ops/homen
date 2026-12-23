@@ -1,10 +1,11 @@
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, Phone, Share2, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, Phone, Share2, ShieldCheck, X } from "lucide-react";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
 import { adTitle, cardThemeOf, shareUrl, isHexColor, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { licenceNumber } from "../../../functions/src/core/booking";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
 import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/ListingCard";
@@ -15,6 +16,7 @@ import { makeStoryVideo, videoType } from "../lib/storyVideo";
 import { countTap, countView, takeSource, tagged } from "../lib/cardStats";
 import { CardStatsPanel, type Totals } from "../components/CardStats";
 import { Mark } from "../components/Logo";
+import { BookViewing } from "../components/BookViewing";
 import { db, errorText } from "../lib/firebase";
 import { FREQUENCY_LABEL, addDays, canAddUnits, normalizePhone, phoneText, toHalalas, todayRiyadh, type Company, type Property } from "../lib/format";
 import { useCompanyCollection, type WithId } from "../lib/hooks";
@@ -148,6 +150,22 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   const [theme, setTheme] = useState<CardTheme>(cardThemeOf(listing?.cardTheme));
   const [savingTheme, setSavingTheme] = useState(false);
   useEffect(() => { setTheme(cardThemeOf(listing?.cardTheme)); }, [listing?.cardTheme]);
+  // The ad licence: saved here when missing, so the badge shows without leaving the share window.
+  const [licSaved, setLicSaved] = useState<string | null>(null);
+  const [licDraft, setLicDraft] = useState("");
+  const [licBusy, setLicBusy] = useState(false);
+  const licence = licSaved ?? listing?.adLicense;
+  async function saveLicence() {
+    const n = licenceNumber(licDraft);
+    if (!n || !listing) return;
+    setLicBusy(true);
+    try {
+      await updateDoc(doc(db, "companies", cid!, "listings", id), { adLicense: n });
+      if (listing.published) await updateDoc(doc(db, "publicListings", publicKey(cid!, id)), { adLicense: n });
+      setLicSaved(n);
+    } catch (e) { setNote(errorText(e)); }
+    setLicBusy(false);
+  }
   async function pickTheme(t: CardTheme) {
     if (t === theme || !listing) return;
     setTheme(t);
@@ -178,7 +196,8 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
     price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media, invest: listing.invest,
     companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme, brandColor: company?.brokerBrandColor,
-  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, company?.brokerBrandColor, theme]);
+    adLicense: licence || undefined,
+  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, company?.brokerBrandColor, theme, licence]);
   const post = useShareImage(data, photo, url, "post", more);
   const story = useShareImage(data, photo, url, "story", more);
   const postSrc = useObjectUrl(post);
@@ -202,6 +221,15 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   );
   return (
     <div className="space-y-3" data-share-images>
+      {listing && !licenceNumber(licence) && (
+        <div className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/20" data-licence-missing>
+          <p className="flex items-start gap-1.5"><ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" /> أضف رقم ترخيص الإعلان، النظام يشترطه في كل إعلان، ويظهر كشارة «مرخّص» في الصور والرابط.</p>
+          <div className="mt-2 flex gap-2">
+            <input className="input num min-w-0 flex-1 py-2 text-sm" dir="ltr" inputMode="numeric" maxLength={20} placeholder="رقم ترخيص الإعلان" value={licDraft} onChange={(e) => setLicDraft(e.target.value)} data-licence-input />
+            <button type="button" className="btn-primary px-4 py-2 text-sm" disabled={!licenceNumber(licDraft) || licBusy} onClick={saveLicence} data-licence-save>{licBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : "احفظ"}</button>
+          </div>
+        </div>
+      )}
       <div>
         <div className="mb-1.5 text-xs font-semibold text-slate-500">اختر قالبك <span className="font-normal">· يتغيّر في الرابط والصور والفيديو</span></div>
         <ThemePicker value={theme} onChange={pickTheme} busy={savingTheme} brand={company?.brokerBrandColor} />
@@ -389,6 +417,7 @@ export function PublicListingPage() {
         <div data-public-photos={photos.length > 0 ? "" : undefined}>
           <SpecCard l={l} slides={slides} onZoom={(i) => photoAt(i) && setZoom(i)} />
         </div>
+        {wa && <BookViewing phone={l.contactPhone!} title={title} office={l.companyName} url={location.origin + location.pathname} media={media} onSend={() => tap("wa")} />}
         {l.mapUrl && /^https:\/\//.test(l.mapUrl) && (
           <a href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 rounded-2xl border border-[#1A56C4]/20 bg-white p-4 transition hover:border-[#1A56C4]/50 hover:bg-[#F5F8FF] dark:border-white/10 dark:bg-white/5" data-public-map>
             <AppBadge name="GoogleMaps" className="h-11 w-11" />

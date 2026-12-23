@@ -1,6 +1,6 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
-import { investTiles, shareSpecs, type ShareCardData } from "./shareCard";
+import { drawLicence, investTiles, shareSpecs, type ShareCardData } from "./shareCard";
 import { collageBoxes, drawWindowFrame, drawWindowGlyph, drawWindowSill, windowPath, cornerMarks, coverBox, dimLine, drawGrid, drawLogo, drawTile, loadLogo, paletteOf, tintBox, type Palette } from "./cardThemes";
 
 /**
@@ -143,10 +143,11 @@ function panel(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEleme
   const FY = c.height - 280;
   ctx.fillStyle = pal.footBg; ctx.fillRect(0, FY, W, 280);
   ctx.fillStyle = pal.accent; ctx.fillRect(0, FY, W, 6);
+  const lw = drawLicence(ctx, pal, l.adLicense, P, FY + 100, 30);
   const lx = logo ? 112 + 28 : 0;
   if (logo) drawLogo(ctx, logo, W - P - 112, FY + 44, 112);
   ctx.fillStyle = pal.footText; ctx.font = font(700, 44);
-  ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx);
+  ctx.fillText(l.companyName || "", W - P - lx, FY + 106, W - 2 * P - lx - (lw ? lw + 28 : 0));
   return c;
 }
 
@@ -166,6 +167,7 @@ function endCard(l: ShareCardData, url: string, pal: Palette, logo: HTMLImageEle
   ctx.fillStyle = pal.accent; ctx.fillRect(W - P - 160, 950, 160, 8);
   ctx.fillStyle = "#fff"; ctx.font = font(600, 46);
   ctx.fillText(l.media === "spin" ? "تجوّل في العقار وشاهد الصور في الرابط" : "شاهد الصور والتفاصيل في الرابط", W - P, 1070, W - 2 * P);
+  drawLicence(ctx, pal, l.adLicense, W - P, 1170, 34, "right");
   void url;
   return c;
 }
