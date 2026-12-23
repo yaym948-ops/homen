@@ -30,8 +30,6 @@ export interface ClientLink {
   /** False once the client's request is closed or lost: the page then says so. */
   open: boolean;
   office: { name: string; phone?: string; slug?: string };
-  theme?: string;
-  brandColor?: string;
   updatedAt: number;
   // Written by the client from the page:
   liked?: string[];
@@ -45,22 +43,20 @@ export interface ClientLink {
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || "";
 
 /** The office's part of the link document, from the lead. */
-export function clientLinkOf(cid: string, leadId: string, lead: Lead, office: ClientLink["office"], look: { theme?: string; brandColor?: string } = {}, now = Date.now()): Omit<ClientLink, "liked" | "passed" | "viewing" | "seenAt" | "lastAction"> {
+export function clientLinkOf(cid: string, leadId: string, lead: Lead, office: ClientLink["office"], now = Date.now()): Omit<ClientLink, "liked" | "passed" | "viewing" | "seenAt" | "lastAction"> {
   const want: ClientWant = { deal: lead.deal, city: lead.city, categories: lead.categories ?? [], districts: lead.districts ?? [], budgetMin: lead.budgetMin || 0, budgetMax: lead.budgetMax || 0 };
   if (lead.zones?.length) want.zones = lead.zones;
   if (lead.grade) want.grade = lead.grade;
   const out: Omit<ClientLink, "liked" | "passed" | "viewing" | "seenAt" | "lastAction"> = { cid, leadId, name: firstName(lead.name).slice(0, 40), want, open: isOpenLead(lead.status), office: { name: office.name.slice(0, 100) }, updatedAt: now };
   if (office.phone) out.office.phone = office.phone;
   if (office.slug) out.office.slug = office.slug;
-  if (look.theme) out.theme = look.theme;
-  if (look.brandColor) out.brandColor = look.brandColor;
   return out;
 }
 
 /** True when the office's part changed (so the copy is rewritten only when needed). */
 export function sameClientLink(a: Partial<ClientLink> | undefined, b: Partial<ClientLink>): boolean {
   if (!a) return false;
-  const pick = (x: Partial<ClientLink>) => JSON.stringify([x.cid, x.leadId, x.name, x.want, x.open, x.office, x.theme ?? null, x.brandColor ?? null]);
+  const pick = (x: Partial<ClientLink>) => JSON.stringify([x.cid, x.leadId, x.name, x.want, x.open, x.office]);
   return pick(a) === pick(b);
 }
 

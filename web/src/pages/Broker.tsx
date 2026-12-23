@@ -5,11 +5,11 @@ import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../c
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Check, Film, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, LayoutTemplate, X as XIcon } from "lucide-react";
+import { Check, Film, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, X as XIcon } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
-import { SpecCard, ThemePicker } from "../components/ListingCard";
+import { SpecCard } from "../components/ListingCard";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { PublicLinkCard, ShareImages, ToContract, publicUrl, resyncIfPublished, syncPublic, unpublish } from "./BrokerPublic";
@@ -72,9 +72,6 @@ import {
   type Listing,
   type ListingDeal,
   type MarketReport,
-  cardThemeOf,
-  type CardTheme,
-  officeLook,
   withoutMapLine,
 } from "../../../functions/src/core/broker";
 import { call, db, errorText } from "../lib/firebase";
@@ -88,7 +85,6 @@ import { Market } from "./BrokerMarket";
 import { ContactsImport } from "./BrokerContacts";
 import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
-import { Templates } from "./BrokerTemplates";
 import { InvestFields, investFromDraft } from "../components/InvestFields";
 import { ClipStills } from "../components/ClipStills";
 import { validInvest } from "../../../functions/src/core/invest";
@@ -104,7 +100,6 @@ const TABS = [
   { key: "market", label: "عروض السوق", icon: Radar },
   { key: "viewings", label: "المعاينات", icon: CalendarClock },
   { key: "ads", label: "الإعلانات", icon: Share2 },
-  { key: "templates", label: "القوالب", icon: LayoutTemplate },
   { key: "prices", label: "تحليل الأسعار", icon: BarChart3 },
   { key: "areas", label: "المناطق الأكثر مبيعاً", icon: MapPin },
   { key: "zones", label: "الأحياء والجهات", icon: Compass },
@@ -162,7 +157,6 @@ export function Broker() {
       {tab === "listings" && <Listings links={links} onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
       {tab === "leads" && <Leads leads={leads} links={links} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
-      {tab === "templates" && <Templates listings={listings} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices listings={listings} initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} leads={leads} />}
@@ -541,7 +535,7 @@ function Listings({ listings, leads, links, loading, startNew, autoUnit, initial
   );
 }
 
-const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", mapUrl: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", cardTheme: "classic" as CardTheme, invIncome: "", invExpenses: "", invOcc: "", invUnits: "" };
+const emptyForm = { deal: "sale" as ListingDeal, category: "شقة", city: "الرياض", district: "", price: "", areaSqm: "", rooms: "", baths: "", features: "", mapUrl: "", contactPhone: "", adLicense: "", commissionPct: "", unitId: "", unitLabel: "", zone: "", grade: "", invIncome: "", invExpenses: "", invOcc: "", invUnits: "" };
 
 /** New client requests (from the office page or added by the team) that fit listings already on the office page:
  *  each one tap from a WhatsApp reply with up to three of them and their links. */
@@ -792,7 +786,7 @@ function OfficeSettings({ onClose }: { onClose: () => void }) {
       }
       const b = writeBatch(db);
       if (old && old !== s) b.delete(doc(db, "offices", old));
-      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", about: info.about.trim().slice(0, 400), address: info.address.trim().slice(0, 150), fal: fal.slice(0, 15), mapUrl, ...officeLook(company), updatedAt: Date.now() });
+      if (s) b.set(doc(db, "offices", s), { cid, phone: p ?? "", about: info.about.trim().slice(0, 400), address: info.address.trim().slice(0, 150), fal: fal.slice(0, 15), mapUrl, updatedAt: Date.now() });
       b.update(doc(db, "companies", cid), { officeSlug: s || deleteField(), officePhone: p || deleteField() });
       await b.commit();
       onClose();
@@ -899,7 +893,6 @@ function TextSource({ text, setText, placeholder }: { text: string; setText: (t:
 function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing[]; onClose: () => void; onUse: (p: Partial<ListingFormState>) => void; onAdded?: (added: [string, Listing][]) => void }) {
   const { company } = useSession();
   const [text, setText] = useState("");
-  const [theme, setTheme] = useState<CardTheme>(() => cardThemeOf(company?.brokerCardTheme));
   const many = useMemo(() => findAds(text), [text]);
   const requests = useMemo(() => findRequests(text).length, [text]);
   const parsed = useMemo(() => parseAdText(text), [text]);
@@ -934,13 +927,12 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
       {(parsed.category || parsed.price) && (
         <div className="mt-5" data-ad-preview>
           <div className="mb-2 flex items-center justify-between text-xs font-semibold text-slate-500"><span>معاينة البطاقة</span><span className="font-normal text-slate-400">أضف الصور والتصوير المتحرك في الخطوة التالية</span></div>
-          <div className="mb-3"><ThemePicker value={theme} onChange={setTheme} brand={company?.brokerBrandColor} /></div>
           <div className="mx-auto max-w-sm">
-            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, mapUrl: parsed.mapUrl, features: parsed.features, adLicense: parsed.adLicense, cardTheme: theme, companyLogo: company?.logoUrl || undefined, brandColor: company?.brokerBrandColor }} />
+            <SpecCard compact slides={[]} l={{ deal: parsed.deal ?? "sale", category: parsed.category ?? "عقار", city: parsed.city ?? "", district: parsed.district ?? "—", price: parsed.price ?? 0, zone: parsed.zone, grade: parsed.grade, areaSqm: parsed.areaSqm, rooms: parsed.rooms, baths: parsed.baths, mapUrl: parsed.mapUrl, features: parsed.features, adLicense: parsed.adLicense, companyLogo: company?.logoUrl || undefined }} />
           </div>
         </div>
       )}
-      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse({ ...parsedToForm(parsed), cardTheme: theme })} data-ad-to-card><Wand2 className="h-4 w-4" /> حوّله إلى بطاقة</button>
+      <button className="btn-primary mt-5 w-full" disabled={!found.length} onClick={() => onUse(parsedToForm(parsed))} data-ad-to-card><Wand2 className="h-4 w-4" /> حوّله إلى بطاقة</button>
       </>}
     </Modal>
   );
@@ -949,7 +941,7 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
 const REQ_LABEL: Record<FoundAd["missing"][number], string> = { deal: "الصفقة", category: "النوع", city: "المدينة", district: "الحي", price: "السعر" };
 
 function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[]; onDone: (added: [string, Listing][]) => void }) {
-  const { cid, user, profile, company } = useSession();
+  const { cid, user, profile } = useSession();
   const [city, setCity] = useState("");
   const [off, setOff] = useState<Set<number>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -981,7 +973,6 @@ function BulkAds({ ads, listings, onDone }: { ads: FoundAd[]; listings: Listing[
           const p = r.p;
           const data: Record<string, unknown> = { deal: p.deal, category: p.category, city: p.city, district: p.district, price: p.price, status: "active", createdAt: now, createdBy: user!.uid, createdByName: profile?.name ?? "" };
           for (const k of ["areaSqm", "rooms", "baths", "features", "mapUrl", "contactPhone", "adLicense", "zone", "grade"] as const) if (p[k] != null) data[k] = p[k];
-          if (company?.brokerCardTheme) data.cardTheme = cardThemeOf(company.brokerCardTheme);
           const ref = doc(collection(db, "companies", cid!, "listings"));
           b.set(ref, data);
           added.push([ref.id, data as unknown as Listing]);
@@ -1040,10 +1031,10 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
   const unitKinds = useUnitKinds();
   const [f, setF] = useState(() =>
     listing
-      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", mapUrl: listing.mapUrl ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "", cardTheme: cardThemeOf(listing.cardTheme),
+      ? { deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, price: String(listing.price / 100), areaSqm: String(listing.areaSqm ?? ""), rooms: String(listing.rooms ?? ""), baths: String(listing.baths ?? ""), features: listing.features ?? "", mapUrl: listing.mapUrl ?? "", contactPhone: listing.contactPhone ?? "", adLicense: listing.adLicense ?? "", commissionPct: listing.commissionPct != null ? String(listing.commissionPct) : "", unitId: listing.unitId ?? "", unitLabel: "", zone: listing.zone ?? "", grade: listing.grade ?? "",
           invIncome: listing.invest ? String(listing.invest.income / 100) : "", invExpenses: listing.invest?.expenses ? String(listing.invest.expenses / 100) : "",
           invOcc: listing.invest?.occupancyPct != null ? String(listing.invest.occupancyPct) : "", invUnits: listing.invest?.units ? String(listing.invest.units) : "" }
-      : { ...emptyForm, cardTheme: cardThemeOf(company?.brokerCardTheme), contactPhone: "", ...prefill },
+      : { ...emptyForm, contactPhone: "", ...prefill },
   );
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -1134,7 +1125,8 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
     const z = f.zone || zoneOfDistrict(f.city, f.district, ov);
     if (z) data.zone = z; else if (listing?.zone) data.zone = deleteField();
     if (f.grade) data.grade = f.grade; else if (listing?.grade) data.grade = deleteField();
-    if (f.cardTheme !== "classic") data.cardTheme = f.cardTheme; else if (listing?.cardTheme) data.cardTheme = deleteField();
+    // Templates were retired: a listing saved with one drops it.
+    if (listing?.cardTheme) data.cardTheme = deleteField();
     if (invest) data.invest = invest; else if (listing?.invest) data.invest = deleteField();
     if (photo) data.thumb = photo.thumb;
     else if (photo === null && listing?.thumb) data.thumb = deleteField();
@@ -1311,15 +1303,6 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
           <input className="input num" inputMode="decimal" placeholder={String(COMMISSION_DEFAULTS[f.deal])} value={f.commissionPct} onChange={set("commissionPct")} />
         </Field>
         {f.deal === "sale" && <InvestFields cid={cid!} price={toHalalas(f.price)} value={f} onChange={(v) => setF((x) => ({ ...x, ...v }))} />}
-        <div className="sm:col-span-2" data-theme-field>
-          <span className="label">اختر قالبك</span>
-          <ThemePicker value={f.cardTheme} onChange={(t) => setF((x) => ({ ...x, cardTheme: t }))} brand={company?.brokerBrandColor} />
-          {f.cardTheme === "investor" && !(f.deal === "sale" && investFromDraft(f)) && (
-            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800" data-invest-hint>
-              {f.deal === "sale" ? "أضف الدخل السنوي في «أرقام الاستثمار» ليظهر القالب كاملاً؛ بدونه يظهر مثل «هادئ»." : "قالب «المستثمر» للبيع؛ في الإيجار يظهر مثل «هادئ»."}
-            </p>
-          )}
-        </div>
         <div className="sm:col-span-2 space-y-3">
           <ErrorNote text={err} />
           {!listing && <label className="flex items-center gap-2 text-sm" data-publish-now><input type="checkbox" className="h-4 w-4 accent-brand-600" checked={publishNow} onChange={(e) => setPublishNow(e.target.checked)} /> انشر بطاقة العرض الآن واحصل على رابطها</label>}

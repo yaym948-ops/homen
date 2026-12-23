@@ -12,48 +12,6 @@ export type ListingStatus = "active" | "closed";
 export const LISTING_CATEGORIES = ["شقة", "فيلا", "دور", "دوبلكس", "أرض", "عمارة", "محل", "مكتب", "استراحة", "مستودع"] as const;
 export const SAUDI_CITIES = ["الرياض", "جدة", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر", "الظهران", "الأحساء", "الطائف", "بريدة", "عنيزة", "تبوك", "أبها", "خميس مشيط", "حائل", "جازان", "نجران", "الجبيل", "ينبع", "القطيف"] as const;
 
-/** Card templates: the same specs in different dress, for the public card, its pictures and the story video. */
-export type CardTheme = "classic" | "frame" | "inset" | "brand" | "collage" | "pricefirst" | "night" | "najdi" | "investor";
-export const CARD_THEMES: { id: CardTheme; label: string; hint: string }[] = [
-  { id: "classic", label: "هادئ", hint: "أبيض نظيف والصورة في الأعلى" },
-  { id: "frame", label: "صورة كاملة", hint: "الصورة تملأ البطاقة" },
-  { id: "inset", label: "تحريري", hint: "عنوان كبير تحت صورة بإطار" },
-  { id: "brand", label: "لون المكتب", hint: "بلون هويتك" },
-  { id: "collage", label: "كولاج", hint: "ثلاث صور في شبكة واحدة" },
-  { id: "pricefirst", label: "السعر أولاً", hint: "السعر بخط كبير أعلى البطاقة" },
-  { id: "night", label: "فاخر ليلي", hint: "أسود وذهبي" },
-  { id: "najdi", label: "نجدي", hint: "الصورة من نافذة جدار طيني" },
-  { id: "investor", label: "المستثمر", hint: "العائد والإشغال والدخل بخط كبير" },
-];
-
-/** The filters of the templates gallery; each template sits in one group besides «all». */
-export type TemplateGroup = "all" | "calm" | "luxury" | "promo" | "invest" | "heritage";
-export const TEMPLATE_GROUPS: { id: TemplateGroup; label: string }[] = [
-  { id: "all", label: "الكل" },
-  { id: "calm", label: "أنيق" },
-  { id: "luxury", label: "فاخر" },
-  { id: "promo", label: "تسويقي" },
-  { id: "invest", label: "استثماري" },
-  { id: "heritage", label: "تراثي" },
-];
-const GROUP_OF: Record<CardTheme, Exclude<TemplateGroup, "all">> = {
-  classic: "calm", inset: "calm", frame: "luxury", night: "luxury", brand: "promo", collage: "promo", pricefirst: "promo", najdi: "heritage", investor: "invest",
-};
-export const themesInGroup = (g: TemplateGroup) => CARD_THEMES.filter((t) => g === "all" || GROUP_OF[t.id] === g);
-/** The office colour used by the «brand» template when none is chosen. */
-export const DEFAULT_BRAND_COLOR = "#1F4E8C";
-export const isHexColor = (x: unknown): x is string => typeof x === "string" && /^#[0-9A-Fa-f]{6}$/.test(x);
-
-/** What the public office page (/o/…) needs to dress itself like the office's cards. */
-export const officeLook = (c?: { brokerCardTheme?: unknown; brokerBrandColor?: unknown } | null): { theme: CardTheme; brandColor?: string } =>
-  ({ theme: cardThemeOf(c?.brokerCardTheme), ...(isHexColor(c?.brokerBrandColor) ? { brandColor: c!.brokerBrandColor as string } : {}) });
-/** Retired templates, shown in the closest one still offered, so cards saved with them keep a similar look. */
-const RETIRED: Record<string, CardTheme> = {
-  poster: "brand", bold: "brand", magazine: "inset", blueprint: "classic", marine: "classic", palm: "classic", rose: "classic",
-  hijazi: "najdi", arch: "najdi", sadu: "najdi", asiri: "najdi",
-};
-export const cardThemeOf = (x: unknown): CardTheme =>
-  CARD_THEMES.some((t) => t.id === x) ? (x as CardTheme) : typeof x === "string" && RETIRED[x] ? RETIRED[x] : "classic";
 
 export interface Listing {
   deal: ListingDeal;
@@ -94,8 +52,8 @@ export interface Listing {
   published?: boolean;
   /** A phone-shot animated photo or 360° turn; its frames are in listingMedia/{id}. */
   media?: ListingMediaKind;
-  /** Design of the public card and its share pictures; missing = classic. */
-  cardTheme?: CardTheme;
+  /** Retired: listings once chose a card template; there is one design now, and a save drops it. */
+  cardTheme?: string;
   /** Management contract created from this rental after it closed. */
   contractId?: string;
   /** Managed unit this rental was listed for (suggested when its tenant leaves). */
@@ -140,9 +98,6 @@ export interface PublicListing {
   invest?: InvestFigures;
   /** Set when the page has an animated photo or 360° turn (publicListings/{key}/media/main). */
   media?: ListingMediaKind;
-  cardTheme?: CardTheme;
-  /** The office colour, for the «brand» template. */
-  brandColor?: string;
   views: number;
   /** Taps on the card's WhatsApp and call buttons, and visitors' shares (see web/src/lib/cardStats.ts). */
   waTaps?: number;

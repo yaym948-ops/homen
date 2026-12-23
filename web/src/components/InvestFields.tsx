@@ -44,7 +44,7 @@ export function InvestFields({ cid, price, value, onChange }: { cid: string; pri
   return (
     <fieldset className="rounded-2xl border border-lavender-200 p-4 sm:col-span-2 dark:border-white/10" data-invest-fields>
       <legend className="flex items-center gap-1.5 px-1 text-sm font-bold"><TrendingUp className="h-4 w-4 text-brand-700" /> أرقام الاستثمار <span className="font-normal text-slate-500">(اختياري)</span></legend>
-      <p className="mb-3 text-xs text-slate-500">تظهر في صفحة العرض كملخص استثمار، وبخط كبير في قالب «المستثمر». المجاميع فقط، بلا أسماء مستأجرين.</p>
+      <p className="mb-3 text-xs text-slate-500">تظهر في صفحة العرض وفي صور المشاركة كملخص استثمار. المجاميع فقط، بلا أسماء مستأجرين.</p>
       {properties.length > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 p-2.5 dark:bg-white/[0.04]" data-invest-records>
           <select className="input w-full min-w-0 py-2 text-sm sm:w-auto sm:flex-1" value={pid} onChange={(e) => setPid(e.target.value)} aria-label="العقار في سجلاتك" data-invest-property>

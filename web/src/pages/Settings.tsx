@@ -1,9 +1,7 @@
 import { isVatNumber } from "../../../functions/src/core/invoice";
-import { DEFAULT_BRAND_COLOR, cardThemeOf, isHexColor, staleDaysOf, type CardTheme } from "../../../functions/src/core/broker";
-import { logoColor } from "../lib/cardThemes";
+import { staleDaysOf } from "../../../functions/src/core/broker";
 import { collection, deleteField, doc, onSnapshot, query, updateDoc, where } from "firebase/firestore";
-import { ThemePicker } from "../components/ListingCard";
-import { applyThemeToListings, syncPublicCards } from "../lib/officeLook";
+import { syncPublicCards } from "../lib/officeLook";
 import { useEffect, useState, type ReactNode } from "react";
 import { BellRing, Building2, ImagePlus, Loader2, Trash2, Users, type LucideIcon } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
@@ -218,14 +216,6 @@ function BrokerSettings() {
   const { company, cid } = useSession();
   const d = staleDaysOf(company);
   const [f, setF] = useState({ sale: String(d.sale), rent: String(d.rent) });
-  const [theme, setTheme] = useState<CardTheme>(cardThemeOf(company?.brokerCardTheme));
-  const [color, setColor] = useState(isHexColor(company?.brokerBrandColor) ? company!.brokerBrandColor! : DEFAULT_BRAND_COLOR);
-  const [fromLogo, setFromLogo] = useState<string | null>(null);
-  const [applyAll, setApplyAll] = useState(false);
-  async function colorFromLogo() {
-    const c = company?.logoUrl ? await logoColor(company.logoUrl) : null;
-    if (c) { setColor(c); setFromLogo(null); } else setFromLogo("لم نجد لوناً واضحاً في الشعار؛ اختر اللون بنفسك.");
-  }
   const [busy, setBusy] = useState(false);
   const [ok, setOk] = useState<string | false>(false);
   const [err, setErr] = useState<string | null>(null);
@@ -236,19 +226,9 @@ function BrokerSettings() {
     if (![sale, rent].every((n) => Number.isInteger(n) && n >= 7 && n <= 365)) return setErr("أدخل عدد أيام بين 7 و365");
     setBusy(true);
     try {
-      const v = theme === "classic" ? deleteField() : theme;
-      const colorChanged = color.toLowerCase() !== (company?.brokerBrandColor || "").toLowerCase();
-      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent }, brokerCardTheme: v, ...(colorChanged ? { brokerBrandColor: color } : {}) });
-      if (colorChanged) await syncPublicCards(cid, { brandColor: color });
-      // The office page (/o/…) follows the office template and colour.
-      if (company?.officeSlug) await updateDoc(doc(db, "offices", company.officeSlug), { theme, ...(isHexColor(color) ? { brandColor: color } : {}), updatedAt: Date.now() });
-      let n = 0;
-      if (applyAll) {
-        n = await applyThemeToListings(cid, theme);
-        setApplyAll(false);
-      }
-      setOk(applyAll ? (n ? `حُدّث ${n} عرض` : "كل العروض على هذا القالب") : "تم الحفظ");
-      setTimeout(() => setOk(false), applyAll ? 6000 : 2500);
+      await updateDoc(doc(db, "companies", cid), { brokerStaleDays: { sale, rent } });
+      setOk("تم الحفظ");
+      setTimeout(() => setOk(false), 2500);
     } catch (e) {
       setErr(errorText(e));
     }
@@ -260,28 +240,6 @@ function BrokerSettings() {
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="عروض البيع بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.sale} onChange={(e) => setF({ ...f, sale: e.target.value })} /></Field>
         <Field label="عروض الإيجار بعد (أيام)"><input className="input num" type="number" min={7} max={365} value={f.rent} onChange={(e) => setF({ ...f, rent: e.target.value })} /></Field>
-      </div>
-      <div className="space-y-2 border-t border-slate-100 pt-4 dark:border-white/10" data-office-theme>
-        <div>
-          <div className="label mb-0.5">اختر قالبك</div>
-          <p className="text-xs text-slate-500">يبدأ به كل عرض جديد تلقائياً، ويمكن تغييره لأي عرض بمفرده.</p>
-        </div>
-        <ThemePicker value={theme} onChange={setTheme} busy={busy} brand={color} />
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/70 dark:bg-white/[0.04] dark:ring-white/10" data-brand-color>
-          <label className="relative h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-full ring-2 ring-white shadow" style={{ background: color }}>
-            <input type="color" className="absolute inset-0 cursor-pointer opacity-0" value={color} onChange={(e) => { setColor(e.target.value.toUpperCase()); setFromLogo(null); }} aria-label="لون المكتب" data-brand-color-input />
-          </label>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-semibold">لون المكتب</div>
-            <p className="text-xs text-slate-500">لقالب «لون المكتب»، تتغيّر به البطاقات المنشورة أيضاً. <span className="num" dir="ltr">{color}</span></p>
-            {fromLogo && <p className="text-xs text-saudi-700">{fromLogo}</p>}
-          </div>
-          {company?.logoUrl && <button type="button" className="btn-ghost px-3 py-1.5 text-sm" onClick={colorFromLogo} data-brand-from-logo>من الشعار</button>}
-        </div>
-        <label className="flex items-center gap-2 text-sm text-slate-600">
-          <input type="checkbox" className="h-4 w-4 accent-brand-600" checked={applyAll} onChange={(e) => setApplyAll(e.target.checked)} data-office-theme-all />
-          طبّقه أيضاً على العروض الحالية وبطاقاتها المنشورة
-        </label>
       </div>
       <ErrorNote text={err} />
       <div className="flex items-center gap-3"><button className="btn-primary" disabled={busy}>{busy && <Loader2 className="h-4 w-4 animate-spin" />}حفظ</button><Saved ok={!!ok} text={ok || undefined} /></div>

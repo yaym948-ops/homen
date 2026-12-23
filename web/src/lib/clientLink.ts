@@ -1,6 +1,6 @@
 import { collection, deleteDoc, deleteField, doc, getDoc, onSnapshot, query, setDoc, updateDoc, where, type DocumentReference } from "firebase/firestore";
 import { useEffect, useRef, useState } from "react";
-import { isOpenLead, officeLook, type Lead } from "../../../functions/src/core/broker";
+import { isOpenLead, type Lead } from "../../../functions/src/core/broker";
 import { clientLinkOf, sameClientLink, withClientLink, type ClientLink } from "../../../functions/src/core/clientlink";
 import { newPortalToken } from "../../../functions/src/core/portal";
 import type { Company } from "../../../functions/src/core/types";
@@ -15,15 +15,15 @@ type Office = Partial<Company> | null | undefined;
 
 function build(cid: string, leadId: string, lead: Lead, company: Office) {
   const phone = (company?.officePhone || (company?.phone ? normalizePhone(company.phone) : "")) || undefined;
-  const look = officeLook(company);
-  return clientLinkOf(cid, leadId, lead, { name: company?.displayName || company?.name || "", phone, slug: company?.officeSlug }, { theme: look.theme !== "classic" ? look.theme : undefined, brandColor: look.brandColor });
+  return clientLinkOf(cid, leadId, lead, { name: company?.displayName || company?.name || "", phone, slug: company?.officeSlug });
 }
 
 /** Writes the office's part; the client's marks on an existing page are kept, nested maps are replaced whole. */
 async function write(ref: DocumentReference, data: ReturnType<typeof build>, exists: boolean) {
   const clean = JSON.parse(JSON.stringify(data));
   if (!exists) return setDoc(ref, clean);
-  return updateDoc(ref, { ...clean, theme: data.theme ?? deleteField(), brandColor: data.brandColor ?? deleteField() });
+  // Pages made when offices picked a template carry it; there is one design now.
+  return updateDoc(ref, { ...clean, theme: deleteField(), brandColor: deleteField() });
 }
 
 export const newClientToken = () => newPortalToken((n) => crypto.getRandomValues(new Uint8Array(n)));

@@ -7,7 +7,7 @@ const pub = (id: string, p: Partial<PublicListing>): PublicListing => ({ cid: "c
 
 describe("client page", () => {
   it("keeps the first name and the request only, never the phone", () => {
-    const l = clientLinkOf("c1", "L1", lead, { name: "الديار", phone: "966551234567" }, {}, 5);
+    const l = clientLinkOf("c1", "L1", lead, { name: "الديار", phone: "966551234567" }, 5);
     expect(l.name).toBe("فهد");
     expect(JSON.stringify(l)).not.toContain("966550000000");
     expect(l.want).toEqual({ deal: "rent", city: "الرياض", categories: ["شقة"], districts: [], zones: ["شمال"], budgetMin: 0, budgetMax: 6000000 });
@@ -15,8 +15,8 @@ describe("client page", () => {
     expect(clientLinkOf("c1", "L1", { ...lead, status: "lost" }, { name: "x" }).open).toBe(false);
   });
   it("notices when the request changed", () => {
-    const a = clientLinkOf("c1", "L1", lead, { name: "الديار" }, {}, 1);
-    expect(sameClientLink(a, clientLinkOf("c1", "L1", lead, { name: "الديار" }, {}, 2))).toBe(true);
+    const a = clientLinkOf("c1", "L1", lead, { name: "الديار" }, 1);
+    expect(sameClientLink(a, clientLinkOf("c1", "L1", lead, { name: "الديار" }, 2))).toBe(true);
     expect(sameClientLink(a, clientLinkOf("c1", "L1", { ...lead, budgetMax: 7000000 }, { name: "الديار" }))).toBe(false);
     expect(sameClientLink(a, clientLinkOf("c1", "L1", { ...lead, status: "closed" }, { name: "الديار" }))).toBe(false);
     expect(sameClientLink(undefined, a)).toBe(false);

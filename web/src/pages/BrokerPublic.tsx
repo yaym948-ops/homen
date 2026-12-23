@@ -4,11 +4,11 @@ import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcon
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
-import { adTitle, cardThemeOf, shareUrl, isHexColor, publicKey, type CardTheme, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { adTitle, shareUrl, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
 import { licenceNumber } from "../../../functions/src/core/booking";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
-import { JoinNudge, SpecCard, ThemePicker, type Slide } from "../components/ListingCard";
+import { JoinNudge, SpecCard, type Slide } from "../components/ListingCard";
 import type { MotionMedia } from "../components/Motion";
 import { deleteMedia, loadMedia, privateMedia, publicMedia, saveMedia } from "../lib/mediaStore";
 import { canShareImage, canShareType, shareWithImage, useShareImage, type ShareCardData } from "../lib/shareCard";
@@ -45,14 +45,12 @@ export async function syncPublic(cid: string, id: string, l: Listing, company: C
     areaSqm: l.areaSqm, rooms: l.rooms, baths: l.baths, features: l.features || undefined, mapUrl: l.mapUrl && /^https:\/\//.test(l.mapUrl) ? l.mapUrl : undefined,
     contactPhone: l.contactPhone ? normalizePhone(l.contactPhone) || undefined : undefined, adLicense: l.adLicense || undefined,
     status: l.status, companyName: company?.displayName || company?.name || "", companyLogo: logo, photoCount: photos.length, updatedAt: Date.now(),
-    cardTheme: l.cardTheme && l.cardTheme !== "classic" ? l.cardTheme : undefined,
-    brandColor: isHexColor(company?.brokerBrandColor) ? company!.brokerBrandColor : undefined,
     invest: l.deal === "sale" && l.invest ? l.invest : undefined,
   }));
   const media = l.media ? await loadMedia(privateMedia(db, cid, id)) : null;
   if (media) data.media = media.kind;
   const exists = (await getDoc(ref)).exists();
-  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), ...(data.cardTheme ? {} : { cardTheme: deleteField() }), ...(data.mapUrl ? {} : { mapUrl: deleteField() }), ...(data.previousPrice ? {} : { previousPrice: deleteField() }), ...(data.repricedAt ? {} : { repricedAt: deleteField() }), ...(data.brandColor ? {} : { brandColor: deleteField() }), ...(data.invest ? {} : { invest: deleteField() }) }, { merge: true });
+  if (exists) await setDoc(ref, { ...data, ...(data.media ? {} : { media: deleteField() }), cardTheme: deleteField(), ...(data.mapUrl ? {} : { mapUrl: deleteField() }), ...(data.previousPrice ? {} : { previousPrice: deleteField() }), ...(data.repricedAt ? {} : { repricedAt: deleteField() }), brandColor: deleteField(), ...(data.invest ? {} : { invest: deleteField() }) }, { merge: true });
   // A merge would keep a figure the office cleared (say the expenses): the figures are replaced whole.
   if (exists && data.invest) await updateDoc(ref, { invest: data.invest });
   else await setDoc(ref, { ...data, views: 0 });
@@ -146,10 +144,6 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
   const url = publicUrl(cid!, id);
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
-  // The template shows in the previews at once; it is saved on the listing and its public card.
-  const [theme, setTheme] = useState<CardTheme>(cardThemeOf(listing?.cardTheme));
-  const [savingTheme, setSavingTheme] = useState(false);
-  useEffect(() => { setTheme(cardThemeOf(listing?.cardTheme)); }, [listing?.cardTheme]);
   // The ad licence: saved here when missing, so the badge shows without leaving the share window.
   const [licSaved, setLicSaved] = useState<string | null>(null);
   const [licDraft, setLicDraft] = useState("");
@@ -166,40 +160,19 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
     } catch (e) { setNote(errorText(e)); }
     setLicBusy(false);
   }
-  async function pickTheme(t: CardTheme) {
-    if (t === theme || !listing) return;
-    setTheme(t);
-    setSavingTheme(true);
-    try {
-      const v = t === "classic" ? deleteField() : t;
-      await updateDoc(doc(db, "companies", cid!, "listings", id), { cardTheme: v });
-      if (listing.published) await updateDoc(doc(db, "publicListings", publicKey(cid!, id)), { cardTheme: v });
-    } catch (e) { setNote(errorText(e)); }
-    setSavingTheme(false);
-  }
   useEffect(() => {
     if (!listing) return;
     if (!listing.thumb) return setPhoto(null);
     getDoc(doc(db, "companies", cid!, "listingPhotos", id)).then((d) => setPhoto((d.data()?.data as string) || listing.thumb || null)).catch(() => setPhoto(listing.thumb || null));
   }, [cid, id, listing?.thumb]); // eslint-disable-line react-hooks/exhaustive-deps
-  // «Collage» draws two more photos beside the cover.
-  const [more, setMore] = useState<string[]>([]);
-  const galleryKey = (listing?.gallery || []).slice(0, 2).join(",");
-  useEffect(() => {
-    if (theme !== "collage" || !galleryKey) return setMore([]);
-    let stop = false;
-    Promise.all(galleryKey.split(",").map(async (pid) => (await getDoc(doc(db, "companies", cid!, "listingPhotos", pid))).data()?.data as string | undefined))
-      .then((xs) => { if (!stop) setMore(xs.filter((x): x is string => !!x)); }).catch(() => null);
-    return () => { stop = true; };
-  }, [cid, theme, galleryKey]);
   const data = useMemo(() => (listing ? {
     deal: listing.deal, category: listing.category, city: listing.city, district: listing.district, zone: listing.zone, grade: listing.grade,
     price: listing.price, areaSqm: listing.areaSqm, rooms: listing.rooms, baths: listing.baths, media: listing.media, invest: listing.invest,
-    companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined, cardTheme: theme, brandColor: company?.brokerBrandColor,
+    companyName: company?.displayName || company?.name || "", companyLogo: company?.logoUrl || undefined,
     adLicense: licence || undefined,
-  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, company?.brokerBrandColor, theme, licence]);
-  const post = useShareImage(data, photo, url, "post", more);
-  const story = useShareImage(data, photo, url, "story", more);
+  } : null), [listing, company?.displayName, company?.name, company?.logoUrl, licence]);
+  const post = useShareImage(data, photo, url, "post");
+  const story = useShareImage(data, photo, url, "story");
   const postSrc = useObjectUrl(post);
   const storySrc = useObjectUrl(story);
   const phone = canShareImage();
@@ -230,10 +203,6 @@ export function ShareImages({ id, listing }: { id: string; listing: Listing | nu
           </div>
         </div>
       )}
-      <div>
-        <div className="mb-1.5 text-xs font-semibold text-slate-500">اختر قالبك <span className="font-normal">· يتغيّر في الرابط والصور والفيديو</span></div>
-        <ThemePicker value={theme} onChange={pickTheme} busy={savingTheme} brand={company?.brokerBrandColor} />
-      </div>
       <div className="grid grid-cols-[1fr_0.72fr] items-end gap-3">
         {thumb(postSrc, "post", "للمحادثات والمنشورات")}
         {thumb(storySrc, "story", "للقصص")}
@@ -273,9 +242,6 @@ function StoryVideo({ id, listing, data, url }: { id: string; listing: Listing |
   const [state, setState] = useState<{ step: "idle" } | { step: "making"; p: number } | { step: "ready"; blob: Blob; ext: string } | { step: "error"; msg: string }>({ step: "idle" });
   const [note, setNote] = useState<string | null>(null);
   const src = useObjectUrl(state.step === "ready" ? state.blob : null);
-  // A video made in another template (or office colour) is out of date: make it again.
-  const look = `${data?.cardTheme ?? ""}|${data?.brandColor ?? ""}`;
-  useEffect(() => { setState((s) => (s.step === "ready" || s.step === "error" ? { step: "idle" } : s)); setNote(null); }, [look]);
   const supported = typeof window !== "undefined" && !!videoType();
   async function make() {
     if (!listing || !data) return;
@@ -373,8 +339,7 @@ export function PublicListingPage() {
     return media ? [...ph.slice(0, 1), { kind: "media", media }, ...ph.slice(1)] : ph;
   }, [photos, media]);
   const shareData = useMemo(() => (l ? { ...l, companyName: l.companyName } : null), [l]);
-  const morePhotos = useMemo(() => (l?.cardTheme === "collage" ? photos.slice(1, 3) : []), [l?.cardTheme, photos]);
-  const shareImg = useShareImage(shareData, photosReady ? photos[0] ?? null : undefined, typeof location === "undefined" ? "" : location.origin + location.pathname, "post", morePhotos);
+  const shareImg = useShareImage(shareData, photosReady ? photos[0] ?? null : undefined, typeof location === "undefined" ? "" : location.origin + location.pathname, "post");
   if (l === undefined) return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-brand-500" /></div>;
   if (l === null) return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-3 p-6 text-center" data-public-missing>

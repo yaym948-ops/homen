@@ -3,13 +3,12 @@ import { CalendarCheck, Check, ChevronDown, Heart, Loader2, SearchCheck, Sparkle
 import { WaIcon } from "../components/BrandIcons";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { isHexColor, publicKey, type PublicListing } from "../../../functions/src/core/broker";
+import { publicKey, type PublicListing } from "../../../functions/src/core/broker";
 import { clientMatches, wantChips, type ClientAction, type ClientLink } from "../../../functions/src/core/clientlink";
 import { dropSince, recentDrop } from "../../../functions/src/core/pricedrop";
 import { JoinNudge } from "../components/ListingCard";
-import { brandVars } from "../lib/cardThemes";
 import { db } from "../lib/firebase";
-import { lookOf, OfficeCard, officeTheme, officeUrl } from "./OfficePublic";
+import { OfficeCard, officeUrl } from "./OfficePublic";
 
 /** A client's own page (/c/{token}): the office's listings that fit their request, live, with ❤ / view / not for me. */
 export function ClientLinkPage() {
@@ -70,10 +69,6 @@ export function ClientLinkPage() {
     );
   }
 
-  const theme = officeTheme(link.theme, rows ?? []);
-  const brand = isHexColor(link.brandColor) ? link.brandColor : undefined;
-  const look = lookOf(theme, brand);
-  const classic = theme === "classic";
   const passed = new Set(link.passed ?? []), liked = new Set(link.liked ?? []), viewing = new Set(link.viewing ?? []);
   // A listing the client set aside comes back to the list when its price drops after their last visit.
   const cutSince = (l: PublicListing) => dropSince(l, prevSeen.current);
@@ -117,7 +112,7 @@ export function ClientLinkPage() {
         <div className="relative">
           {fresh(l) && !out && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-[#E9C873] px-2.5 py-0.5 text-[11px] font-bold text-ink-900 shadow" data-client-new><Sparkles className="h-3 w-3" />جديد</span>}
           {cut(l) && <span className="absolute -top-2 end-3 z-10 inline-flex items-center gap-1 rounded-full bg-red-600 px-2.5 py-0.5 text-[11px] font-bold text-white shadow" data-client-cut><TrendingDown className="h-3 w-3" />نزل السعر{l.previousPrice ? <> · أقل بـ <span className="num">{Math.round((l.previousPrice - l.price) / 100).toLocaleString("en-US")}</span> ريال</> : null}</span>}
-          <OfficeCard l={l} thumb={thumbs[key]} theme={theme} brand={brand} />
+          <OfficeCard l={l} thumb={thumbs[key]} />
         </div>
         {back(l) && <p className="-mb-0.5 text-xs font-semibold text-red-700" data-client-back>قلت إنه لا يناسبك، ونزل سعره. تبغى تعيد النظر؟</p>}
         <div className="flex gap-1.5">
@@ -141,16 +136,16 @@ export function ClientLinkPage() {
 
   const greeting = wa(`السلام عليكم، معك ${link.name} بخصوص طلبي\n${location.href}`);
   return (
-    <div className={`min-h-screen overflow-x-clip ${classic ? "bg-sand-50" : ""}`} style={classic ? undefined : { background: look.page, ...(theme === "brand" ? brandVars(brand, theme) : {}) }} data-client-page data-client-theme={theme}>
-      <header className={classic ? "hero-dusk relative overflow-hidden text-white" : "relative overflow-hidden"} style={classic ? undefined : { background: look.bg, color: look.ink }}>
+    <div className="min-h-screen overflow-x-clip bg-sand-50" data-client-page>
+      <header className="hero-dusk relative overflow-hidden text-white">
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-8 sm:px-8 sm:pt-12">
           <a href={officeHref} className="text-xs font-semibold opacity-75 hover:opacity-100" data-client-office>{link.office.name || "المكتب"}</a>
-          <h1 className="mt-2 font-display text-3xl leading-tight sm:text-4xl" style={{ color: classic ? "#FFFFFF" : look.ink }} data-client-hello>أهلاً {link.name}،</h1>
-          <p className="mt-2 max-w-xl text-sm leading-7" style={classic ? { color: "rgba(255,255,255,0.75)" } : { color: look.muted }}>
+          <h1 className="mt-2 font-display text-3xl leading-tight sm:text-4xl" style={{ color: "#FFFFFF" }} data-client-hello>أهلاً {link.name}،</h1>
+          <p className="mt-2 max-w-xl text-sm leading-7" style={{ color: "rgba(255,255,255,0.75)" }}>
             {link.open ? "هذه العروض المناسبة لطلبك، والصفحة تتحدّث وحدها كلما نزل عرض جديد. اضغط «يعجبني» أو «أبغى أعاينه» ويوصلنا مباشرة." : "تم إغلاق هذا الطلب. يسعدنا نخدمك في أي طلب جديد."}
           </p>
           <ul className="mt-4 flex flex-wrap gap-1.5" data-client-want>
-            {wantChips(link.want).map((c) => <li key={c} className="rounded-full px-3 py-1 text-xs font-semibold" style={classic ? { background: "rgba(255,255,255,0.12)", color: "#fff" } : look.dark ? { background: "rgba(255,255,255,0.14)", color: look.ink, boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.18)" } : { background: look.pill, color: look.pillInk }}>{c}</li>)}
+            {wantChips(link.want).map((c) => <li key={c} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: "rgba(255,255,255,0.12)", color: "#fff" }}>{c}</li>)}
           </ul>
         </div>
       </header>
