@@ -5,7 +5,7 @@ import { ClientLinkLine, ClientLinkModal, clientActed, type LinkRow } from "../c
 import { DROP_REASON_LABEL, dropAudience, priceDropMessage, recentDrop, type DropTarget } from "../../../functions/src/core/pricedrop";
 import { removeClientLink, useClientLinkAttach, useClientLinks, useSyncClientLinks } from "../lib/clientLink";
 import { PHOTO, THUMB, jpegDataUrl } from "../lib/image";
-import { Check, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, LayoutTemplate, X as XIcon } from "lucide-react";
+import { Check, Film, Link2, Tags, SearchCheck, ArrowDownUp, Compass, Radar, Smartphone, LayoutGrid, List, Search, Bath, BedDouble, Building, Building2, Home, LandPlot, Ruler, Store, Tent, Warehouse, BarChart3, CheckCircle2, ClipboardPaste, Coins, FileText, Upload, Copy, Download, ExternalLink, ImagePlus, Loader2, MapPin, Pencil, Plus, RefreshCw, Share2, Wand2, Trash2, TrendingDown, TrendingUp, Minus, Users, Phone, Globe, FileSignature, CalendarClock, CalendarPlus, Rotate3d, LayoutTemplate, X as XIcon } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { MEDIA_LABEL, MotionCapture, MotionViewer, type MotionMedia } from "../components/Motion";
@@ -90,6 +90,7 @@ import { TabHero } from "./BrokerHero";
 import { officeUrl } from "./OfficePublic";
 import { Templates } from "./BrokerTemplates";
 import { InvestFields, investFromDraft } from "../components/InvestFields";
+import { ClipStills } from "../components/ClipStills";
 import { validInvest } from "../../../functions/src/core/invest";
 import { MapIcon } from "../components/MapLink";
 import { cleanMapUrl, findMapLink, stripMapLinks } from "../../../functions/src/core/maplink";
@@ -1078,6 +1079,17 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
       if (files.length > room) setErr(`يمكن إضافة ${GALLERY_MAX} صور إضافية بحد أقصى.`);
     } catch (e) { setErr(errorText(e)); } finally { setReading(false); }
   }
+  /** «صور من مقطع»: the stills the office chose. With no cover yet, the first one becomes the cover. */
+  const [clip, setClip] = useState<File | null>(null);
+  async function addStills(blobs: Blob[]) {
+    let rest = blobs;
+    if (!preview && rest.length) {
+      setPhoto({ thumb: await jpegDataUrl(rest[0], THUMB.side, THUMB.chars), full: await jpegDataUrl(rest[0], PHOTO.side, PHOTO.chars) });
+      rest = rest.slice(1);
+    }
+    const add = await Promise.all(rest.slice(0, Math.max(0, GALLERY_MAX - gallery.length)).map(async (b) => ({ id: doc(collection(db, "companies", cid!, "listingPhotos")).id, data: await jpegDataUrl(b, PHOTO.side, 450_000), fresh: true })));
+    setGallery((g) => [...g, ...add].slice(0, GALLERY_MAX));
+  }
   async function pickPhoto(file?: File | null) {
     if (!file) return;
     setReading(true); setErr(null);
@@ -1206,6 +1218,13 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
                   <input type="file" accept="image/*" multiple className="hidden" disabled={!galleryReady} onChange={(e) => { addGallery(e.target.files); e.target.value = ""; }} data-gallery-input />
                 </label>
               )}
+              {gallery.length < GALLERY_MAX && (
+                <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-lavender-200 bg-lavender-50/50 text-brand-700 transition hover:border-brand-700/40 dark:border-white/15 dark:bg-white/[0.04] dark:text-[#8FD1AE]" title="نختار أوضح اللقطات من مقطع جوال، وتختار منها ما تريد" data-clip-tile>
+                  <Film className="h-5 w-5" />
+                  <span className="text-[10px] font-semibold">من مقطع</span>
+                  <input type="file" accept="video/*" className="hidden" disabled={!galleryReady} onChange={(e) => { const v = e.target.files?.[0]; e.target.value = ""; if (v) setClip(v); }} data-clip-input />
+                </label>
+              )}
             </div>
           </div>
           <div className="mt-3 rounded-2xl border border-slate-200 p-3 dark:border-white/10" data-motion-field>
@@ -1307,6 +1326,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
           <button className="btn-primary w-full" disabled={busy || reading} data-listing-save>{busy ? "جارٍ الحفظ…" : !listing && publishNow ? "حفظ ونشر البطاقة" : "حفظ العرض"}</button>
         </div>
       </form>
+      {clip && <ClipStills file={clip} room={GALLERY_MAX - gallery.length + (preview ? 0 : 1)} onAdd={addStills} onClose={() => setClip(null)} />}
       <datalist id="sa-cities">{SAUDI_CITIES.map((c) => <option key={c} value={c} />)}</datalist>
     </Modal>
   );
