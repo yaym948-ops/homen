@@ -5,7 +5,7 @@ import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, Empty, ErrorNote, Field, Modal, Money, PageHeader, Ring } from "../components/ui";
-import { AlertTriangle, X, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User } from "lucide-react";
+import { AlertTriangle, X, ClipboardCopy, Copy, DoorOpen, ExternalLink, Link2, Loader2, MessageCircleQuestion, CalendarDays, Check, FilePlus2, FileText, Hash, Landmark, Phone, Repeat, Search, User } from "lucide-react";
 import { ListingSign } from "../components/AppIcons";
 import { WaIcon } from "../components/BrandIcons";
 import { db, errorText } from "../lib/firebase";
@@ -35,6 +35,7 @@ import { PayModal } from "./Payments";
 import { renewalDates } from "../../../functions/src/core/dates";
 import { safeHref } from "../../../functions/src/core/safeurl";
 import { InvoiceButton } from "../components/Invoice";
+import { EjarSheet } from "../components/EjarSheet";
 import { ReadDocButton } from "../components/ReadDoc";
 import { closePortal, openPortal, portalUrl, syncPortal } from "../lib/portal";
 import { PORTAL_REQUEST_LABEL, portalInvite, type PortalRequest } from "../../../functions/src/core/portal";
@@ -490,6 +491,7 @@ export function ContractDetail() {
   const contract = contracts.find((c) => c.id === id);
   const { rows: insts } = useCompanyCollection<Installment>("installments", [where("contractId", "==", id), orderBy("seq")], [id]);
   const [pay, setPay] = useState<(Installment & { id: string }) | null>(null);
+  const [ejar, setEjar] = useState(false);
   // Keep the tenant's portal copy in step with what the office sees.
   const portalKey = contract?.portalToken ? JSON.stringify([contract, insts.map((i) => [i.id, i.status, i.paidAt, i.paidAmount, i.extendedUntil, i.invoiceToken])]) : "";
   useEffect(() => {
@@ -515,6 +517,7 @@ export function ContractDetail() {
         subtitle={<>{contract.unitName} · من <span className="num">{contract.startDate}</span> إلى <span className="num">{contract.endDate}</span></>}
         actions={
           <>
+            <button type="button" className="btn-ghost" onClick={() => setEjar(true)} data-ejar-open><ClipboardCopy className="h-4 w-4" /> نسخ إلى إيجار</button>
             {safeHref(contract.fileUrl) && <a className="btn-ghost" href={safeHref(contract.fileUrl)} target="_blank" rel="noreferrer"><FileText className="h-4 w-4" /> ملف العقد</a>}
             {(active || contract.status === "ended") && diffDays(todayRiyadh(), contract.endDate) <= 60 && !contracts.some((c) => c.id !== id && c.unitId === contract.unitId && c.startDate > contract.endDate && c.status === "active") && (
               <Link className="btn-primary" to={`/contracts?new=1&renew=${id}`} data-renew><Repeat className="h-4 w-4" /> تجديد العقد</Link>
@@ -577,6 +580,18 @@ export function ContractDetail() {
           ))}
         </div>
       </section>
+
+      {active && !contract.ejarNumber && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-lavender-50 px-4 py-3 ring-1 ring-lavender-200 dark:bg-white/[0.04] dark:ring-white/10" data-ejar-pending>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700 ring-1 ring-lavender-200 dark:bg-white/10 dark:text-[#8FD1AE] dark:ring-white/10"><ClipboardCopy className="h-4 w-4" /></span>
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-bold">لم يُسجَّل في إيجار بعد</div>
+            <div className="text-xs text-slate-500">انسخ بيانات العقد إلى منصة إيجار، ثم احفظ رقم العقد هنا.</div>
+          </div>
+          <button type="button" className="btn-primary" onClick={() => setEjar(true)} data-ejar-pending-open>نسخ إلى إيجار</button>
+        </div>
+      )}
+      {ejar && <EjarSheet cid={cid} id={id} contract={contract} insts={insts} onClose={() => setEjar(false)} />}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <section className="card p-0" data-installments>
