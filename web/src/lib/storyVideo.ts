@@ -1,6 +1,6 @@
 import { dealLabel } from "../../../functions/src/core/broker";
 import type { MotionMedia } from "../components/Motion";
-import { drawBand, drawBody, drawLicence, drawPhoto, drawTags, font, type ShareCardData } from "./shareCard";
+import { drawBand, drawBody, drawLicence, drawPhoto, drawTags, font, STORY_BAND, type ShareCardData } from "./shareCard";
 import { CARD, drawLogo, loadLogo } from "./cardDraw";
 
 /**
@@ -15,7 +15,7 @@ const H = 1920;
 const OUT_W = 720;
 const OUT_H = 1280;
 const P = 64;
-const PH = 1100;
+const PH = 940;
 const FADE = 0.4;
 const INTRO = 0.8;
 const END = 2.4;
@@ -47,8 +47,8 @@ function panel(l: ShareCardData, logo: HTMLImageElement | null): HTMLCanvasEleme
   const ctx = c.getContext("2d")!;
   ctx.fillStyle = CARD.bg; ctx.fillRect(0, 0, W, c.height);
   drawBody(ctx, l, 0, true);
-  // The office band, above where the story's reply bar sits.
-  drawBand(ctx, l, logo, c.height - 280, c.height, true);
+  // The office band: its name and licence sit above the part of the frame the story's reply bar covers.
+  drawBand(ctx, l, logo, c.height - STORY_BAND, c.height, true);
   return c;
 }
 

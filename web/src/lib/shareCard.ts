@@ -15,9 +15,13 @@ import { CARD, coverBox, drawLogo, loadLogo } from "./cardDraw";
  */
 
 export type ShareFormat = "post" | "story";
+/** Height of the dark office band at the foot of a story (picture and video). */
+export const STORY_BAND = 420;
 const LAYOUT: Record<ShareFormat, { H: number; PH: number; tagY: number; FY: number }> = {
   post: { H: 1350, PH: 720, tagY: 64, FY: 1350 - 112 },
-  story: { H: 1920, PH: 1010, tagY: 250, FY: 1640 },
+  // The office band starts 420 px from the bottom, so its name and licence stay above the ~250 px that the
+  // story's reply bar covers (Instagram, WhatsApp, Snapchat).
+  story: { H: 1920, PH: 870, tagY: 250, FY: 1920 - STORY_BAND },
 };
 
 export interface ShareCardData {
