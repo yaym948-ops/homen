@@ -143,42 +143,42 @@ export function AdminLayout() {
   return <Shell items={ADMIN_NAV} who={platformAdmin?.name} sub={platformAdmin?.email} badge="إدارة النظام" />;
 }
 
-/** Phones: the most used pages a thumb away, with «+» for new records in the middle. */
+/** Phones: three of the most used pages, «+» in the middle for new records, and «المزيد» for everything else. */
 function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: boolean; onMore: () => void; onAdd: () => void }) {
-  const want = ["/", "/payments", "/contracts", "/units", "/broker", "/insights"];
-  const tabs = want.map((to) => items.find((i) => i.to === to)).filter((x): x is NavItem => !!x).slice(0, 5);
+  const want = ["/", "/payments", "/contracts", "/broker", "/units", "/insights"];
+  const tabs = want.map((to) => items.find((i) => i.to === to)).filter((x): x is NavItem => !!x).slice(0, 3);
   const SHORT: Record<string, string> = { "/": "الرئيسية", "/payments": "الدفعات", "/contracts": "العقود", "/units": "العقارات", "/broker": "الوسيط", "/insights": "المؤشرات" };
-  const left = tabs.slice(0, Math.ceil(tabs.length / 2)), right = tabs.slice(Math.ceil(tabs.length / 2));
-  // A floating capsule: the current tab sits in its own lighter capsule, tinted in the brand colour;
-  // the others stay a clear dark grey. «+» floats beside it as a round button of its own.
-  const cell = (on: boolean) => `flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] rounded-[24px] transition-colors duration-200 ${on ? "bg-[#EEF3EF] dark:bg-white/10" : "active:bg-black/[0.04] dark:active:bg-white/[0.06]"}`;
-  const icon = (on: boolean) => `flex items-center justify-center ${on ? "text-brand-700 dark:text-[#CBB07E]" : "text-ink-700 dark:text-white/70"}`;
-  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[10.5px] leading-tight ${on ? "font-bold text-brand-800 dark:text-[#D8E4DB]" : "font-medium text-ink-700/80 dark:text-white/65"}`;
+  // Calm: no pill behind the current tab, only its icon and name lit (gold in dark mode, deep gold on ivory)
+  // and a short gold bar above it. The others stay quiet.
+  const cell = "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 transition-colors duration-200 active:opacity-70";
+  const label = (on: boolean) => `max-w-full truncate px-0.5 text-[11px] leading-tight ${on ? "font-bold text-ink-900" : "font-normal text-slate-500"}`;
   const tab = (t: NavItem) => (
-    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={({ isActive }) => cell(isActive)} data-tab={t.to}>
+    <NavLink key={t.to} to={t.to} end={t.to === "/"} className={cell} data-tab={t.to}>
       {({ isActive }) => (
         <>
-          <span className={icon(isActive)} data-tab-pill={isActive ? "on" : undefined}><t.icon className="h-[23px] w-[23px]" strokeWidth={isActive ? 2.2 : 1.8} /></span>
+          {isActive && <span className="absolute top-0 h-[3px] w-6 rounded-b-full bg-brand-500" aria-hidden="true" />}
+          <span className="flex items-center justify-center" data-tab-pill={isActive ? "on" : undefined}><t.icon className="h-[22px] w-[22px]" strokeWidth={isActive ? 2.1 : 1.7} /></span>
           <span className={label(isActive)}>{SHORT[t.to] ?? t.label}</span>
         </>
       )}
     </NavLink>
   );
+  const add = canAct ? (
+    <div className="flex flex-1 items-center justify-center" key="add">
+      <button type="button" onClick={onAdd} className="flex h-12 w-12 items-center justify-center rounded-full bg-ink-900 text-[#F4ECE1] shadow-[0_10px_24px_-10px_rgba(11,13,12,0.6)] transition active:scale-95 dark:bg-[#CBB07E] dark:text-[#0B0D0C]" aria-label="إضافة جديد" data-tab-add>
+        <Plus className="h-6 w-6" strokeWidth={2.4} />
+      </button>
+    </div>
+  ) : null;
+  const cells = [...tabs.slice(0, 2).map(tab), add, ...tabs.slice(2).map(tab)];
   return (
-    <nav className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-30 px-2 lg:hidden min-[390px]:px-3" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
-      <div className="mx-auto flex max-w-lg items-center gap-1.5 min-[390px]:gap-2">
-        <div className="pointer-events-auto flex h-[62px] min-w-0 flex-1 items-stretch rounded-[31px] border border-stone-200 bg-white/95 p-[5px] shadow-[0_14px_34px_-12px_rgba(20,22,25,0.3)] backdrop-blur-xl dark:border-stone-200/20 dark:bg-[#121514]/95" data-tabbar-glass>
-          {[...left, ...right].map(tab)}
-          <button type="button" onClick={onMore} className={cell(false)} data-tab-more>
-            <span className={icon(false)}><LayoutGrid className="h-[23px] w-[23px]" strokeWidth={1.8} /></span>
-            <span className={label(false)}>المزيد</span>
-          </button>
-        </div>
-        {canAct ? (
-          <button type="button" onClick={onAdd} className="pointer-events-auto flex h-[54px] w-[54px] shrink-0 min-[390px]:h-[58px] min-[390px]:w-[58px] items-center justify-center rounded-full bg-ink-900 text-white shadow-[0_12px_28px_-8px_rgba(20,22,25,0.5)] ring-4 ring-white/70 transition active:scale-95 dark:ring-black/30" aria-label="إضافة جديد" data-tab-add>
-            <Plus className="h-7 w-7" strokeWidth={2.4} />
-          </button>
-        ) : null}
+    <nav className="tabbar pointer-events-none fixed inset-x-0 bottom-0 z-30 px-3 lg:hidden" style={{ transform: "translateZ(0)" }} aria-label="التنقل السريع" data-tabbar>
+      <div className="pointer-events-auto mx-auto flex h-[64px] max-w-md items-stretch rounded-[32px] border border-stone-200 bg-white/95 px-2 shadow-[0_14px_34px_-14px_rgba(11,13,12,0.35)] backdrop-blur-xl dark:border-[#CBB07E]/20 dark:bg-[#121514]/95" data-tabbar-glass>
+        {cells}
+        <button type="button" onClick={onMore} className={cell} data-tab-more>
+          <span className="flex items-center justify-center"><LayoutGrid className="h-[22px] w-[22px]" strokeWidth={1.7} /></span>
+          <span className={label(false)}>المزيد</span>
+        </button>
       </div>
     </nav>
   );

@@ -373,11 +373,14 @@
 .dark [data-month-card] { border-color: rgb(203 176 126 / 0.42) !important; box-shadow: 0 0 60px -30px rgb(203 176 126 / 0.45); background-image: radial-gradient(80% 70% at 100% 0%, rgb(203 176 126 / 0.07), transparent 60%); }
 
 /* ───────── Interface icons: lavender ───────── */
-/* Icons with no colour of their own, and the accent (gold) ones, turn lavender: #D9CFF2 on dark, a deeper
+/* Icons with no colour of their own, and the accent (gold) ones, turn lavender: #C4B5F4 on dark, a deeper
    lavender on ivory so it reads. Icons that carry a status (clay alerts, olive success) keep their colour,
    and icons inside solid buttons, key-figure panels and the logo follow their surroundings. */
 :root { --icon: #6E58A8; }
-.dark { --icon: #D9CFF2; }
+.dark { --icon: #C4B5F4; }
+/* The current tab in the phone bar: deep gold on ivory, gold in dark mode. */
+[data-tab-pill="on"] > .lucide { color: #7D6536 !important; }
+.dark [data-tab-pill="on"] > .lucide { color: #CBB07E !important; }
 .lucide:not([class*="text-"]),
 .lucide[class*="text-brand-"], .lucide[class*="text-slate-"], .lucide[class*="text-ink-"],
 .lucide.text-\[\#7D6536\], .lucide.text-\[\#CBB07E\] { color: var(--icon); }
