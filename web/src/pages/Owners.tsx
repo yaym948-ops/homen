@@ -423,7 +423,7 @@ function OwnerLinkBar({ cid, id, owner, hasProperties }: { cid: string; id: stri
             <button className="shrink-0 rounded-lg p-1 text-slate-500 hover:bg-white" title="نسخ" aria-label="نسخ الرابط" onClick={() => { navigator.clipboard?.writeText(url).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }).catch(() => {}); }}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />}</button>
           </div>
         ) : (
-          <p className="mt-0.5 text-xs leading-5 text-slate-500">صفحة خاصة يرى فيها المالك كشفه ورصيده أولاً بأول، تتحدث تلقائياً مع كل سداد ومصروف وتحويل.</p>
+          <p className="mt-0.5 text-xs leading-5 text-slate-500">صفحة خاصة يرى فيها المالك كشفه ورصيده والتقرير الذكي لعقاراته، تتحدث تلقائياً مع كل سداد ومصروف وتحويل.</p>
         )}
       </div>
       {token ? (

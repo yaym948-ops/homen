@@ -112,3 +112,21 @@ describe("order", () => {
     expect(smartBrief(empty)).toEqual([]);
   });
 });
+
+describe("owner voice", () => {
+  const inst = (due: string, paid?: string) => ({ unitId: "u1", dueDate: due, amount: 100_000, status: paid ? "paid" as const : "late" as const, ...(paid ? { paidAt: ms(paid) } : {}) });
+  it("speaks of the collection without addressing the office", () => {
+    const notes = smartBrief({ ...empty, installments: [inst("2026-12-01", "2026-12-02"), inst("2026-12-10"), inst("2026-11-01", "2026-11-05"), inst("2026-11-10", "2026-11-12")] }, "owner");
+    expect(notes.find((n) => n.key === "collection")?.text).toBe("حُصّل 50% من الدفعات المستحقة خلال آخر 30 يوماً، مقابل 100% في الثلاثين يوماً قبلها.");
+  });
+  it("says what the expenses took from what was collected", () => {
+    const notes = smartBrief({
+      ...empty,
+      properties: [{ id: "p1", name: "عمارة الياسمين" }],
+      units: [{ id: "u1", name: "شقة 1", propertyId: "p1", status: "rented", mode: "long" }],
+      installments: [{ unitId: "u1", dueDate: "2026-12-01", amount: 1_000_000, status: "paid", paidAt: ms("2026-12-01") }],
+      expenses: [{ date: "2026-12-05", amount: 500_000, category: "صيانة", propertyId: "p1", propertyName: "عمارة الياسمين" }],
+    }, "owner");
+    expect(notes.find((n) => n.key === "expenseShare")?.text).toBe("مصروفات عمارة الياسمين 50% مما حُصّل خلال 90 يوماً.");
+  });
+});

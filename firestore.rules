@@ -200,7 +200,8 @@ service cloud.firestore {
       allow list: if false;
       allow create, update: if staff(request.resource.data.cid) && writable(request.resource.data.cid)
         && (resource == null || resource.data.cid == request.resource.data.cid && resource.data.ownerId == request.resource.data.ownerId)
-        && request.resource.data.keys().hasOnly(['cid', 'ownerId', 'office', 'ownerName', 'feePct', 'vatPct', 'properties', 'months', 'balance', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['cid', 'ownerId', 'office', 'ownerName', 'feePct', 'vatPct', 'properties', 'months', 'balance', 'updatedAt', 'notes'])
+        && (!('notes' in request.resource.data) || request.resource.data.notes is list && request.resource.data.notes.size() <= 6)
         && request.resource.data.ownerId is string && request.resource.data.ownerName is string && request.resource.data.ownerName.size() <= 100
         && request.resource.data.months is list && request.resource.data.months.size() >= 1 && request.resource.data.months.size() <= 12
         && request.resource.data.properties is list && request.resource.data.properties.size() <= 100

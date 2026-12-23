@@ -74,6 +74,8 @@ export function OwnerPortalPage() {
           )}
         </section>
 
+        {(p.notes?.length ?? 0) > 0 && <Brief notes={p.notes} />}
+
         {p.months.length > 1 && <Trend months={p.months} picked={m.ym} onPick={setYm} />}
 
         <nav className="chips print:hidden" aria-label="الشهر" data-owner-months>
@@ -120,6 +122,27 @@ export function OwnerPortalPage() {
         <p className="pt-1 text-center text-[11px] text-slate-400">آخر تحديث <span className="num">{new Date(p.updatedAt).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", dateStyle: "short", timeStyle: "short" })}</span> · هذه الصفحة خاصة بك، فلا تشارك رابطها · <span dir="ltr">homeN</span></p>
       </main>
     </div>
+  );
+}
+
+const DOT = { watch: "bg-amber-400 ring-amber-100", good: "bg-saudi-500 ring-saudi-100", info: "bg-lavender-300 ring-lavender-100" } as const;
+const TONE = { watch: "يستحق المتابعة", good: "تحسّن", info: "للاطلاع" } as const;
+
+/** «التقرير الذكي» for the owner's properties, worked out by the office's system from the same records as the statement. */
+function Brief({ notes }: { notes: OwnerPortal["notes"] }) {
+  return (
+    <section className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-lavender-200/70 dark:bg-ink-800 dark:ring-white/10" data-owner-brief>
+      <h2 className="font-bold">التقرير الذكي</h2>
+      <p className="mt-0.5 text-xs text-slate-500">ما تغيّر في عقاراتك خلال آخر 30 يوماً، محسوباً من سجلات المكتب</p>
+      <ul className="mt-4 grid gap-2.5 sm:grid-cols-2">
+        {notes.map((n, i) => (
+          <li key={i} className="flex items-start gap-3 rounded-2xl bg-slate-50/80 px-4 py-3 ring-1 ring-slate-200/60 dark:bg-white/[0.04] dark:ring-white/10" data-owner-brief-note={n.tone}>
+            <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ring-4 ${DOT[n.tone] ?? DOT.info}`} title={TONE[n.tone]} aria-label={TONE[n.tone]} />
+            <span className="min-w-0 flex-1 text-sm leading-6 text-ink-900">{n.text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

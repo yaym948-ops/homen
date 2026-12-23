@@ -78,5 +78,16 @@ const check = (name, got, want) => { const pass = got === want; pass ? ok++ : ba
   check("property: short address", await mkIn("properties", "p4", addr("RRRD2929")), 200);
   check("property: empty short address", await mkIn("properties", "p5", addr("")), 200);
   check("property: bad short address", await mkIn("properties", "p6", addr("RRR29290")), 403);
+  // The owner's link copy may carry the smart report's notes: at most six, each a tone and a short text.
+  const portal = (notes) => ({ fields: { cid: { stringValue: "rulesco" }, ownerId: { stringValue: "o1" }, ownerName: { stringValue: "مالك" },
+    office: { mapValue: { fields: { name: { stringValue: "مكتب" } } } }, feePct: { integerValue: "10" }, vatPct: { integerValue: "15" },
+    properties: { arrayValue: {} }, months: { arrayValue: { values: [{ mapValue: { fields: { ym: { stringValue: "2026-12" } } } }] } },
+    balance: { integerValue: "0" }, updatedAt: { integerValue: "1" },
+    ...(notes ? { notes: { arrayValue: { values: notes.map((t) => ({ mapValue: { fields: { tone: { stringValue: "info" }, text: { stringValue: t } } } })) } } } : {}) } });
+  const ptok = (n) => `${run}${n}`.padEnd(24, "x").slice(0, 24);
+  const pmk = (n, notes) => fetch(`${FS}/ownerPortals?documentId=${ptok(n)}`, { method: "POST", headers: H, body: JSON.stringify(portal(notes)) }).then((x) => x.status);
+  check("owner link: without notes", await pmk("a", null), 200);
+  check("owner link: with notes", await pmk("b", ["الإشغال 90%."]), 200);
+  check("owner link: seven notes", await pmk("c", ["1", "2", "3", "4", "5", "6", "7"]), 403);
   console.log(`${ok} passed, ${bad} failed`); process.exit(bad ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -32,4 +32,12 @@ describe("owner portal", () => {
     expect(sameOwnerPortal(undefined, ownerPortalSnapshot(base))).toBe(false);
     expect(ownerPortalInvite(ownerPortalSnapshot(base), "https://x/ow/abc")).toContain("السلام عليكم عبدالله");
   });
+  it("carries the smart report's notes (tone and text only, at most six)", () => {
+    const note = (k: number) => ({ key: `k${k}`, tone: "watch" as const, area: "payments" as const, text: `ملاحظة ${k}` });
+    const p = ownerPortalSnapshot({ ...base, notes: [0, 1, 2, 3, 4, 5, 6].map(note) });
+    expect(p.notes).toHaveLength(6);
+    expect(p.notes[0]).toEqual({ tone: "watch", text: "ملاحظة 0" });
+    expect(ownerPortalSnapshot(base).notes).toEqual([]);
+    expect(sameOwnerPortal(ownerPortalSnapshot(base), p)).toBe(false);
+  });
 });

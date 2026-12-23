@@ -22,6 +22,8 @@ export type BriefTone = "watch" | "good" | "info";
 /** Where the records behind a note live, for a link. */
 export type BriefArea = "payments" | "expenses" | "units" | "contracts";
 export interface BriefNote { key: string; tone: BriefTone; text: string; area: BriefArea }
+/** Who reads it: the office («حصّلت») or the owner, on their own link («حُصّل»). */
+export type BriefVoice = "office" | "owner";
 
 const WINDOW = 30;
 const MAX_NOTES = 6;
@@ -46,7 +48,7 @@ function expenseLabel(category: string) {
   return /\s/.test(c) ? `مصروفات «${c}»` : `مصروفات ال${c}`;
 }
 
-function collection(i: BriefInput): BriefNote | null {
+function collection(i: BriefInput, voice: BriefVoice): BriefNote | null {
   const t = i.today, mid = addDays(t, -WINDOW), start = addDays(t, -2 * WINDOW);
   const rate = (from: ISODate, to: ISODate) => {
     const due = i.installments.filter((x) => inWindow(x.dueDate, from, to));
@@ -56,7 +58,7 @@ function collection(i: BriefInput): BriefNote | null {
   const now = rate(mid, t), before = rate(start, mid);
   if (now === null || before === null) return null;
   const tone: BriefTone = now - before <= -5 ? "watch" : now - before >= 5 ? "good" : "info";
-  return { key: "collection", tone, area: "payments", text: `حصّلت ${now}% من الدفعات المستحقة خلال آخر 30 يوماً، مقابل ${before}% في الثلاثين يوماً قبلها.` };
+  return { key: "collection", tone, area: "payments", text: `${voice === "owner" ? "حُصّل" : "حصّلت"} ${now}% من الدفعات المستحقة خلال آخر 30 يوماً، مقابل ${before}% في الثلاثين يوماً قبلها.` };
 }
 
 function overdue(i: BriefInput): BriefNote | null {
@@ -130,7 +132,7 @@ function occupancy(i: BriefInput): BriefNote | null {
   return { key: "occupancy", tone: "info", area: "units", text: `${base}.` };
 }
 
-function expenseShare(i: BriefInput): BriefNote | null {
+function expenseShare(i: BriefInput, voice: BriefVoice): BriefNote | null {
   const from = addDays(i.today, -3 * WINDOW);
   const unitProp = new Map(i.units.map((u) => [u.id, u.propertyId]));
   const rows = i.properties.map((p) => {
@@ -141,14 +143,14 @@ function expenseShare(i: BriefInput): BriefNote | null {
   const top = rows[0];
   if (!top || top.share < 0.3) return null;
   const tail = i.properties.length > 1 ? "، وهي الأعلى بين العقارات" : "";
-  return { key: "expenseShare", tone: "watch", area: "expenses", text: `مصروفات ${top.p.name} ${Math.round(top.share * 100)}% مما حصّلته خلال 90 يوماً${tail}.` };
+  return { key: "expenseShare", tone: "watch", area: "expenses", text: `مصروفات ${top.p.name} ${Math.round(top.share * 100)}% مما ${voice === "owner" ? "حُصّل" : "حصّلته"} خلال 90 يوماً${tail}.` };
 }
 
 const ORDER: Record<BriefTone, number> = { watch: 0, good: 1, info: 2 };
 
 /** The notes worth reading, what needs a look first, at most six. Empty when there is nothing to say. */
-export function smartBrief(i: BriefInput): BriefNote[] {
-  return [collection(i), overdue(i), expenses(i), expenseShare(i), vacancy(i), occupancy(i), expiring(i)]
+export function smartBrief(i: BriefInput, voice: BriefVoice = "office"): BriefNote[] {
+  return [collection(i, voice), overdue(i), expenses(i), expenseShare(i, voice), vacancy(i), occupancy(i), expiring(i)]
     .filter((n): n is BriefNote => !!n)
     .sort((a, b) => ORDER[a.tone] - ORDER[b.tone])
     .slice(0, MAX_NOTES);

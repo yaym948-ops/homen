@@ -3,6 +3,7 @@
 // nothing beyond that owner's own statement: no other owners, no expense attachments.
 
 import { buildStatement, monthRange, paidDay, type Expense, type OwnerAccount, type Payout, type StatementLine } from "./statement";
+import type { BriefNote, BriefTone } from "./brief";
 import type { Halalas, Installment, Property, Unit } from "./types";
 
 export interface OwnerPortalMonth {
@@ -32,6 +33,8 @@ export interface OwnerPortal {
   months: OwnerPortalMonth[];
   /** What the office owes the owner now (negative: the owner owes the office). */
   balance: Halalas;
+  /** «التقرير الذكي» for this owner's properties, in the owner's voice (core/brief); older copies have none. */
+  notes: { tone: BriefTone; text: string }[];
   updatedAt: number;
 }
 
@@ -55,6 +58,7 @@ export function ownerPortalSnapshot(input: {
   installments: Pick<Installment, "paidAt" | "dueDate" | "paidAmount" | "amount" | "status" | "unitName" | "tenantName" | "seq" | "count">[];
   expenses: Pick<Expense, "date" | "amount" | "category" | "description" | "propertyName" | "unitName">[];
   payouts: Pick<Payout, "date" | "amount" | "method" | "reference">[];
+  notes?: BriefNote[];
   today: string;
   now: number;
 }): OwnerPortal {
@@ -98,6 +102,7 @@ export function ownerPortalSnapshot(input: {
     }),
     months,
     balance: months[0].closing,
+    notes: (input.notes ?? []).slice(0, 6).map((n) => ({ tone: n.tone, text: n.text.slice(0, 240) })),
     updatedAt: input.now,
   };
 }
