@@ -30,7 +30,7 @@ export const SKINS: Record<CardTheme, Skin> = {
   },
   classic: {
     card: "border-[#D9CFF2] bg-white text-[#16211B] dark:border-white/10", title: "", muted: "text-[#627068] dark:text-slate-400", price: "text-[#16211B] dark:text-white", rule: "border-[#D9CFF2] dark:border-white/10",
-    tile: "bg-[#F4F6F2] dark:bg-white/[0.06]", icon: "text-[#005535] dark:text-[#8FD1AE]", val: "", feat: "bg-[#E3F0EA] text-[#003B25] dark:bg-white/10 dark:text-[#CFEBDD]", featIcon: "text-[#005535] dark:text-[#8FD1AE]",
+    tile: "bg-[#F4F6F2] dark:bg-white/[0.06]", icon: "text-[#005535] dark:text-[#8FD1AE]", val: "dark:text-white", feat: "bg-[#E3F0EA] text-[#003B25] dark:bg-white/10 dark:text-[#CFEBDD]", featIcon: "text-[#005535] dark:text-[#8FD1AE]",
     deal: () => "bg-white/95 text-[#16211B] ring-1 ring-[#D9CFF2]", plain: "bg-[#16211B]",
   },
   night: {
@@ -160,7 +160,7 @@ export const featureList = (f: unknown): string[] =>
   stripMapLinks(Array.isArray(f) ? f.join("\n") : typeof f === "string" ? f : "").split(/[\n،,]+/).map((x) => x.trim()).filter(Boolean);
 
 /** Swipe (or the arrows, or the keyboard) between the slides; tapping a photo opens it full size. */
-export function Gallery({ slides, closed, onZoom, fallback, overlay }: { slides: Slide[]; closed?: boolean; onZoom?: (i: number) => void; fallback: ReactNode; overlay?: ReactNode }) {
+export function Gallery({ slides, closed, onZoom, fallback, overlay, wide = false }: { slides: Slide[]; closed?: boolean; onZoom?: (i: number) => void; fallback: ReactNode; overlay?: ReactNode; wide?: boolean }) {
   const track = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(0);
   const n = slides.length;
@@ -184,7 +184,7 @@ export function Gallery({ slides, closed, onZoom, fallback, overlay }: { slides:
         data-card-track
       >
         {slides.map((s, i) => (
-          <div key={i} className="aspect-[4/3] w-full shrink-0 snap-center snap-always" data-card-slide={s.kind}>
+          <div key={i} className={`aspect-[4/3] w-full shrink-0 snap-center snap-always ${wide ? "lg:aspect-[16/9]" : ""}`} data-card-slide={s.kind}>
             {s.kind === "media" ? (
               <MotionViewer media={s.media} className="h-full w-full" />
             ) : (
@@ -297,7 +297,8 @@ function InvestBlock({ l, k, compact }: { l: CardData; k: Skin; compact: boolean
   );
 }
 
-export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: CardData; slides: Slide[]; onZoom?: (i: number) => void; compact?: boolean; children?: ReactNode }) {
+/** `wide`: on a large screen the photos take a wider 16:9 frame (the listing page's desktop layout); window templates keep theirs. */
+export function SpecCard({ l, slides, onZoom, compact = false, wide = false, children }: { l: CardData; slides: Slide[]; onZoom?: (i: number) => void; compact?: boolean; wide?: boolean; children?: ReactNode }) {
   const closed = l.status === "closed";
   const feats = featureList(l.features);
   const specs = specsOf(l);
@@ -368,6 +369,7 @@ export function SpecCard({ l, slides, onZoom, compact = false, children }: { l: 
           slides={slides}
           closed={closed}
           onZoom={onZoom}
+          wide={wide && !win}
           fallback={
             <div className={`relative flex items-end justify-between overflow-hidden p-5 text-white ${k.plain} ${compact ? "aspect-[2/1]" : "aspect-[16/9]"}`} data-card-plain>
               {k.stripe && <span className={`${k.stripe} absolute inset-x-0 top-0 h-1.5`} aria-hidden="true" />}

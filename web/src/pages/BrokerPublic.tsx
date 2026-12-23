@@ -402,22 +402,34 @@ export function PublicListingPage() {
     ? <img src={l.companyLogo} alt="" className="h-9 w-9 shrink-0 rounded-xl bg-white object-contain ring-1 ring-slate-200" />
     : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink-950 font-bold text-white">{(l.companyName || "؟").slice(0, 1)}</span>;
   return (
-    <div className="min-h-screen bg-sand-50 pb-28" data-public-page>
+    <div className="min-h-screen bg-sand-50 pb-28 lg:pb-14" data-public-page>
       <header className="sticky top-0 z-20 border-b border-slate-200/70 bg-[rgb(var(--sand-50)/0.92)] backdrop-blur">
-        <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-2.5">
+        <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-2.5 lg:max-w-6xl lg:py-3">
           <Link to={officeHref} className="flex min-w-0 flex-1 items-center gap-2.5" data-public-office-head>
             {logo}
             <span className="min-w-0"><span className="block truncate font-bold leading-tight">{l.companyName}</span><span className="block text-[11px] text-slate-500">عروض المعلن</span></span>
           </Link>
+          <Link to={officeHref} className="hidden rounded-full px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-ink-900 lg:inline-flex dark:hover:bg-white/10" data-public-head-all>كل عروض {l.companyName || "المعلن"}</Link>
           <button type="button" className="btn-ghost px-3" onClick={share} data-public-share>{copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}<span className="text-sm">{copied ? "نُسخ" : "مشاركة"}</span></button>
         </div>
       </header>
-      <main className="mx-auto max-w-xl space-y-4 px-4 pt-4">
+      {/* Phones: one column. Large screens: the card on the right, and beside it a column that stays in view with the
+          viewing booking, the contact buttons, the map and the office (the bottom bar is for phones only). */}
+      <main className="mx-auto max-w-xl px-4 pt-4 lg:grid lg:max-w-6xl lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-8 lg:pt-8">
+        <div className="space-y-4">
         {closed && <div className="flex items-center gap-2 rounded-xl bg-slate-100 p-3 text-sm text-slate-600" data-public-closed><CheckCircle2 className="h-4 w-4" />هذا العقار {l.deal === "sale" ? "بيع" : "أُجّر"}. تواصل مع {l.companyName || "المكتب"} لعروض مشابهة.</div>}
         <div data-public-photos={photos.length > 0 ? "" : undefined}>
-          <SpecCard l={l} slides={slides} onZoom={(i) => photoAt(i) && setZoom(i)} />
+          <SpecCard l={l} slides={slides} onZoom={(i) => photoAt(i) && setZoom(i)} wide />
         </div>
+        </div>
+        <aside className="mt-4 space-y-4 lg:sticky lg:top-24 lg:mt-0" data-public-side>
         {wa && <BookViewing phone={l.contactPhone!} title={title} office={l.companyName} url={location.origin + location.pathname} media={media} onSend={() => tap("wa")} />}
+        {wa && (
+          <div className="hidden gap-2 lg:flex" data-public-side-contact>
+            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")}><WaIcon className="h-5 w-5" /> تواصل واتساب</a>
+            <a className="btn-ghost border border-slate-200 px-4 py-3 dark:border-white/10" href={`tel:${phoneText(l.contactPhone)}`} onClick={() => tap("call")}><Phone className="h-5 w-5" /> <span className="num" dir="ltr">{phoneText(l.contactPhone)}</span></a>
+          </div>
+        )}
         {l.mapUrl && /^https:\/\//.test(l.mapUrl) && (
           <a href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 rounded-2xl border border-[#1A56C4]/20 bg-white p-4 transition hover:border-[#1A56C4]/50 hover:bg-[#F5F8FF] dark:border-white/10 dark:bg-white/5" data-public-map>
             <AppBadge name="GoogleMaps" className="h-11 w-11" />
@@ -437,9 +449,10 @@ export function PublicListingPage() {
           <ChevronLeft className="h-5 w-5 text-slate-400" />
         </Link>
         <div className="pb-2"><JoinNudge where="card" /></div>
+        </aside>
       </main>
       {wa && (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur" data-public-cta>
+        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur lg:hidden" data-public-cta>
           <div className="mx-auto flex max-w-xl gap-2">
             <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")} data-public-wa><WaIcon className="h-5 w-5" /> تواصل واتساب</a>
             {l.mapUrl && /^https:\/\//.test(l.mapUrl) && <a className="btn-ghost border border-slate-200 px-4 py-3" href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="الموقع على الخريطة" data-public-map-btn><BrandIcon name="GoogleMaps" className="h-5 w-5" /></a>}
