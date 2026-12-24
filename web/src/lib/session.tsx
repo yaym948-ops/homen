@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { auth, clearLocalData, db } from "./firebase";
 import type { Company, Host, OpStaff, PlatformAdmin, UserProfile } from "./format";
 
-export interface Session {
+interface Session {
   loading: boolean;
   user: User | null;
   profile: (UserProfile & { uid: string }) | null;
