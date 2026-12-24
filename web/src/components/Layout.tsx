@@ -1,4 +1,4 @@
-import { Check, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
 import { ListingSign } from "./AppIcons";
 import { RequestAlerts } from "./RequestAlerts";
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -88,6 +88,7 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
           )}
           <div className="no-scrollbar relative mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" data-menu-scroll>
             {nav}
+            <MenuScroll />
           </div>
           <div className="relative mt-3">{footer}</div>
         </div>
@@ -111,6 +112,7 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
             <div className="flex flex-1 flex-col justify-between gap-5 px-3 py-4">
               {nav}
               <div className="relative">{footer}</div>
+              <MenuScroll />
             </div>
           </div>
         </div>
@@ -179,6 +181,43 @@ function TabBar({ items, canAct, onMore, onAdd }: { items: NavItem[]; canAct: bo
         </button>
       </div>
     </nav>
+  );
+}
+
+/**
+ * Two small buttons at the foot of the side menu, shown only when the menu is taller than the screen:
+ * up scrolls back to the top, down scrolls on. The one that has nowhere to go is dimmed. No fade over the menu;
+ * they take a row of their own at the end, so they never sit on the account card once scrolled down.
+ */
+function MenuScroll() {
+  const ref = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement | null>(null);
+  const [state, setState] = useState({ can: false, up: false, down: false });
+  useEffect(() => {
+    let el: HTMLElement | null = ref.current?.parentElement ?? null;
+    while (el && !/auto|scroll/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+    if (!el) return;
+    const sc = el;
+    box.current = sc;
+    const check = () => {
+      const rest = sc.scrollHeight - sc.clientHeight;
+      setState({ can: rest > 12, up: sc.scrollTop > 8, down: rest - sc.scrollTop > 8 });
+    };
+    check();
+    sc.addEventListener("scroll", check, { passive: true });
+    const ro = new ResizeObserver(check); ro.observe(sc);
+    if (sc.firstElementChild) ro.observe(sc.firstElementChild);
+    window.addEventListener("resize", check);
+    return () => { sc.removeEventListener("scroll", check); ro.disconnect(); window.removeEventListener("resize", check); };
+  }, []);
+  const smooth = (): ScrollBehavior => (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+  const go = (dir: 1 | -1) => { const el = box.current; if (!el) return; if (dir < 0) el.scrollTo({ top: 0, behavior: smooth() }); else el.scrollBy({ top: el.clientHeight * 0.7, behavior: smooth() }); };
+  const btn = "pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white shadow-sm transition hover:border-brand-500 disabled:opacity-35 disabled:hover:border-stone-200 dark:border-[#CBB07E]/25 dark:bg-[#121514]";
+  return (
+    <div ref={ref} className={`pointer-events-none sticky bottom-0 z-10 flex h-12 shrink-0 items-center justify-end gap-1.5 ${state.can ? "" : "hidden"}`} data-menu-scroll-buttons={state.can ? "on" : "off"}>
+      <button type="button" onClick={() => go(-1)} disabled={!state.up} tabIndex={state.can ? 0 : -1} className={btn} aria-label="إلى أعلى القائمة" data-menu-up><ChevronUp className="h-5 w-5" /></button>
+      <button type="button" onClick={() => go(1)} disabled={!state.down} tabIndex={state.can ? 0 : -1} className={btn} aria-label="إلى أسفل القائمة" data-menu-down><ChevronDown className="h-5 w-5" /></button>
+    </div>
   );
 }
 
