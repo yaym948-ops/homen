@@ -157,7 +157,7 @@ export function Broker() {
       {hero}
       {tab === "listings" && <Listings links={links} onFollow={() => go("leads", { show: "follow" })} listings={listings} leads={leads} loading={loading} startNew={params.get("new") === "1" && !params.get("unit")} autoUnit={params.get("unit") || undefined} initialShow={params.get("show") === "stale" ? "stale" : "active"} onAd={(id) => go("ads", { id })} onLeads={(id) => go("leads", { listing: id })} onCompare={(l) => go("prices", { city: l.city, district: l.district, category: l.category, deal: l.deal })} />}
       {tab === "viewings" && <Viewings viewings={viewings} leads={leads} listings={listings} loading={viewingsLoading} />}
-      {tab === "leads" && <Leads leads={leads} links={links} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} onAll={() => go("leads")} />}
+      {tab === "leads" && <Leads leads={leads} links={links} viewings={viewings} listings={listings} loading={leadsLoading} listingId={params.get("listing") || ""} initialShow={params.get("show") === "follow" ? "follow" : params.get("show") === "office" ? "office" : "open"} startNew={params.get("new") === "1"} onAll={() => go("leads")} />}
       {tab === "ads" && <Ads listings={listings} pick={params.get("id") || ""} onPick={(id) => go("ads", { id })} />}
       {tab === "prices" && <Prices listings={listings} initial={params.get("city") ? { city: params.get("city")!, district: params.get("district") || "", category: params.get("category") || "شقة", deal: params.get("deal") === "rent" ? "rent" : "sale" } : undefined} />}
       {tab === "areas" && <Areas listings={listings} leads={leads} />}
@@ -1480,10 +1480,10 @@ type LeadDoc = Lead & { sentListings?: string[]; priceTold?: Record<string, numb
 const budgetText = (l: Lead) =>
   l.budgetMin && l.budgetMax ? `${riyalText(l.budgetMin)} – ${riyalText(l.budgetMax)} ريال` : l.budgetMax ? `حتى ${riyalText(l.budgetMax)} ريال` : l.budgetMin ? `من ${riyalText(l.budgetMin)} ريال` : "ميزانية مفتوحة";
 
-function Leads({ leads, links, viewings, listings, loading, listingId, initialShow, onAll }: { leads: WithId<LeadDoc>[]; links: Record<string, LinkRow>; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow" | "office"; onAll: () => void }) {
+function Leads({ leads, links, viewings, listings, loading, listingId, initialShow, startNew, onAll }: { leads: WithId<LeadDoc>[]; links: Record<string, LinkRow>; viewings: ViewingRow[]; listings: WithId<Listing>[]; loading: boolean; listingId: string; initialShow: "open" | "follow" | "office"; startNew?: boolean; onAll: () => void }) {
   const ov = useZoneOverrides();
   const { cid, company } = useSession();
-  const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(null);
+  const [edit, setEdit] = useState<WithId<LeadDoc> | "new" | null>(startNew ? "new" : null);
   const [show, setShow] = useState<"open" | "follow" | "office" | "closed">(initialShow);
   const [importingContacts, setImportingContacts] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);

@@ -234,7 +234,7 @@ const QUICK = [
   { to: "/payments", label: "تسجيل سداد", hint: "من الدفعات غير المسددة", icon: Wallet },
   { to: "/units?new=1", label: "عقار أو أكثر", hint: "مع وحداته دفعة واحدة", icon: Plus },
   { to: "/broker?new=1", label: "عرض جديد", hint: "بيع أو إيجار", icon: ListingSign },
-  { to: "/broker?tab=leads", label: "عميل يبحث", hint: "طلب شراء أو إيجار", icon: UserRoundPlus },
+  { to: "/broker?tab=leads&new=1", label: "عميل يبحث", hint: "طلب شراء أو إيجار", icon: UserRoundPlus },
   { to: "/owners?new=1", label: "مالك جديد", hint: "وكشف حساب شهري", icon: UserPlus },
 ];
 

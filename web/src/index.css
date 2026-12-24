@@ -390,3 +390,11 @@
 [class~="text-white"] > .lucide:not([class*="text-"]),
 [class*="bg-[#CBB07E]"] > .lucide, [class*="bg-black/"] > .lucide,
 .nav-active > .lucide { color: inherit; }
+
+/* Touch screens: small text links («كل الدفعات», «الوحدات ←», a phone number) get a taller hit area
+   without moving anything (the padding is taken back by an equal negative margin), and icon buttons
+   are at least 40px wide, so a thumb finds them. */
+@media (pointer: coarse) {
+  .app-main a:not([class^="p-"]):not([class*=" p-"]):not([class^="px-"]):not([class*=" px-"]):not([class^="py-"]):not([class*=" py-"]):not([class^="pt-"]):not([class*=" pt-"]):not([class^="pb-"]):not([class*=" pb-"]):not([class^="h-"]):not([class*=" h-"]):not([class^="btn"]):not([class*=" btn"]) { padding-block: 9px; margin-block: -9px; }
+  .app-main button:not([role="tab"]):not([role="switch"]) { min-width: 40px; }
+}

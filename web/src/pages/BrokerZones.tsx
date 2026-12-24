@@ -115,7 +115,7 @@ export function Zones({ listings, leads }: { listings: Listing[]; leads: Lead[] 
           </div>
           <label className="block">
             <span className="mb-1 block text-xs text-white/70">المدينة</span>
-            <select className="input w-48 border-white/20 bg-white/10 text-white [&>option]:text-ink-900" value={city} onChange={(e) => { setCity(e.target.value); setPicked(null); }} data-zones-city>
+            <select className="input w-48 border-white/20 !bg-white/10 !text-white [&>option]:text-ink-900" value={city} onChange={(e) => { setCity(e.target.value); setPicked(null); }} data-zones-city>
               {cities.map((c) => <option key={c} value={c}>{c}</option>)}
             </select>
           </label>

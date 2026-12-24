@@ -29,9 +29,9 @@ export function BookViewing({ phone, title, office, url, media, onSend }: { phon
           </button>
         ))}
       </div>
-      <label className="mt-3 flex items-center gap-2 rounded-2xl px-3 py-2.5 ring-1 ring-white/15">
+      <label className="mt-3 flex items-center gap-2 rounded-2xl px-3 py-1 ring-1 ring-white/15">
         <span className="shrink-0 text-sm text-white/60">الموعد:</span>
-        <select className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-white outline-none [&>option]:text-ink-900" value={hour} onChange={(e) => setHour(Number(e.target.value))} data-book-time>
+        <select className="min-h-[40px] min-w-0 flex-1 bg-transparent text-sm font-semibold text-white outline-none [&>option]:text-ink-900" value={hour} onChange={(e) => setHour(Number(e.target.value))} data-book-time>
           {slots.map((s) => <option key={s.hour} value={s.hour}>{s.label}</option>)}
         </select>
       </label>

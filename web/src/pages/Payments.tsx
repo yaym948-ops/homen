@@ -64,7 +64,13 @@ export function Payments() {
 
   // Keep the chosen tab visible when the strip scrolls sideways on a phone.
   useEffect(() => {
-    document.querySelector("[data-payment-tabs] [aria-selected=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    // Only the strip itself moves: scrollIntoView would also scroll the page and hide its title.
+    const tab = document.querySelector<HTMLElement>("[data-payment-tabs] [aria-selected=true]");
+    const strip = tab?.parentElement;
+    if (!tab || !strip || strip.scrollWidth <= strip.clientWidth) return;
+    const t = tab.getBoundingClientRect(), b = strip.getBoundingClientRect();
+    if (t.left < b.left) strip.scrollBy({ left: t.left - b.left - 12 });
+    else if (t.right > b.right) strip.scrollBy({ left: t.right - b.right + 12 });
   }, [filter]);
 
   const groups = useMemo(() => groupRows(filter === "paid" ? [...rows].reverse() : rows, today, filter === "paid"), [rows, today, filter]);
