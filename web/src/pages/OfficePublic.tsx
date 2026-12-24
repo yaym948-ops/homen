@@ -2,7 +2,7 @@ import { addDoc, collection, doc, getDoc, getDocs, limit, query, where } from "f
 import { MapIcon } from "../components/MapLink";
 import { BadgeCheck, Rotate3d, BedDouble, CheckCircle2, Loader2, MapPin, Navigation, Ruler, Search, SearchCheck } from "lucide-react";
 import { WaIcon } from "../components/BrandIcons";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { dealLabel, publicKey, type ListingDeal, type PublicListing } from "../../../functions/src/core/broker";
 import { GRADES, ZONES } from "../../../functions/src/core/zones";
@@ -59,6 +59,15 @@ export function OfficePage() {
   }, [cid]);
 
   const all = rows ?? [];
+  // The floating WhatsApp button waits until the header (which has its own WhatsApp button) is scrolled away.
+  const heroRef = useRef<HTMLElement>(null);
+  const [floatWa, setFloatWa] = useState(false);
+  useEffect(() => {
+    const check = () => { const h = heroRef.current; setFloatWa(!h || h.getBoundingClientRect().bottom < 40); };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, [rows, office]);
   const cities = useMemo(() => [...new Set(all.map((l) => l.city))], [all]);
   const categories = useMemo(() => [...new Set(all.map((l) => l.category))], [all]);
   const term = q.trim();
@@ -68,7 +77,7 @@ export function OfficePage() {
   const waHref = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(`السلام عليكم، أتواصل من صفحة عروض ${company || "المكتب"}\n${location.href}`)}` : "";
   const extras = (
     <>
-      {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="fixed bottom-5 start-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#1A3828] text-white shadow-xl ring-4 ring-white transition hover:scale-105" aria-label="واتساب المكتب" data-office-wa><WaIcon className="h-7 w-7" /></a>}
+      {waHref && <a href={waHref} target="_blank" rel="noreferrer" tabIndex={floatWa ? 0 : -1} aria-hidden={!floatWa} className={`fixed bottom-4 start-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-[#1A3828] text-white shadow-xl ring-4 ring-white transition duration-300 hover:scale-105 dark:ring-[#0B0D0C] sm:bottom-5 sm:start-5 sm:h-14 sm:w-14 ${floatWa ? "opacity-100" : "pointer-events-none translate-y-3 opacity-0"}`} aria-label="واتساب المكتب" data-office-wa={floatWa ? "on" : "off"}><WaIcon className="h-6 w-6 sm:h-7 sm:w-7" /></a>}
       {office?.named && <AskModal open={asking} onClose={() => setAsking(false)} cid={cid} company={company} cities={[...new Set(all.map((l) => l.city))]} />}
     </>
   );
@@ -93,8 +102,8 @@ export function OfficePage() {
 
   return (
     <div className="min-h-screen overflow-x-clip bg-sand-50" data-office>
-      <header className="hero-dusk relative overflow-hidden text-white" data-hero>
-          <div className="relative mx-auto max-w-6xl px-4 pb-16 pt-10 sm:px-8 sm:pt-14">
+      <header ref={heroRef} className="hero-dusk relative overflow-hidden text-white" data-hero>
+          <div className="relative mx-auto max-w-6xl px-4 pb-14 pt-8 sm:px-8 sm:pb-16 sm:pt-14">
             <div className="flex items-center gap-4">
               {logo ? <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white p-2 shadow-lg"><img src={logo} alt="" className="max-h-full max-w-full object-contain" /></span> : <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20"><Mark className="h-10 w-10" tone="light" /></span>}
               <div className="min-w-0">
@@ -106,9 +115,9 @@ export function OfficePage() {
             </div>
             {office?.about && <p className="mt-5 max-w-2xl text-[15px] leading-7 text-white/85" data-office-about>{office.about}</p>}
             {(askBtn || waHref) && (
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className={`mt-6 grid gap-2 [&>*]:justify-center sm:flex sm:flex-wrap ${askBtn && waHref ? "grid-cols-2" : "grid-cols-1"}`} data-office-hero-actions>
                 {askBtn}
-                {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" data-office-wa-hero><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
+                {waHref && <a href={waHref} target="_blank" rel="noreferrer" className="btn inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" data-office-wa-hero><WaIcon className="h-4 w-4" /> واتساب المكتب</a>}
               </div>
             )}
           </div>
@@ -171,12 +180,13 @@ export function OfficePage() {
 /** One listing in the office grid: a lighter cousin of the listing card, in the same design. */
 export function OfficeCard({ l, thumb }: { l: PublicListing; thumb?: string }) {
   const key = publicKey(l.cid, l.listingId);
-  const price = <>{l.price > 0 ? <Money h={l.price} /> : "عند التواصل"}{l.deal === "rent" && l.price > 0 && <span className="text-xs font-normal opacity-60"> / سنوياً</span>}{l.previousPrice && l.previousPrice > l.price && l.status === "active" && <span className="ms-1.5 align-middle text-xs font-normal line-through opacity-60" data-office-was><Money h={l.previousPrice} /></span>}</>;
+  const price = <>{l.price > 0 ? <Money h={l.price} /> : "عند التواصل"}{l.deal === "rent" && l.price > 0 && <span className="text-xs font-normal opacity-60"> / سنوياً</span>}</>;
+  const was = l.previousPrice && l.previousPrice > l.price && l.status === "active" ? l.previousPrice : 0;
   const place = l.zone ? `${l.zone} ${l.city}` : l.city;
   return (
     <Link to={`/l/${key}?s=office`} className="group flex h-full flex-col overflow-hidden rounded-[24px] border border-[#CBB07E] bg-white text-[#0B0D0C] shadow-sm dark:border-[#CBB07E]/40 dark:text-[#F4ECE1] transition duration-300 hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10" data-office-card>
-      <div className="relative aspect-[4/3] overflow-hidden bg-[#0B0D0C]">
-        {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-12 w-12 opacity-60" tone="light" /></div>}
+      <div className={`relative overflow-hidden bg-[#0B0D0C] sm:aspect-[4/3] ${thumb ? "aspect-[16/10]" : "aspect-[3/1]"}`} data-office-photo>
+        {thumb ? <img src={thumb} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center"><Mark className="h-9 w-9 opacity-60 sm:h-12 sm:w-12" tone="light" /></div>}
         <span className="absolute start-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-[#0B0D0C] shadow ring-1 ring-[#CBB07E] dark:bg-black/60 dark:text-[#F4ECE1] dark:ring-[#CBB07E]/60" data-office-deal-tag>{dealLabel(l.deal)}</span>
         {l.grade && <span className="absolute end-3 top-3 rounded bg-[#CBB07E] px-2.5 py-1 text-xs font-bold text-ink-900 shadow">فئة {l.grade}</span>}
         {l.media && <span className="absolute bottom-3 start-3 inline-flex items-center gap-1 rounded bg-black/55 px-2 py-1 text-[11px] font-semibold text-white" data-office-media><Rotate3d className="h-3 w-3" />{l.media === "spin" ? "⁦360°⁩" : "متحركة"}</span>}
@@ -185,6 +195,7 @@ export function OfficeCard({ l, thumb }: { l: PublicListing; thumb?: string }) {
         <h2 className="font-bold">{l.category} في {l.district}</h2>
         <p className="mt-0.5 flex items-center gap-1 text-sm text-[#6E685F] dark:text-slate-400"><MapPin className="h-3.5 w-3.5 shrink-0" />{place}{l.mapUrl && <MapIcon url={l.mapUrl} label="الموقع" inLink className="ms-1.5" />}</p>
         <div className="mt-2 font-display text-xl font-bold text-[#0B0D0C] dark:text-white" data-office-card-price>{price}</div>
+        {was > 0 && <div className="text-xs text-[#6E685F] dark:text-slate-400" data-office-was>بدلاً من <span className="line-through"><Money h={was} /></span></div>}
         {(l.areaSqm || l.rooms) ? (
           <div className="mt-auto flex gap-3 border-t border-[#CBB07E] pt-3 text-xs text-[#6E685F] dark:border-white/10 dark:text-slate-400">
             {l.areaSqm ? <span className="flex items-center gap-1"><Ruler className="h-3.5 w-3.5 text-[#7D6536]" strokeWidth={1.5} /><span className="num">{l.areaSqm}</span> م²</span> : null}
