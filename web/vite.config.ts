@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
@@ -52,8 +52,23 @@ function sharePages(): Plugin {
     name: "share-pages",
     apply: "build",
     configResolved(c) { root = c.root; outDir = resolve(c.root, c.build.outDir); },
+    // The point of the light entry: the app's Firebase set-up and sign-in must not load up front.
+    generateBundle(_, bundle) {
+      for (const c of Object.values(bundle)) {
+        if (c.type !== "chunk") continue;
+        const ids = Object.keys(c.modules);
+        const app = ids.find((id) => /\/src\/lib\/(firebase|session)\.tsx?$/.test(id));
+        if (app) throw new Error(`visitor pages: ${c.fileName} includes the app's ${app.replace(/.*\/src\//, "src/")}`);
+        if (c.isEntry && ids.some((id) => id.includes("/@firebase/auth/")))
+          throw new Error(`visitor pages: sign-in is in the first download (${c.fileName})`);
+      }
+    },
     closeBundle() {
-      const html = readFileSync(resolve(outDir, "index.html"), "utf8");
+      // The light visitor entry's page (built in share mode), copied once per kind of link; then dropped.
+      const built = resolve(outDir, SHARE_HTML);
+      if (!existsSync(built)) return; // the build failed: its own error says why
+      const html = readFileSync(built, "utf8");
+      rmSync(built);
       for (const p of SHARE_PAGES) writeFileSync(resolve(outDir, p.file), plainHeader(html, p.title, p.desc));
       // Written by scripts/share-names.mjs at deploy time (absent in local builds).
       const names = resolve(root, "share-names.json");
@@ -74,4 +89,34 @@ function sharePages(): Plugin {
   };
 }
 
-export default defineConfig({ plugins: [react(), sharePages()] });
+/* The visitor pages are a second, light build (`vite build --mode share`, after the app's): its own entry
+ * (src/share-main.tsx) and page, with firebase-share.ts and session-share.tsx swapped in for the app's
+ * firebase.ts and session.tsx, so a link opened from WhatsApp loads the data layer only, not sign-in,
+ * the device cache and the rest of the app. Its page is made from index.html with the entry swapped. */
+const SHARE_HTML = "share.html";
+const SWAP: Record<string, string> = { "/src/lib/firebase.ts": "/src/lib/firebase-share.ts", "/src/lib/session.tsx": "/src/lib/session-share.tsx" };
+function shareEntry(): Plugin {
+  return {
+    name: "share-entry",
+    enforce: "pre",
+    async resolveId(source, importer, options) {
+      if (!importer || !/\/(firebase|session)(\.tsx?)?$/.test(source)) return null;
+      const r = await this.resolve(source, importer, { ...options, skipSelf: true });
+      if (!r) return null;
+      for (const [from, to] of Object.entries(SWAP)) if (r.id.endsWith(from) && !importer.endsWith(to)) return r.id.slice(0, -from.length) + to;
+      return null;
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  if (mode !== "share") return { plugins: [react()] };
+  const root = __dirname;
+  const html = readFileSync(resolve(root, "index.html"), "utf8").replace('src="/src/main.tsx"', 'src="/src/share-main.tsx"');
+  if (!html.includes("/src/share-main.tsx")) throw new Error("index.html: app entry not found");
+  writeFileSync(resolve(root, SHARE_HTML), html);
+  return {
+    plugins: [react(), shareEntry(), sharePages()],
+    build: { emptyOutDir: false, rollupOptions: { input: resolve(root, SHARE_HTML) } },
+  };
+});

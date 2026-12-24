@@ -1,0 +1,25 @@
+/** Turns Firebase errors into a message for the user. */
+const AUTH_ERRORS: Record<string, string> = {
+  "auth/invalid-credential": "البريد أو كلمة المرور غير صحيحة",
+  "auth/wrong-password": "البريد أو كلمة المرور غير صحيحة",
+  "auth/user-not-found": "البريد أو كلمة المرور غير صحيحة",
+  "auth/invalid-email": "البريد الإلكتروني غير صحيح",
+  "auth/user-disabled": "هذا الحساب موقوف",
+  "auth/too-many-requests": "محاولات كثيرة، حاول بعد قليل",
+  "auth/network-request-failed": "تعذّر الاتصال، تحقق من الإنترنت",
+};
+
+let readOnlyHint = false;
+/** Set by the company layout: the subscription ended, so the rules refuse every change. */
+export function setReadOnlyHint(v: boolean) { readOnlyHint = v; }
+
+export function errorText(e: unknown): string {
+  const err = e as { code?: string; message?: string };
+  if (err?.code && AUTH_ERRORS[err.code]) return AUTH_ERRORS[err.code];
+  // Server errors written in Arabic are meant for the user as they are.
+  if (err?.message && /[\u0600-\u06FF]/.test(err.message)) return err.message;
+  if (err?.code === "permission-denied" || err?.code === "functions/permission-denied")
+    return readOnlyHint ? "انتهى اشتراك الشركة؛ الحساب للقراءة فقط حتى التجديد من صفحة «الاشتراك»" : "ليست لديك صلاحية لهذا الإجراء";
+  return err?.message || "حدث خطأ غير متوقع";
+}
+
