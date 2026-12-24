@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronUp, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
+import { Check, FilePlus2, LayoutGrid, LogOut, Menu, Pencil, Plus, Search, UserPlus, UserRoundPlus, Wallet, X } from "lucide-react";
 import { ListingSign } from "./AppIcons";
 import { RequestAlerts } from "./RequestAlerts";
 import { Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
@@ -88,7 +88,6 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
           )}
           <div className="no-scrollbar relative mt-4 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain" data-menu-scroll>
             {nav}
-            <MenuScrollHint />
           </div>
           <div className="relative mt-3">{footer}</div>
         </div>
@@ -112,7 +111,6 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
             <div className="flex flex-1 flex-col justify-between gap-5 px-3 py-4">
               {nav}
               <div className="relative">{footer}</div>
-              <MenuScrollHint />
             </div>
           </div>
         </div>
@@ -331,38 +329,3 @@ function AccountName({ who, sub, onRename }: { who?: string; sub?: string; onRen
   );
 }
 
-/**
- * The menu's scroll helpers, at its foot where the thumb is: a fade and a bouncing arrow while more of it is
- * below (a tap scrolls down), and once it has been scrolled, a button in the corner back to the top.
- */
-function MenuScrollHint() {
-  const ref = useRef<HTMLDivElement>(null);
-  const box = useRef<HTMLElement | null>(null);
-  const [more, setMore] = useState(false);
-  const [up, setUp] = useState(false);
-  useEffect(() => {
-    let el: HTMLElement | null = ref.current?.parentElement ?? null;
-    while (el && !(el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY))) el = el.parentElement;
-    el = el ?? ref.current?.closest<HTMLElement>("[data-menu-scroll], [data-drawer]") ?? null;
-    if (!el) return;
-    const sc = el;
-    box.current = sc;
-    const check = () => { setMore(sc.scrollHeight - sc.scrollTop - sc.clientHeight > 12); setUp(sc.scrollTop > 60); };
-    check();
-    sc.addEventListener("scroll", check, { passive: true });
-    const ro = new ResizeObserver(check); ro.observe(sc);
-    window.addEventListener("resize", check);
-    return () => { sc.removeEventListener("scroll", check); ro.disconnect(); window.removeEventListener("resize", check); };
-  }, []);
-  const reduce = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  const down = () => { const el = box.current; el?.scrollBy({ top: el.clientHeight * 0.7, behavior: reduce() ? "auto" : "smooth" }); };
-  const top = () => box.current?.scrollTo({ top: 0, behavior: reduce() ? "auto" : "smooth" });
-  const round = "flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/10 text-white/80 backdrop-blur transition hover:bg-brand-500 hover:text-forest-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400";
-  return (
-    <div ref={ref} className="pointer-events-none sticky bottom-0 z-10 -mt-14 flex h-14 shrink-0 items-end justify-center" data-menu-more={more ? "on" : "off"} data-menu-up={up ? "on" : "off"}>
-      <div className={`absolute inset-0 bg-gradient-to-t from-[#0B0D0C] via-[#0B0D0C]/80 to-transparent transition-opacity duration-300 ${more ? "opacity-100" : "opacity-0"}`} />
-      <button type="button" tabIndex={more ? 0 : -1} aria-hidden={!more} onClick={down} className={`${round} relative mb-1.5 transition-opacity duration-300 ${more ? "pointer-events-auto opacity-100" : "opacity-0"}`} aria-label="المزيد في القائمة" data-menu-down><ChevronDown className="menu-bounce h-4 w-4" /></button>
-      <button type="button" tabIndex={up ? 0 : -1} aria-hidden={!up} onClick={top} className={`${round} absolute bottom-1.5 end-0 shadow-lg shadow-black/30 transition duration-300 ${up ? "pointer-events-auto translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`} aria-label="إلى أعلى القائمة" title="إلى أعلى القائمة" data-menu-top><ChevronUp className="h-4 w-4" /></button>
-    </div>
-  );
-}

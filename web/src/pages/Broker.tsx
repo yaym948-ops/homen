@@ -130,11 +130,11 @@ export function Broker() {
     const upcoming = viewings.filter((v) => v.status === "scheduled" && day(v.at) >= today);
     switch (tab) {
       // Listings keep their own stats band (counts, value, commissions).
-      case "leads": return <TabHero art="leads" icon={Users} eyebrow="العملاء المهتمون" title="" gold="عرضه يجده تلقائياً" text="سجّل الطلب مرة، ويطابقه النظام مع عروضك وعروض السوق، ويذكّرك بمن تأخرت عنه." stats={[{ n: leads.filter((l) => isOpenLead(l.status)).length, label: "يبحثون الآن" }, { n: leads.filter((l) => needsFollowUp(l, now)).length, label: "يحتاج متابعة", tone: "warn" }, { n: leads.filter(isOfficeRequest).length, label: "طلب من الصفحة" }, { n: leads.filter((l) => l.status === "viewing").length, label: "في المعاينة" }]} />;
-      case "viewings": return <TabHero art="viewings" icon={CalendarClock} eyebrow="المعاينات" title="" gold="لا موعد يفوتك" text="احجز المعاينة من بطاقة العميل، وسجّل نتيجتها وتابع ما بعدها بضغطة." stats={[{ n: upcoming.filter((v) => day(v.at) === today).length, label: "اليوم" }, { n: upcoming.filter((v) => day(v.at) <= week).length, label: "هذا الأسبوع" }, { n: viewings.filter((v) => v.status === "done").length, label: "تمت" }]} />;
-      case "ads": return <TabHero art="ads" icon={Share2} eyebrow="الإعلانات" title="إعلانك جاهز لكل منصة،" gold="بضغطة واحدة" text="واتساب وإنستغرام وX وصورة الإعلان، بالجهة والفئة ورقم الترخيص." stats={[{ n: active.length, label: "عرض جاهز للإعلان" }, { n: active.filter((l) => !l.adLicense).length, label: "بلا رقم ترخيص", tone: "warn" }]} />;
-      case "prices": return <TabHero art="prices" icon={BarChart3} eyebrow="تحليل الأسعار" title="" gold="بأرقام السوق" text="مقارنة بالسوق وبصفقاتك المغلقة في نفس الحي، مع المصادر." stats={[{ n: new Set(active.map((l) => l.city)).size, label: "مدن في عروضك" }, { n: closed.length, label: "صفقة للمقارنة" }]} />;
-      case "areas": return <TabHero art="areas" icon={MapPin} eyebrow="المناطق" title="" gold="أين الطلب" text="الأحياء الأنشط في صفقاتك، لتعرف أين تركّز عروضك القادمة." stats={[{ n: new Set(closed.map((l) => `${l.city}|${l.district}`)).size, label: "حي أغلقت فيه" }, { n: closed.length, label: "صفقة" }]} />;
+      case "leads": return <TabHero art="leads" icon={Users} eyebrow="العملاء المهتمون" text="سجّل الطلب مرة، ويطابقه النظام مع عروضك وعروض السوق، ويذكّرك بمن تأخرت عنه." stats={[{ n: leads.filter((l) => isOpenLead(l.status)).length, label: "يبحثون الآن" }, { n: leads.filter((l) => needsFollowUp(l, now)).length, label: "يحتاج متابعة", tone: "warn" }, { n: leads.filter(isOfficeRequest).length, label: "طلب من الصفحة" }, { n: leads.filter((l) => l.status === "viewing").length, label: "في المعاينة" }]} />;
+      case "viewings": return <TabHero art="viewings" icon={CalendarClock} eyebrow="المعاينات" text="احجز المعاينة من بطاقة العميل، وسجّل نتيجتها وتابع ما بعدها بضغطة." stats={[{ n: upcoming.filter((v) => day(v.at) === today).length, label: "اليوم" }, { n: upcoming.filter((v) => day(v.at) <= week).length, label: "هذا الأسبوع" }, { n: viewings.filter((v) => v.status === "done").length, label: "تمت" }]} />;
+      case "ads": return <TabHero art="ads" icon={Share2} eyebrow="الإعلانات" text="واتساب وإنستغرام وX وصورة الإعلان، بالجهة والفئة ورقم الترخيص." stats={[{ n: active.length, label: "عرض جاهز للإعلان" }, { n: active.filter((l) => !l.adLicense).length, label: "بلا رقم ترخيص", tone: "warn" }]} />;
+      case "prices": return <TabHero art="prices" icon={BarChart3} eyebrow="تحليل الأسعار" text="مقارنة بالسوق وبصفقاتك المغلقة في نفس الحي، مع المصادر." stats={[{ n: new Set(active.map((l) => l.city)).size, label: "مدن في عروضك" }, { n: closed.length, label: "صفقة للمقارنة" }]} />;
+      case "areas": return <TabHero art="areas" icon={MapPin} eyebrow="المناطق" text="الأحياء الأنشط في صفقاتك، لتعرف أين تركّز عروضك القادمة." stats={[{ n: new Set(closed.map((l) => `${l.city}|${l.district}`)).size, label: "حي أغلقت فيه" }, { n: closed.length, label: "صفقة" }]} />;
       default: return null;
     }
   })();
@@ -817,7 +817,7 @@ function OfficeSettings({ onClose }: { onClose: () => void }) {
             <Field label="العنوان"><input className="input" maxLength={150} disabled={!slug} placeholder="الرياض، حي الياسمين، طريق أنس بن مالك" value={info.address} onChange={(e) => setInfo({ ...info, address: e.target.value })} data-office-address-input /></Field>
             <Field label="رقم رخصة فال"><input className="input num" dir="ltr" inputMode="numeric" maxLength={15} disabled={!slug} value={info.fal} onChange={(e) => setInfo({ ...info, fal: e.target.value })} data-office-fal-input /></Field>
           </div>
-          <Field label="رابط الموقع على الخريطة" hint="من خرائط Google: مشاركة ← نسخ الرابط."><input className="input" dir="ltr" maxLength={300} disabled={!slug} placeholder="https://maps.app.goo.gl/..." value={info.mapUrl} onChange={(e) => setInfo({ ...info, mapUrl: e.target.value })} data-office-map-input /></Field>
+          <Field label="رابط الموقع" hint="من خرائط Google: مشاركة ← نسخ الرابط."><input className="input" dir="ltr" maxLength={300} disabled={!slug} placeholder="https://maps.app.goo.gl/..." value={info.mapUrl} onChange={(e) => setInfo({ ...info, mapUrl: e.target.value })} data-office-map-input /></Field>
         </div>
         {error && <ErrorNote text={error} />}
         <div className="flex justify-end gap-2">
@@ -915,7 +915,7 @@ function AdTextImport({ listings, onClose, onUse, onAdded }: { listings: Listing
       {many.length >= 2 ? <BulkAds ads={many} listings={listings} onDone={(added) => { onClose(); onAdded?.(added); }} /> : <>
       {text.trim() && (
         <div className="mt-4" data-ad-found>
-          <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.filter((k) => k !== "mapUrl").length} من ${Object.keys(PARSED_LABELS).length - 1} حقول${parsed.mapUrl ? " والموقع على الخريطة" : ""}` : "لم نجد بيانات عقار في النص"}</div>
+          <div className="text-xs font-semibold text-slate-500">{found.length ? `وجدنا ${found.filter((k) => k !== "mapUrl").length} من ${Object.keys(PARSED_LABELS).length - 1} حقول${parsed.mapUrl ? " والموقع" : ""}` : "لم نجد بيانات عقار في النص"}</div>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {(Object.keys(PARSED_LABELS) as (keyof ParsedAd)[]).filter((k) => k !== "mapUrl" || parsed.mapUrl).map((k) => (
               <span key={k} data-found-field={k} className={`rounded px-2.5 py-1 text-xs ${parsed[k] != null ? "bg-brand-50 font-semibold text-brand-800 ring-1 ring-brand-200" : "bg-slate-100 text-slate-400"}`}>
@@ -1291,7 +1291,7 @@ function ListingForm({ listing, prefill, publishDefault, onPublished, onClose, o
           </Field>
         </div>
         <div className="sm:col-span-2">
-          <Field label="موقع العقار على الخريطة" hint="رابط من خرائط Google: مشاركة ← نسخ الرابط. يظهر في البطاقة كأيقونة الموقع.">
+          <Field label="موقع العقار" hint="رابط من خرائط Google: مشاركة ← نسخ الرابط. يظهر في البطاقة كأيقونة الموقع.">
             <div className="flex items-center gap-2">
               <input className="input min-w-0 flex-1 text-start" dir="ltr" inputMode="url" maxLength={500} placeholder="https://maps.app.goo.gl/…" value={f.mapUrl} onChange={set("mapUrl")} data-listing-map />
               {cleanMapUrl(f.mapUrl) && <MapIcon url={cleanMapUrl(f.mapUrl)!} className="shrink-0" />}

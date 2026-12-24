@@ -142,7 +142,7 @@ export function Units() {
                     {(p.city || p.district || p.mapUrl) && (
                       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
                         {(p.city || p.district) && <span className="flex items-center gap-1"><MapPin className="h-3.5 w-3.5" aria-hidden="true" />{[p.city, p.district].filter(Boolean).join(" — ")}</span>}
-                        {safeHref(p.mapUrl) && <a href={safeHref(p.mapUrl)} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-semibold text-brand-700 underline-offset-4 hover:underline dark:text-brand-300" data-prop-map-link><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />الموقع على الخريطة</a>}
+                        {safeHref(p.mapUrl) && <a href={safeHref(p.mapUrl)} target="_blank" rel="noreferrer" className="flex items-center gap-1 font-semibold text-brand-700 underline-offset-4 hover:underline dark:text-brand-300" data-prop-map-link><ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />الموقع</a>}
                       </p>
                     )}
                     {(() => { const o = owners.find((x) => x.id === p.ownerId); return o ? <p className="mt-0.5 flex items-center gap-1 text-sm text-slate-500" data-prop-owner-name><User className="h-3.5 w-3.5" aria-hidden="true" />المالك: <Link to={`/owners/${o.id}`} className="font-semibold text-ink-900 underline-offset-4 hover:underline dark:text-white">{o.name}</Link></p> : null; })()}

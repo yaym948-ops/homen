@@ -175,7 +175,9 @@ export function placeLine(l: Listing, overrides?: ZoneOverrides): string {
   return parts.length ? parts.join(" · ") : "";
 }
 
-const MAP_LINE = "🗺️ الموقع على الخريطة: ";
+const MAP_LINE = "🗺️ الموقع: ";
+/** The wording ads were saved with before; still dropped by withoutMapLine. */
+const OLD_MAP_LINE = "🗺️ الموقع على الخريطة: ";
 
 /**
  * Drops the map link line from an ad. WhatsApp previews the first link in a
@@ -183,7 +185,7 @@ const MAP_LINE = "🗺️ الموقع على الخريطة: ";
  * its own map button), the map link would put Google Maps' picture on top.
  */
 export function withoutMapLine(text: string): string {
-  return text.split("\n").filter((line) => !line.startsWith(MAP_LINE)).join("\n");
+  return text.split("\n").filter((line) => !line.startsWith(MAP_LINE) && !line.startsWith(OLD_MAP_LINE)).join("\n");
 }
 
 export function adText(l: Listing, platform: AdPlatform, company?: string, overrides?: ZoneOverrides): string {

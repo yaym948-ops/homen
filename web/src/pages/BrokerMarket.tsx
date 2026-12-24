@@ -95,9 +95,8 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
       <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-8" data-hero>
         <RadarArt ads={ads} />
         <div className="relative max-w-xl">
-          <p className="flex items-center gap-1.5 text-sm font-semibold text-[#CBB07E]"><Radar className="h-4 w-4" /> عروض السوق</p>
-          <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-3xl"><span className="gold-text">مفروز ومطابق لعملائك</span></h2>
-          <p className="mt-2 text-sm text-white/75">انسخ أو شارك أي إعلان من عقار وحراج وبيوت، ويتولى homeN الباقي: المدينة والحي والجهة والسعر والعملاء المناسبون. تبقى لك وحدك ولا تُنشر.</p>
+          <h2 className="flex items-center gap-2 text-lg font-bold !text-[#CBB07E]"><Radar className="h-5 w-5" /> عروض السوق</h2>
+          <p className="mt-1.5 text-sm text-white/75">انسخ أو شارك أي إعلان من عقار وحراج وبيوت، ويتولى homeN الباقي: المدينة والحي والجهة والسعر والعملاء المناسبون. تبقى لك وحدك ولا تُنشر.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             <button className="btn-gold" onClick={async () => { const c = await clipboardClip(); if (c) setClip(c); else setPanel("paste"); }} data-market-clipboard><ClipboardPaste className="h-4 w-4" /> الصق من الحافظة</button>
             {matchedCount > 0 && <button className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-2 text-sm font-semibold text-white ring-1 ring-white/25 hover:bg-white/20" onClick={() => { setShow("new"); setOnlyMatched(true); }} data-market-matched><Users className="h-4 w-4" /> <span className="num">{matchedCount}</span> تناسب عملاءك</button>}

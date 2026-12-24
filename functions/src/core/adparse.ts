@@ -30,7 +30,7 @@ export interface ParsedAd {
 /** Field keys found, in form order (for the "we found…" summary). */
 export const PARSED_LABELS: Record<keyof ParsedAd, string> = {
   deal: "نوع الصفقة", category: "نوع العقار", city: "المدينة", district: "الحي", zone: "الجهة", grade: "الفئة", price: "السعر", areaSqm: "المساحة",
-  rooms: "الغرف", baths: "دورات المياه", contactPhone: "الجوال", adLicense: "رقم الترخيص", features: "المميزات", mapUrl: "الموقع على الخريطة",
+  rooms: "الغرف", baths: "دورات المياه", contactPhone: "الجوال", adLicense: "رقم الترخيص", features: "المميزات", mapUrl: "الموقع",
 };
 
 const L = "\\p{L}";

@@ -399,7 +399,7 @@ export function PublicListingPage() {
           <a href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" className="flex items-center gap-3 rounded-2xl border border-[#1A56C4]/20 bg-white p-4 transition hover:border-[#1A56C4]/50 hover:bg-[#F5F8FF] dark:border-white/10 dark:bg-white/5" data-public-map>
             <AppBadge name="GoogleMaps" className="h-11 w-11" />
             <span className="min-w-0 flex-1">
-              <span className="block font-bold">موقع العقار على الخريطة</span>
+              <span className="block font-bold">موقع العقار</span>
               <span className="block text-sm text-slate-500">{l.district}، {l.city} · يفتح في خرائط Google</span>
             </span>
             <ChevronLeft className="h-5 w-5 text-[#1A56C4]" />
@@ -420,7 +420,7 @@ export function PublicListingPage() {
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur lg:hidden" data-public-cta>
           <div className="mx-auto flex max-w-xl gap-2">
             <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")} data-public-wa><WaIcon className="h-5 w-5" /> تواصل واتساب</a>
-            {l.mapUrl && /^https:\/\//.test(l.mapUrl) && <a className="btn-ghost border border-slate-200 px-4 py-3" href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="الموقع على الخريطة" data-public-map-btn><BrandIcon name="GoogleMaps" className="h-5 w-5" /></a>}
+            {l.mapUrl && /^https:\/\//.test(l.mapUrl) && <a className="btn-ghost border border-slate-200 px-4 py-3" href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="الموقع" data-public-map-btn><BrandIcon name="GoogleMaps" className="h-5 w-5" /></a>}
             <a className="btn-ghost border border-slate-200 px-4 py-3" href={`tel:${phoneText(l.contactPhone)}`} aria-label="اتصال" onClick={() => tap("call")} data-public-call><Phone className="h-5 w-5" /></a>
           </div>
         </div>

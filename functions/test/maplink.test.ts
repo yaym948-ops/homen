@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cleanMapUrl, findMapLink, splitMapLinks, stripMapLinks } from "../src/core/maplink";
 import { parseAdText } from "../src/core/adparse";
-import { adText, type Listing } from "../src/core/broker";
+import { adText, withoutMapLine, type Listing } from "../src/core/broker";
 import { findMarketAds } from "../src/core/marketads";
 
 describe("cleanMapUrl", () => {
@@ -51,8 +51,15 @@ describe("map links inside ad text", () => {
   it("the WhatsApp ad shows the map line once, not inside the features", () => {
     const l = { deal: "sale", category: "فيلا", city: "الرياض", district: "الملقا", price: 250000000, features: "مسبح\nhttps://goo.gl/maps/xyz", mapUrl: "https://maps.app.goo.gl/AbC123xyz", status: "active", createdAt: 0, createdBy: "x" } as Listing;
     const t = adText(l, "whatsapp");
-    expect(t).toContain("🗺️ الموقع على الخريطة: https://maps.app.goo.gl/AbC123xyz");
+    expect(t).toContain("🗺️ الموقع: https://maps.app.goo.gl/AbC123xyz");
+    expect(t).not.toContain("على الخريطة");
     expect(t).not.toContain("goo.gl/maps");
+  });
+  it("drops the map line, in the new wording and in ads saved with the old one", () => {
+    const now = "🏠 شقة\n🗺️ الموقع: https://maps.app.goo.gl/a\n📞 055";
+    const old = "🏠 شقة\n🗺️ الموقع على الخريطة: https://maps.app.goo.gl/a\n📞 055";
+    expect(withoutMapLine(now)).toBe("🏠 شقة\n📞 055");
+    expect(withoutMapLine(old)).toBe("🏠 شقة\n📞 055");
   });
   it("a market ad's own link is not the map link", () => {
     const [a] = findMarketAds("فيلا للبيع في حي الملقا بالرياض السعر 2,500,000 ريال\nhttps://maps.app.goo.gl/AbC123xyz");

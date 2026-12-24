@@ -5,16 +5,15 @@ import { PATHS } from "../components/BrandIcons";
 export type HeroArt = "listings" | "leads" | "viewings" | "ads" | "prices" | "areas";
 
 /** A tab's opening band: dark dusk gradient, one line of gold, live numbers and a small moving drawing. */
-export function TabHero({ icon: Icon, eyebrow, title, gold, text, stats, actions, art }: {
-  icon: LucideIcon; eyebrow: string; title: string; gold: string; text: string;
+export function TabHero({ icon: Icon, eyebrow, text, stats, actions, art }: {
+  icon: LucideIcon; eyebrow: string; text: string;
   stats: { n: number | string; label: string; tone?: "warn" }[]; actions?: ReactNode; art: HeroArt;
 }) {
   return (
     <div className="hero-dusk relative mb-5 overflow-hidden rounded-2xl p-6 text-white shadow-lg sm:p-7" data-hero data-tab-hero={art}>
       <div className="pointer-events-none absolute -end-6 top-1/2 hidden h-56 w-64 -translate-y-1/2 sm:block" aria-hidden="true"><Art kind={art} /></div>
       <div className="relative max-w-2xl">
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-[#CBB07E]"><Icon className="h-4 w-4" /> {eyebrow}</p>
-        <h2 className="mt-1 text-2xl font-bold leading-snug !text-white sm:text-[1.7rem]">{title && <>{title} </>}<span className="gold-text">{gold}</span></h2>
+        <h2 className="flex items-center gap-2 text-lg font-bold !text-[#CBB07E]"><Icon className="h-5 w-5" /> {eyebrow}</h2>
         <p className="mt-1.5 max-w-xl text-sm text-white/70">{text}</p>
         {(stats.length > 0 || actions) && (
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
