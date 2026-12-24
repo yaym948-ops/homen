@@ -187,8 +187,8 @@ export function OfficeCard({ l, thumb }: { l: PublicListing; thumb?: string }) {
         <div className="mt-2 font-display text-xl font-bold text-[#0B0D0C] dark:text-white" data-office-card-price>{price}</div>
         {(l.areaSqm || l.rooms) ? (
           <div className="mt-auto flex gap-3 border-t border-[#CBB07E] pt-3 text-xs text-[#6E685F] dark:border-white/10 dark:text-slate-400">
-            {l.areaSqm ? <span className="flex items-center gap-1"><Ruler className="h-3.5 w-3.5 text-[#7D6536] dark:text-[#CBB07E]" strokeWidth={1.5} /><span className="num">{l.areaSqm}</span> م²</span> : null}
-            {l.rooms ? <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5 text-[#7D6536] dark:text-[#CBB07E]" strokeWidth={1.5} /><span className="num">{l.rooms}</span> غرف</span> : null}
+            {l.areaSqm ? <span className="flex items-center gap-1"><Ruler className="h-3.5 w-3.5 text-[#7D6536]" strokeWidth={1.5} /><span className="num">{l.areaSqm}</span> م²</span> : null}
+            {l.rooms ? <span className="flex items-center gap-1"><BedDouble className="h-3.5 w-3.5 text-[#7D6536]" strokeWidth={1.5} /><span className="num">{l.rooms}</span> غرف</span> : null}
           </div>
         ) : null}
       </div>

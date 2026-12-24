@@ -69,7 +69,7 @@ function Greeting({ name, agent }: { name: string; agent: boolean }) {
       </div>
       {agent && (
         <div className="flex gap-2" data-greeting-actions>
-          <Link to="/payments" className="btn-ghost h-11 px-5"><Wallet className="h-4 w-4 text-brand-700 dark:text-brand-300" />تسجيل سداد</Link>
+          <Link to="/payments" className="btn-ghost h-11 px-5"><Wallet className="h-4 w-4 text-brand-700" />تسجيل سداد</Link>
           <button type="button" onClick={openPalette} className="btn-primary h-11 px-5" data-new><Plus className="h-4 w-4" strokeWidth={2.4} />جديد</button>
         </div>
       )}

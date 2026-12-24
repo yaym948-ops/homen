@@ -384,3 +384,9 @@
     [class*="text-saudi-"], [class*="text-emerald-"], [class*="text-green-"], [class*="text-teal-"]) > .lucide:not([class*="text-"]),
 :is(.btn-primary, .btn-brand, .btn-saudi, .btn-gold, .btn-danger, .tab-active, .bg-ink-900, .bg-ink-950, [data-hero]:not([data-hero="today"])) .lucide,
 [class*="bg-gradient"] > .lucide, [class*="bg-brand-5"] > .lucide, [class*="bg-brand-6"] > .lucide, [class*="bg-saudi-"] > .lucide { color: inherit; }
+/* Icons that sit on gold, on a photo, or inside white text keep that colour, not lavender:
+   lavender on gold or over a picture is hard to read. The open page's menu icon takes the
+   item's own colour (ivory on black in light, gold in dark). */
+[class~="text-white"] > .lucide:not([class*="text-"]),
+[class*="bg-[#CBB07E]"] > .lucide, [class*="bg-black/"] > .lucide,
+.nav-active > .lucide { color: inherit; }

@@ -52,7 +52,7 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
           className={({ isActive }) => `nav-item flex h-[46px] shrink-0 items-center gap-3 rounded-2xl px-3.5 text-[15px] ${isActive ? "nav-active font-semibold" : "font-medium text-ink-700 dark:text-white/75"}`}
           data-nav={to}
         >
-          {({ isActive }) => (<><Icon className="h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" strokeWidth={isActive ? 2.1 : 1.8} />{label}</>)}
+          {({ isActive }) => (<><Icon className="h-5 w-5 shrink-0 text-brand-700" strokeWidth={isActive ? 2.1 : 1.8} />{label}</>)}
         </NavLink>
       ))}
     </nav>
@@ -252,7 +252,7 @@ function QuickAdd({ onClose }: { onClose: () => void }) {
         <div className="grid grid-cols-2 gap-2 pb-3">
           {QUICK.map((x) => (
             <Link key={x.to + x.label} to={x.to} onClick={onClose} className="flex min-h-[68px] items-center gap-3 rounded-[18px] bg-black/[0.04] p-3 transition active:scale-[0.98] active:bg-black/[0.07] dark:bg-white/[0.06]" data-quick={x.label}>
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-brand-400 to-brand-700 text-white"><x.icon className="h-5 w-5" /></span>
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-gradient-to-br from-brand-400 to-brand-700 text-[#0B0D0C]"><x.icon className="h-5 w-5" /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold">{x.label}</span>
                 <span className="block truncate text-[11px] text-slate-500">{x.hint}</span>

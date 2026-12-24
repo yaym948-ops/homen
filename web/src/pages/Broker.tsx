@@ -735,7 +735,7 @@ function OfficeLink({ listings }: { listings: Listing[] }) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white p-3 ring-1 ring-slate-200/70" data-office-link>
       <div className="flex min-w-0 items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-ink-900"><Globe className="h-5 w-5" /></span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-[#0B0D0C]"><Globe className="h-5 w-5" /></span>
         <div className="min-w-0">
           <div className="text-sm font-bold">صفحة عروض مكتبك {slug && <span className="num ms-1 rounded-md bg-sand-100 px-1.5 py-0.5 text-xs font-semibold text-slate-600" dir="ltr" data-office-slug>/o/{slug}</span>}</div>
           <div className="text-xs text-slate-500">{n ? <><span className="num">{n}</span> عرض منشور، والزائر يفرزها بالمدينة والجهة والفئة</> : "انشر صفحة أي عرض من «الإعلانات» ليظهر هنا"}{!slug && admin && " · اختر اسماً للرابط ليظهر زر «أبحث عن عقار»"}</div>

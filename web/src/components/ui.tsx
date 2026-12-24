@@ -27,7 +27,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4" data-page-band>
         <div className="min-w-0">
           {Icon && (
-            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-brand-400 to-brand-700 text-white shadow-sm max-sm:hidden" aria-hidden="true" data-band-mark>
+            <span className="mb-3 flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-brand-400 to-brand-700 text-[#0B0D0C] shadow-sm max-sm:hidden" aria-hidden="true" data-band-mark>
               <Icon className="h-[22px] w-[22px]" strokeWidth={1.9} />
             </span>
           )}

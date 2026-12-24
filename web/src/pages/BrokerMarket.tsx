@@ -117,7 +117,7 @@ export function Market({ leads, initialMatched = false, onListings }: { leads: W
         ] as const).map(([k, Icon, t, d, n]) => (
           <button key={k} onClick={() => setPanel(panel === k ? "" : k)} className={`card card-hover group relative flex items-start gap-3 overflow-hidden p-4 text-start ${panel === k ? "ring-2 ring-[#A88F60]" : ""}`} data-market-panel={k}>
             <span className="pointer-events-none absolute -bottom-4 -start-1 text-6xl font-black text-slate-900/[.04]">{n}</span>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-ink-900 transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#CBB07E] text-[#0B0D0C] transition group-hover:rotate-6"><Icon className="h-5 w-5" /></span>
             <span><span className="block font-bold">{t}</span><span className="block text-xs text-slate-500">{d}</span></span>
           </button>
         ))}
