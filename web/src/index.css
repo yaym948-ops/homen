@@ -398,3 +398,7 @@
   .app-main a:not([class^="p-"]):not([class*=" p-"]):not([class^="px-"]):not([class*=" px-"]):not([class^="py-"]):not([class*=" py-"]):not([class^="pt-"]):not([class*=" pt-"]):not([class^="pb-"]):not([class*=" pb-"]):not([class^="h-"]):not([class*=" h-"]):not([class^="btn"]):not([class*=" btn"]) { padding-block: 9px; margin-block: -9px; }
   .app-main button:not([role="tab"]):not([role="switch"]) { min-width: 40px; }
 }
+
+/* People's initials (tenants, the signed-in account): a light lavender gradient with a deep ink letter. */
+.initial-lav { background-image: linear-gradient(135deg, #E9E2FC 0%, #C9B9F5 55%, #A893E8 100%); color: #2E2350; }
+.dark .initial-lav { color: #0B0D0C; }

@@ -142,7 +142,7 @@ export function Contracts() {
               <li key={c.id}>
                 <Link to={`/contracts/${c.id}`} className={`card card-hover group flex h-full flex-col gap-4 p-4 sm:p-5 ${ended ? "opacity-75" : ""}`} data-contract>
                   <div className="flex items-start gap-3">
-                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white shadow-sm ${ended ? "bg-slate-400" : soon ? "bg-amber-500" : "bg-ink-950"}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
+                    <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl initial-lav text-base font-bold shadow-sm ${ended ? "opacity-50" : ""}`} aria-hidden="true">{c.tenantName.trim().charAt(0) || "؟"}</span>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-ink-900 group-hover:text-brand-700">{c.tenantName}</div>
                       <div className="truncate text-xs text-slate-500">{c.unitName} · <span className="num">{phoneText(c.tenantPhone)}</span>{c.ownerName && <> · المالك: {c.ownerName}</>}</div>
@@ -538,7 +538,7 @@ export function ContractDetail() {
         <div className="relative grid items-center gap-6 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="min-w-0">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#CBB07E] text-xl font-bold text-ink-900 shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl initial-lav text-xl font-bold shadow-sm" aria-hidden="true">{contract.tenantName.trim().charAt(0) || "؟"}</span>
               <div className="min-w-0">
                 <div className="truncate text-xl font-bold text-white sm:text-2xl">{contract.tenantName}</div>
                 <div className="text-sm text-white/70">{contract.unitName} · <a className="num hover:text-white" href={`https://wa.me/${contract.tenantPhone}`} target="_blank" rel="noreferrer">{phoneText(contract.tenantPhone)}</a></div>

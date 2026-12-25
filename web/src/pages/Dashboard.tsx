@@ -365,7 +365,7 @@ function InstRow({ i, today }: { i: Installment & { id: string }; today: string 
   const days = Math.round((Date.parse(due) - Date.parse(today)) / 864e5);
   return (
     <li className="flex items-center gap-3 rounded-2xl px-3 py-2.5 transition hover:bg-slate-50 dark:hover:bg-white/5" data-week-row>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-600 dark:bg-white/10 dark:text-slate-300" aria-hidden="true">{i.tenantName.trim().charAt(0)}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full initial-lav text-sm font-bold" aria-hidden="true">{i.tenantName.trim().charAt(0)}</span>
       <Link to={`/contracts/${i.contractId}`} className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold">{i.tenantName}</span>
         <span className="block truncate text-xs text-slate-500">{i.unitName}، {days <= 0 ? "تستحق اليوم" : <>بعد <span className="num">{days}</span> {days === 1 ? "يوم" : "أيام"}</>}</span>

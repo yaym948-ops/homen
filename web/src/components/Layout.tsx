@@ -60,7 +60,7 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
   const footer = (
     <div className="account-card rounded-[22px] p-3 text-sm" data-account>
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#9C86E0] to-[#5E4A96] text-[15px] font-bold text-white dark:from-[#E4DBFB] dark:to-[#A893E8] dark:text-[#0B0D0C]" data-account-initial>{(who || sub || "؟").trim().charAt(0)}</span>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full initial-lav text-[15px] font-bold" data-account-initial>{(who || sub || "؟").trim().charAt(0)}</span>
         <AccountName who={who} sub={sub} onRename={onRename} />
       </div>
       <div className="mt-3 grid grid-cols-2 gap-1.5" data-account-menu>
