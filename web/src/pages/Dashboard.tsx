@@ -104,7 +104,8 @@ function MonthCard() {
       <p className="mt-3 text-[clamp(30px,7vw,46px)] font-bold leading-none tracking-tight" data-collected><Money h={got} /></p>
       <p className="mt-2 text-sm text-slate-500">من <Money h={total} /> مستحقة هذا الشهر</p>
       <div className="mt-5 h-2.5 overflow-hidden rounded-full bg-stone-100 dark:bg-white/10" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="نسبة التحصيل">
-        <div className="h-full rounded-full bg-brand-700 transition-all duration-700 dark:bg-brand-400" style={{ width: `${pct}%` }} />
+        {/* Half or more collected: a lavender gradient; less: red. */}
+        <div className={`h-full rounded-full bg-gradient-to-l transition-all duration-700 ${pct >= 50 ? "from-[#B9A6EE] to-[#6E58A8] dark:from-[#DCD2FA] dark:to-[#9C86E0]" : "from-[#F28B82] to-[#C62828] dark:from-[#FCA5A5] dark:to-[#E5484D]"}`} style={{ width: `${pct}%` }} data-meter={pct >= 50 ? "high" : "low"} />
       </div>
       <div className="mt-2.5 flex flex-wrap justify-between gap-2 text-[13px] text-slate-500">
         <span><span className="num font-semibold text-ink-900">{pct}%</span> محصل</span>
