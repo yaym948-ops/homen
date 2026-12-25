@@ -139,6 +139,13 @@ export function adTitle(l: Pick<Listing, "deal" | "category" | "district" | "cit
   return `${DEAL_LABEL[l.deal]}: ${l.category} في ${l.district}، ${l.city}`;
 }
 
+/** The short title that travels with a listing's link (shared or copied): what, where, and the price. */
+export function linkTitle(l: Pick<Listing, "deal" | "category" | "district" | "city" | "price">): string {
+  const where = [l.district, l.city].filter((x) => x && x.trim()).join("، ");
+  const price = l.price > 0 ? `${riyalText(l.price)} ريال${l.deal === "rent" ? " سنوياً" : ""}` : "";
+  return [`${l.category} ${DEAL_LABEL[l.deal]}`, where, price].filter(Boolean).join(" · ");
+}
+
 function priceLine(l: Listing): string {
   return `${riyalText(l.price)} ريال${l.deal === "rent" ? " سنوياً" : ""}`;
 }

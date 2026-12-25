@@ -1,10 +1,10 @@
 import { addDoc, collection, deleteDoc, deleteField, doc, getDoc, getDocs, onSnapshot, query, setDoc, updateDoc, where, writeBatch } from "firebase/firestore";
-import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, Phone, Share2, ShieldCheck, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Clapperboard, Copy, Smartphone, ExternalLink, Eye, FileSignature, Globe, Loader2, MessageCircle, Phone, Share2, ShieldCheck, X } from "lucide-react";
 import { AppBadge, BrandIcon, WaIcon, type Brand } from "../components/BrandIcons";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { addMonths } from "../../../functions/src/core/dates";
-import { adTitle, shareUrl, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
+import { adTitle, linkTitle, shareUrl, publicKey, type Listing, type PublicListing } from "../../../functions/src/core/broker";
 import { licenceNumber } from "../../../functions/src/core/booking";
 import { gradeOf, zoneOf } from "../../../functions/src/core/zones";
 import { ErrorNote, Field, Modal } from "../components/ui";
@@ -104,7 +104,7 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
       else { await unpublish(cid!, listing.id); await updateDoc(doc(db, "companies", cid!, "listings", listing.id), { published: false }); }
     } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   }
-  async function copy() { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1800); }
+  async function copy() { await navigator.clipboard.writeText(`${linkTitle(listing)}\n${url}`); setCopied(true); setTimeout(() => setCopied(false), 1800); }
   return (
     <div className={`card ${listing.published ? "ring-1 ring-brand-200" : ""}`} data-public-card>
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -124,7 +124,7 @@ export function PublicLinkCard({ listing }: { listing: WithId<Listing> }) {
           <div className="flex gap-2"><input className="input num text-start text-sm" readOnly value={url} data-public-url onFocus={(e) => e.target.select()} /><button type="button" className="btn-ghost shrink-0 border border-slate-200" onClick={copy}>{copied ? <Check className="h-4 w-4 text-saudi-600" /> : <Copy className="h-4 w-4" />} {copied ? "نُسخ" : "نسخ"}</button></div>
           <div className="flex flex-wrap gap-2">
             <a className="btn-ghost border border-slate-200" href={url} target="_blank" rel="noreferrer"><ExternalLink className="h-4 w-4" /> فتح الصفحة</a>
-            {"share" in navigator && <button type="button" className="btn-ghost border border-slate-200" onClick={() => navigator.share({ url, title: adTitle(listing) }).catch(() => null)}><Share2 className="h-4 w-4" /> مشاركة</button>}
+            {"share" in navigator && <button type="button" className="btn-ghost border border-slate-200" onClick={() => navigator.share({ url, title: linkTitle(listing), text: linkTitle(listing) }).catch(() => null)}><Share2 className="h-4 w-4" /> مشاركة</button>}
             <button type="button" className="btn-ghost text-slate-500" disabled={busy} onClick={() => toggle(false)}>إيقاف الصفحة</button>
           </div>
         </div>
@@ -312,13 +312,14 @@ export function PublicListingPage() {
   const [zoom, setZoom] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
   const [photosReady, setPhotosReady] = useState(false);
+  const [contact, setContact] = useState(false);
   useEffect(() => {
     const ref = doc(db, "publicListings", key);
     getDoc(ref).then(async (s) => {
       if (!s.exists()) return setL(null);
       const d = s.data() as PublicListing;
       setL(d);
-      document.title = `${adTitle(d)} | ${d.companyName || "عرض عقاري"}`;
+      document.title = `${linkTitle(d)}${d.companyName ? ` | ${d.companyName}` : ""}`;
       if (d.media) loadMedia(publicMedia(db, key)).then((m) => m && setMedia(m)).catch(() => null);
       getDocs(query(collection(db, "publicListings"), where("cid", "==", d.cid), where("status", "==", "active"))).then((o) => setOthers(o.size)).catch(() => null);
       const ps = await getDocs(collection(db, "publicListings", key, "photos"));
@@ -350,14 +351,15 @@ export function PublicListingPage() {
   );
   const closed = l.status === "closed";
   const title = adTitle(l);
+  const short = linkTitle(l);
   const wa = l.contactPhone && !closed ? `https://wa.me/${l.contactPhone}?text=${encodeURIComponent(`السلام عليكم، أستفسر عن: ${title}\n${location.origin + location.pathname}`)}` : "";
   const officeHref = `/o/${l.cid}`;
   async function share() {
     tap("share");
     const url = tagged(location.origin + location.pathname, "share");
     // Phones get the card's picture with the link, so the chat shows the property, not a bare link.
-    if (shareImg && canShareImage()) return void (await shareWithImage(shareImg, url, title));
-    if (typeof navigator.share === "function") return navigator.share({ url, title }).catch(() => null);
+    if (shareImg && canShareImage()) return void (await shareWithImage(shareImg, url, short));
+    if (typeof navigator.share === "function") return navigator.share({ url, title: short, text: short }).catch(() => null);
     await navigator.clipboard?.writeText(url).catch(() => null);
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
@@ -390,9 +392,8 @@ export function PublicListingPage() {
         <aside className="mt-4 space-y-4 lg:sticky lg:top-24 lg:mt-0" data-public-side>
         {wa && <BookViewing phone={l.contactPhone!} title={title} office={l.companyName} url={location.origin + location.pathname} media={media} onSend={() => tap("wa")} />}
         {wa && (
-          <div className="hidden gap-2 lg:flex" data-public-side-contact>
-            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")}><WaIcon className="h-5 w-5" /> تواصل واتساب</a>
-            <a className="btn-ghost border border-slate-200 px-4 py-3 dark:border-white/10" href={`tel:${phoneText(l.contactPhone)}`} onClick={() => tap("call")}><Phone className="h-5 w-5" /> <span className="num" dir="ltr">{phoneText(l.contactPhone)}</span></a>
+          <div className="hidden lg:block" data-public-side-contact>
+            <button type="button" className="btn-saudi w-full justify-center py-3" onClick={() => setContact(true)} data-public-contact><MessageCircle className="h-5 w-5" /> تواصل مع المعلن</button>
           </div>
         )}
         {l.mapUrl && /^https:\/\//.test(l.mapUrl) && (
@@ -419,12 +420,12 @@ export function PublicListingPage() {
       {wa && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-[rgb(var(--sand-50)/0.95)] px-4 pb-[max(env(safe-area-inset-bottom),12px)] pt-3 backdrop-blur lg:hidden" data-public-cta>
           <div className="mx-auto flex max-w-xl gap-2">
-            <a className="btn-saudi flex-1 justify-center py-3" href={wa} target="_blank" rel="noreferrer" onClick={() => tap("wa")} data-public-wa><WaIcon className="h-5 w-5" /> تواصل واتساب</a>
+            <button type="button" className="btn-saudi flex-1 justify-center py-3" onClick={() => setContact(true)} data-public-contact><MessageCircle className="h-5 w-5" /> تواصل مع المعلن</button>
             {l.mapUrl && /^https:\/\//.test(l.mapUrl) && <a className="btn-ghost border border-slate-200 px-4 py-3" href={l.mapUrl} target="_blank" rel="noopener noreferrer nofollow" aria-label="الموقع" data-public-map-btn><BrandIcon name="GoogleMaps" className="h-5 w-5" /></a>}
-            <a className="btn-ghost border border-slate-200 px-4 py-3" href={`tel:${phoneText(l.contactPhone)}`} aria-label="اتصال" onClick={() => tap("call")} data-public-call><Phone className="h-5 w-5" /></a>
           </div>
         </div>
       )}
+      {contact && wa && <ContactSheet office={l.companyName} wa={wa} phone={l.contactPhone!} onClose={() => setContact(false)} onTap={tap} />}
       {zoom !== null && photoAt(zoom) && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3" onClick={() => setZoom(null)} role="dialog" aria-label="الصورة">
           <img src={photoAt(zoom)!} alt="" className="max-h-full max-w-full rounded-xl object-contain" />
@@ -535,4 +536,31 @@ function newCode(): string {
   const a = "abcdefghjkmnpqrstuvwxyz23456789";
   const bytes = crypto.getRandomValues(new Uint8Array(6));
   return Array.from(bytes, (b) => a[b % a.length]).join("");
+}
+
+/** «تواصل مع المعلن»: the two ways to reach the advertiser, a call or WhatsApp. A sheet on phones, a small window on large screens. */
+function ContactSheet({ office, wa, phone, onClose, onTap }: { office?: string; wa: string; phone: string; onClose: () => void; onTap: (t: "wa" | "call") => void }) {
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-black/50 lg:items-center" onClick={onClose} data-contact-sheet>
+      <div role="dialog" aria-modal="true" aria-label="تواصل مع المعلن" className="w-full max-w-md rounded-t-[28px] bg-white p-5 pb-[max(env(safe-area-inset-bottom),20px)] shadow-xl dark:bg-[#121514] lg:rounded-[28px] lg:pb-5" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-slate-200 lg:hidden dark:bg-white/15" aria-hidden="true" />
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold">تواصل مع المعلن</h2>
+            {office && <p className="mt-0.5 text-sm text-slate-500">{office}</p>}
+          </div>
+          <button type="button" className="btn-ghost -me-2 -mt-1 px-2" onClick={onClose} aria-label="إغلاق"><X className="h-5 w-5" /></button>
+        </div>
+        <div className="mt-4 grid gap-2.5">
+          <a className="btn-saudi justify-center py-3.5 text-base" href={wa} target="_blank" rel="noreferrer" onClick={() => { onTap("wa"); onClose(); }} data-contact-wa><WaIcon className="h-5 w-5" /> واتساب</a>
+          <a className="btn-ghost justify-center border border-slate-200 py-3.5 text-base dark:border-white/10" href={`tel:${phoneText(phone)}`} onClick={() => { onTap("call"); onClose(); }} data-contact-call><Phone className="h-5 w-5" /> اتصال <span className="num text-slate-500" dir="ltr">{phoneText(phone)}</span></a>
+        </div>
+      </div>
+    </div>
+  );
 }
