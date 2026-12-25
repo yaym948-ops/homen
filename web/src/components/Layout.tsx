@@ -122,7 +122,7 @@ export function Shell({ items, who, sub, badge, banner, company, onRename }: { i
       {company && <CommandPalette pages={items.filter((x) => !x.soon)} canAct={company.canAct} />}
       <main className="app-main min-w-0 flex-1 px-4 py-6 sm:px-10 sm:py-10">
         {/* A page's code loads here, under the header and tab bar, which stay where they are. */}
-        <div className="mx-auto max-w-6xl">{banner}<Suspense fallback={<PageLoading />}><div key={pathname} className="page-enter"><Outlet /></div></Suspense></div>
+        <div className="mx-auto max-w-6xl">{banner}<Suspense fallback={<PageLoading />}><div key={pathname}><Outlet /></div></Suspense></div>
       </main>
     </div>
   );

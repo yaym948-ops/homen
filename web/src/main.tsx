@@ -11,7 +11,8 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); (win
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <BrowserRouter>
+    {/* Page changes run as transitions: the current page stays on screen until the next one is ready. */}
+    <BrowserRouter future={{ v7_startTransition: true }}>
       <SessionProvider>
         <App />
       </SessionProvider>
