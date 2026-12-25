@@ -2,8 +2,7 @@ import { useId } from "react";
 
 /**
  * homeN identity (the bold architectural system).
- * Mark: a house outline in Diriyah Gold around a pointed arch in lavender, both open at the foot like a doorway,
- *   with a small dot low in the arch, like a keyhole and the dot of «ن».
+ * Mark: a house outline in Diriyah Gold around a pointed arch in lavender, both open at the foot like a doorway.
  *   `variant="badge"` sets them in a Rock Black rounded square with a fine gold edge (app icon, small tiles);
  *   `variant="line"` is the outline alone (beside the wordmark, large faint watermarks).
  * Wordmark: "home" + a drawn capital "N" in gold edged in lavender, always LTR; `ar` adds the line «العقار، كما يجب أن يُدار.» under it.
@@ -19,17 +18,16 @@ const C = {
   onBrand: { line: "text-white", home: "text-white", n: "text-white", ar: "text-white/85", lav: "currentColor" },
 };
 
-/** On a 64-unit grid: the house outline, the pointed arch (same line weight) and the small dot inside it. */
+/** On a 64-unit grid: the house outline and the pointed arch (same line weight). */
 const OUTER = "M10 54V27L32 11 54 27V54";
 const INNER = "M21.5 54V40A15 15 0 0 1 32 25.7A15 15 0 0 1 42.5 40V54";
-const KEY = "M29.7 41a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0z";
 
 export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge" }: { className?: string; tone?: Tone; variant?: "badge" | "line" }) {
   const id = useId().replace(/:/g, "");
   if (variant === "line")
     return (
       <svg viewBox="0 0 64 64" className={`${C[tone].line} ${className}`} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="3.4">
-        <path d={OUTER} /><path d={INNER} stroke={C[tone].lav} /><path d={KEY} fill={C[tone].lav} stroke="none" />
+        <path d={OUTER} /><path d={INNER} stroke={C[tone].lav} />
       </svg>
     );
   return (
@@ -41,7 +39,7 @@ export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge
       <rect width="64" height="64" rx="14" fill="#0B0D0C" />
       <rect x=".5" y=".5" width="63" height="63" rx="13.5" fill="none" stroke="#CBB07E" strokeOpacity=".35" />
       <g fill="none" stroke={`url(#hn-g${id})`} strokeWidth="3.4" transform="translate(32 32) scale(.82) translate(-32 -31)">
-        <path d={OUTER} /><path d={INNER} stroke={`url(#hn-l${id})`} /><path d={KEY} fill={`url(#hn-l${id})`} stroke="none" />
+        <path d={OUTER} /><path d={INNER} stroke={`url(#hn-l${id})`} />
       </g>
     </svg>
   );
