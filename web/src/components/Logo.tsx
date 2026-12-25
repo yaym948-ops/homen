@@ -3,7 +3,7 @@ import { useId } from "react";
 /**
  * homeN identity (the bold architectural system).
  * Mark: a house outline in Diriyah Gold around a pointed arch in lavender, both open at the foot like a doorway,
- *   with a small keyhole in the arch that also reads as the dot of «ن».
+ *   with a small dot low in the arch, like a keyhole and the dot of «ن».
  *   `variant="badge"` sets them in a Rock Black rounded square with a fine gold edge (app icon, small tiles);
  *   `variant="line"` is the outline alone (beside the wordmark, large faint watermarks).
  * Wordmark: "home" + a drawn capital "N" in gold edged in lavender, always LTR; `ar` adds the line «العقار، كما يجب أن يُدار.» under it.
@@ -19,10 +19,10 @@ const C = {
   onBrand: { line: "text-white", home: "text-white", n: "text-white", ar: "text-white/85", lav: "currentColor" },
 };
 
-/** On a 64-unit grid: the house outline, the pointed arch (same line weight) and the keyhole dot inside it. */
+/** On a 64-unit grid: the house outline, the pointed arch (same line weight) and the small dot inside it. */
 const OUTER = "M10 54V27L32 11 54 27V54";
 const INNER = "M21.5 54V40A15 15 0 0 1 32 25.7A15 15 0 0 1 42.5 40V54";
-const KEY = "M32 35a2.5 2.5 0 0 0-1.3 4.63L29.9 44h4.2l-.8-4.37A2.5 2.5 0 0 0 32 35z";
+const KEY = "M29.7 41a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0z";
 
 export function Mark({ className = "h-10 w-10", tone = "color", variant = "badge" }: { className?: string; tone?: Tone; variant?: "badge" | "line" }) {
   const id = useId().replace(/:/g, "");
@@ -65,7 +65,7 @@ function LetterN({ className, edge }: { className: string; edge: string }) {
     <svg viewBox="0 15 36 33" className={`ms-[0.03em] inline-block h-[0.7em] w-[0.76em] align-baseline ${className}`} fill="currentColor" aria-hidden="true">
       <clipPath id={`hn-n${id}`}><path d={d} /></clipPath>
       <path d={d} />
-      <path d={d} fill="none" stroke={edge} strokeWidth="4" clipPath={`url(#hn-n${id})`} />
+      <path d={d} fill="none" stroke={edge} strokeWidth="2.6" strokeLinejoin="round" strokeOpacity=".85" clipPath={`url(#hn-n${id})`} />
     </svg>
   );
 }
