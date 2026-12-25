@@ -9,6 +9,7 @@
     "rewrites": [
       { "source": "/api/whatsapp", "function": { "functionId": "whatsappWebhook", "region": "me-central2" } },
       { "source": "/cal/**", "function": { "functionId": "viewingsCalendar", "region": "me-central2" } },
+      { "source": "/l/**", "function": { "functionId": "sharePage", "region": "me-central2" } },
       { "source": "/l/**", "destination": "/l.html" },
       { "source": "/o/**", "destination": "/o.html" },
       { "source": "/c/**", "destination": "/c.html" },

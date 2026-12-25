@@ -52,3 +52,4 @@ export { analyzeMarket } from "./market";
 export { searchMarketAds } from "./marketsearch";
 export { improveAd } from "./adwrite";
 export { viewingsCalendar } from "./calendar";
+export { sharePage } from "./sharepage";

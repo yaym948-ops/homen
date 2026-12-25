@@ -36,7 +36,8 @@ try {
     { source: `/o/${o.cid}`, destination: `/s/${o.cid}.html` },
     ...(o.slug ? [{ source: `/o/${o.slug}`, destination: `/s/${o.cid}.html` }] : []),
   ]);
-  const at = fb.hosting.rewrites.findIndex((r) => r.source === "/l/**");
+  // After the sharePage function's /l/** (full deploy: it picks the office's header itself), before the static one.
+  const at = fb.hosting.rewrites.findIndex((r) => r.source === "/l/**" && r.destination);
   fb.hosting.rewrites.splice(at < 0 ? 0 : at, 0, ...own);
   writeFileSync("firebase.json", JSON.stringify(fb, null, 2) + "\n");
   console.log(`Link previews: ${offices.length} offices with their own name (${offices.filter((o) => o.logo).length} with a logo)`);
